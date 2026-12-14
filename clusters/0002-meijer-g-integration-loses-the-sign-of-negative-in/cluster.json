@@ -7,78 +7,6 @@
       "kind": "root-cause",
       "source": "llm",
       "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
-      "path": "sympy/functions/elementary/piecewise.py",
-      "lines": [
-        659,
-        662
-      ],
-      "symbol": "sympy.functions.elementary.piecewise.Piecewise._intervals",
-      "snippet": "            try:\n                rv = _solve_inequality(r, sym)\n            except NotImplementedError:\n                return False, 'Unable to solve relational %s for %s.' % (r, sym)"
-    },
-    {
-      "kind": "root-cause",
-      "source": "llm",
-      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
-      "path": "sympy/solvers/inequalities.py",
-      "lines": [
-        579,
-        582
-      ],
-      "symbol": "sympy.solvers.inequalities.solve_univariate_inequality",
-      "snippet": "            inf, sup = domain.inf, domain.sup\n            if sup - inf is S.Infinity:\n                domain = Interval(0, period, False, True).intersect(_domain)\n                _domain = domain"
-    },
-    {
-      "kind": "failure-site",
-      "source": "llm",
-      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
-      "path": "sympy/functions/elementary/piecewise.py",
-      "lines": [
-        621,
-        627
-      ],
-      "symbol": "sympy.functions.elementary.piecewise.Piecewise._eval_interval",
-      "snippet": "            k = abei[i][-2]._eval_interval(x, a, b)\n            if k is Undefined:\n                return Piecewise((sum, hi <= upto), (Undefined, True))\n            else:\n                sum += k\n                upto = b\n        return sum"
-    },
-    {
-      "kind": "failure-site",
-      "source": "llm",
-      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
-      "path": "sympy/integrals/meijerint.py",
-      "lines": [
-        1997,
-        2002
-      ],
-      "symbol": "sympy.integrals.meijerint._meijerint_definite_3",
-      "snippet": "            for r, c in ress:\n                res += r\n                conds += [c]\n            c = And(*conds)\n            if c != False:\n                return res, c"
-    },
-    {
-      "kind": "root-cause",
-      "source": "llm",
-      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
-      "path": "sympy/core/expr.py",
-      "lines": [
-        1047,
-        1051
-      ],
-      "symbol": "sympy.core.expr.Expr._eval_interval",
-      "snippet": "            singularities = solveset(self.cancel().as_numer_denom()[1], x,\n                domain=domain)\n            for logterm in self.atoms(log):\n                singularities = singularities | solveset(logterm.args[0], x,\n                    domain=domain)"
-    },
-    {
-      "kind": "failure-site",
-      "source": "llm",
-      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
-      "path": "sympy/core/expr.py",
-      "lines": [
-        1059,
-        1066
-      ],
-      "symbol": "sympy.core.expr.Expr._eval_interval",
-      "snippet": "                    if (a < s) == (s < b) == True:\n                        value += -limit(self, x, s, \"+\") + limit(self, x, s, \"-\")\n                    elif (b < s) == (s < a) == True:\n                        value += limit(self, x, s, \"+\") - limit(self, x, s, \"-\")\n            except TypeError:\n                pass\n\n        return value"
-    },
-    {
-      "kind": "root-cause",
-      "source": "llm",
-      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
       "path": "sympy/integrals/meijerint.py",
       "lines": [
         1736,
@@ -98,18 +26,6 @@
       ],
       "symbol": "sympy.simplify.hyperexpand._meijergexpand",
       "snippet": "    slater1 = powdenest(slater1.subs(z, z0), polar=True)\n    slater2 = powdenest(slater2.subs(t, 1/z0), polar=True)"
-    },
-    {
-      "kind": "root-cause",
-      "source": "llm",
-      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
-      "path": "sympy/functions/elementary/piecewise.py",
-      "lines": [
-        1153,
-        1157
-      ],
-      "symbol": "sympy.functions.elementary.piecewise.piecewise_fold",
-      "snippet": "        for ec in product(*[\n                (i.args if isinstance(i, Piecewise) else\n                 [(i, true)]) for i in folded]):\n            exprs, conds = zip(*ec)\n            new_args.append((expr.func(*exprs), And(*conds)))"
     },
     {
       "kind": "failure-site",
