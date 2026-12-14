@@ -1,0 +1,91 @@
+{
+  "id": "0002",
+  "title": "Meijer G integration loses the sign of negative inputs when denesting powers",
+  "status": "candidate",
+  "locations": [
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/integrals/meijerint.py",
+      "lines": [
+        1736,
+        1740
+      ],
+      "symbol": "sympy.integrals.meijerint._meijerint_indefinite_1",
+      "snippet": "        r = hyperexpand(r.subs(t, a*x**b), place=place)\n\n        # now substitute back\n        # Note: we really do want the powers of x to combine.\n        res += powdenest(fac_*r, polar=True)"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/simplify/hyperexpand.py",
+      "lines": [
+        2379,
+        2380
+      ],
+      "symbol": "sympy.simplify.hyperexpand._meijergexpand",
+      "snippet": "    slater1 = powdenest(slater1.subs(z, z0), polar=True)\n    slater2 = powdenest(slater2.subs(t, 1/z0), polar=True)"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/integrals/meijerint.py",
+      "lines": [
+        1768,
+        1774
+      ],
+      "symbol": "sympy.integrals.meijerint._meijerint_indefinite_1",
+      "snippet": "    res = piecewise_fold(res, evaluate=None)\n    if res.is_Piecewise:\n        newargs = []\n        for e, c in res.args:\n            e = _my_unpolarify(_clean(e))\n            newargs += [(e, c)]\n        res = Piecewise(*newargs, evaluate=False)"
+    }
+  ],
+  "members": [
+    {
+      "issue": 30319,
+      "part": "example 5, all three antiderivatives",
+      "status": "candidate",
+      "provenance": {
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "high",
+        "prompt_version": "review-v1",
+        "date": "2026-12-14",
+        "tool": "codex-cli 0.177.4"
+      },
+      "evidence": "README.md"
+    },
+    {
+      "issue": 23566,
+      "part": "current meijerg=True case",
+      "status": "candidate",
+      "provenance": {
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "high",
+        "prompt_version": "review-v1",
+        "date": "2026-12-14",
+        "tool": "codex-cli 0.177.4"
+      },
+      "evidence": "README.md"
+    },
+    {
+      "issue": 30231,
+      "part": null,
+      "status": "candidate",
+      "provenance": {
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "high",
+        "prompt_version": "review-v1",
+        "date": "2026-12-14",
+        "tool": "codex-cli 0.177.4"
+      },
+      "evidence": "README.md"
+    }
+  ],
+  "provenance": {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "high",
+    "prompt_version": "review-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
+}
