@@ -4,7 +4,7 @@
 | --- | --- |
 | **Issues** | [sympy/sympy#30319](https://github.com/sympy/sympy/issues/30319), example 4 only ("Some wrong result answers from integrate()") and [sympy/sympy#31760](https://github.com/sympy/sympy/issues/31760) ("`integrate` returns a negative value for a positive integrand") |
 | **Relation** | Partial: one of the six examples in #30319 shares the cause of #31760 |
-| **Status** | Reproduced on unpatched SymPy. Not tested against the fix proposed in #31760 |
+| **Evidence level** | `code-reading` for both members: both reproduced on unpatched SymPy, and for example 4 the missing term was shown to equal the antiderivative's jump; that both are missed by the same check in `_eval_interval` was established by reading the code, not by an experiment. Not tested against the fix proposed in #31760 |
 | **Checked at** | SymPy commit [`0e56a08`](https://github.com/sympy/sympy/commit/0e56a08d97dfbf19efe1c788a0aabe71c7a2fc25) |
 | **Recorded** | 2026-12-13 |
 

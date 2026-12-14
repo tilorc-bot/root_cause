@@ -100,10 +100,19 @@ location_source:
   fix-pr: Taken from the diff of a merged pull request.
 
 duplicate_verdict:
+  duplicate: The same defect reported again (the whole issue, or the named part).
   same-root-cause: The two share the root cause (the whole issue, or the named part).
   related: Same area or mechanism, but a fix for one would not fix the other.
   unrelated: No shared cause.
   uncertain: Could not decide with the evidence available.
+
+# How strongly a cluster membership is established, weakest first. A cluster's
+# own level is derived: the lowest level of its members.
+evidence_level:
+  code-reading: Judged from reading code (and possibly reproducing each issue), without an experiment that ties both to the same code.
+  reproduced-traced: Both issues reproduced and traced to the same code by experiment (tracing, instrumenting or patching in memory).
+  working-diff-replay: One recorded working diff, replayed on a clean copy of SymPy, changes the result of both issues' scripts.
+  merged-fix: One merged upstream fix (fix_commit) changes the result of both issues.
 
 proposed_term_facet:
   mechanism: proposed new mechanism term

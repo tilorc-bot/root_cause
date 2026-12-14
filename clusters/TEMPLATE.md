@@ -4,7 +4,7 @@
 | --- | --- |
 | **Issues** | links, and which part of each issue if not the whole |
 | **Relation** | Full or Partial |
-| **Status** | Read only, Reproduced, or Confirmed by fix |
+| **Evidence level** | `code-reading`, `reproduced-traced`, `working-diff-replay` or `merged-fix` (see `schema/vocabulary.yml`), and what it rests on |
 | **Checked at** | project commit |
 | **Recorded** | YYYY-MM-DD |
 

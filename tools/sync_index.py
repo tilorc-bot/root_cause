@@ -13,8 +13,12 @@ LLM- or human-written files.
 Usage:
     tools/sync_index.py --issue 31760 [--issue N ...]   one or more issues
     tools/sync_index.py --all-open                       every open issue (backfill)
-    tools/sync_index.py --list-newer                     print open issue numbers newer
-                                                         than the newest indexed one
+    tools/sync_index.py --list-missing                   print open issues that the index
+                                                         lacks or records as closed
+
+--list-missing walks every open issue (about 50 API pages), so it also finds
+issues below the newest indexed number that were never indexed or have been
+reopened since, not only issues newer than the newest one.
 
 A token in GITHUB_TOKEN or GH_TOKEN is used if set (read-only access is enough).
 """
@@ -119,8 +123,14 @@ def iter_open():
                 url = part[part.index("<") + 1: part.index(">")]
 
 
-def newest_indexed() -> int:
-    return max((int(d.name) for d in iter_index_dirs(ROOT)), default=0)
+def indexed_states() -> dict[int, str]:
+    out = {}
+    for d in iter_index_dirs(ROOT):
+        try:
+            out[int(d.name)] = json.loads((d / "issue.json").read_text(encoding="utf-8")).get("state", "")
+        except (OSError, ValueError):
+            out[int(d.name)] = ""
+    return out
 
 
 def main(argv=None):
@@ -128,14 +138,13 @@ def main(argv=None):
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--issue", type=int, action="append")
     g.add_argument("--all-open", action="store_true")
-    g.add_argument("--list-newer", action="store_true")
+    g.add_argument("--list-missing", action="store_true")
     a = ap.parse_args(argv)
-    if a.list_newer:
-        top = newest_indexed()
+    if a.list_missing:
+        known = indexed_states()
         for it in iter_open():
-            if it["number"] <= top:
-                break
-            print(it["number"])
+            if known.get(it["number"]) != "open":
+                print(it["number"])
         return
     if a.all_open:
         n = changed = 0

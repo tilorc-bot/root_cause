@@ -146,8 +146,34 @@ def renamed_path(repo: str, old_commit: str, new_commit: str, path: str) -> str 
     return None
 
 
+def enclosing_symbol(source: str, path: str, a: int, b: int) -> str | None:
+    """Qualified name of the innermost def/class that contains lines a-b, or None."""
+    mod = module_of_path(path)
+    if not mod:
+        return None
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return None
+    best: list[str] = []
+
+    def walk(body, prefix):
+        nonlocal best
+        for n in body:
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                if n.lineno <= a and b <= n.end_lineno:
+                    best = prefix + [n.name]
+                    walk(n.body, prefix + [n.name])
+    walk(tree.body, [])
+    return mod + "." + ".".join(best) if best else None
+
+
 def resolve(repo: str, loc: dict, target: str) -> dict:
-    """Find the location on commit `target`. Returns status and the current path/lines."""
+    """Find the location on commit `target`. Returns status and the current path, lines and symbol.
+
+    The symbol returned is the name the code has on `target`: when the recorded
+    symbol is gone but the snippet is found, it is the def/class that now
+    encloses the snippet (a renamed function), not the recorded name."""
     paths = [loc["path"]]
     if git_show(repo, target, loc["path"]) is None:
         new = renamed_path(repo, loc["sympy_commit"], target, loc["path"])
@@ -170,7 +196,7 @@ def resolve(repo: str, loc: dict, target: str) -> dict:
         snip = find_snippet(src, loc["snippet"])
         if snip:
             return {"status": "snippet-only", "path": path, "lines": list(snip),
-                    "symbol": symbol, "how": "snippet"}
+                    "symbol": enclosing_symbol(src, path, *snip), "recorded_symbol": symbol, "how": "snippet"}
     return {"status": "stale", "path": loc["path"], "lines": loc["lines"], "symbol": symbol, "how": None,
             "tail": name_tail}
 
@@ -179,15 +205,27 @@ def build_index(records: list[tuple[str, dict, dict]]) -> dict:
     """records: (ref, location, resolution) with ref like 'issue:31760' or 'cluster:0001'.
 
     Returns {"by_symbol": {symbol: [hit...]}, "by_file": {path: [hit...]}} keyed on
-    the resolved (current) symbol and path.
+    the resolved (current) symbol and path. Each record appears at most once
+    per key and location kind.
     """
     by_symbol: dict[str, list] = {}
     by_file: dict[str, list] = {}
+    seen = set()
     for ref, loc, res in records:
         hit = {"ref": ref, "kind": loc["kind"], "status": res["status"], "lines": res["lines"]}
+        # One hit per record and key: the same location recorded twice (or two
+        # records of one issue at the same place) is not stronger evidence.
+        key = (ref, loc["kind"], res["path"], tuple(res["lines"]))
+        if key in seen:
+            continue
+        seen.add(key)
         if res.get("symbol"):
-            by_symbol.setdefault(res["symbol"], []).append(hit)
-        by_file.setdefault(res["path"], []).append(hit)
+            lst = by_symbol.setdefault(res["symbol"], [])
+            if not any(h["ref"] == ref and h["kind"] == hit["kind"] for h in lst):
+                lst.append(hit)
+        lst = by_file.setdefault(res["path"], [])
+        if not any(h["ref"] == ref and h["kind"] == hit["kind"] for h in lst):
+            lst.append(hit)
     for d in (by_symbol, by_file):
         for k in d:
             d[k].sort(key=lambda h: h["ref"])

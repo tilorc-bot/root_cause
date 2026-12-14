@@ -1,14 +1,18 @@
 name: run-repros
 
-# Run reproduction scripts against SymPy master with the exit-code contract
-# (tools/rclib/repro.py) and report per-issue results in the job summary.
+# Run reproduction scripts with the exit-code contract (tools/rclib/repro.py)
+# and compare each result with the entry's recorded last_run.
+# On pull requests each changed script runs at the SymPy commit its entry
+# records, so a disagreement means the recorded result is wrong. A dispatch
+# runs on SymPy master, where a disagreement means the record is out of date.
+# Either way the job fails on a broken script, a timeout or a disagreement;
+# "bug present" itself is the normal state of an open issue.
 # Untrusted code from issue reports runs here: read-only token, no secrets,
-# no credentials persisted in the checkout. Fails only if a script is broken
-# or times out; "bug present" is the normal state of an open issue.
+# no credentials persisted in the checkout.
 on:
   pull_request:
     paths:
-      - "catalogue/**/repro.py"
+      - "catalogue/**"
   workflow_dispatch:
     inputs:
       issue:
@@ -33,11 +37,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install SymPy master
+      - name: Install SymPy (editable, full history so recorded commits can be checked out)
         run: |
           pip install mpmath
-          git clone --quiet --depth 1 https://github.com/sympy/sympy.git "$RUNNER_TEMP/sympy"
-          pip install --no-deps "$RUNNER_TEMP/sympy"
+          git clone --quiet --filter=blob:none https://github.com/sympy/sympy.git "$RUNNER_TEMP/sympy"
+          pip install --no-deps -e "$RUNNER_TEMP/sympy"
           echo "SYMPY_COMMIT=$(git -C "$RUNNER_TEMP/sympy" rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Run scripts
         env:
@@ -45,7 +49,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git fetch --quiet origin "${{ github.base_ref }}"
-            sel="--changed-from origin/${{ github.base_ref }}"
+            sel="--changed-from origin/${{ github.base_ref }} --sympy-repo $RUNNER_TEMP/sympy --at-recorded-commit"
           elif [ -n "$ISSUE" ]; then
             [[ "$ISSUE" =~ ^[0-9]+$ ]] || { echo "issue must be a number"; exit 2; }
             sel="--issue $ISSUE"
