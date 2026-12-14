@@ -1,5 +1,107 @@
 {
   "schema_version": 1,
   "issue": 30394,
-  "state": "requested"
+  "summary": "Both GitHub Actions and CircleCI run `make html`, which invokes Sphinx with `-W --keep-going`. The Intersphinx configuration includes SciPy, so a warning from a failed inventory download makes the documentation build fail even when the pull request is unrelated. Source inspection confirms this configuration, but the offline environment prevents verification of the reported network failure or whether SciPy changed its service.",
+  "kind": "bug",
+  "symptom": "build-failure",
+  "mechanism": null,
+  "features": [
+    "external-service"
+  ],
+  "entry_points": [],
+  "component": [],
+  "exception_type": null,
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [
+    {
+      "facet": "mechanism",
+      "term": "warning-as-error",
+      "definition": "A build treats a recoverable warning as a fatal error, causing the entire job to fail."
+    }
+  ],
+  "locations": [
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "doc/Makefile",
+      "lines": [
+        60,
+        66
+      ],
+      "symbol": null,
+      "snippet": "_html: SPHINXOPTS += -W --keep-going\n_html: $(BUILDDIR)/logo/sympy-notailtext-favicon.ico\n\tmkdir -p $(SOURCEDIR)/.static\n\tmkdir -p $(BUILDDIR)/html\n\tmkdir -p $(BUILDDIR)/doctrees\n\tmkdir -p $(SOURCEDIR)/modules\n\t$(SPHINXBUILD) -b html $(ALLSPHINXOPTS) $(SPHINXSAVEWARNINGS) $(SOURCEDIR) $(BUILDDIR)/html"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "doc/src/conf.py",
+      "lines": [
+        461,
+        463
+      ],
+      "symbol": null,
+      "snippet": "intersphinx_mapping = get_intersphinx_mapping(\n    packages={\"matplotlib\", \"mpmath\", \"scipy\", \"numpy\"},\n)"
+    }
+  ],
+  "reproduction": {
+    "script": null,
+    "no_script_reason": "not-observable-from-python",
+    "explanation": "The reported failure occurs during the Sphinx documentation build and depends on fetching an external inventory. Importing SymPy cannot exercise that build. The container also lacks make, Sphinx, intersphinx-registry and network access."
+  },
+  "last_run": null,
+  "duplicates": {
+    "reviewed": true,
+    "judgments": [
+      {
+        "candidate": "issue:5680",
+        "verdict": "related",
+        "part": "Request to enable sphinx.ext.intersphinx",
+        "reason": "The enhancement requests adoption of Intersphinx and other Sphinx extensions. Inspection of doc/src/conf.py confirms Intersphinx is already enabled. The request describes no inventory download failure."
+      },
+      {
+        "candidate": "issue:26688",
+        "verdict": "related",
+        "part": null,
+        "reason": "The downstream build successfully loads a SymPy inventory for a different release, leaving an obsolete MatrixBase reference unresolved. I checked that MatrixBase.__module__ is now sympy.matrices.matrixbase. Providing versioned SymPy inventories would address that mismatch independently of SciPy inventory availability."
+      },
+      {
+        "candidate": "issue:23784",
+        "verdict": "related",
+        "part": null,
+        "reason": "Both reports concern failed documentation previews. The candidate attributes failures to workflow triggering and provides no evidence of an inventory download warning. Its historical docs-preview.yml is absent from this checkout, and the linked run could not be inspected offline."
+      },
+      {
+        "candidate": "issue:16054",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Running the four reported has() calls returned True, True, True and False. This concerns structural expression matching and involves neither Sphinx nor external inventories."
+      },
+      {
+        "candidate": "issue:6614",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "The candidate concerns manually maintained links between published documentation versions. Automating sidebar updates would leave the SciPy inventory fetch and build warning policy unchanged."
+      },
+      {
+        "candidate": "issue:20517",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "The request concerns disabling browser-side SymPy Live activation when selecting code on published documentation pages. It does not involve the documentation build or Intersphinx."
+      }
+    ],
+    "clusters": []
+  },
+  "provenance": {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "high",
+    "prompt_version": "review-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
 }
