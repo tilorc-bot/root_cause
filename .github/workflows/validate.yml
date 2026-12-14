@@ -26,9 +26,11 @@ jobs:
           python-version: "3.12"
       - name: Install validator dependencies and SymPy master
         run: |
-          pip install pyyaml jsonschema mpmath
+          pip install pyyaml jsonschema mpmath pytest
           git clone --quiet --filter=blob:none https://github.com/sympy/sympy.git "$RUNNER_TEMP/sympy"
           pip install --no-deps -e "$RUNNER_TEMP/sympy"
+      - name: Test the validator
+        run: python -m pytest -q -p no:cacheprovider tools/tests
       - name: Validate
         run: |
           base=""

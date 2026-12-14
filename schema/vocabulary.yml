@@ -18,7 +18,7 @@
 #                 (sympy.integrate, sympy.Expr.subs); validated by resolving
 #                 them in SymPy. No vocabulary list: SymPy itself is the list.
 #   component     DERIVED, never judged: the dotted module of each location
-#                 record (sympy/core/expr.py -> core.expr). Valid only if the
+#                 record (sympy/polys/polytools.py -> polys.polytools). Valid only if the
 #                 module exists in the SymPy tree at the location's commit.
 #   exception_type, regression
 #                 MEASURED, never judged: exception_type comes from the
@@ -100,10 +100,19 @@ location_source:
   fix-pr: Taken from the diff of a merged pull request.
 
 duplicate_verdict:
+  duplicate: The same defect reported again (the whole issue, or the named part).
   same-root-cause: The two share the root cause (the whole issue, or the named part).
   related: Same area or mechanism, but a fix for one would not fix the other.
   unrelated: No shared cause.
   uncertain: Could not decide with the evidence available.
+
+# How strongly a cluster membership is established, weakest first. A cluster's
+# own level is derived: the lowest level of its members.
+evidence_level:
+  code-reading: Claimed by the reviewer from reading code (and possibly reproducing each issue), without an experiment that ties both to the same code.
+  reproduced-traced: Claimed by the reviewer, not verified by the pipeline - both issues reproduced and traced to the same code by experiment (tracing, instrumenting or patching in memory).
+  working-diff-replay: One recorded working diff, replayed completely on a clean copy of SymPy, changes the result of both issues' scripts. Not assigned by the pipeline yet; replay results are recorded for later study.
+  merged-fix: One merged upstream fix changes the result of both issues; both members record the same fix_commit.
 
 proposed_term_facet:
   mechanism: proposed new mechanism term

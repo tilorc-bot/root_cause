@@ -1,7 +1,7 @@
 {
   "id": "0001",
   "title": "Expr._eval_interval misses a jump when the pole is inside a function's argument",
-  "status": "confirmed",
+  "evidence_level": "code-reading",
   "locations": [
     {
       "kind": "root-cause",
@@ -20,8 +20,12 @@
     {
       "issue": 30319,
       "part": "example 4",
-      "status": "confirmed",
+      "evidence_level": "code-reading",
+      "locations": [
+        0
+      ],
       "evidence": "README.md",
+      "fix_commit": null,
       "provenance": {
         "model": "human",
         "reasoning_effort": null,
@@ -32,8 +36,12 @@
     {
       "issue": 31760,
       "part": null,
-      "status": "confirmed",
+      "evidence_level": "code-reading",
+      "locations": [
+        0
+      ],
       "evidence": "README.md",
+      "fix_commit": null,
       "provenance": {
         "model": "human",
         "reasoning_effort": null,

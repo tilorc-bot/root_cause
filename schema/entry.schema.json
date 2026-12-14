@@ -22,11 +22,12 @@
     "reproduction",
     "last_run",
     "duplicates",
+    "working_diff",
     "provenance"
   ],
   "properties": {
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "issue": {
       "type": "integer",
@@ -87,7 +88,7 @@
         "type": "string",
         "pattern": "^[a-z_][a-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$"
       },
-      "description": "DERIVED from locations by tools/validate.py (sympy/core/expr.py -> core.expr). Never set by hand or by an LLM."
+      "description": "DERIVED from locations by tools/validate.py (sympy/polys/polytools.py -> polys.polytools). Never set by hand or by an LLM."
     },
     "exception_type": {
       "type": [
@@ -276,41 +277,53 @@
       "additionalProperties": false,
       "required": [
         "reviewed",
-        "judgments",
+        "answer",
+        "considered",
         "clusters"
       ],
+      "description": "The answer to the open question whether this issue is a duplicate of, or shares a root cause with, any other issue, and the reviewer's own shortlist.",
       "properties": {
         "reviewed": {
           "type": "boolean",
-          "description": "False when the entry was written without a duplicate review (backlog pass)."
+          "description": "False when the entry was written without the duplicate question (backlog pass)."
         },
-        "judgments": {
+        "answer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 8000,
+          "description": "The reviewer's answer, including what was checked and what was not. Null when not reviewed."
+        },
+        "considered": {
           "type": "array",
+          "description": "Every issue the reviewer seriously considered: the part of it, the verdict and the evidence. The reviewer chose these; no retrieval step did.",
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "candidate",
-              "verdict",
+              "issue",
               "part",
-              "reason"
+              "verdict",
+              "evidence"
             ],
             "properties": {
-              "candidate": {
-                "type": "string",
-                "pattern": "^(issue:[1-9][0-9]*|cluster:[0-9]{4})$"
-              },
-              "verdict": {
-                "$ref": "#/$defs/duplicate_verdict"
+              "issue": {
+                "type": "integer",
+                "minimum": 1
               },
               "part": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "maxLength": 200
+                "maxLength": 300,
+                "description": "Which part of the other issue (and of this one, if only part of it), or null for the whole issue."
               },
-              "reason": {
+              "verdict": {
+                "$ref": "#/$defs/duplicate_verdict"
+              },
+              "evidence": {
                 "type": "string",
                 "minLength": 10,
                 "maxLength": 3000
@@ -330,6 +343,189 @@
     },
     "provenance": {
       "$ref": "#/$defs/provenance"
+    },
+    "working_diff": {
+      "description": "The agent's working diff: the changes it left in its writable SymPy copy at the end of the review, replayed on a clean copy. A record of what it tried while investigating, NOT a proposed fix. Null when the run did not capture one.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "status",
+            "file",
+            "base_commit",
+            "files_changed",
+            "lines_added",
+            "lines_removed",
+            "problems",
+            "replay_status",
+            "replay",
+            "context"
+          ],
+          "properties": {
+            "kind": {
+              "const": "agent-working-diff"
+            },
+            "status": {
+              "enum": [
+                "empty",
+                "recorded",
+                "too-large",
+                "withheld",
+                "incomplete",
+                "not-captured"
+              ],
+              "description": "empty: no change (a normal result); recorded: complete, in working.diff; too-large / withheld (failed the secret scan): complete, kept only on the automation host; incomplete: the capture is partial (cut at the size limit, an error, or changes a text diff cannot represent such as binary, empty or special files), see problems; not-captured: the run ended before the diff was taken."
+            },
+            "file": {
+              "enum": [
+                "working.diff",
+                null
+              ]
+            },
+            "base_commit": {
+              "$ref": "#/$defs/commit"
+            },
+            "files_changed": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "maxItems": 500
+            },
+            "lines_added": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lines_removed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "replay": {
+              "type": "array",
+              "description": "Reproduction scripts run on a clean copy of base_commit, before and after applying the diff, classified the same way (tools/rclib/repro.py).",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "issue",
+                  "script",
+                  "before",
+                  "before_line",
+                  "after",
+                  "after_line",
+                  "changed"
+                ],
+                "properties": {
+                  "issue": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "script": {
+                    "enum": [
+                      "this-entry",
+                      "catalogue",
+                      "pending"
+                    ],
+                    "description": "this entry's repro.py, a catalogued issue's, or one from an open add-issue pull request"
+                  },
+                  "before": {
+                    "enum": [
+                      "fixed",
+                      "bug-present",
+                      "script-error",
+                      "timeout"
+                    ]
+                  },
+                  "before_line": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "after": {
+                    "enum": [
+                      "fixed",
+                      "bug-present",
+                      "script-error",
+                      "timeout"
+                    ]
+                  },
+                  "after_line": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
+                  "changed": {
+                    "type": "boolean",
+                    "description": "The outcome or the BUG line differs."
+                  }
+                }
+              }
+            },
+            "context": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "model",
+                "reasoning_effort",
+                "prompt_version",
+                "hidden"
+              ],
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "reasoning_effort": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "prompt_version": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "hidden": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^(cluster:[0-9]{4}|entry:[1-9][0-9]*)$"
+                  },
+                  "description": "Clusters and entries hidden from the reviewer's data (held-out tests)."
+                }
+              }
+            },
+            "problems": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "maxItems": 50,
+              "description": "Why the diff or its replay is incomplete: partial capture, files the diff cannot represent, a patch that did not apply, scripts that could not be run or were skipped."
+            },
+            "replay_status": {
+              "enum": [
+                "complete",
+                "incomplete",
+                "not-run"
+              ],
+              "description": "complete: the whole diff applied and every selected script ran; incomplete: see problems. Replay results are recorded for later study; no evidence level is derived from them by the pipeline."
+            }
+          }
+        }
+      ]
     }
   },
   "allOf": [
@@ -448,7 +644,7 @@
             "null"
           ],
           "pattern": "^sympy(\\.[A-Za-z_][A-Za-z0-9_]*)+$",
-          "description": "Qualified name: module, then class and function, e.g. sympy.core.expr.Expr._eval_interval. Required for Python files inside the sympy package, null for other files."
+          "description": "Qualified name: module, then class and function, e.g. sympy.polys.polytools.Poly.degree. Required for Python files inside the sympy package, null for other files."
         },
         "snippet": {
           "type": "string",
@@ -511,6 +707,10 @@
     "proposed_term_facet": {
       "type": "string",
       "x-vocabulary": "proposed_term_facet"
+    },
+    "evidence_level": {
+      "type": "string",
+      "x-vocabulary": "evidence_level"
     }
   }
 }
