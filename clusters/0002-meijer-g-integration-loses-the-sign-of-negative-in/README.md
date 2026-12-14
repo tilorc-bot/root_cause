@@ -3,8 +3,6 @@
 
 # 0002: Meijer G integration loses the sign of negative inputs when denesting powers
 
-# NNNN: Meijer G integration loses the sign of negative inputs when denesting powers
-
 | | |
 | --- | --- |
 | **Issues** | [#30319](https://github.com/sympy/sympy/issues/30319) example 5 (all three primitives), [#23566](https://github.com/sympy/sympy/issues/23566) current `meijerg=True` case, [#30231](https://github.com/sympy/sympy/issues/30231) |

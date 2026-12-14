@@ -28,16 +28,28 @@
       "snippet": "            inf, sup = domain.inf, domain.sup\n            if sup - inf is S.Infinity:\n                domain = Interval(0, period, False, True).intersect(_domain)\n                _domain = domain"
     },
     {
-      "kind": "root-cause",
+      "kind": "failure-site",
       "source": "llm",
       "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
-      "path": "sympy/integrals/transforms.py",
+      "path": "sympy/functions/elementary/piecewise.py",
       "lines": [
-        769,
-        773
+        621,
+        627
       ],
-      "symbol": "sympy.integrals.transforms._inverse_mellin_transform",
-      "snippet": "        if g.is_Add:\n            # do all terms separately\n            ress = [_inverse_mellin_transform(G, s, x, strip, as_meijerg,\n                                              noconds=False)\n                    for G in g.args]"
+      "symbol": "sympy.functions.elementary.piecewise.Piecewise._eval_interval",
+      "snippet": "            k = abei[i][-2]._eval_interval(x, a, b)\n            if k is Undefined:\n                return Piecewise((sum, hi <= upto), (Undefined, True))\n            else:\n                sum += k\n                upto = b\n        return sum"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/integrals/meijerint.py",
+      "lines": [
+        1997,
+        2002
+      ],
+      "symbol": "sympy.integrals.meijerint._meijerint_definite_3",
+      "snippet": "            for r, c in ress:\n                res += r\n                conds += [c]\n            c = And(*conds)\n            if c != False:\n                return res, c"
     },
     {
       "kind": "root-cause",
@@ -50,6 +62,18 @@
       ],
       "symbol": "sympy.core.expr.Expr._eval_interval",
       "snippet": "            singularities = solveset(self.cancel().as_numer_denom()[1], x,\n                domain=domain)\n            for logterm in self.atoms(log):\n                singularities = singularities | solveset(logterm.args[0], x,\n                    domain=domain)"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1059,
+        1066
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "                    if (a < s) == (s < b) == True:\n                        value += -limit(self, x, s, \"+\") + limit(self, x, s, \"-\")\n                    elif (b < s) == (s < a) == True:\n                        value += limit(self, x, s, \"+\") - limit(self, x, s, \"-\")\n            except TypeError:\n                pass\n\n        return value"
     },
     {
       "kind": "root-cause",
@@ -86,6 +110,18 @@
       ],
       "symbol": "sympy.functions.elementary.piecewise.piecewise_fold",
       "snippet": "        for ec in product(*[\n                (i.args if isinstance(i, Piecewise) else\n                 [(i, true)]) for i in folded]):\n            exprs, conds = zip(*ec)\n            new_args.append((expr.func(*exprs), And(*conds)))"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/integrals/meijerint.py",
+      "lines": [
+        1768,
+        1774
+      ],
+      "symbol": "sympy.integrals.meijerint._meijerint_indefinite_1",
+      "snippet": "    res = piecewise_fold(res, evaluate=None)\n    if res.is_Piecewise:\n        newargs = []\n        for e, c in res.args:\n            e = _my_unpolarify(_clean(e))\n            newargs += [(e, c)]\n        res = Piecewise(*newargs, evaluate=False)"
     }
   ],
   "members": [
