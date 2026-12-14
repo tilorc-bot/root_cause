@@ -1,0 +1,54 @@
+{
+  "sympy_commit": "f689572755392836b112f8e2cd9573900bd07d71",
+  "locations": [
+    {
+      "ref": "cluster:0001",
+      "kind": "root-cause",
+      "recorded": {
+        "sympy_commit": "0e56a08d97dfbf19efe1c788a0aabe71c7a2fc25",
+        "path": "sympy/core/expr.py",
+        "lines": [
+          1047,
+          1051
+        ],
+        "symbol": "sympy.core.expr.Expr._eval_interval"
+      },
+      "current": {
+        "status": "found",
+        "path": "sympy/core/expr.py",
+        "lines": [
+          1047,
+          1051
+        ],
+        "symbol": "sympy.core.expr.Expr._eval_interval",
+        "how": "symbol"
+      }
+    }
+  ],
+  "by_symbol": {
+    "sympy.core.expr.Expr._eval_interval": [
+      {
+        "ref": "cluster:0001",
+        "kind": "root-cause",
+        "status": "found",
+        "lines": [
+          1047,
+          1051
+        ]
+      }
+    ]
+  },
+  "by_file": {
+    "sympy/core/expr.py": [
+      {
+        "ref": "cluster:0001",
+        "kind": "root-cause",
+        "status": "found",
+        "lines": [
+          1047,
+          1051
+        ]
+      }
+    ]
+  }
+}

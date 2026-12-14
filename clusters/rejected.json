@@ -1,0 +1,4 @@
+{
+  "description": "Pairs that were proposed as sharing a root cause and rejected by a person. Candidate retrieval never proposes these pairs again. a and b are 'issue:N' or 'cluster:NNNN'.",
+  "pairs": []
+}

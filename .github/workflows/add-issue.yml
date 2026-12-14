@@ -1,0 +1,36 @@
+name: add-issue
+
+# Open a PR that requests a catalogue entry for one SymPy issue: it adds the
+# deterministic index record and a placeholder entry. See tools/open_issue_pr.sh.
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: SymPy issue number
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: write
+
+concurrency:
+  group: add-issue-${{ inputs.issue }}
+
+jobs:
+  add-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml jsonschema
+      - name: Open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ inputs.issue }}
+        run: tools/open_issue_pr.sh "$ISSUE"

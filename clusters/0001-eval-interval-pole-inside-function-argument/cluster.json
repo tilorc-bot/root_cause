@@ -1,0 +1,51 @@
+{
+  "id": "0001",
+  "title": "Expr._eval_interval misses a jump when the pole is inside a function's argument",
+  "status": "confirmed",
+  "locations": [
+    {
+      "kind": "root-cause",
+      "source": "human",
+      "sympy_commit": "0e56a08d97dfbf19efe1c788a0aabe71c7a2fc25",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1047,
+        1051
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "            singularities = solveset(self.cancel().as_numer_denom()[1], x,\n                domain=domain)\n            for logterm in self.atoms(log):\n                singularities = singularities | solveset(logterm.args[0], x,\n                    domain=domain)"
+    }
+  ],
+  "members": [
+    {
+      "issue": 30319,
+      "part": "example 4",
+      "status": "confirmed",
+      "evidence": "README.md",
+      "provenance": {
+        "model": "human",
+        "reasoning_effort": null,
+        "prompt_version": null,
+        "date": "2026-12-13"
+      }
+    },
+    {
+      "issue": 31760,
+      "part": null,
+      "status": "confirmed",
+      "evidence": "README.md",
+      "provenance": {
+        "model": "human",
+        "reasoning_effort": null,
+        "prompt_version": null,
+        "date": "2026-12-13"
+      }
+    }
+  ],
+  "provenance": {
+    "model": "human",
+    "reasoning_effort": null,
+    "prompt_version": null,
+    "date": "2026-12-13"
+  }
+}
