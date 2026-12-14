@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "issue": 31467,
+  "summary": "Constructing `Mod(2**(2**3), n)` with both powers unevaluated and `n` a positive integer symbol raises `TypeError`. The modular exponentiation branch in `Pow._eval_Mod` recognizes the nested numeric exponent and calls `int(q)` without checking whether the modulus is a concrete integer. An in-memory `q.is_Integer` guard let the expression remain symbolic and produce the correct remainders after substitution.",
+  "kind": "bug",
+  "symptom": "exception",
+  "mechanism": "unchecked-conversion",
+  "features": [
+    "Mod",
+    "Pow",
+    "assumptions",
+    "integer-modular",
+    "symbolic-parameter",
+    "unevaluated-input"
+  ],
+  "entry_points": [
+    "sympy.Mod",
+    "sympy.Pow",
+    "sympy.symbols"
+  ],
+  "component": [
+    "core.expr",
+    "core.power"
+  ],
+  "exception_type": "TypeError",
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [],
+  "locations": [
+    {
+      "kind": "failure-site",
+      "source": "traceback",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        371,
+        373
+      ],
+      "symbol": "sympy.core.expr.Expr.__int__",
+      "snippet": "    def __int__(self) -> int:\n        if not self.is_number:\n            raise TypeError(\"Cannot convert symbols to int\")"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/power.py",
+      "lines": [
+        395,
+        396
+      ],
+      "symbol": "sympy.core.power.Pow._eval_Mod",
+      "snippet": "            if isinstance(exp, Pow) and exp.is_integer and exp.is_number:\n                bit_length = int(q).bit_length()"
+    }
+  ],
+  "reproduction": {
+    "script": "repro.py",
+    "no_script_reason": null,
+    "explanation": "`/work/out/repro.py` checks that constructing the symbolic modulus succeeds and that substituting 1, 2, 3, 7, and 257 yields the remainders of 256, computed independently with Python's three-argument `pow`."
+  },
+  "last_run": {
+    "exit_code": 1,
+    "outcome": "bug-present",
+    "bug_line": "BUG: exception TypeError: Cannot convert symbols to int",
+    "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+    "ran_at": "2026-12-14T17:42:00Z",
+    "runner": "root_cause-automation gate: docker, --network none, SymPy baked into the image"
+  },
+  "duplicates": {
+    "reviewed": false,
+    "judgments": [],
+    "clusters": []
+  },
+  "provenance": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "prompt_version": "backlog-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
+}

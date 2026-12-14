@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "issue": 31760,
+  "summary": "On commit 2ab88a235492ff3805a1fc2fe033147df403a78c, `integrate(exp(-1/x**2)/x**2, (x, -1, 1))` returns `-sqrt(pi)*erf(1)` instead of `sqrt(pi)*erfc(1)`, approximately 0.278806. `Expr._eval_interval` searches for zeros of the primitive’s outer denominator and of logarithm arguments, so it misses the pole inside `erf(1/x)` and omits the primitive’s jump at zero. A scratch monkeypatch that supplied zero to the existing correction recovered the correct Gaussian, sine integral, arctangent, hyperbolic tangent, and mixed-jump results. Symbolic poles also require resolving whether they lie inside the interval or on an endpoint, and symbolic bounds can bypass the singularity scan entirely.",
+  "kind": "bug",
+  "symptom": "wrong-result",
+  "mechanism": "missed-singularity",
+  "features": [
+    "Si",
+    "assumptions",
+    "atan",
+    "definite-integral",
+    "erf",
+    "erfc",
+    "one-sided-limit",
+    "pole-in-argument",
+    "symbolic-parameter",
+    "tanh"
+  ],
+  "entry_points": [
+    "sympy.Expr.diff",
+    "sympy.Expr.subs",
+    "sympy.Si",
+    "sympy.atan",
+    "sympy.erf",
+    "sympy.erfc",
+    "sympy.exp",
+    "sympy.integrate",
+    "sympy.sin",
+    "sympy.symbols",
+    "sympy.tanh"
+  ],
+  "component": [
+    "core.expr"
+  ],
+  "exception_type": null,
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [],
+  "locations": [
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1066,
+        1066
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "        return value"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1047,
+        1051
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "            singularities = solveset(self.cancel().as_numer_denom()[1], x,\n                domain=domain)\n            for logterm in self.atoms(log):\n                singularities = singularities | solveset(logterm.args[0], x,\n                    domain=domain)"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1038,
+        1044
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "        value = B - A\n\n        if a.is_comparable and b.is_comparable:\n            if a < b:\n                domain = Interval(a, b)\n            else:\n                domain = Interval(b, a)"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1052,
+        1064
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "                    if not s.is_comparable:\n                        continue\n                    if (a < s) == (s < b) == True:\n                        value += -limit(self, x, s, \"+\") + limit(self, x, s, \"-\")\n                    elif (b < s) == (s < a) == True:\n                        value += limit(self, x, s, \"+\") - limit(self, x, s, \"-\")\n            except TypeError:\n                pass"
+    }
+  ],
+  "reproduction": {
+    "script": "repro.py",
+    "no_script_reason": null,
+    "explanation": "`/work/out/repro.py` compares the results with exact values derived by splitting at each pole. It uses a reciprocal substitution for the Gaussian and sine integrals and one-sided primitive limits for the interval checks. Independent mpmath quadrature confirmed the Gaussian value. The script checks both integration directions, shifted poles inside, outside, and at the endpoints, and the direct interval-evaluation cases."
+  },
+  "last_run": {
+    "exit_code": 1,
+    "outcome": "bug-present",
+    "bug_line": "BUG: Gaussian returned -sqrt(pi)*erf(1), expected sqrt(pi)*erfc(1). Also failing: Gaussian reversed, Gaussian z=0, tanh derivative a=0, sine integral, erfc a=0, erfc a=1, Si bound=0, Si bound=-1, erf rational argument, fixed mixed jump, moving mixed jump, Gaussian a=0, Gaussian a=1/2, Gaussian a=-1, Gaussian a=1, tanh fixed, tanh a=0, tanh a=1, atan fixed, atan a=0, atan a=1",
+    "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+    "ran_at": "2026-12-14T17:44:43Z",
+    "runner": "root_cause-automation gate: docker, --network none, SymPy baked into the image"
+  },
+  "duplicates": {
+    "reviewed": false,
+    "judgments": [],
+    "clusters": []
+  },
+  "provenance": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "prompt_version": "backlog-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
+}

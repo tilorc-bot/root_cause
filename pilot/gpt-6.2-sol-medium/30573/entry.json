@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "issue": 30573,
+  "summary": "The reporter requests Espresso support in `sympy.logic.boolalg.simplify_logic` after observing runtimes of at least a minute on ten-variable Boolean expressions. The current implementation builds a truth table and uses Quine–McCluskey-style minimization, which can take exponential time. By default, `simplify_logic` skips truth-table minimization above eight variables, and `force=True` lifts that cutoff.",
+  "kind": "enhancement",
+  "symptom": null,
+  "mechanism": null,
+  "features": [
+    "boolean-input",
+    "large-input"
+  ],
+  "entry_points": [
+    "sympy.logic.boolalg.simplify_logic"
+  ],
+  "component": [],
+  "exception_type": null,
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [],
+  "locations": [],
+  "reproduction": {
+    "script": null,
+    "no_script_reason": "not-a-bug",
+    "explanation": "The requested algorithm is an enhancement. The report gives a runtime observation without specifying an incorrect Boolean result or a runtime requirement that a regression script could assert."
+  },
+  "last_run": null,
+  "duplicates": {
+    "reviewed": false,
+    "judgments": [],
+    "clusters": []
+  },
+  "provenance": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "prompt_version": "backlog-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "issue": 31758,
+  "summary": "At zero from the left, SymPy returns exp(pi/2) for exp(atan(1/x)) and 1 for exp(floor(x)), where the correct limits are exp(-pi/2) and exp(-1). The two-sided limit of exp(atan(1/x)) also returns exp(pi/2) because Limit.doit sees equal one-sided results and skips the ValueError. The exponential's leading-term method drops the approach direction when evaluating its exponent. Forwarding cdir in a runtime monkeypatch made every reproduction check pass.",
+  "kind": "bug",
+  "symptom": "wrong-result",
+  "mechanism": "lost-direction",
+  "features": [
+    "atan",
+    "exp",
+    "floor",
+    "one-sided-limit",
+    "pole-in-argument"
+  ],
+  "entry_points": [
+    "sympy.Symbol",
+    "sympy.atan",
+    "sympy.exp",
+    "sympy.floor",
+    "sympy.limit",
+    "sympy.symbols"
+  ],
+  "component": [
+    "functions.elementary.exponential",
+    "series.limits"
+  ],
+  "exception_type": null,
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [],
+  "locations": [
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/series/limits.py",
+      "lines": [
+        374,
+        375
+      ],
+      "symbol": "sympy.series.limits.Limit.doit",
+      "snippet": "                elif ex == 0:\n                    return coeff"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/series/limits.py",
+      "lines": [
+        229,
+        236
+      ],
+      "symbol": "sympy.series.limits.Limit.doit",
+      "snippet": "        if str(dir) == '+-':\n            r = limit(e, z, z0, dir='+')\n            l = limit(e, z, z0, dir='-')\n            if isinstance(r, Limit) and isinstance(l, Limit):\n                if r.args[0] == l.args[0]:\n                    return self\n            if r == l:\n                return l"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/functions/elementary/exponential.py",
+      "lines": [
+        550,
+        553
+      ],
+      "symbol": "sympy.functions.elementary.exponential.exp._eval_as_leading_term",
+      "snippet": "    def _eval_as_leading_term(self, x, logx, cdir):\n        from sympy.calculus.util import AccumBounds\n        arg = self.args[0].cancel().as_leading_term(x, logx=logx)\n        arg0 = arg.subs(x, 0)"
+    }
+  ],
+  "reproduction": {
+    "script": "repro.py",
+    "no_script_reason": null,
+    "explanation": "/work/out/repro.py checks the exact one-sided values and requires ValueError for the two-sided call. As x approaches zero, 1/x tends to signed infinity and atan tends to the corresponding signed pi/2. Continuity and strict monotonicity of exp give distinct one-sided limits. On (-1, 0), floor(x) is identically -1, so its exponential has left-hand limit exp(-1). The script checks the bare atan left-hand limit and the exponential right-hand limit as controls."
+  },
+  "last_run": {
+    "exit_code": 1,
+    "outcome": "bug-present",
+    "bug_line": "BUG: limit(exp(atan(1/x)), x, 0, '-') returned exp(pi/2), expected exp(-pi/2) | limit(exp(atan(1/x)), x, 0, '+-') returned exp(pi/2), expected ValueError | limit(exp(floor(x)), x, 0, '-') returned 1, expected exp(-1)",
+    "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+    "ran_at": "2026-12-14T17:53:40Z",
+    "runner": "root_cause-automation gate: docker, --network none, SymPy baked into the image"
+  },
+  "duplicates": {
+    "reviewed": false,
+    "judgments": [],
+    "clusters": []
+  },
+  "provenance": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "prompt_version": "backlog-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
+}

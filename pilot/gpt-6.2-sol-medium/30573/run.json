@@ -1,0 +1,30 @@
+{
+  "issue": 30573,
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "status": "valid",
+  "error": null,
+  "errors": [],
+  "notes": [],
+  "wall_seconds": 23.7,
+  "usage": {
+    "input_tokens": 80018,
+    "cached_input_tokens": 55936,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 759,
+    "reasoning_output_tokens": 83
+  },
+  "upstream": {
+    "suggested": [
+      "Enhancement",
+      "logic"
+    ],
+    "missing_upstream": [
+      "Enhancement",
+      "logic"
+    ],
+    "disagree": [],
+    "unmapped": [],
+    "flag": false
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "issue": 30394,
+  "summary": "The GitHub Actions Build Docs job and CircleCI docs preview can fail when Sphinx cannot fetch SciPy's intersphinx inventory. Both jobs run `make html`, and the HTML target passes `-W` to Sphinx, turning the inventory-fetch warning into a build failure. SymPy registers SciPy as an intersphinx target in `doc/src/conf.py`, so the failure can occur independently of the changes in a pull request.",
+  "kind": "bug",
+  "symptom": "build-failure",
+  "mechanism": null,
+  "features": [
+    "external-service"
+  ],
+  "entry_points": [],
+  "component": [],
+  "exception_type": null,
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [],
+  "locations": [
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "doc/Makefile",
+      "lines": [
+        71,
+        74
+      ],
+      "symbol": null,
+      "snippet": "printwarnings:\n\t@printf \"\\033[0;31mThe docs build failed with the following errors:\\033[0m\\n\"\n\t@cat $(WARNINGSFILE)\n\texit 1"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "doc/Makefile",
+      "lines": [
+        58,
+        66
+      ],
+      "symbol": null,
+      "snippet": "_html: SPHINXOPTS += -W --keep-going"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "doc/src/conf.py",
+      "lines": [
+        460,
+        463
+      ],
+      "symbol": null,
+      "snippet": "# Enable links to other packages\nintersphinx_mapping = get_intersphinx_mapping(\n    packages={\"matplotlib\", \"mpmath\", \"scipy\", \"numpy\"},\n)"
+    }
+  ],
+  "reproduction": {
+    "script": null,
+    "no_script_reason": "not-observable-from-python",
+    "explanation": "The reported failure occurs in the Sphinx documentation build when an external inventory fetch fails. Importing SymPy does not exercise that build path, so no reproduction script was run and there is no observed exit code."
+  },
+  "last_run": null,
+  "duplicates": {
+    "reviewed": false,
+    "judgments": [],
+    "clusters": []
+  },
+  "provenance": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "prompt_version": "backlog-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
+}
