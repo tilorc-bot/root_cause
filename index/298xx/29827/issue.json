@@ -1,0 +1,15 @@
+{
+  "number": 29827,
+  "title": "`dsolve` misses special solution when applying initial conditions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2026-06-03T13:41:16Z",
+  "updated_at": "2026-06-15T12:30:19Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/29827",
+  "body": "For example, $y' = \\log(y),\\ y(1)=1$ has $y=1$ as a solution, but the following code returns `False`.\n\n```python\nfrom sympy import *\nx = symbols('x')\ny = Function('y')\node = Eq(Derivative(y(x), x), log(y(x)))\ndsolve(ode, func=y(x), ics={y(1): 1}) # except : y = 1\n```\n\nThere are other examples as well.\n\n```python\node = Eq(Derivative(y(x), x), y(x)*(1 - y(x)))\ndsolve(ode, y(x), ics={y(0): 0}) # expected : y = 0\n# ValueError: Couldn't solve for initial conditions\n```\n\n```python\node = Eq(Derivative(y(x), (x, 2)), y(x)*(y(x) - 1))\ndsolve(ode, y(x), ics={y(0): 1, Derivative(y(x), x).subs(x, 0): 0}) # expected : y = 1\n# actual: the constant solution is not returned\n```\n\nThis seems to be a problem where constant solutions cannot be returned. However, the following example is not a constant solution.\n\n```python\node = Eq(Derivative(y(x), x), sqrt(x - y(x))) \ndsolve(ode,func=y(x), ics={y(2): 1}) # expected : y(x) = x - 1\n```\n\nIn the first example, solving without the `ics` option gives $li(y(x)) = C_1 + x$. It seems that the current solving method tries to determine $C_1$ from this equation using the initial condition.\n\nI don't have a clear idea of how to fix it.\nBesides trying various hints, one possible approach would be to search for obvious solutions such as constants. However, I'm not sure whether doing so would be worthwhile, and it would not cover the non-constant case. Alternatively, should the final example perhaps be considered separately?\n"
+}

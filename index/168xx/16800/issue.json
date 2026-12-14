@@ -1,0 +1,17 @@
+{
+  "number": 16800,
+  "title": "Substituting symbols with SparseMatrix in simple expressions raises ValueError",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "matrices",
+    "matrices.expressions"
+  ],
+  "created_at": "2019-05-10T00:23:29Z",
+  "updated_at": "2019-05-15T18:05:18Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/16800",
+  "body": "I'm trying to substitute symbols in an expression with SparseMatrix. This issue was discussed earlier on Gitter @asmeurer . The following code reproduces the error:\n\n```\na = smp.SparseMatrix([[1, 2], [3, 4]])\nb = smp.Matrix([[1, 2], [3, 4]])\nc, d = smp.symbols('c d')\n(c + d).subs([(c, a), (d, b)], simultaneous=True)\nTraceback (most recent call last):\n  File \"<input>\", line 5, in <module>\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/core/basic.py\", line 984, in subs\n    d = Dummy(commutative=new.is_commutative)\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/core/symbol.py\", line 343, in __new__\n    cls._sanitize(assumptions, cls)\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/core/symbol.py\", line 178, in _sanitize\n    '%scommutativity must be True or False.' % whose)\nValueError: Dummy commutativity must be True or False.\n```\n\nIf `c` and `d` are `MatrixSymbol` with the correct shape, `subs` works but `doit` gives an AttributeError\n```\na = smp.SparseMatrix([[1, 2], [3, 4]])\nb = smp.Matrix([[1, 2], [3, 4]])\nc, d = MatrixSymbol('c', 2, 2), MatrixSymbol('d', 2, 2)\n(c*d).subs([(c, a), (d, b)])\n(c*d).subs([(c, a), (d, b)]).doit()\nTraceback (most recent call last):\n  File \"<input>\", line 5, in <module>\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/matrices/expressions/matmul.py\", line 138, in doit\n    expr = canonicalize(MatMul(*args))\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/strategies/core.py\", line 11, in exhaustive_rl\n    new, old = rule(expr), expr\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/strategies/core.py\", line 95, in switch_rl\n    return rl(expr)\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/strategies/core.py\", line 85, in do_one_rl\n    result = rl(expr)\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/matrices/expressions/matmul.py\", line 190, in any_zeros\n    for arg in mul.args]):\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/matrices/expressions/matmul.py\", line 190, in <listcomp>\n    for arg in mul.args]):\n  File \"/home/hcui7/miniconda3/envs/dian/lib/python3.7/site-packages/sympy/matrices/matrices.py\", line 2141, in __getattr__\n    \"%s has no attribute %s.\" % (self.__class__.__name__, attr))\nAttributeError: ImmutableSparseMatrix has no attribute is_ZeroMatrix.\n```"
+}

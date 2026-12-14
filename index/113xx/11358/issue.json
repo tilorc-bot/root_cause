@@ -1,0 +1,15 @@
+{
+  "number": 11358,
+  "title": "Fu module doesn't have tan half identity",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2016-07-08T00:19:01Z",
+  "updated_at": "2016-07-08T21:45:05Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11358",
+  "body": "tan(x/2) = sin(x)/(1 + cos(x)), as can be verified the hard way:\n\n``` py\nIn [62]: tan(x/2).rewrite(exp).simplify()\nOut[62]:\n  ⎛   ⅈ⋅x    ⎞\nⅈ⋅⎝- ℯ    + 1⎠\n──────────────\n    ⅈ⋅x\n   ℯ    + 1\n\nIn [63]: (sin(x)/(1 + cos(x))).rewrite(exp).simplify()\nOut[63]:\n  ⎛   ⅈ⋅x    ⎞\nⅈ⋅⎝- ℯ    + 1⎠\n──────────────\n    ⅈ⋅x\n   ℯ    + 1\n```\n\n(I couldn't find a way to get SymPy to rewrite one into the other)\n\nIt doesn't look like any of the functions in the fu module handle this (unless I misunderstood the `FU` object)\n\n```\nIn [64]: for f in FU:\n    print(f, FU[f](tan(x/2)))\n   ....:\nTR10 tan(x/2)\nTR111 tan(x/2)\nTR2i tan(x/2)\nTR12i tan(x/2)\nTR12 tan(x/2)\nTR16 tan(x/2)\nTR14 tan(x/2)\nTR8 tan(x/2)\nTR22 tan(x/2)\nTR9 tan(x/2)\nTR10i tan(x/2)\nTRmorrie tan(x/2)\nTR15 tan(x/2)\nTR0 tan(x/2)\nTR2 sin(x/2)/cos(x/2)\nL 1\nTR11 tan(x/2)\nTR3 tan(x/2)\nTR6 tan(x/2)\nTR13 tan(x/2)\nTR1 tan(x/2)\nTR5 tan(x/2)\nTR7 tan(x/2)\nTR4 tan(x/2)\n```\n\nThere are actually a few identities for tan(x/2) (it also equals (1 - cos(x))/sin(x), see http://mathworld.wolfram.com/Half-AngleFormulas.html), so probably multiple functions are needed. \n"
+}

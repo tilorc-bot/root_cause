@@ -1,0 +1,15 @@
+{
+  "number": 12071,
+  "title": "Infinite loop in Groebner bases",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2017-01-20T12:16:16Z",
+  "updated_at": "2019-03-13T00:03:50Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/12071",
+  "body": "While trying to use Groebner bases, the following code seems to enter an infinite loop:\n\n    from sympy import *\n\n    a, b, c, d, e, f, g = symbols('a, b, c, d, e, f, g')\n    h, i, j, k, l, m, n = symbols('h, i, j, k, l, m, n')\n    x, y = symbols('x, y')\n\n    u = a*x**3 + b*y**3 + c*x**2 + d*y**2 + e*x + f*y + g\n    v = h*x**3 + i*y**3 + j*x**2 + k*y**2 + l*x + m*y + n\n\n    print(groebner([u, v], x, y))\n\nI'm using SymPy 1.0 and the stack trace is:\n\n    function groebner in polytools.py at line 6483\n      return GroebnerBasis(F, *gens, **args)\n    function __new__ in polytools.py at line 6523\n      G = _groebner(polys, ring, method=opt.method)\n    function groebner in groebnertools.py at line 45\n      G = _groebner(seq, ring)\n    function _buchberger in groebnertools.py at line 238\n      ht = normal(h, G1)\n    function normal in groebnertools.py at line 104\n      h = g.rem([ f[j] for j in J ])\n    function rem in rings.py at line 1464\n      c1 = get(m1, zero) - c*cg\n    function __sub__ in fields.py at line 411\n      return f.new(f.numer*g.denom - f.denom*g.numer, f.denom*g.denom)\n    function new in fields.py at line 259\n      return f.raw_new(*numer.cancel(denom))\n    function cancel in rings.py at line 2186\n      _, p, q = f.cofactors(g)\n    function cofactors in rings.py at line 2102\n      h, cff, cfg = f._gcd(g)\n    function _gcd in rings.py at line 2135\n      return f._gcd_ZZ(g)\n    function _gcd_ZZ in rings.py at line 2140\n      return heugcd(f, g)\n    function heugcd in heuristicgcd.py at line 82\n      h, cff, cfg = heugcd(ff, gg)\n    function heugcd in heuristicgcd.py at line 82\n      h, cff, cfg = heugcd(ff, gg)\n    function heugcd in heuristicgcd.py at line 82\n      h, cff, cfg = heugcd(ff, gg)\n    function heugcd in heuristicgcd.py at line 82\n      h, cff, cfg = heugcd(ff, gg)\n    function heugcd in heuristicgcd.py at line 82\n      h, cff, cfg = heugcd(ff, gg)\n    function heugcd in heuristicgcd.py at line 82\n      h, cff, cfg = heugcd(ff, gg)\n    function heugcd in heuristicgcd.py at line 82\n      h, cff, cfg = heugcd(ff, gg)\n    function heugcd in heuristicgcd.py at line 82\n      h, cff, cfg = heugcd(ff, gg)\n    function heugcd in heuristicgcd.py at line 82\n      h, cff, cfg = heugcd(ff, gg)\n    function heugcd in heuristicgcd.py at line 63\n      gcd, f, g = f.extract_ground(g)\n    function extract_ground in rings.py at line 2000\n      fc = f.content()\n    function content in rings.py at line 1907\n      cont = gcd(cont, coeff)\n    function gcd in pythonintegerring.py at line 78\n      return python_gcd(a, b)\n    function igcd in numbers.py at line 170\n      a, b = b, a % b\n    KeyboardInterrupt"
+}

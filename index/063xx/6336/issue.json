@@ -1,0 +1,19 @@
+{
+  "number": 6336,
+  "title": "cancel() should use ratsimpmodprime when necessary",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Wrong Result",
+    "imported",
+    "polys",
+    "simplify"
+  ],
+  "created_at": "2012-04-22T14:59:10Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6336",
+  "body": "```\nNow that we have rational simplification modulo a prime ideal, we should apply it with cancel().  For example:\n\nIn [87]: cancel((p**2 + 1)/(I*p - 1))\nOut[87]: \n  2    \n p  + 1\n───────\nⅈ⋅p - 1\n\nIn [88]: ratsimpmodprime((p**2 + 1)/(i*p - 1), [i**2 + 1])\nOut[88]: \n-(i - p)\n────────\n   i    \n\nNote that we have to have to apply a dummy for I.  In reality, we should make ratsimpmodprime work with the Polys directly.\n\nTom, am I missing any problems with this plan?\n\nBy the way, the only reason we get the wrong result with cancel() is that we allow I to be a generator in the polys, even though many of the algorithms require that the generators be algebraically independent.\n```\n\nOriginal issue for #6336: http://code.google.com/p/sympy/issues/detail?id=3237\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

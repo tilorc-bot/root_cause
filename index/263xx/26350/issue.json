@@ -1,0 +1,13 @@
+{
+  "number": 26350,
+  "title": "Implementing a \"blacklist\" in sympy.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-03-12T09:51:04Z",
+  "updated_at": "2024-03-21T12:56:39Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/26350",
+  "body": "Is it possible to define some sort of blacklist in sympy? Problem: I have a class, say `class Octionion(Quaternion)` which uses sympy.Quaternion. In my program I have\n\n`u = Quaternion(2,3)*a`\n\nwhere `a` an instance of Octonion. Since Quaternion has the method `__mul__(self,a)` the interpreter, maybe python, calls this method (and not `__rmul__(self,Quaternion(2,3))` with `self := a`) and the result is `SympifyError: SympifyError: octonion(a0, a1, a2, a3, a4, a5, a6, a7)`, which unfortunately seems to be not recoverable. `u = Octonion(2,3)*a` works, similarly `u = a*Quaternion(2,3)`. Here `__mul__(self,Quaternion(2,3))` with `__mul__` from Octonion is used, which automatically changes `Quaternion(2,3)` to `Octonion(2,3)`. Note that multiplication is not commutative, so that the last variant cannot be used. The same problem exists for other operators.\n\nOne idea is that a \"blacklist\" is implemented in Quaternion such that a call like `__mul__(self,a)` with `self = Quaternion(2,3)`  immediately returns NotImplemented with the consequence that now `__rmul__(self,Quaternion(2,3))` with `self = a` returns the correct value. Is this possible or is there a workaround? Of course `u = Octonion(Quaternion(2,3))*a` is a workaround, but this seems ugly and not really applicable, since I must know the type `Octonion, Sedenion, ...` in advance. I simply want to write `u = b*a`  in my program with `b` a Quaternion."
+}

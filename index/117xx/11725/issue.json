@@ -1,0 +1,15 @@
+{
+  "number": 11725,
+  "title": "Rewrite release script",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Releasing"
+  ],
+  "created_at": "2016-10-14T15:40:24Z",
+  "updated_at": "2016-10-14T15:40:24Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11725",
+  "body": "The release script could use some rewriting. The things it does now work, but it has some issues:\n- It uses fabric, which is Python 2 only.\n- It provisions a VM that only has Python 2. \n\nWe should rewrite it with something that supports Python 3, both on the VM and for the user. It may also be better to use Docker than Vagrant. \n"
+}

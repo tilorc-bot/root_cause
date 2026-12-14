@@ -1,0 +1,13 @@
+{
+  "number": 27322,
+  "title": "Why this equation `sign(1-1/x**2)/x**3` hasn't solution. But wolfram has solution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-11-27T21:09:01Z",
+  "updated_at": "2024-11-27T23:37:19Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/27322",
+  "body": "```python\n>>> from sympy import Eq, sign, Symbol, solveset\n>>> x = Symbol('x', real=True)\n>>> solveset(Eq(sign(1-1/x**2)/x**3, 0))\nComplement(ConditionSet(x, Eq(sign((x**2 - 1)/x**2), 0), Complexes), {0})\n```\n\nWolfram: https://www.wolframalpha.com/input?i=2*sign%283+-+1%2Fx%5E2%29%2Fx%5E3+%3D+0\n\n![Image](https://github.com/user-attachments/assets/3d4fea1e-da62-4841-8ed3-aba5cdb18e72)\n"
+}

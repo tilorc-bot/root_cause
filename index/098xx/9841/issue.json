@@ -1,0 +1,15 @@
+{
+  "number": 9841,
+  "title": "manualintegrate((3**x+4**x)/5**x, x) takes long time",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.manualintegrate"
+  ],
+  "created_at": "2015-08-21T01:31:53Z",
+  "updated_at": "2020-01-29T07:47:59Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9841",
+  "body": "```\nfrom sympy.integrals.manualintegrate import manualintegrate\nx = symbols('x')\nmanualintegrate((3**x+4**x)/5**x, x)\n```\n\nI'm not even sure if the manualintegrate terminates. The answer should be: https://www.math.ucdavis.edu/~kouba/CalcTwoDIRECTORY/exponsoldirectory/ExponSol2.html#SOLUTION%209\n\nAlso if you interrupt it and try it again, you get an error:\n\n``` ---------------------------------------------------------------------------\nValueError                                Traceback (most recent call last)\n<ipython-input-12-a05d0390cb4d> in <module>()\n----> 1 manualintegrate((3**x+4**x)/5**x, x)\n\n/Users/mcho421/Projects/sympy/sympy/integrals/manualintegrate.py in manualintegrate(f, var)\n   1143     sympy.integrals.integrals.Integral\n   1144     \"\"\"\n-> 1145     return _manualintegrate(integral_steps(f, var))\n\n/Users/mcho421/Projects/sympy/sympy/integrals/manualintegrate.py in _manualintegrate(rule)\n   1094     evaluator = evaluators.get(rule.__class__)\n   1095     if not evaluator:\n-> 1096         raise ValueError(\"Cannot evaluate rule %s\" % repr(rule))\n   1097     return evaluator(*rule)\n   1098 \n\nValueError: Cannot evaluate rule None\n```\n\nAdditionally `sympy.integrals.manualintegrate(3**x/5**x, x)` gives a RuntimeError: maximum recursion depth exceeded while calling a Python object\n\nOn master (a2f490f8abdd678549a94d84258085f161b84876)\n"
+}

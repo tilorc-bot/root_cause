@@ -1,0 +1,15 @@
+{
+  "number": 18558,
+  "title": "Add a percent (%) transformer to the optional transformers in sympy_parser.py",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2020-02-03T15:17:02Z",
+  "updated_at": "2023-04-13T09:48:30Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/18558",
+  "body": "In spreadsheets such as an Excel / Google Docs spreadsheet, I can calculate the percentage of a number using a percent sign.\n\nExample: Google Spreadsheet for equation  =500*10% give me answer 50.\n\nI want to parse a similar expression with parse_expr, but I get an error\n```\n>> parse_expr('500*10%')\nTraceback (most recent call last):\n  File \"<console>\", line 1, in <module>\n  File \"/path_to_python_libs//lib/python3.8/site-packages/sympy/parsing/sympy_parser.py\", line 1008, in parse_expr\n    return eval_expr(code, local_dict, global_dict)\n  File \"/path_to_python_libs/ib/python3.8/site-packages/sympy/parsing/sympy_parser.py\", line 902, in eval_expr\n    expr = eval(\n  File \"<string>\", line 1\n    Integer (500 )*Integer (10 )%\n                                ^\nSyntaxError: unexpected EOF while parsing\n```\n\nmaybe there are simple tricks to enable or implement in SimPy processing the percent sign?\nor only way is need implement my custom transformation?\n\nthanks"
+}

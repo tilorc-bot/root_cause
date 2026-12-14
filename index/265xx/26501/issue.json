@@ -1,0 +1,16 @@
+{
+  "number": 26501,
+  "title": "TypeError: '>' not supported between instances of 'Poly' and 'int'  calling integrate in sympy 1.12",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.risch"
+  ],
+  "created_at": "2024-04-15T18:05:18Z",
+  "updated_at": "2024-04-16T00:24:10Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26501",
+  "body": "This integral has no antiderivative. But why sympy gives exception? It should just return the input as is\n\n```\nfrom sympy import *\nx=symbols('x')\nintegrate( exp( x/ln(x) ),x)\n\n```\ngives\n\n```\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/usr/lib/python3.11/site-packages/sympy/integrals/integrals.py\", line 1567, in integrate\n    return integral.doit(**doit_flags)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/sympy/integrals/integrals.py\", line 612, in doit\n    antideriv = self._eval_integral(\n                ^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/sympy/integrals/integrals.py\", line 955, in _eval_integral\n    result, i = risch_integrate(f, x, separate_integral=True,\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/sympy/integrals/risch.py\", line 1829, in risch_integrate\n    ans, i, b = integrate_hyperexponential(fa, fd, DE, conds=conds)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/sympy/integrals/risch.py\", line 1562, in integrate_hyperexponential\n    qa, qd, b = integrate_hyperexponential_polynomial(pp, DE, z)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/sympy/integrals/risch.py\", line 1514, in integrate_hyperexponential_polynomial\n    va, vd = rischDE(iDta, iDtd, Poly(aa, DE.t), Poly(ad, DE.t), DE)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/sympy/integrals/rde.py\", line 786, in rischDE\n    n = bound_degree(A, B, C, DE)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/sympy/integrals/rde.py\", line 330, in bound_degree\n    n = max(n, m[0])\n        ^^^^^^^^^^^^\nTypeError: '>' not supported between instances of 'Poly' and 'int'\n\n\n```\n\nVersion info\n\n```\n>>> import sympy\n>>> sympy.__version__\n'1.12'\n\n>python --version\nPython 3.11.8\n>\n\n\n```\n\n"
+}

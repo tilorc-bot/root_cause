@@ -1,0 +1,16 @@
+{
+  "number": 12562,
+  "title": "solve() with Dummy(real=True) suppresses reals",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "solvers.solve"
+  ],
+  "created_at": "2017-04-19T03:24:07Z",
+  "updated_at": "2021-01-09T00:22:04Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/12562",
+  "body": "Floating-point confuses SymPy into thinking there's an imaginary component:\n\n\timport sympy\n\tdef f(t): return t ** 3 / 20.0 -  t ** 2 * 2 / 3 + t * 9 / 5 - 1\n\tprint(sympy.solve(f(sympy.Dummy('s'))))\n\tprint(sympy.solve(f(sympy.Dummy('t', real=True))))\n\nOutput:\n\n\t[0.754429249397174 + 0.e-20*I, 2.67737505573157 + 0.e-22*I, 9.90152902820459 - 0.e-21*I]\n\t[]"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 19779,
+  "title": "Piecewise in sum",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "functions.elementary.piecewise"
+  ],
+  "created_at": "2020-07-15T11:41:31Z",
+  "updated_at": "2020-07-15T19:20:24Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19779",
+  "body": "`Sum((4*x)**n,(n,0,oo)).doit()` gives `Piecewise((1/(1 - 4*x), 4*Abs(x) < 1), (Sum(4**n*x**n, (n, 0, oo)), True))`?\nWhat is `(Sum(4**n*x**n, (n, 0, oo)), True)`? Shouldn't be it divergent when `4*Abs(x)>=1`?\nThe relevant code is `return Piecewise(res, (old_sum, True))` in `sympy.concrete.summations`\n"
+}

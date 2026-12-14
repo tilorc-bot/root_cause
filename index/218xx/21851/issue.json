@@ -1,0 +1,16 @@
+{
+  "number": 21851,
+  "title": "Use of \\limits in latex(Integral)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing",
+    "printing.latex"
+  ],
+  "created_at": "2021-08-10T23:16:49Z",
+  "updated_at": "2021-08-11T18:54:59Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/21851",
+  "body": "latex(Integral) for definite integrals always uses `\\limits` unless `mode='inline'`. This causes the limits to be put above and below the integral sign, rather than to the right (see https://tex.stackexchange.com/questions/83545/int-with-limits-or-without). \n\nI think we should have some heuristics to remove \\limits in simple cases, because it looks bad when it isn't needed. One instance where it likely is needed is for multiple integrals. It may also be better if the limits are large expressions (although I suppose this is debatable)."
+}

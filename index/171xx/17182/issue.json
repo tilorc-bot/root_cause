@@ -1,0 +1,15 @@
+{
+  "number": 17182,
+  "title": "[Enhancement] Missing Nodes from Codegen AST",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2019-07-13T10:05:00Z",
+  "updated_at": "2019-07-13T23:26:50Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17182",
+  "body": "There are some nodes that are not available in the codegen module which can be useful for conversion to python and maybe for other languages too.\n\n ### Binary Operation  \nI tested it for the Assignment module and all the operations had to be entered manually, it does not support the python AST BinOp nodes\n\n### Codeblock\nThe codeblock still only supports Assignments which can be improved further.\n\n### String Type\nThere is no type node for python string type The String node available is for declaring strings and doesn't represent its type. `Type().from_expr('<any string>')` also raises `ValueError`\n\n### Classes\nThere are no Nodes to represent any type of classes and any related nodes.\n\nI am still testing the module as I work on the parser and will report if I find anything else."
+}

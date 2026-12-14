@@ -1,0 +1,17 @@
+{
+  "number": 11200,
+  "title": "Mathml printer piecewise error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "printing",
+    "printing.mathml"
+  ],
+  "created_at": "2016-06-06T19:29:47Z",
+  "updated_at": "2019-02-13T10:04:23Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11200",
+  "body": "Hello,\n\nI am using Python 2.7 with sympy 1.0, and I think I have discovered an error in the implementation of the Mathml printer. It is not able to convert a Piecewise statement to Mathml. It tries to convert it using an apply node, instead of a piecewise one.\n## Minimal Code with execution error:\n\n> import sympy\n> x = sympy.Symbol('x')\n> a = sympy.Piecewise((1, x < 0), (0, True))\n> print sympy.printing.mathml(a)\n## Second version (no execution error,  but the result is not a valid Mathml code)  :\n\n> import sympy\n> x = sympy.Symbol('x')\n> a = sympy.Piecewise((1, x < 0), (0, x >= 0))\n> print sympy.printing.mathml(a)\n"
+}

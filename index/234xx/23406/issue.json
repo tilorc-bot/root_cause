@@ -1,0 +1,15 @@
+{
+  "number": 23406,
+  "title": "Hypergeometric function of a matrix argument",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2022-04-21T09:35:43Z",
+  "updated_at": "2022-04-21T13:09:14Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/23406",
+  "body": "Hello,\n\nI have implemented the hypergeometric function of a matrix argument in Python : <https://gist.github.com/stla/47004d461ced1763ad0ee1a14ce3fcb0>. In case you're interested in including it in Sympy.\n\nI also have a Julia version with a documentation: <https://stla.github.io/HypergeoMat.jl/dev/>."
+}

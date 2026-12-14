@@ -1,0 +1,13 @@
+{
+  "number": 24378,
+  "title": "dsolve crashing the kernel",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2022-12-12T21:49:44Z",
+  "updated_at": "2022-12-12T21:49:44Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/24378",
+  "body": "I have some code that is trying to simulate a bouncing ball thrown from height x0 with velocity v0. It is creating and solving the correct differential equation for this and mostly it works.\n\nHowever, if I change some of the constants in the diff equation is crashes the kernel. When I check the solution with other programs it produces a valid answer so I think it is a weird and unusual problem with Sympy or dsolve.\n\nThis is the working code screen snip. If you change c to be = 0.4 ( or anything < 0.5) it locks the kernel.\n![image](https://user-images.githubusercontent.com/103869042/207160586-81a9f5c5-4b87-4588-a1b6-dbd6abae8565.png)\n\nThis is to show there should be a solution for c=0.4\n\n![image](https://user-images.githubusercontent.com/103869042/207161870-21f227f9-a3ce-46bc-892d-6e451792e789.png)\n\n\nCode as follows\n\n\"\"\"Function designed to simulate the first bounce of a ball, startign at x0 with initial\nvelocity v0 and graph the results.\n\nThis code works with c = 0.5 but if you make it 0.2 or smaller it crashes\n\n\"\"\"\n\nimport sympy as sy\nimport numpy as np\n\nx = sy.Function('x')\n#t:time, c:damping, m:mass, k:spring constant,h:driving function (gravity=mg) \nt,c,m,k,h,g = sy.symbols('t c m k h g')\n\nf=x(t)\n\nx0=10\nv0 = 0\n\nsd = {c:sy.Rational(0.5), m:sy.Rational(1.0), k:sy.Rational(10.0),g:sy.Rational(-980/100) }\nh=(m*g) \n\nedo = sy.Eq(m*f.diff(t,2) + c*f.diff(t,1)+k*f, h) \n\nedo=edo.subs(sd)\n\nsy.pprint(edo.n(4))\n\nsol = sy.dsolve(edo, f, ics={f.subs(t, 0):x0, f.diff(t).subs(t,0):v0})\n\nprint(sol.rhs.n(3))\n\nsy.plot(sol.rhs,(t,0,2.5))\n"
+}

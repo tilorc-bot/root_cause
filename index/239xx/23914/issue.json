@@ -1,0 +1,16 @@
+{
+  "number": 23914,
+  "title": "simplification of (Abs(x) < 1) & (1/Abs(x) < 1) to False",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.relational",
+    "simplify"
+  ],
+  "created_at": "2022-08-11T13:32:58Z",
+  "updated_at": "2022-08-12T19:47:07Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/23914",
+  "body": "The following does not simplify to false but `as_set` knows it is empty set (from #15852)\n```python\n>>> (Abs(x) < 1) & (1/Abs(x) < 1)\n(Abs(x) < 1) & (1/Abs(x) < 1)\n>>> assert not _.as_set()\n```"
+}

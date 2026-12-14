@@ -1,0 +1,16 @@
+{
+  "number": 10991,
+  "title": "Differentiation of Boolean expressions.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus",
+    "logic"
+  ],
+  "created_at": "2016-04-10T13:13:49Z",
+  "updated_at": "2019-03-19T00:09:32Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/10991",
+  "body": "Differentiation of boolean expression w.r.t. propositional variables are defined. These are not implemented as of now in the `logic` module.\nFor a boolean formula `F` and propositional symbol `x`, derivative is defined as follows\n\n```\nDerivative(F, x) = ~((F.subs({x: True})) ^ (F.subs({x: False})))\n```\n\nThat is the `Xor` of values obtained by substituting `x` as `True` and `False`. \n\nThis is used in analysis of combinational circuits where in we check if the output from a given gate depends on one particular input or not. It may be of use in other places too.\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 26086,
+  "title": "equals doesn't always simplify powers",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2024-01-16T17:53:30Z",
+  "updated_at": "2024-01-26T19:41:11Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/26086",
+  "body": "`equals` sometimes doesn't cancel things that *seem* obvious. With\n```\na, b, c, x, y = symbols('a b c x y', real=True)\nn = symbols('n', integer=True, positive=True)\n```\nand\n```\nd = (a * x**n + b * x**(n-1)) / x**n\ntest = a + b / x\n```\nthe expression `d.equals(test)` returns `True`. With the slightly simpler but complex-valued expression\n```\nd = (b * (x + I * y)**(n-1) + c) / (x + I * y)**n\ntest = b / (x + I * y) + c / (x + I * y)**n\n```\n`d.equals(test)` returns `True`. But with\n```\nd = (a * (x + I * y)**n + b * (x + I * y)**(n-1)) / (x + I * y)**n\ntest = a + b / (x + I * y)\n```\nthe expression `d.equals(test)` returns `None`. \n\nI think we'd like it to return `True` in all of these cases. [Others](https://stackoverflow.com/questions/77823657/sympy-equality-test-with-complex-rational-functions-gives-none-unknown/77824284#77824284) have pointed out that you can call  `expand` and `simplify` on `d - test` and get `0`, so `equals` could have done something like that. I can't call it a bug, since it occurs to me that the job of `equals` can be difficult. Is there a practical way for it to do better?"
+}

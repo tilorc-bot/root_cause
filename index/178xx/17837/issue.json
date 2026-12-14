@@ -1,0 +1,15 @@
+{
+  "number": 17837,
+  "title": "Need to call simplify twice to get zero for poly in I",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2019-11-01T21:23:22Z",
+  "updated_at": "2021-05-21T16:41:04Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17837",
+  "body": "Given this expression:\n```python\ne = -32*I*(2 + 2*I*(-1 - I) - (1 - I)**2) - ((-2 + (-1 - I)**2)*(-1 - I) + 4*I)*((2 - 6*I)*(4 + 4*I*(-1 - I) - 2*(1 - I)**2) + (-4 + 4*I)*(6 + 2*I*(-1 - I) - (1 - I)**2))\n```\nwe have:\n```julia\nIn [11]: e                                                                                                                                     \nOut[11]: \n       ⎛                          2⎞   ⎛⎛             2⎞               ⎞ ⎛          ⎛                            2⎞              ⎛           \n- 32⋅ⅈ⋅⎝2 + 2⋅ⅈ⋅(-1 - ⅈ) - (1 - ⅈ) ⎠ - ⎝⎝-2 + (-1 - ⅈ) ⎠⋅(-1 - ⅈ) + 4⋅ⅈ⎠⋅⎝(2 - 6⋅ⅈ)⋅⎝4 + 4⋅ⅈ⋅(-1 - ⅈ) - 2⋅(1 - ⅈ) ⎠ + (-4 + 4⋅ⅈ)⋅⎝6 + 2⋅ⅈ⋅(-1\n\n               2⎞⎞\n - ⅈ) - (1 - ⅈ) ⎠⎠\n\nIn [12]: simplify(e)                                                                                                                           \nOut[12]: \n                   2\n-128⋅ⅈ + 64⋅(1 + ⅈ) \n\nIn [13]: simplify(simplify(e))                                                                                                                 \nOut[13]: 0\n```\nI'm not sure exactly how simplify does this but `expand` is sufficient on the second pass:\n```julia\nIn [14]: expand(simplify(e))                                                                                                                   \nOut[14]: 0\n```\nI think that simplify should get the zero here without needing to be called twice."
+}

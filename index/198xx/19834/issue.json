@@ -1,0 +1,15 @@
+{
+  "number": 19834,
+  "title": "Abs sum hangs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2020-07-24T19:36:55Z",
+  "updated_at": "2021-10-04T07:18:14Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19834",
+  "body": "`Sum(1/Abs(x+9), (x, 7, oo)).n()` hangs."
+}

@@ -1,0 +1,17 @@
+{
+  "number": 6741,
+  "title": "rename __name__ string for singletons",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "core",
+    "imported"
+  ],
+  "created_at": "2013-02-15T20:14:58Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6741",
+  "body": "```\n>>> S((1+x).func.__name__)\n<class 'sympy.core.add.Add'>\n>>> S(S.One.func.__name__)\nOne\n>>> S('S.One')\n1\n>>> S('One')\nOne\n```\nIf `S.One.func.__name__` was \"S.One\" instead of \"One\" it would roundtrip through sympify. What the above shows is that S(\"One\") becomes Symbol(\"One\") instead of S.One.\n\n\nOriginal issue for #6741: http://code.google.com/p/sympy/issues/detail?id=3642\nOriginal author: https://code.google.com/u/117933771799683895267/\n"
+}

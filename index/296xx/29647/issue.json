@@ -1,0 +1,13 @@
+{
+  "number": 29647,
+  "title": "stats: Cannot evaluate the probability to numbers. Random variable assumptions are inconsistent too.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-04-05T00:57:23Z",
+  "updated_at": "2026-04-05T00:58:15Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/29647",
+  "body": "`P` is an alias for `probability`\n```Python\nfrom sympy import *\nfrom sympy.stats import (P, E, variance, density, characteristic_function,\n                         where, moment_generating_function, skewness, cdf,\n                         kurtosis, coskewness)\nfrom sympy.stats.drv_types import (PoissonDistribution, GeometricDistribution,\n                                   FlorySchulz, Poisson, Geometric, Hermite, Logarithmic,\n                                    NegativeBinomial, Skellam, YuleSimon, Zeta,\n                                    DiscreteRV)\nX1 = Geometric('X1', Rational(1, 2))\nX2 = Geometric('X2', Rational(1, 3))\nP(X1 + X2 < 3) #returns some expression with summation and piecewises, should be 1/6\nP(X1 + X2 > 3) #returns some expression with summation and piecewises\n```\nI could not find a way to make `P(X1+X2 <3)` just give a number. The expression itself DOES simplify to `1/6` assuming `n` is also an integer in its output though (checked by pen and paper). I could not find a way for sympy to output a number here.\n\nAlso, I am not sure if this is intended by how random variables are coded in sympy, but:\n```Python\nX1.is_real # True\nX1.is_negative # None, should be False?\nX1.pspace.domain # Domain: Contains(X1, Naturals)\n```\nThe domain is correct, then `X1_is_negative` should be false here, unless I am missing something"
+}

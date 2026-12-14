@@ -1,0 +1,15 @@
+{
+  "number": 11582,
+  "title": "Improve Binary assumption",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2016-09-05T17:47:32Z",
+  "updated_at": "2026-01-28T04:00:02Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/11582",
+  "body": "Well, i think this can help a lot with some math problems.\n\nCya.\n"
+}

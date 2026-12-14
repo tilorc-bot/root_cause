@@ -1,0 +1,16 @@
+{
+  "number": 4137,
+  "title": "(sin(x)*cos(x)).series(x, 0, 1000) takes forever",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "series"
+  ],
+  "created_at": "2008-08-25T19:14:18Z",
+  "updated_at": "2021-04-23T23:24:15Z",
+  "closed_at": null,
+  "comments": 32,
+  "url": "https://github.com/sympy/sympy/issues/4137",
+  "body": "bc.. But this finishes in time:\n\nIn [1]: time g = sin(x).series(x, 0, 1000)\nCPU times: user 0.96 s, sys: 0.00 s, total: 0.96 s\nWall time: 0.98 s\n\nSo the expansion of multiplication is doing something stupid.\n\np. Original issue for \"#4137\":https://github.com/sympy/sympy/issues/4137: \"http://code.google.com/p/sympy/issues/detail?id=1038\":http://code.google.com/p/sympy/issues/detail?id=1038\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n"
+}

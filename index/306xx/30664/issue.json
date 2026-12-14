@@ -1,0 +1,13 @@
+{
+  "number": 30664,
+  "title": "feature request: `integrate(1 / sqrt(sin(x)), (x, 0, pi / 2))`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-04T09:07:38Z",
+  "updated_at": "2026-11-28T08:43:38Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/30664",
+  "body": "sympy commit hash: 9bc95b1a80941bcfe64c1d60e3417fc7bea2562a (current master)\n\n---\n\n```python\n>>> from sympy import *\n>>> x = symbols('x')\n>>> integrate(1 / sqrt(sin(x)), (x, 0, pi / 2))\nIntegral(1/sqrt(sin(x)), (x, 0, pi/2))\n```\n\nExpected:\n\n```python\ngamma(Rational(1, 4)) ** 2 / (2 * sqrt(2 * pi))\n```\n\nUpdate:\n\n```python\nbeta(Rational(1, 4), Rational(1, 2)) / 2\n```\n\nmight be a better expected result as discussed in  https://github.com/sympy/sympy/issues/30664#issuecomment-5982254505.\n\n```python\n2*hyper((1/4, 1/2), (5/4,), 1)\n```\n\nmight be a better expected result as discussed in https://github.com/sympy/sympy/issues/30664#issuecomment-5987965593\n\nUpdate: see also #29882, #30458, #29836, #30290.\n"
+}

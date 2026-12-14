@@ -1,0 +1,13 @@
+{
+  "number": 27497,
+  "title": "pip and conda packages, their names and metadata",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-01-21T12:26:43Z",
+  "updated_at": "2025-01-21T12:45:40Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/27497",
+  "body": "Hi *,\nI'm dealing a lot with conda/pip package management in my organization.\nRecently I stumbled across this finding: sympy seems to written in pure python, no C/Go/Rust/... code included or linked to.\nTherefore the pip wheels are named 'sympy-...-any.whl' and the conda packages reside below 'noarch'.\nNevertheless there are packages on conda-forge available with buildstrings that begin with 'pypy', AFAIK indicating that those packages are to be used with PyPy instead of CPython.\nFirst question: Why are those packages present at all, additionally to the usual packages with buildstrings of the form 'pyxxxxx'?\nFurthermore: In the metadata of these pypy-packages there's the dependency 'python * *_cpython' given, indicating that those packages are to be used with CPython only.\nSecond question: Isn't this a contradiction to the package's name?\nCan anybody shed some light on this issue?\nThanks in advance!"
+}

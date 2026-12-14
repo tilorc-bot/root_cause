@@ -1,0 +1,16 @@
+{
+  "number": 21329,
+  "title": "Deprecation - Line2DBaseSeries.get_segments",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Deprecation Removal",
+    "plotting"
+  ],
+  "created_at": "2021-04-15T20:23:34Z",
+  "updated_at": "2021-08-24T23:06:28Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/21329",
+  "body": "The `get_segments` method implemented in the `Line2DBaseSeries` is used to convert two list of coordinates, `x` and `y`, into a list of segments used by Matplotlib's `LineCollection` to plot a line. Looking at the entire code base, `get_segments` is only called by `MatplotlibBackend` class. \n\nSince the list of segments is only required by Matplotlib (for example, Bokeh, Plotly, Mayavi, K3D only require lists of coordinates), it make sense to move that function inside `MatplotlibBackend` class. This will be achieved with PR #21256 ."
+}

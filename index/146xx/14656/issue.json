@@ -1,0 +1,15 @@
+{
+  "number": 14656,
+  "title": "theano_function unable to convert consecutive trigonometry multiplication",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2018-04-24T01:37:51Z",
+  "updated_at": "2019-02-11T00:11:24Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14656",
+  "body": "System info:\n\n* LIb: Sympy(1.1.1),  theano(1.0.1) via conda-forge.\n* Python: I'm using python 3.6\n* OS: ubuntu 18.04\n\nProblem:\n\nI've tried to convert a matrix containing multiple trigonometry functions to theano_code by theano_function, this is what I've found:\n\n1. when number of trig_function is less then 3, everything is fine.\nThis will give generate a valid function.\n\n```python\nfunction = theano_code([theta1, theta2], [cos(theta1) * sin(theta2)])\n```\n\n2. However, when consecutive multiplication happens, theano_function will raise error.\nThis will not pass the code_gen:\n\n```python\nfunction = theano_code([theta1, theta2], [cos(theta1) * sin(theta2)* cos(theta1])\n```\nAnd the error message:\n\n```\nInput 0 of the graph (indices start from 0), used to compute Elemwise{sin,no_inplace}(theta1_t), was not provided and not given a value.\n```\n\nI was wondering what cause this behavior, the temporary fix is to create a thin layer that take out part of the trigonometry variables out, but is a really messy solution IMO.\n\nThanks!"
+}

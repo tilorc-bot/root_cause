@@ -1,0 +1,16 @@
+{
+  "number": 10007,
+  "title": "`srepr' ignores the `evaluate' flag",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "utilities"
+  ],
+  "created_at": "2015-10-20T06:04:05Z",
+  "updated_at": "2019-03-20T23:14:32Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/10007",
+  "body": "The following behavior violates the requirement specified in the [documentation](http://docs.sympy.org/latest/modules/printing.html?highlight=srepr#module-sympy.printing.repr):\n\n``` python\n>>> e = Add(x, -x, evaluate=False)\n>>> eval(srepr(e)) == e  # the output should be `True'\nFalse\n>>> e\n-x + x\n>>> srepr(e)  # note the absence of the `evaluate=False' flag\nAdd(Mul(Integer(-1), Symbol('x')), Symbol('x'))\n>>> eval(srepr(e))\n0\n```\n\nI noticed this behavior when trying to establish pickling/unpickling mechanism for my application.  It needs to save the exact form of an expression (i.e., without evaluation) to the disk and be able to retrieve it back to the memory.  Before trying with sympy's `srepr`, I have tried python's built-in `pickle`, `cloudpickle`, and `dill`.  All these libraries failed to unpickle the expression without evaluation.\n\nI have verified that the dumped string is in the unevaluated form:\n\n``` python\n>>> from pickle import dumps, loads\n>>> dumps(e) == dumps(e.simplify())\nFalse\n```\n\nBut the unpickled expression will be automatically evaluated:\n\n``` python\n>>> loads(dumps(e))\n0\n>>> e\n-x + x\n```\n\nThat is as far as I have investigated so far.  If `srepr` is not used in the unpickling process, then they might be separate issues.  For the unpickling issue, maybe the initialization arguments should be passed at pickling time, so that the unpickler knows how to unpickle, as described in the [python documentation](https://docs.python.org/2/library/pickle.html#pickling-and-unpickling-normal-class-instances).  Nonetheless, they both exhibit similar behavior and seem to affect quite a number of serialization/deserialization operations.\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14518,
+  "title": "Code quality: assignment to cls checked in Python 2.7 only",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities"
+  ],
+  "created_at": "2018-03-16T08:30:43Z",
+  "updated_at": "2018-03-16T08:30:59Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14518",
+  "body": "Have a look at:\nhttps://travis-ci.org/sympy/sympy/builds/354192827?utm_source=github_status&utm_medium=notification"
+}

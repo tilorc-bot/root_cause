@@ -1,0 +1,15 @@
+{
+  "number": 11992,
+  "title": "Cannot compute integral which has analytic result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2016-12-27T19:42:38Z",
+  "updated_at": "2021-10-18T21:47:35Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/11992",
+  "body": "The following integrals should be easy to compute (can be hand computed). \n\n```\nfrom sympy import *\ninit_printing(use_unicode=False, wrap_line=False, no_global=True)\n\ns = Symbol('s')#, positive=True)\nx = Symbol('x')#, positive=True)\na = Symbol('a')#, positive=True)\nF_1 = Symbol('F_1', real=True)\nF_2 = Symbol('F_2', real=True)\nF_3 = Symbol('F_3', real=True)\nw = Symbol('w', real=True)\nAE = Symbol('AE', positive=True)\nL0 = Symbol('L0', positive=True)\n\nT = sqrt(F_1**2 + F_2**2 + (F_3 - w*s)**2)\n\ndpds = T/AE + 1\n\ndxdp = - F_1 / T\ndydp = - F_2 / T\ndzdp = - F_3 / T + w*s\n\nI1 = (dxdp * dpds).expand(s)\nI2 = (dydp * dpds).expand(s)\nI3 = (dzdp * dpds).expand(s)\n\nlx = Integral( I1, (s, 0, L0)).doit()#(s, 0, L0) ).doit()\nprint lx\nly = Integral( I2, (s, 0, L0)).doit()#(s, 0, L0) ).doit()\nprint ly\nlz = Integral( I3, (s, 0, L0)).doit()#(s, 0, L0) ).doit()\nprint lz\n```\n\nReturns unevaluated integrals for lx ly lz. "
+}

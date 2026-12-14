@@ -1,0 +1,16 @@
+{
+  "number": 23967,
+  "title": "User Warning: expression is problematic",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting",
+    "utilities.lambdify"
+  ],
+  "created_at": "2022-08-25T09:21:17Z",
+  "updated_at": "2022-09-01T16:48:01Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23967",
+  "body": "I tried evaluating an expression that sympy registered as problematic and asked to do a bug report. It looks like the fallback method produced realistic results but for completeness, here the expression and the evaluation:\n```\nlength = 20\ns, n1 = smp.symbols('s, n1', nonnegative=True)\ncurvature_of_s_expr = (sqrt(4*s**2 + 1)/2 + 3/2)/(sqrt(4*s**2 + 1)/2 + 1/2)**1.5\nintegral = smp.integrate(curvature_of_s_expr,(s,0,n1))\nsmp.plot(integral,(n1,0,length), axis_center=(0,0))\n```\n"
+}

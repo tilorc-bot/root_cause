@@ -1,0 +1,17 @@
+{
+  "number": 5979,
+  "title": "segmentation fault after plotting",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "plotting"
+  ],
+  "created_at": "2011-11-29T09:52:59Z",
+  "updated_at": "2015-04-17T16:58:15Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/5979",
+  "body": "```\nI use \"IPython console for SymPy 0.7.1 (Python 2.7.2-32-bit)\", and when I try to close the window of some plot, I found a segmentation fault.\nHere is what I typed:\n\nIPython console for SymPy 0.7.1 (Python 2.7.2-32-bit) (ground types: python)\n\nThese commands were executed:\n>>> from __future__ import division\n>>> from sympy import *\n>>> x, y, z, t = symbols('x y z t')\n>>> k, m, n = symbols('k m n', integer=True)\n>>> f, g, h = symbols('f g h', cls=Function)\n\nDocumentation can be found at http://www.sympy.org In [1]: Plot(sin(x))\nOut[1]: [0]: sin(x), 'mode=cartesian'\n\nIn [2]: Erreur de segmentation\n\nThe windows opened correctly, and I could see the graph.\n```\n\nOriginal issue for #5979: http://code.google.com/p/sympy/issues/detail?id=2880\nOriginal author: https://code.google.com/u/103557502496508617861/\n"
+}

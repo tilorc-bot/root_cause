@@ -1,0 +1,13 @@
+{
+  "number": 25479,
+  "title": "dsolve cannot solve simple cantilever beam equation for a beam of variable height",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-08-08T12:32:07Z",
+  "updated_at": "2023-08-08T12:54:49Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25479",
+  "body": "This is a standard problem taught in the basic structural mechanics course in many universities.\n\nThe way this would be done in alternative CASs would resemble something like:\n```\nfrom sympy import symbols, Function, Derivative, Eq, dsolve\nE, B, H, P, L, x = symbols('E B H P L x')\nu4 = Function('u4')(x)\nI = 1/12* B * (H*(1 - 0.3 * x / L))**3\n\nequation = Eq(Derivative(E * I * Derivative(u4, x, 2), x, 2), 0)\nboundary_conditions = {\n    u4.subs(x, 0): 0,\n    Derivative(u4, x).subs(x, 0): 0,\n    E * I * Derivative(u4, x, x).subs(x, L): 0,\n    Derivative(E * I * Derivative(u4, x, x), x).subs(x, L): P\n}\nsolution = dsolve(equation, u4, ics=boundary_conditions)\n```\n\nHowever, this code fails in sympy with\n\n> ValueError: Enter boundary conditions of the form ics={f(point): value, f(x).diff(x, order).subs(x, point): value}\n\ndue to limitations of the ics argument.\n\nEven trying without the boundary conditions, dsolve takes for ever and hits a recursion limit\n```\nfrom sympy import symbols, Function, Derivative, Eq, dsolve\nE,B,H,P,L,x = symbols('E B H P L x')\nI = 1/12*B*(H*(1-0.3*x/L))**3  # Moment of inertia \nu4 = Function('u4')(x)\n\nequation = Eq(Derivative(E * I * Derivative(u4, x, 2), x, 2), 0)\nsolution = dsolve(equation, u4)\n```\n\n> RecursionError: maximum recursion depth exceeded in comparison"
+}

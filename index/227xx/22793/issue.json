@@ -1,0 +1,16 @@
+{
+  "number": 22793,
+  "title": "`function_range` can falter with high-order polynomials",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus",
+    "solvers.solveset"
+  ],
+  "created_at": "2022-01-04T19:53:06Z",
+  "updated_at": "2023-03-10T22:26:18Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/22793",
+  "body": "Some special handling should be done for higher-order polynomials whose critical points may be too complicated to resolve in symbolic form into inf/sup as demonstrated [here in this SO post](https://stackoverflow.com/questions/70546765/sympys-function-range-doesnt-work-for-seemingly-simply-functions):\n```python\n>>> from sympy import S\n>>> from sympy.abc import x\n>>> expr = S(1)/2*x**4-2*x**2-S(1)/4*x\n>>> function_range(expr, x, S.Reals)\nTraceback (most recent call last):\n...\nTypeError: The computation had not completed because of the undecidable set membership is found in every candidates.\n```"
+}

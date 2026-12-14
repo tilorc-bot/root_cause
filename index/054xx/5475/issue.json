@@ -1,0 +1,17 @@
+{
+  "number": 5475,
+  "title": "should subs use strict=True when sympifying?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "assumptions",
+    "imported"
+  ],
+  "created_at": "2011-05-15T16:42:39Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/5475",
+  "body": "```\nsympify can be used to change strings into expressions, but if a routine is just doing light-sympification so that integers become Integers, etc... _sympify or sympify(..., strict=True) should probably be used. Perhaps _sympify should be renamed and made un-private to encourage its use. Something like \"touch\" or some other name to indicate that only a light processing is being done.\n\nThe problem is that e.subs('y', 1) will convert 'y' to vanilla symbol y and that will replace any -- and only -- vanilla y symbols with 1. If there are y variables with any assumptions they (after Ronan's commit) won't be changed.\n\nThe other option is to make a string subs value target things by name regardless of assumptions...but I'm not sure that's a good idea. It would certainly make some issues easier to deal with but might lead to some hard to track bugs.\n```\n\nOriginal issue for #5475: http://code.google.com/p/sympy/issues/detail?id=2376\nOriginal author: https://code.google.com/u/117933771799683895267/\nOriginal owner: https://code.google.com/u/117933771799683895267/\n"
+}

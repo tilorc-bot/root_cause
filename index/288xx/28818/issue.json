@@ -1,0 +1,13 @@
+{
+  "number": 28818,
+  "title": "Matrix derivative of multivariate normal PDF fails",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-12-23T09:36:27Z",
+  "updated_at": "2025-12-28T04:58:06Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/28818",
+  "body": "This fails:\n\n```python\nfrom sympy.abc import i,j,k, m,n\nfrom sympy import *\nfrom sympy.stats import *\n\nmu = MatrixSymbol(\"mu\", k, 1)\nsigma = MatrixSymbol(\"sigma\", k, k)\n\nX = MultivariateNormal(\"X\", mu, sigma)\nx = MatrixSymbol(\"x\", k, 1)\n\nd = density(X)(x).args[0]\n\nd1 = d.replace(exp, lambda x: x.applyfunc(exp))\n\nde = d1.applyfunc(log).expand()\n\nout = de.diff(mu)\n```\n\nprobably some problem with `ArrayDiagonal` flattening."
+}

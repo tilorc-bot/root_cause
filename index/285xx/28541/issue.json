@@ -1,0 +1,13 @@
+{
+  "number": 28541,
+  "title": "FR: Recognize that acos(x) is imaginary for x>1",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-11-04T09:11:19Z",
+  "updated_at": "2025-11-04T10:06:22Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/28541",
+  "body": "In SymPy 1.14 `acos(2).is_imaginary` returns None"
+}

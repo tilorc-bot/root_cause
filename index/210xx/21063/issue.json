@@ -1,0 +1,15 @@
+{
+  "number": 21063,
+  "title": "Wrong value of improper integral when using unevaluated -oo as boundary",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2021-03-09T15:12:58Z",
+  "updated_at": "2021-03-12T18:26:18Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/21063",
+  "body": "Evaluating improper integrals works fine when the boundaries are -oo->oo. For example, this works:\n`assert integrate(exp(-x ** 2), (x, -oo, oo)) == sqrt(pi)`\nBut when changing -oo to Mul((-1), oo, evaluate=False) gives the wrong results. This assertion is not satisfied:\n`assert integrate(exp(-x ** 2), (x, Mul((-1), oo, evaluate=False), oo)) == sqrt(pi)`\nThe value returned by the integrate function is sqrt(pi)/2, instead of sqrt(pi), as if the lower boundary is 0 and not -oo.\n\nTrying to find the source of the bug, I saw that in meijerint.py, in the function meijerint_definite, the check of the boundaries is done by `a is -oo` for example. When a is `-oo` this condition is obviously True, but it is False for `Mul((-1), oo, evaluate=False)`.\n\nUsing `Mul((-1), oo, evaluate=False)` may seem weird, but it is not that weird, because this is the format given when parsing Latex to sympy. I would expect that a code like this would work, but it doesn't (AssertionError is raised):\n```\nfrom sympy import *\nfrom sympy.parsing.latex import parse_latex\nexpr = parse_latex(r\"\\int_{-\\infty}^{\\infty}\\exp(-x^{2})dx\")\nassert expr.doit() == sqrt(pi)\n```\n\nNote: when using integrate with parameter `manual=True` the integral assertion is actually satisfied (The right value of sqrt(pi) is returned).\n\nI can try and help solving this, but I'm not sure what is the right thing to do.\nOne simple solution is to change the check `a is -oo` to `Eq(a, -oo)`. This will solve the problem in this specific case.\nIs it good to do so?"
+}

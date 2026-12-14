@@ -1,0 +1,16 @@
+{
+  "number": 25271,
+  "title": "print_mathml() does not seem to produce valid output",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing",
+    "printing.mathml"
+  ],
+  "created_at": "2023-06-20T14:29:09Z",
+  "updated_at": "2024-05-16T20:24:37Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/25271",
+  "body": "I want to use sympy for calculations and display the results in the browser via MathJax. For this, I thought of transferring the data in MathML-format.\nUnfortunately, whatever expression I try to print, the result is not valid MathML code according to several MathML viewers I found online, e.g. [this one](https://www.mathjax.org/#demo). These just print the symbols without any operators etc.\nDoes sympy use a deprecated MathML version?\n\nEDIT:\nI tried to input the example from the [documentation](https://docs.sympy.org/latest/tutorials/intro-tutorial/printing.html#mathml)\nand received:\n```\n x x -1 \n```"
+}

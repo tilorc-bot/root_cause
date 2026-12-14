@@ -1,0 +1,17 @@
+{
+  "number": 5366,
+  "title": "Implement Rational canonical form of matrices.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2011-04-12T08:08:11Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/5366",
+  "body": "```\n`Frobenius normal form`, `Turner binormal projective` form or `rational canonical form` of a square matrix A\n\nLinks:\n\n[1] http://en.wikipedia.org/wiki/Frobenius_normal_form [2] http://www-fourier.ujf-grenoble.fr/~parisse/publi/jordan.pdf \"Jordan Normal and Rational Normal Form Algorithms\"\nBernard Parisse, Morgane Vaughan\n\n[3] http://www.numbertheory.org/pdfs/canonical.pdf \"A rational canonical form algorithm\"\nK.R. Matthews\n\n[4] An O(n3) Algorithm for Frobenius Normal Form\nArne Storjohann http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.28.2505&rep=rep1&type=pdf [5] Fraction-free Method for Computing Rational Normal Forms of Polynomial Matrices http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.53.6347&rep=rep1&type=pdf\n```\n\nOriginal issue for #5366: http://code.google.com/p/sympy/issues/detail?id=2267\nOriginal author: https://code.google.com/u/109448925098397033296/\nOriginal owner: https://code.google.com/u/109448925098397033296/\n"
+}

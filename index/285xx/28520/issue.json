@@ -1,0 +1,13 @@
+{
+  "number": 28520,
+  "title": "docs: add a contributor guide section for performance benchmarking (how to run asv, interpret results, track regressions)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-10-31T13:03:55Z",
+  "updated_at": "2025-10-31T13:45:09Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/28520",
+  "body": "The SymPy contributor documentation currently lacks clear guidance on how to perform performance benchmarking using Airspeed Velocity (ASV). Since ASV is already used in the SymPy project to track performance changes, new contributors may find it difficult to run benchmarks locally, interpret results, or identify regressions introduced by their pull requests.\n\nThis issue proposes adding a new section in the Contributor Guide to explain how to:\n\nSet up ASV (pip install asv)\n\nRun benchmarks locally and for specific modules\n\nCompare benchmark results across commits (asv compare master HEAD)\n\nInterpret results (e.g., understanding ratio, std, etc.)\n\nPreview reports (asv preview)\n\nDetect and report regressions in PRs\n\nThis will help contributors understand the impact of their changes on SymPy’s performance and encourage performance-conscious development.\n\nSuggested location:\ndoc/src/contributing/benchmarking.rst (linked in contributing/index.rst)\n\nReferences:\n\nASV docs: https://asv.readthedocs.io/en/stable/\n\nSymPy benchmarks: [benchmarks/](https://github.com/sympy/sympy/tree/master/benchmarks)"
+}

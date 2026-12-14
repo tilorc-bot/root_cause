@@ -1,0 +1,19 @@
+{
+  "number": 5446,
+  "title": "Basic sums not solved",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Needs Better Patch",
+    "concrete",
+    "core",
+    "imported"
+  ],
+  "created_at": "2011-05-08T20:18:38Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/5446",
+  "body": "The binomial theorem sum is not solved, nor the sum i_x_*i\n\nThis issue is related to 1028.\n\nThe patch works but there are some patches still needed to solve even more sums and cases.\n\nThe ones I need are the following (will post in another issues):\n(gamma(x+1)/gamma(x)).simplify() = x\n(p**(s-x)).match(1) == {p:1} #for s=Wild('s', exclude=[x])\n\nA first draft patch for the second issue is provided(although commented) for revision and comments because it causes some tests to fail \n\nps:sorry for submitting the patch in this way, I\"m just coming back to the project and this way is easier for me now.\n\nOriginal issue for #5446: http://code.google.com/p/sympy/issues/detail?id=2347\nOriginal author: https://code.google.com/u/113978530372034429162/\nOriginal owner: https://code.google.com/u/113978530372034429162/\n"
+}

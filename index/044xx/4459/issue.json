@@ -1,0 +1,18 @@
+{
+  "number": 4459,
+  "title": "\"integrate\" doesn't allow the use of functions as the variable of integration.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Needs Better Patch",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2009-03-30T21:46:03Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/4459",
+  "body": "bc.. >>> integrate(sin(x),sin(x))\n.\n.\nValueError: Invalid integration variable or limits: (sin(x),)\n\nThis should be quite easy to fix for indefinite integrals - multiply the\nintegrand with the derivative of the variable and then integrate with\nrespect to x.\n\nFor definite integrals, I guess it'll have to solve for the value of x, or\nsomehow put the integrand as a function in terms of the new variable - what\nif the function is not bijective ? Assume something about the x ?\n\nThis feature doesn't seem to be implemented -properly- in either Maxima or\nAxiom.\n\np. Original issue for \"#4459\":https://github.com/sympy/sympy/issues/4459: \"http://code.google.com/p/sympy/issues/detail?id=1360\":http://code.google.com/p/sympy/issues/detail?id=1360\n\np. Original author: \"https://code.google.com/u/107935137289803450816/\":https://code.google.com/u/107935137289803450816/\n"
+}

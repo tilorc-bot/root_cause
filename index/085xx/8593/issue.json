@@ -1,0 +1,15 @@
+{
+  "number": 8593,
+  "title": "Subtyping Expr may lead to wrong behavior of polytools",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative"
+  ],
+  "created_at": "2014-12-09T11:08:29Z",
+  "updated_at": "2019-03-23T01:59:23Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/8593",
+  "body": "```\nIn [17]: class A(Expr):\n   ....:     def __new__(cls, arg):\n   ....:         return Expr.__new__(cls, arg)\n   ....:     \n\nIn [18]: a = A(S.One)\n\nIn [19]: a.is_commutative\n\nIn [20]: b = A(S.Half)\n\nIn [21]: simplify(a*b)\nOut[21]: 1\n```\n\nIn this example, class `A` does not define `is_commutative`, which is `None`.\n\nIn polytools\nhttps://github.com/sympy/sympy/blob/b165d3c680eb29167bcd6c5406f3904a3346eb37/sympy/polys/polytools.py#L6283\n\nExpression `lambda x: x.is_commutative and not x.has(Piecewise)` returns `None` instead of True/False, the following line filters True and False results. This means that the `a, b` variables in this example are lost, yielding a wrong result by `simplify`.\n\nPossible fixes:\n- create a default `is_commutative = False` in `Expr`\n- change something in the metaclass?\n"
+}

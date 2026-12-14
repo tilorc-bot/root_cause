@@ -1,0 +1,15 @@
+{
+  "number": 17383,
+  "title": "Sympy.integrate returns incorrect result. (Problem with DiracDelta functions.)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2019-08-11T18:22:57Z",
+  "updated_at": "2020-08-10T17:36:02Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17383",
+  "body": "Long story short:\n`integrate(exp(x)* DiracDelta(x,1) , (x,-1,z))`\nreturns\n`-Heaviside(z)`\n. This is false! The correct answer would be\n`DiracDelta(z, 0) - Heaviside(z)`\nas can be proven using partial integration.\nInterestingly, Sympy is able to correctly tell that\n`integrate((1+x+b*x**2)* DiracDelta(x,1) , (x,-1,z))`\nis\n`DiracDelta(z, 0) - Heaviside(z)`\nand that\n`integrate((sinh(x)+cosh(x))* DiracDelta(x,1) , (x,-1,z))`\nis\n`DiracDelta(z, 0) - Heaviside(z)`\n. Note that sinh(x)+cosh(x) = exp(x)\nThe following two integrals are also wrong:\n`integrate((sinh(x-1)+cosh(x-1))* DiracDelta(x-1,1) , (x,0,z))`\nreturns\n`-DiracDelta(0, 0) + DiracDelta(z, 0) - Heaviside(z - 1)`\nand\nintegrate((sinh(x)+cosh(x))* DiracDelta(x-1,1) , (x,0,z))\nreturns\n-cosh(1)*Heaviside(z - 1) - sinh(1)*Heaviside(z - 1)\n\n\nNote: sympy.__version__ is \"1.4\""
+}

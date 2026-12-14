@@ -1,0 +1,17 @@
+{
+  "number": 23611,
+  "title": "Add inverse_set() method to generalize inverse()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions",
+    "solvers.solve",
+    "solvers.solveset"
+  ],
+  "created_at": "2022-06-09T21:17:50Z",
+  "updated_at": "2022-06-10T00:11:58Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/23611",
+  "body": "Right now, classes can define an `inverse` method to return an inverse function. This tells `solve` and `solveset` how to invert the function. It works like\n\n```py\nclass asin(Function):\n    def inverse(self, argindex=1):\n        return sin\n```\n\nThe problem is that because it returns a single function object, it only really works for one-to-one functions (left inverse). Functions that are multivalued can't return a single inverse function. Some multivalued functions have inverse defined anyway (like `exp`) and some do not (like `sin`). \n\nI propose generalizing this with a new method `inverse_set`. It would look like\n\n```py\nclass sin(Function):\n    def inverse_set(self, symbol, argindex=1):\n        n = Dummy('n', integer=True)\n        return ImageSet(Lambda(n, (-1)**n*asin(symbol) + n*pi), Integers)\n```\n\n(see https://en.wikipedia.org/wiki/Inverse_trigonometric_functions#Solutions_to_elementary_trigonometric_equations).\n\n`solveset` would then use this to solve expressions containing `sin` (for known functions like `sin`, it may also use other algorithms and rewrites in addition to this). For instance, `solveset(sin(x) - y, x)` would be equivalent to `sin(x).inverse(y)` (n.b. solveset currently can't handle this equation). We could also define a general `inverse_set` on the `Function` base class that returns a ConditionSet, although it might only be convenient for end-users of the method. \n\nFor `solve` to make use of `inverse_set`, we would need to implement more general translation from `solveset` to `solve`, which needs to be done anyway.\n\nNote that `inverse_set` would primarily only be defined on `Function` subclasses. The logic in `solveset` would still be needed to invert the functions inside of larger expressions. \n\nIt may make more sense for it to be method that starts with an underscore, like `_eval_inverse_set`, so that users aren't encouraged to use it directly. Although this is a much more end-user friendly API since it would return an actual expression rather than a callable function. "
+}

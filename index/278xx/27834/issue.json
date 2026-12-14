@@ -1,0 +1,15 @@
+{
+  "number": 27834,
+  "title": "Inconsistent Results for ```ask(Q.zero(expr), Q.eq(var, value))``` with and without the ```Q.real``` assumption",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2025-03-27T12:59:10Z",
+  "updated_at": "2025-06-05T05:21:00Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/27834",
+  "body": "#### Description:\nWhen evaluating whether an expression is zero using ```ask(Q.zero(...), ...)``` with an equality condition, there seems to be an inconsistency in the results when the variable is explicitly declared as real versus when the ```Q.real``` assumption is added later.\n\n#### Code Snippet Demonstrating the Issue:\nCase 1: Variable explicitly declared real\n```\nfrom sympy import symbols, ask, Q\nx = symbols('x', real=True)\nprint(ask(Q.zero(x - 1), Q.eq(x, 1)))  # Output: True (Expected)\n```\n\nCase 2: Variable without explicit real assumption but with Q.real in the condition\n```\nfrom sympy import symbols, ask, Q\ny = symbols('y')\nprint(ask(Q.zero(y - 1), Q.eq(y, 1) & Q.real(y)))  # Output: None (Unexpected)\n```\n\n#### Expected Behavior:\nIn both cases, the expression y - 1 should evaluate to zero when y is equal to 1 and is known to be real. Since the conditions ```Q.eq(y, 1) & Q.real(y)``` explicitly state that y is real and equal to 1, the result should logically be ```True```, consistent with the first case."
+}

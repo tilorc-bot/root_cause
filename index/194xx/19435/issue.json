@@ -1,0 +1,15 @@
+{
+  "number": 19435,
+  "title": "UnevaluatedExpr.is_commutative is None",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing.pretty"
+  ],
+  "created_at": "2020-05-26T15:24:51Z",
+  "updated_at": "2023-01-25T17:38:22Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/19435",
+  "body": "The None value leads to less pretty printing. \n```python\n>>> print(1/UnevaluatedExpr(sqrt(pi)))\n(sqrt(pi))**(-1)\n```\n\nThe following tweaks to str and pretty are a move to make it look better:\n```python\n>>> print(1/UnevaluatedExpr(sqrt(pi)))\n1/sqrt(pi)\n```\n\n```diff\ndiff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py\nindex 716ab21..0712226 100644\n--- a/sympy/printing/pretty/pretty.py\n+++ b/sympy/printing/pretty/pretty.py\n@@ -1792,7 +1792,7 @@ def _print_Mul(self, product):\n \n         # Gather terms for numerator/denominator\n         for item in args:\n-            if item.is_commutative and item.is_Pow and item.exp.is_Rational and item.exp.is_negative:\n+            if item.is_commutative is not False and item.is_Pow and item.exp.is_Rational and item.exp.is_negative:\n                 if item.exp != -1:\n                     b.append(Pow(item.base, -item.exp, evaluate=False))\n                 else:\n@@ -1882,7 +1882,7 @@ def _print_nth_root(self, base, expt):\n     def _print_Pow(self, power):\n         from sympy.simplify.simplify import fraction\n         b, e = power.as_base_exp()\n-        if power.is_commutative:\n+        if power.is_commutative is not False:\n             if e is S.NegativeOne:\n                 return prettyForm(\"1\")/self._print(b)\n             n, d = fraction(e)\ndiff --git a/sympy/printing/str.py b/sympy/printing/str.py\nindex ba62035..bd18a64 100644\n--- a/sympy/printing/str.py\n+++ b/sympy/printing/str.py\n@@ -295,7 +295,7 @@ def _print_Mul(self, expr):\n \n         # Gather args for numerator/denominator\n         for item in args:\n-            if item.is_commutative and item.is_Pow and item.exp.is_Rational and item.exp.is_negative:\n+            if item.is_commutative is not False and item.is_Pow and item.exp.is_Rational and item.exp.is_negative:\n                 if item.exp != -1:\n                     b.append(Pow(item.base, -item.exp, evaluate=False))\n                 else:\n@@ -586,7 +586,7 @@ def _print_Pow(self, expr, rational=False):\n         if expr.exp is S.Half and not rational:\n             return \"sqrt(%s)\" % self._print(expr.base)\n \n-        if expr.is_commutative:\n+        if expr.is_commutative is not False:\n             if -expr.exp is S.Half and not rational:\n                 # Note: Don't test \"expr.exp == -S.Half\" here, because that will\n                 # match -0.5, which we don't want.\n```"
+}

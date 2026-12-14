@@ -1,0 +1,16 @@
+{
+  "number": 9373,
+  "title": "PDF or all-in-one-page tutorial not available on the site",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Could Close",
+    "Documentation"
+  ],
+  "created_at": "2015-05-04T15:58:56Z",
+  "updated_at": "2019-03-22T08:14:07Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/9373",
+  "body": "Hello,\n    I may be old fashion but I prefer to read (and make notes) on a paper than read on video.\nCurrently the tutorial is proposed in one-page-per-section, that makes it really uncomfortable.\n\nI suggest to have an option to have it either available as all-in-one-page (so that users can just print it) or having it available as PDF.\n\n(I am aware of issue #6051 , but that issue refers on build problems in LaTeX while I refer to the availability of precompiled PDF for the end user)\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 17028,
+  "title": "Matching does not work properly for MatrixExpr",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Matching",
+    "NonCommutative"
+  ],
+  "created_at": "2019-06-14T10:31:42Z",
+  "updated_at": "2019-06-14T21:34:19Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17028",
+  "body": "In a very simple example:\n```python\na = Wild('a')\nx = Symbol('x')\nA = Symbol('A')\nexpr = A * x\nprint(expr.match(a * x))\n```\ngives `{a_: A}` but\n```python\na = Wild('a')\nx = MatrixSymbol('x', M, 1)\nA = MatrixSymbol('A', N, M)\nexpr = A * x\nprint(expr.match(a * x))\n```\ngives `None`. Am I doing something wrong or is this a bug/not implemented?"
+}

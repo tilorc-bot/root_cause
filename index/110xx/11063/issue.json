@@ -1,0 +1,16 @@
+{
+  "number": 11063,
+  "title": "Some wrong answers from rsolve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "solvers.rsolve"
+  ],
+  "created_at": "2016-04-29T18:05:52Z",
+  "updated_at": "2016-04-29T18:05:52Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11063",
+  "body": "From https://stackoverflow.com/questions/36905146/is-it-possible-to-find-the-close-form-solution-of-following-recurrence-relation\n\n``` py\n>>> from sympy import *\n>>> F=Function('F')\n>>> t=symbol('t')\n>>> n=Symbol('n')\n>>> f=F(n+1,t)-F(n,2*t)\n>>> rsolve(f,F(n,t),{F(0,t):t})\nt\n>>> y=Symbol('y')\n>>> f=F(n+1,y,t)-F(n,y+1,y*t)\n>>> rsolve(f,F(n,y,t),{F(0,y,t):t})\nt \n```\n\nBoth answers are wrong (the correct answers are `2**n*t` and `t*rf(y, n+1)`). A simple substitution in each case shows that `t` isn't even right as a trivial solution.\n"
+}

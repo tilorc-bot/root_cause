@@ -1,0 +1,15 @@
+{
+  "number": 21613,
+  "title": "Lambdify calling np.array on ragged arrays results in deprecationwarning",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2021-06-14T07:50:21Z",
+  "updated_at": "2021-12-21T19:46:15Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/21613",
+  "body": "Sympy seems to call `np.array()` on the output of sp.lambdify in the case of the longer code below, resulting in a deprecationwarning. The jacobian (`J`) is an array of `[df/da, df/db]`, which in this case includes a dimension size of 1 -> `[df/da, df/db] = [x, 1]`. \n\n```python\nimport numpy as np\nimport sympy as sp\nfrom sympy.abc import a,b,x\n\nsymbols = (a, b)\nf = a*x + b\nm = sp.Matrix([f])\n\nJ = m.jacobian(symbols)\nlamb = sp.lambdify((x, *symbols), J)\n\nxi = np.arange(10)\ny = lamb(xi, 1,2)\n----------------------------\n<lambdifygenerated-2>:2: VisibleDeprecationWarning: Creating an ndarray from ragged nested sequences (which is a list-or-tuple of lists-or-tuples-or ndarrays with different lengths or shapes) is deprecated. If you meant to do this, you must specify 'dtype=object' when creating the ndarray.\n  return (array([[x, 1]]))\n\narray([[array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), 1]], dtype=object)\n```\n\nThe lambdify expression below becomes:\n```python\ndef J(x):\n    'where x is a numpy array'\n    return np.array([x, 1])\n```\nwhere the `1` isn't broadcast to the same shape that x is.\n\nThe simplest solution would be to prevent lamdify from calling `np.array()` on the final expression, which it currently seems to be doing.\n\nIt would be nice if we could do something similar to turning the above into `np.array([x, 1 * np.ones_like(x)])`, but I don't think that would be simple. One unattractive solution is to specify the `object` dtype explicitly in the lambdify code: `np.array(np.random.random((2,2)), dtype=object)`"
+}

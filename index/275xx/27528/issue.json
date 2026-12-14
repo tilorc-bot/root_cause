@@ -1,0 +1,13 @@
+{
+  "number": 27528,
+  "title": "Performance issue when solving expressions with log in them",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-01-29T19:55:38Z",
+  "updated_at": "2025-01-29T19:55:38Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/27528",
+  "body": "sympy 1.13.3\npython 3.9.5\n\nThe below discussion resulted in an easy-to-reproduce sample expression which exposes a performance issue:\n```\nIn [39]: e = 1000000000*log(10)/(1000000000*z - 1123456789*log(x))\n\nIn [40]: e\nOut[40]:\n       1000000000⋅log(10)\n────────────────────────────────\n1000000000⋅z - 1123456789⋅log(x)\n\nIn [41]: simplify(e)\n^C---------------------------------------------------------------------------\nKeyboardInterrupt\n```\nThe simplify will never complete since it tries to evaluate 10**1000000000. Thanks to @oscarbenjamin for the help.\n\n\n### Discussed in https://github.com/sympy/sympy/discussions/27527\n\n<div type='discussions-op-text'>\n\n<sup>Originally posted by **GitRay** January 29, 2025</sup>\nHi, there. I have a relatively simple expression which is trivial to solve:\n```\nimport sympy\nimport timeit\n\neq = sympy.sympify('Eq(Y, C + log(10)/(A*log(X) - B))')\nresults = sympy.solve(eq, 'C')\nprint(results)\n```\n\n> [(A*Y*log(X) - B*Y - log(10))/(A*log(X) - B)]\n\n\nNow, if I start swapping in Floats for \"A\", I expect it should still be trivial to solve, but I find that as the number of significant digits increases in this Float, the solve time grows exponentially:\n\n```\n# original coefficient:\n# A = 0.000954715732387371\nnew_eq = eq.subs({'A': 0.00095})\nprint(new_eq)\nprint(timeit.timeit(lambda: sympy.solve(new_eq, 'C'), number=10))\nnew_eq = eq.subs({'A': 0.000954})\nprint(new_eq)\nprint(timeit.timeit(lambda: sympy.solve(new_eq, 'C'), number=10))\nnew_eq = eq.subs({'A': 0.0009547})\nprint(new_eq)\nprint(timeit.timeit(lambda: sympy.solve(new_eq, 'C'), number=10))\n```\n\n> Eq(Y, C + log(10)/(-B + 0.00095*log(X)))\n> 0.5726286\n> Eq(Y, C + log(10)/(-B + 0.000954*log(X)))\n> 61.7012318\n> Eq(Y, C + log(10)/(-B + 0.0009547*log(X)))\n> 38235.2718991\n\n(that last one ran overnight...)\n\nI profiled this and found that the big hit is coming from thousands of calls to \"from_man_exp\" in libmpf.py.\n\nIn my case, I can get good performance by simply passing the rational=False keyword to solve, so I have a workaround. I'm just wondering whether I should submit this as a bug or whether this is expected performance given the implementation?\n\nsympy 1.13.3\npython 3.9.5\n</div>"
+}

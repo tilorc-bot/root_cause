@@ -1,0 +1,15 @@
+{
+  "number": 20091,
+  "title": "trigsimp unable to finish simplification",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-09-16T06:39:54Z",
+  "updated_at": "2023-01-22T10:18:29Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/20091",
+  "body": "I tried this expression below in the Live SymPy version. \n\n[https://live.sympy.org/](url)\n\n` trigsimp ( diff  ( (1/5) * sin(x)**(-5) * cos(x)**(-5) +   (2/3) * sin(x)**(-5) * cos(x)**(-3) +   (16/3) * sin(x)**(-5) * cos(x)**(-1) -   (32/5) * sin(x)**(-5) * cos(x)**(+1) -   (32*4/15) * sin(x)**(-3) * cos(x)**(+1) -   (32*8/15) * sin(x)**(-1) * cos(x)**(+1) )  ) `\n\n(Formatted example)\n\n```python3\nx = Symbol('x')\ntrigsimp(\n    diff(\n        Rational(1, 5)*sin(x)**(-5)*cos(x)**(-5) +\n        Rational(2, 3)*sin(x)**(-5)*cos(x)**(-3) +\n        Rational(16, 3)*sin(x)**(-5)*cos(x)**(-1) -\n        Rational(32, 5)*sin(x)**(-5)*cos(x)**(+1) -\n        Rational(32*4, 15)*sin(x)**(-3)*cos(x)**(+1) -\n        Rational(32*8, 15)*sin(x)**(-1)*cos(x)**(+1)\n    ),\n)\n```\n\nThis gets simplified to some point but SymPy is unable to finish the simplification. \nThe final simplified version should be  \n\n`1 / ( sin(x)**6 * cos(x)**6 )`  \n\n\n\n\n\n"
+}

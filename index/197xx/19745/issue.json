@@ -1,0 +1,15 @@
+{
+  "number": 19745,
+  "title": "Weird value of a sum",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2020-07-11T14:41:22Z",
+  "updated_at": "2020-07-11T18:48:06Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19745",
+  "body": "`Sum(x,(x,1,Integer(3)/2)).doit()` gives `15/8`. How is it calculated and how sympy handles non-integer bounds?"
+}

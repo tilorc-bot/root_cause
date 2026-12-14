@@ -1,0 +1,15 @@
+{
+  "number": 19565,
+  "title": "SympyMatrix.Exp() bug report ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-06-16T09:06:08Z",
+  "updated_at": "2020-06-16T19:41:40Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19565",
+  "body": "    g, mu, m, n = symbols('g mu m n')\n    \n    \n    mat = Matrix([[g, - I*mu*sqrt(m+1),I*mu*sqrt(n+1),0],\n                  [-I*mu*sqrt(m+1),g/2,0,I*mu*sqrt(n+1)],\n                  [I*mu*sqrt(n+1),0,g/2, -I*mu* sqrt(m+1)],\n                  [0,I*mu*sqrt(n+1),-I*mu*sqrt(m+1),g/2]])\n    \n    t = symbols('t')\n    \n    (-mat*t).exp()\n\nThe matrix is `4x4` and the elements are symbolic. It should work since it's a rather simplified matrix. \nThe above  gives  the follow error:\n\n    ---------------------------------------------------------------------------\n    IndexError                                Traceback (most recent call last)\n    <ipython-input-9-eab894638457> in <module>\n          1 start_time = timeit.default_timer()\n          2 \n    ----> 3 (-mat*t).exp()\n          4 \n          5 elapsed = timeit.default_timer() - start_time\n    \n    ~/anaconda3/lib/python3.7/site-packages/sympy/matrices/matrices.py in exp(self)\n       2830                 \"Exponentiation is valid only for square matrices\")\n       2831         try:\n    -> 2832             P, J = self.jordan_form()\n       2833             cells = J.get_diag_blocks()\n       2834         except MatrixError:\n    \n    ~/anaconda3/lib/python3.7/site-packages/sympy/matrices/matrices.py in jordan_form(self, calc_transform, **kwargs)\n       1612             if not calc_transform:\n       1613                 return restore_floats(jordan_mat)\n    -> 1614             jordan_basis = [eig_mat(eig, 1).nullspace()[0] for eig in blocks]\n       1615             basis_mat = mat.hstack(*jordan_basis)\n       1616             return restore_floats(basis_mat, jordan_mat)\n    \n    ~/anaconda3/lib/python3.7/site-packages/sympy/matrices/matrices.py in <listcomp>(.0)\n       1612             if not calc_transform:\n       1613                 return restore_floats(jordan_mat)\n    -> 1614             jordan_basis = [eig_mat(eig, 1).nullspace()[0] for eig in blocks]\n       1615             basis_mat = mat.hstack(*jordan_basis)\n       1616             return restore_floats(basis_mat, jordan_mat)\n    \n    IndexError: list index out of range\n\nReally no clue why this happens. And it goes SUPER slow while on Mathematica takes ~minutes to complete\n\n"
+}

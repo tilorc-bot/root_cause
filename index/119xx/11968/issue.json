@@ -1,0 +1,16 @@
+{
+  "number": 11968,
+  "title": "dsolve fails with error in _nonlinear_2eq_order1_type3",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve",
+    "solvers.dsolve.system"
+  ],
+  "created_at": "2016-12-22T14:43:27Z",
+  "updated_at": "2020-03-05T00:55:03Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11968",
+  "body": "This code, starting from this line:\nhttps://github.com/sympy/sympy/blob/master/sympy/solvers/ode.py#L7891\n\n```python\nsol2r = dsolve(Eq(diff(v(u),u), G.subs(v,v(u))/F.subs(v,v(u))))\n    for sol2s in sol2r:\n        sol1 = solve(Integral(1/F.subs(v, sol2s.rhs), u).doit() - t - C2, u)\n    sol = []\n    for sols in sol1:\n        ...\n```\n\nProduces `UnboundLocalError: local variable 'sol1' referenced before assignment` because the `dsolve` call returns an empty list.\n\nCode to reproduce:\n\n```python\nfrom sympy.abc import t, g, k\nfrom sympy import sqrt, Function, Derivative, dsolve\n\nx, y = map(Function, 'xy')\ndx = Derivative(x(t), t)\ndy = Derivative(y(t), t)\neq1 = dx+k*x(t)/sqrt(x(t)+y(t))\neq2 = dy-g+k*y(t)/sqrt(x(t)+y(t))\ns = dsolve((eq1, eq2))\n```"
+}

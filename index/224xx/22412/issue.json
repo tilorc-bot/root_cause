@@ -1,0 +1,15 @@
+{
+  "number": 22412,
+  "title": "Multiple subs in Succession or Iterable inside subs in different orders would fail in critical cases involving 0/oo",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2021-11-03T11:35:16Z",
+  "updated_at": "2021-11-10T01:18:09Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/22412",
+  "body": "I discovered this while dealing with issue #17528, which I guess could be easily solved once we can correct this .\nMultiple subs in Succession or Iterable inside subs in different orders would fail in critical cases like Division/Multiplication by `0/oo`\nSee following examples \n```\nfrom sympy import *\nn, m=symbols('n m')\na, b=symbols('a b')\n>>> binomial( n, m).subs([( m, 0), ( n, -1 )]) # Correct answer\n1\n>>> binomial(n, m).subs([(n, -1), (m, 0)])\nzoo\n>>> cos(m/n).subs(m, 0).subs(n, 0)\n1\n>>> cos(m/n).subs(n, 0).subs(m, 0)\nnan\n>>> (sin(m)*csc(n)).subs(m,0).subs(n, 0)\n0\n>>> (sin(m)*csc(n)).subs(n,0).subs(m, 0)\nnan\n>>> (log(b/a)).subs(a, 0).subs(b, 0)\nnan\n>>> (log(b/a)).subs(b, 0).subs(a, 0) \nzoo\n```\nI could imagine how sympy conveniently substitutes the values for the first argument , simplifies it and then substitutes the second value in the new expression . I did a shallow read through the code and currently didn't find any code patch to catch these cases leading to wrong answers  mathematically ."
+}

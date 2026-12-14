@@ -1,0 +1,15 @@
+{
+  "number": 14858,
+  "title": "sympy fails integrate rho**4*Abs(rho**2*sin(phi))",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2018-07-02T08:00:08Z",
+  "updated_at": "2021-09-09T14:13:39Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14858",
+  "body": "sympy fails to integrate the following:\n```python\nimport sympy as sy\nrho, phi, theta, r = sy.symbols('rho phi theta r')\neqn = rho**4*sy.Abs(rho**2*sy.sin(phi))\nsoln = sy.integrate(eqn,\n                    (rho, 0, r),\n                    (theta, 0, 2*sy.pi),\n                    (phi, 0, sy.pi))\n## correct answer 4*pi*r**7/7\n```\nMaple provides a correct solution.  This may be a more difficult integration than it appears on the surface."
+}

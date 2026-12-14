@@ -1,0 +1,15 @@
+{
+  "number": 16335,
+  "title": "Travis stage should be separated more",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Travis"
+  ],
+  "created_at": "2019-03-19T11:26:53Z",
+  "updated_at": "2019-03-21T07:43:32Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/16335",
+  "body": "From some discussions #16330\n\n> Well, I suppose that the travis cancels the job in 'stagewise', and if you have some jobs running already, it may not cancel even if a new commit is pushed.\nThough I am not sure about my observations, and my information can be wrong.\nBut if we find that this is true, we may have to separate the third stage.\n\n> To me it seems more like it is user dependent, but I really have no idea. I have just noted that sometimes it cancels when you push something new and sometimes not. I have not really collected information (as it is also hard to know if someone else has cancelled it), but I have recently noticed that for your commits it does not seem to happen.\nWill collect a bit more information... (I cancelled them now, btw.)\n\n> I also have the travis on my fork,\nhttps://travis-ci.org/sylee957/sympy\nAnd, actually, It's clearly visible that the travis not canceling the job, if the already running the 3rd stage, right now.\n\n> But, yes you may be correct that it is related to the stage thing, that it only cancels before starting a new stage. I usually commit (some fixes for stupid errors) quite rapidly after my first commit..\n\nThere is a suspect that the travis not automatically canceling the build when new commit is pushed, if it is already running a job on a stage.\nIf it is a case, we may have to partition the third stage.\n\nDo anyone have information about whether it is valid?"
+}

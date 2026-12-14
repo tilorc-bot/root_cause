@@ -1,0 +1,15 @@
+{
+  "number": 15471,
+  "title": "Computable integral hangs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2018-11-09T01:28:33Z",
+  "updated_at": "2018-11-14T23:42:26Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/15471",
+  "body": "The following integral hangs (or at least takes a long time):\n```julia\nIn [58]: expr = log(x)*cos(log(x))/x**(S(3)/4)\n\nIn [59]: expr\nOut[59]: \nlog(x)⋅cos(log(x))\n──────────────────\n        3/4       \n       x          \n\nIn [60]: integrate(expr)\n```\n\nWolfram gives this answer which Sympy confirms by differentiation:\n```julia\nIn [62]: anti = 4*x**(S(1)/4)*((17*log(x) + 60)*cos(log(x)) + (68*log(x) - 32)*sin(log(x)))/289\n\nIn [63]: anti\nOut[63]: \n  4 ___                                                              \n4⋅╲╱ x ⋅((17⋅log(x) + 60)⋅cos(log(x)) + (68⋅log(x) - 32)⋅sin(log(x)))\n─────────────────────────────────────────────────────────────────────\n                                 289                                 \n\nIn [64]: simplify(anti.diff(x))\nOut[64]: \nlog(x)⋅cos(log(x))\n──────────────────\n        3/4       \n       x\n```\n\nThis integral arises from\n```julia\nIn [65]: eq = 2*x**2*diff(f(x), x, 2) + 3*x*diff(f(x), x) + 1*f(x) + 3*log(x)\n\nIn [66]: eq\nOut[66]: \n       2                                       \n   2  d              d                         \n2⋅x ⋅───(f(x)) + 3⋅x⋅──(f(x)) + f(x) + 3⋅log(x)\n       2             dx                        \n     dx                                        \n\nIn [67]: dsolve(eq, f(x), hint='nth_linear_euler_eq_nonhomogeneous_variation_of_parameters')\n```"
+}

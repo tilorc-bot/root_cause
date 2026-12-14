@@ -1,0 +1,15 @@
+{
+  "number": 20327,
+  "title": "Finite Field coercion fails from Rational type",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2020-10-23T20:02:25Z",
+  "updated_at": "2020-10-25T17:22:41Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/20327",
+  "body": "Conversion from rational type to finite field should be a legal operation, by the definition of field.\n\n```\n .../sympy/polys/domains/finitefield.py in from_sympy(self, a)\n     68             return self.dtype(self.dom.dtype(int(a)))\n     69         else:\n---> 70             raise CoercionFailed(\"expected an integer, got %s\" % a)\n     71 \n     72     def from_FF_python(K1, a, K0=None):\n\nCoercionFailed: expected an integer, got 10159049308291039622907879161524949393526082270225/4\n```"
+}

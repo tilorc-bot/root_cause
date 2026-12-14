@@ -1,0 +1,16 @@
+{
+  "number": 17985,
+  "title": "Symbolic differentiation freezes computer and causes kernel to crash",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "simplify"
+  ],
+  "created_at": "2019-12-01T11:21:03Z",
+  "updated_at": "2019-12-05T02:35:40Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17985",
+  "body": "Python version: 3.6.8\nSympy version: 1.4\n\nThe following program causes my entire computer to freeze for several minutes and ends with the python kernel being killed. It runs fine when 80000 is replaced by a smaller number.\n\nThis is as minimal as I can get it as testing the program is obviously somewhat painful.\n\n```\nimport sympy as sym\nx=sym.symbols('x',positive=True)\nF=lambda x: sym.sqrt(x)*sym.sin(80000*x)\nf=lambda x: sym.diff(F(x),x).simplify()\nf(x)\n```"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 27225,
+  "title": "floor() called on a non-primitive datatype(e.g. a Matrix) causes a RecursionError",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "matrices"
+  ],
+  "created_at": "2024-11-06T02:14:40Z",
+  "updated_at": "2026-11-10T07:35:48Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/27225",
+  "body": "MWE:\n```\nfrom sympy import Matrix, floor\n\nfloor(Matrix([1,1,0]))\n```\n\nIt seems that this ought to gracefully throw an error when called on something non-number like this."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 12889,
+  "title": "Wrong result for Lie-group differential equation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2017-07-04T19:37:08Z",
+  "updated_at": "2020-03-05T01:27:43Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/12889",
+  "body": "Sympy version 1.0, Python 3, Linux platform.\n\nA DE called the \"skydiver equation\" relies for its solution on the Lie-group library of dsolve().\n\nThe DE: g+u'(t) = k * u(t)^2\n\n(Describes the velocity WRT time of a skydiver falling through the atmosphere.)\n\nThe correct solution, after removal of an unnecessary constant: v =  -sqrt(g)*tanh(sqrt(g)*sqrt(k)*t)/sqrt(k)\n\nThe error solution provided by Sympy's current dsolve(): v =  -sqrt(g)/(sqrt(k)*tanh(sqrt(g)*sqrt(k)*t))\n\nAn example Python script is attached as a text file, as well as a numerical solution script as a sanity check to be sure the solution is correct.\n\nWolfram Alpha provides the correct solution (http://www.wolframalpha.com/input/?i=dsolve%5Bg%2Bu%27(t)+%3D+k+u(t)%5E2%5D).\n\nAttachments (rename .txt -> .py after downloading):\n\n[terminal_velocity_numeric.txt](https://github.com/sympy/sympy/files/1122913/terminal_velocity_numeric.txt)\n[terminal_velocity_symbolic.txt](https://github.com/sympy/sympy/files/1122912/terminal_velocity_symbolic.txt)\n\nCopies of these files can also be downloaded from:\n\nhttps://arachnoid.com/temp/terminal_velocity_symbolic.py\n\nhttps://arachnoid.com/temp/terminal_velocity_numeric.py"
+}

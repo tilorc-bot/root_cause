@@ -1,0 +1,15 @@
+{
+  "number": 11429,
+  "title": "sympy.stats assumes independence",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2016-07-24T20:15:02Z",
+  "updated_at": "2019-03-13T23:38:35Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11429",
+  "body": "For example:\n\n``` python\n>>> from sympy.stats import Normal, P\n>>> X = Normal(\"X\", 0, 1)\n>>> Y = Normal(\"Y\", 0, 1)\n>>> P(X > Y)\n1/2\n```\n\nThe true probability may not be 1/2 if _X_ and _Y_ are dependent. For example, if _X_ = _Y_, then _P_(_X_ > _Y_) = 0.\n\nNo mention of an implicit assumption of independence seems to be in the documentation for the `stats` module.\n"
+}

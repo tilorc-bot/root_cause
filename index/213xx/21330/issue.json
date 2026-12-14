@@ -1,0 +1,15 @@
+{
+  "number": 21330,
+  "title": "Deprecation - check_arguments",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Deprecation Removal"
+  ],
+  "created_at": "2021-04-15T22:07:21Z",
+  "updated_at": "2021-04-17T18:05:12Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21330",
+  "body": "The `check_arguments` function (defined in `sympy.plotting.plot`) returns a list of tuples of the form `(expr, range)`. The function is called by every plot functions (`plot`, `plot_parametric`, `plot3d_parametric_line`, `plot3d`, `plot3d_parametric_surface`, `plot_contour`) in order to create the correct arguments for the Series classes.\n\nAlso:\n* the naming convention for `check_arguments` is such that it could be used by any user in their library code.\n* however, the function is undocumented (except for its docstring).\n* looking at the code base, the function is only used inside the `sympy.plotting.plot` module.\n\nIn order to improve the custom labeling of the plotting module (issue #21300 ), the `check_arguments` function should be modified to return tuples of the form `(expr, range, label)`. This would break back-compatibility.\n\nTo solve this issue, a new `_check_argument` function has been introduced in PR #21302 . The naming convention is such that it should be considered _private_ in a pythonic sense. The old `check_arguments` has been marked for deprecation.\n\n\n"
+}

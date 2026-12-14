@@ -1,0 +1,16 @@
+{
+  "number": 25349,
+  "title": "ask returns True instead of raising inconsistent assumptions exception",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "assumptions"
+  ],
+  "created_at": "2023-07-10T15:52:58Z",
+  "updated_at": "2023-07-17T17:59:11Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25349",
+  "body": "```\nfrom sympy import ask, Q\nfrom sympy.abc import x, y\nask(Q.positive(x), Q.positive(x) & Q.positive(y) & ~Q.positive(y)) # returns True instead of raising exception\n```\n\nThe problem happens at lines 471 , 472 (of ask.py):\n```\n # extract the relevant facts from assumptions with respect to args\n local_facts = _extract_all_facts(assump_cnf, args)\n```\nhere we lose all of the predicate that don't have x as their argument.\n\nOriginally, I had thought this error had originated from satask, but it correctly rasies an exception here:\n```\nfrom sympy.assumptions.satask import satask\nsatask(Q.positive(x), Q.positive(x) & Q.positive(y) & ~Q.positive(y)) # correctly raises inconsistent assumptions exception\n```\nHowever, with a little modification satask has the same bug: \n```\nsatask(Q.positive(x), Q.positive(x) & Q.positive(y) & Q.zero(y)) # returns True instead of raising exception\n``` \nThe problem is due the `get_all_relevant_facts` function which only thinks facts relating to the variables in the proposition are relevant. Facts about expressions like y which don't appear in the predicate are ignored. \n\nEdit: here's a modified case where  satask correctly raises the exception:\n```\nsatask(Q.positive(x) & Q.positive(y), Q.positive(x) & Q.positive(y) & Q.zero(y)) # correctly raises exception\n```"
+}

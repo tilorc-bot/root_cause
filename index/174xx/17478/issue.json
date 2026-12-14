@@ -1,0 +1,15 @@
+{
+  "number": 17478,
+  "title": "solve with variable real=True returns results of lists of single element tuples in certain cases",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2019-08-21T20:02:12Z",
+  "updated_at": "2019-08-21T20:02:20Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17478",
+  "body": "```\n>>> y = Symbol('y', real=True)\n>>> solve(y*(I*y - 5), y)\n[(0,)]\n>>> solve(-y/tan(acot(y) - I), y)\n[(0,)]\n>>> solve(-I*cos(y) + pi, y)\n[(pi/2,), (3*pi/2,)]\n```\n\nThe final example is also not a correct solution."
+}

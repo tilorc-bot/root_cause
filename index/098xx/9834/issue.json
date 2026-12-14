@@ -1,0 +1,15 @@
+{
+  "number": 9834,
+  "title": "Question about solver",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2015-08-16T10:18:14Z",
+  "updated_at": "2019-03-21T00:04:23Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9834",
+  "body": "Here is an example that finds the center of a circle given 3 points of it:\n\n``` python\n#!/usr/bin/python\n\nfrom sympy import *\n\nx1, y1 = symbols('x1, y1')\nx2, y2 = symbols('x2, y2')\nx3, y3 = symbols('x3, y3')\nxc, yc = symbols('xc, yc')\nr = symbols('r')\n\neq1 = Eq(sqrt((xc-x1)**2 + (yc-y1)**2), r)\neq2 = Eq(sqrt((xc-x2)**2 + (yc-y2)**2), r)\neq3 = Eq(sqrt((xc-x3)**2 + (yc-y3)**2), r)\ns = (eq1, eq2, eq3)\n\nprint(solve(s, xc, yc, r))\n# []\n```\n\nHowever, this version quite similar works:\n\n``` python\n#!/usr/bin/python\n\nfrom sympy import *\n\nx1, y1 = symbols('x1, y1')\nx2, y2 = symbols('x2, y2')\nx3, y3 = symbols('x3, y3')\nxc, yc = symbols('xc, yc')\n\neq1 = Eq((xc-x2)**2 + (yc-y2)**2, (xc-x1)**2 + (yc-y1)**2)\neq2 = Eq((xc-x3)**2 + (yc-y3)**2, (xc-x1)**2 + (yc-y1)**2)\ns = (eq1, eq2)\n\nprint(solve(s, xc, yc))\n# {xc: (-(y1 - y2)*(x1**2 - x3**2 + y1**2 - y3**2) + (y1 - y3)*(x1**2 - x2**2 + y1**2 - y2**2))/(2*((x1 - x2)*(y1 - y3) - (x1 - x3)*(y1 - y2))), yc: ((x1 - x2)*(x1**2 - x3**2 + y1**2 - y3**2) - (x1 - x3)*(x1**2 - x2**2 + y1**2 - y2**2))/(2*((x1 - x2)*(y1 - y3) - (x1 - x3)*(y1 - y2)))\n```\n\nWhy?\n"
+}

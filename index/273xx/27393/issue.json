@@ -1,0 +1,13 @@
+{
+  "number": 27393,
+  "title": "Adding Gradient, Divergence and Curl Calculations",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-12-22T19:02:34Z",
+  "updated_at": "2024-12-22T19:02:34Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/27393",
+  "body": "The current implementation of the Quaternion Class in Sympy might lack support for field operations, such as gradient, divergence and curl. \nThe proposed solution can be: \n\n- Computing the gradient of a quaternion field with respect to given symbolic variables. \n- Calculate the scalar divergence of a quaternion field. \n- Determine the curl of the vector part of a quaternion fiels field as a pure quaternion"
+}

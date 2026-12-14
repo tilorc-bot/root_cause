@@ -1,0 +1,16 @@
+{
+  "number": 8609,
+  "title": "integrate 1/(a - log(x + b)) ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "integrals"
+  ],
+  "created_at": "2014-12-13T11:23:02Z",
+  "updated_at": "2014-12-13T12:38:22Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/8609",
+  "body": "Hi,\nI would like to calculate the indefinite integral of this function 1/(a - log(x + b)) so I typed in python3 shell:\n\nfrom sympy import *\nx = Symbol('x')\na = Symbol('a')\nb = Symbol('b')\nintegrate(1/(a - log(x + b)) , x)\n\nBut it gives me this output:\n\n\">>> integrate(1 / (a + log(x + b) ), x)\nIntegral(1/(a + log(b + x)), x)\n\nSo it simply return what I type, but if I type a simpler function (ex. x**2) it works.\nIf I try to calculate the same integral in wolframalpha.com it gives me:\n\n-(E^a ExpIntegralEi[-a + Log[b + x]])\n\nThat seems to be right.\n\nThanks\n"
+}

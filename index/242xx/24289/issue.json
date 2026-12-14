@@ -1,0 +1,16 @@
+{
+  "number": 24289,
+  "title": "Piecewise fails with unevaluated relational",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "unevaluated"
+  ],
+  "created_at": "2022-11-20T19:28:22Z",
+  "updated_at": "2022-11-26T23:53:32Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/24289",
+  "body": "```python\nIn [17]: Piecewise((1, Lt(1, 2, evaluate=False)), (2, True))\n---------------------------------------------------------------------------\nTypeError: Invalid comparison of non-real zoo\n```\nThis is dues to the `_canonical_coeff` function somehow making incorrect presumptions about the relational:\n```\nipdb> ll\n     46 def _canonical_coeff(rel):\n     47     # return -2*x + 1 < 0 as x > 1/2\n     48     # XXX make this part of Relational.canonical?\n     49     rel = rel.canonical\n     50     if not rel.is_Relational or rel.rhs.is_Boolean:\n     51         return rel  # Eq(x, True)\n     52     b, l = rel.lhs.as_coeff_Add(rational=True)\n     53     m, lhs = l.as_coeff_Mul(rational=True)\n     54     rhs = (rel.rhs - b)/m\n     55     if m < 0:\n     56         return rel.reversed.func(lhs, rhs)\n---> 57     return rel.func(lhs, rhs)\n     58 \n\nipdb> p m\n0\nipdb> p rhs\nzoo\n```"
+}

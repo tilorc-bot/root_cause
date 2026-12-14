@@ -1,0 +1,15 @@
+{
+  "number": 19736,
+  "title": "AttributeError: 'BooleanFalse' object has no attribute 'name'",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "logic"
+  ],
+  "created_at": "2020-07-10T07:39:38Z",
+  "updated_at": "2020-07-13T10:37:42Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19736",
+  "body": "It seems that since version 1.6 the `BooleanFalse` is missing the attribute `name`, the same code was working and passing all the unittests in our codebase until version 1.5.1 (the last we used).\n\nSuch breaking change does not seem to be mentioned in the release notes for 1.6: was the remove intentional?"
+}

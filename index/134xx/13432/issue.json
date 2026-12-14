@@ -1,0 +1,17 @@
+{
+  "number": 13432,
+  "title": "Argmax/Argmin as operators",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Critical",
+    "core",
+    "functions"
+  ],
+  "created_at": "2017-10-11T20:00:13Z",
+  "updated_at": "2026-01-19T15:00:10Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/13432",
+  "body": "The last few days I have been trying to write my equations in Sympy. It works all well up to the point where I want to write an argmax operator defined over a discrete space.\n\nNormally, if argmax is the terminal operation, one can just use solveset or differentiate and find the argument maximizing the value. \n\nHowever, in this case argmax is just part of a much larger equation. I have tried subclassing Function and have it evaluate directly which argument maximizes (e.g. max(domain, key=func)). Another thought I had was inversing the function and using the maximum, but unfortunately my function is non-injective.\n\nI am at a loss at how to proceed, as I can't quite follow all the intricaties of the Sympy code. I am desparetely looking for information on how I could contribute.\n\nMy thoughts are: allowing the operator to be part of a larger equation, and having it delay evaluation until there is just, say, one free symbol. I'm just wondering why Argmax/Argmin have not yet been implemented; pardon me."
+}

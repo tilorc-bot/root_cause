@@ -1,0 +1,15 @@
+{
+  "number": 24186,
+  "title": "NoConvergence in betainc_regularized",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2022-10-27T07:57:09Z",
+  "updated_at": "2022-10-27T16:27:03Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/24186",
+  "body": "`betainc_regularized(128, 1048704, 0, S.Half).evalf()` raises `mpmath.libmp.libhyper.NoConvergence: Hypergeometric series converges too slowly. Try increasing maxterms.`\n\nWhere should I increase maxterms?"
+}

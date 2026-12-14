@@ -1,0 +1,15 @@
+{
+  "number": 9230,
+  "title": "Differentiation of Floor function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus"
+  ],
+  "created_at": "2015-04-01T12:35:28Z",
+  "updated_at": "2019-03-22T01:01:21Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/9230",
+  "body": "``` python\n>>> from sympy import diff, floor\n>>> from sympy.abc import x, y\n>>> x = Symbol('x', integer=True)\n>>> y = Symbol('y', real=True, integer=False)\n>>> print( diff(floor(x), x) )\n1\n>>> print( diff(floor(y), y) )\nDerivative(floor(y), y)\n```\n\nBut the value of derivative of floor function at integer points does not exist.\nAnd the value of derivative of floor function at non-integer, real numbers is 0.\n"
+}

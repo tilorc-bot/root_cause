@@ -1,0 +1,18 @@
+{
+  "number": 5233,
+  "title": "Derivative of Lambda does not work",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "calculus",
+    "functions",
+    "imported"
+  ],
+  "created_at": "2011-01-04T09:47:59Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/5233",
+  "body": "```\nThere is a bug with diff and Lambda:\n\nIn [31]: Lambda(z, z*log(x - z)).diff(x)\n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/<ipython console> in <module>()\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/expr.py in diff(self, *symbols, **assumptions)\n    859         if not \"evaluate\" in assumptions:\n    860             assumptions[\"evaluate\"] = True\n--> 861         ret = Derivative(self, *new_symbols, **assumptions)\n    862         return ret\n    863 \n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/function.pyc in __new__(cls, expr, *symbols, **assumptions)\n    583             if not expr.has(s):\n    584                 return S.Zero\n--> 585             obj = expr._eval_derivative(s)\n    586             if obj is None:\n    587                 unevaluated_symbols.append(s)\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/function.pyc in _eval_derivative(self, s)\n    274                 continue\n    275             if isinstance(self.func, FunctionClass):\n--> 276                 df = self.fdiff(i)\n    277                 l.append(df * da)\n    278         return Add(*l)\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/function.pyc in fdiff(self, argindex)\n    449                 nargs = self.nargs\n    450             if not (1<=argindex<=nargs):\n--> 451                 raise TypeError(\"argument index %r is out of range [1,%s]\" % (argindex,nargs))\n    452         return Derivative(self,self.args[argindex-1],evaluate=False)\n    453 \n\nTypeError: argument index 2 is out of range [1,1]\n\nSee issue 5231 .\n```\n\nOriginal issue for #5233: http://code.google.com/p/sympy/issues/detail?id=2134\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #5231\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

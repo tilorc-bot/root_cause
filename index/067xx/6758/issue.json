@@ -1,0 +1,17 @@
+{
+  "number": 6758,
+  "title": "Issues with Ei from integrate",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2013-02-21T13:11:07Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/6758",
+  "body": "```\nIn [60]: integrate(exp(x)/x, (x, -oo, oo))\nRuntimeError: maximum recursion depth exceeded\n\nIn [61]: integrate(exp(I*x)/x, (x, -oo, oo))\nOut[61]:\n    ⎛    ⅈ⋅π⎞     ⎛   ⅈ⋅π⎞\n    ⎜    ───⎟     ⎜   ───⎟\n    ⎜     2 ⎟     ⎜    2 ⎟\n- Ei⎝-∞⋅ℯ   ⎠ + Ei⎝∞⋅ℯ   ⎠\n\nIn [62]: integrate(exp(I*x)/x, (x, 0, oo))\nOut[62]:\n  ⎛   ⅈ⋅π⎞\n  ⎜   ───⎟\n  ⎜    2 ⎟\nEi⎝∞⋅ℯ   ⎠ - Ei(0)\n\nIn [63]: integrate(exp(n*x)/x, (x, 0, oo))\nOut[63]: Ei(∞⋅n) - Ei(0)\n```\n\nOriginal issue for #6758: http://code.google.com/p/sympy/issues/detail?id=3659\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

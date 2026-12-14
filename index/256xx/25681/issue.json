@@ -1,0 +1,15 @@
+{
+  "number": 25681,
+  "title": "Issues with limits while using `abs` function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "limits"
+  ],
+  "created_at": "2023-09-14T03:29:36Z",
+  "updated_at": "2023-10-03T07:16:27Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/25681",
+  "body": "```\n>>> expr = x/abs(sqrt(x**2 - 1))\n>>> pprint(expr)\n      x\n─────────────\n│   ________│\n│  ╱  2     │\n│╲╱  x  - 1 │\n>>> limit(expr, x, 1, '+')   # correct\noo\n>>> limit(expr, x, -1, '-')   # correct\n-oo\n>>> limit(expr, x, -1, '+')   # expected -oo\noo\n>>> limit(expr, x, 1, '-')   # expected oo\n-oo\n```\n\n"
+}

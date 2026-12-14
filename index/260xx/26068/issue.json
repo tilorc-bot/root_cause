@@ -1,0 +1,15 @@
+{
+  "number": 26068,
+  "title": "Wrong simplification when using Abs()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2024-01-12T21:40:08Z",
+  "updated_at": "2024-02-21T19:30:05Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26068",
+  "body": "When trying to solve the following Integral $$L = \\int_{0}^{2\\pi} \\sqrt{\\vert\\cos{(2 \\tau)}\\vert} \\mathrm{ d} \\tau$$ i get a wrong Solution with $L \\in \\mathbb{C} \\land \\Im{(L)} \\neq 0$ wich is definitely wrong! If i add the following simplification the output is correct $$L = \\int_{0}^{2\\pi} \\sqrt{\\vert\\cos{(2 \\tau)}\\vert} \\mathrm{d} \\tau = 8 \\int_{0}^{\\frac{\\pi}{4}} \\sqrt{\\cos{(2 \\tau)}} \\mathrm{d} \\tau.$$\n\n\n```python\nlimits = [0, 2 * smp.pi]\ntau = smp.S(\"tau\")\ns = smp.Matrix([\n    [smp.cos(tau)], \n    [smp.sin(tau)]\n])\n\ndp.display(dp.Math(f\"\\\\boldsymbol{{\\\\sf{{s}}}}(\\\\tau) = {smp.latex(s)}\"))\ndp.display(dp.Math(f\"\\\\boldsymbol{{\\\\sf{{\\\\dot s}}}}(\\\\tau) = {smp.latex(d_s := s.diff(tau))}\"))\ndp.display(dp.Math(f\"||\\\\boldsymbol{{\\\\sf{{\\\\dot s}}}}(\\\\tau)|| = {smp.latex(v := smp.simplify(smp.sqrt(smp.Abs(d_s[0]**2 - d_s[1]**2))))}\"))\ndp.display(dp.Math(f\"L = {smp.latex(I := smp.integrate(v, (tau, 0, 2*smp.pi)))} \\\\approx {smp.latex(I.evalf(3))}\"))\ndp.display(dp.Math(f\"L = {smp.latex(I := 8*smp.integrate(v, (tau, 0, smp.pi/4)))} \\\\approx {smp.latex(I.evalf(3))}\"))\n```\nOutput:\n![CleanShot 2024-01-12 at 21 40 02](https://github.com/sympy/sympy/assets/37959269/24bc8fac-81d1-4d67-bcfd-56390ae7cf01)\n\nThe first three terms are correct but the last term on the third line is incrorrect $$L=\\int_0^{\\frac{\\pi}{4}} \\sqrt{\\cos (2 \\tau)} \\mathrm{d} \\tau+\\int_{\\frac{3 \\pi}{4}}^\\pi \\sqrt{\\cos (2 \\tau)} \\mathrm{d} \\tau+\\int_{\\frac{\\pi}{4}}^{\\frac{3 \\pi}{4}} \\sqrt{-\\cos (2 \\tau)} \\mathrm{d} \\tau+\\int_\\pi^{2 \\pi} \\sqrt{-\\cos (2 \\tau)} \\mathrm{d} \\tau$$ and the result of it is in $\\mathbb{C} \\land \\Im{(L)} \\neq 0$."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 28073,
+  "title": "Erronous Symbol's assumption caching in 1.14",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2025-05-16T15:50:30Z",
+  "updated_at": "2025-06-17T17:26:17Z",
+  "closed_at": null,
+  "comments": 20,
+  "url": "https://github.com/sympy/sympy/issues/28073",
+  "body": "The new version of sympy has modified the assumption setup and is now using `cacheit` for it leading to incorrect assumptions when subclassing Symbols with custom `_eval_is...` for some of the assumptions. For example the following is leading to incorrect `is_real`\n\n```\nfrom sympy import Symbol\n\nclass MySymbol(Symbol):\n\n    def __new__(cls, name, real, **kwargs):\n        # Create the new Symbol\n        # Note: use __xnew__ to bypass sympy caching\n        newobj = Symbol.__xnew__(cls, name, **kwargs)\n        newobj.real = real\n        return newobj\n    \n    def _eval_is_real(self):\n        return self.real\n\n    def _eval_is_imaginary(self):\n        return not self._eval_is_real()\n\na = MySymbol('a', True)\na2 = MySymbol('a', False)\n\nprint(a.is_real)  # True\nprint(a2.is_real)  # Should be False but is True\n\n```\n\n\n\n"
+}

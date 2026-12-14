@@ -1,0 +1,17 @@
+{
+  "number": 4502,
+  "title": "more tests for lambdify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2009-05-04T06:34:49Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/4502",
+  "body": "```\nEspecially needed for lambdifying matrices.\n```\n\nOriginal issue for #4502: http://code.google.com/p/sympy/issues/detail?id=1403\nOriginal author: https://code.google.com/u/Vinzent.Steinberg@gmail.com/\nOriginal owner: https://code.google.com/u/Vinzent.Steinberg@gmail.com/\n"
+}

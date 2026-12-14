@@ -1,0 +1,15 @@
+{
+  "number": 12650,
+  "title": "No permutedims(,) in sympy.tensor.array.arrayop.py",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "external"
+  ],
+  "created_at": "2017-05-17T22:04:50Z",
+  "updated_at": "2019-03-08T22:15:07Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/12650",
+  "body": "Hello,\nI fail to import permutedims(,) from sympy.tensor.array in a jupyter-notebook under conda 4.3.18 on osx-64. I looked in the arrayop.py itself and there is no such function there. I have updated sympy through conda, but the problem persists (sympy is v1.0.1 according to conda). I also tried to update it manually through 'conda install sympy=1.0.1', but it says that there is no such package in current osx-64 channels. \nThank you in advance for any hint!"
+}

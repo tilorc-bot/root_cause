@@ -1,0 +1,17 @@
+{
+  "number": 6870,
+  "title": "NameError soon after using last result (_)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "SymPy Live",
+    "imported"
+  ],
+  "created_at": "2013-04-22T00:16:01Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/6870",
+  "body": "```\nPython console for SymPy 0.7.2 (Python 2.5.2)\n\nThese commands were executed:\n>>> from __future__ import division\n>>> from sympy import *\n>>> x, y, z, t = symbols('x y z t')\n>>> k, m, n = symbols('k m n', integer=True)\n>>> f, g, h = symbols('f g h', cls=Function)\n\nDocumentation can be found at http://docs.sympy.org/ .\n\n>>> d = Symbol(\"d\")\n>>> d\nd\n\n>>> d-_\n0\n\n>>> type(_)\n<class′sympy.core.numbers.Zero′>\n\n>>> d\nd\n\n>>> d+2\nException in SymPy Live of type \n<type 'exceptions.NameError'>\nfor reference the last 5 stack trace entries are\nTraceback (most recent call last):\n  File \"/base/data/home/apps/s~sympy-live-hrd/34.366402816395225014/shell.py\", line 760, in post\n    live.evaluate(statement, session, printer, stream)\n  File \"/base/data/home/apps/s~sympy-live-hrd/34.366402816395225014/shell.py\", line 364, in evaluate\n    exec code in statement_module.__dict__\n  File \"<string>\", line 1, in <module>\nNameError: name 'd' is not defined\n>>> d = Symbol(\"s\")\nException in SymPy Live of type \n<type 'exceptions.NameError'>\nfor reference the last 5 stack trace entries are\nTraceback (most recent call last):\n  File \"/base/data/home/apps/s~sympy-live-hrd/34.366402816395225014/shell.py\", line 760, in post\n    live.evaluate(statement, session, printer, stream)\n  File \"/base/data/home/apps/s~sympy-live-hrd/34.366402816395225014/shell.py\", line 364, in evaluate\n    exec code in statement_module.__dict__\n  File \"<string>\", line 1, in <module>\nNameError: name 'd' is not defined\n```\n\nOriginal issue for #6870: http://code.google.com/p/sympy/issues/detail?id=3771\nOriginal author: https://code.google.com/u/114192710964070619463/\n"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 6974,
+  "title": "evalf(subs) does not do the substitution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "core.evalf",
+    "imported"
+  ],
+  "created_at": "2013-06-10T09:22:06Z",
+  "updated_at": "2024-10-03T22:31:17Z",
+  "closed_at": null,
+  "comments": 19,
+  "url": "https://github.com/sympy/sympy/issues/6974",
+  "body": "```\nIn [15]: (x*y).evalf(subs={y:0})\nOut[15]: x⋅y\n\nI expected 0.0.\n```\n\nOriginal issue for #6974: http://code.google.com/p/sympy/issues/detail?id=3875\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 16713,
+  "title": "collect() could provide sensible behavior when collecting a non-commutative symbol",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "simplify"
+  ],
+  "created_at": "2019-04-23T13:57:57Z",
+  "updated_at": "2024-05-22T11:34:51Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/16713",
+  "body": "The background is #15447 fixed #14608 by raising exception when collecting a non-commutative symbol. This is also related to an old open issue #3741 .\n\nSimply rejecting all `collect` call that includes non-commutative symbols is not ideal. `collect` is not well defined for all scenarios but for some cases it could provide sensible behavior:\n\n## The trivial case\n\n```python\n>>> a, b = symbols('a b', commutative=False)\n>>> collect(a*b, a)\na*b\n```\n\n## The well-ordered case\n\n```python\n>>> collect(a*b + 2*a*b, b)\n3*a*b\n```\n\n## The order-preserving case\n\n```python\n>>> collect(a*b + 2*a*b + b*a + b*3*a, b)\n3*a*b+b*4*a\n```\n\n## The anti-commutative case\n\nSymPy doesn't support such constraint yet, but let's imagine that it looks like this:\n\n```python\n>>> a, b = symbols('a b', commutative=False, anti_commutative=True)\n>>> collect(a*b - b*a, a)\n2*a*b\n```\n\nThis case is only for demonstration and probably not feasible to implement in SymPy.\n\n## Motivation \n\n[pygae/galgebra](https://github.com/pygae/galgebra/) is now broken under SymPy 1.4 mainly due to #15447 . It used `collect()` in the scenarios described above for Geometric Product which is non-commutative in general and anti-commutative or even commutative when certain conditions are met: namely, `ab` can be broken into commutative part and anti-commutative part and one part could vanish under certain conditions.\n\nBTW Commutative or not is actually a property of the algebra and not the symbols themselves.\n\nThe tracking issue in pygae/galgebra is pygae/galgebra#31 .\n"
+}

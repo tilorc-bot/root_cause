@@ -1,0 +1,17 @@
+{
+  "number": 7050,
+  "title": "Make the IPython notebook LaTeX png printing work on retina displays",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "IPython",
+    "imported",
+    "printing"
+  ],
+  "created_at": "2013-07-20T12:06:47Z",
+  "updated_at": "2022-09-21T21:47:35Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/7050",
+  "body": "```\nSee the end of https://github.com/ipython/ipython/issues/2234 .\n```\n\nOriginal issue for #7050: http://code.google.com/p/sympy/issues/detail?id=3951\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 23502,
+  "title": "integrate( 2*x*(a-x)*sqrt(a-x)*x , x) returns unevaluated",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2022-05-16T03:36:36Z",
+  "updated_at": "2022-06-29T02:18:57Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/23502",
+  "body": "As specified in the title.\n\n```\na, x=symbols(\"a x\", real=True)\nintegrate( 2*x*(a-x)*sqrt(a-x)*x , x)\n```\n\nSearching around, https://github.com/sympy/sympy/issues/23485 https://github.com/sympy/sympy/issues/22863 https://github.com/sympy/sympy/issues/21711  looks similar. (although this one is a bit simpler, the expression inside the sqrt is only linear in x instead of quadratic)\n\nUsing these instead (as suggested in some linked issues) would be successful:\n\n```\n( 2*x*(a-x)*sqrt(a-x)*x ).integrate( x, meijerg=False)\n\nfrom sympy.integrals.manualintegrate import *\nmanualintegrate( 2*x*(a-x)*sqrt(a-x)*x , x)\n```"
+}

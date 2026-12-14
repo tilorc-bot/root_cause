@@ -1,0 +1,15 @@
+{
+  "number": 8260,
+  "title": "solve(x - oo, x) should not return [oo]",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2014-10-15T17:14:34Z",
+  "updated_at": "2020-03-08T00:43:15Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/8260",
+  "body": "```\nsolve(x - oo, x)\nOut[11]: [oo]\n```\n\nWe don't work with extended real number system in `solve`. It should either return an empty list `[]` or should raise an error.\n"
+}

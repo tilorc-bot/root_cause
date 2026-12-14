@@ -1,0 +1,15 @@
+{
+  "number": 21891,
+  "title": "Using diff on a linear expression expressed through Sum gives another sum instead of constant",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2021-08-18T07:29:57Z",
+  "updated_at": "2021-08-18T10:25:14Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21891",
+  "body": "I seem to either have found a bug with the differentiation of Sum expressions or I am misunderstanding the use of diff:\n\n```python\nimport sympy\nc_i, x_i, i, n = sympy.symbols('c_i, x_i, i, n')\nmysum = sympy.Sum(c_i * x_i, (i, 1, n))\nprint(mysum.diff(x_i))\n```\nResult:\n`Sum(c_i, (i, 1, n))`\n\nExpected: \n`c_i`\n\nThe same happens if I explicitly specify the index as such:\n```python\nc = sympy.IndexedBase('c')\nx = sympy.IndexedBase('x')\ni = sympy.symbols(\"i\", cls=sympy.Idx)\nmysum = sympy.Sum(c[i] * x[i],[i, 1, n])\nprint(mysum.diff(x[i]))\n```\nResult:\nSum(c[i], (i, 1, n))\n\nExpected:\nc[i]"
+}

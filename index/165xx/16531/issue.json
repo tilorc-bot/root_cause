@@ -1,0 +1,15 @@
+{
+  "number": 16531,
+  "title": "another 2nd order pde with problems",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2019-04-02T04:02:55Z",
+  "updated_at": "2019-04-06T02:35:00Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/16531",
+  "body": "Here's another one. I would like to solve a second order pde. Since this is not directly implemented in sympy as of yet, I tried proceeding by separation. \n\n```\nfrom sympy import *\nu = Function('u')\nR = Function('R')\nT = Function('T')\nch, u0, dw, Diam, kh, Eoed, gammaw = symbols('c_h, u_0, d_w, D, k_h, E_{oed}, \\gamma_w', real=True)\nr, t, x, y = symbols('r, t, x, y', real=True, positive=True)\nlamb = symbols('\\lambda', negative=True, real=True)\n\neq = Eq((1/r)*u(r,t).diff(r)+u(r,t).diff(r,2)-(1/ch)*u(r,t).diff(t))\nR_sep, T_sep = pde_separate(eq, u(r,t), [R(r), T(t)], strategy='mul')\nR_sep, T_sep\nclassify_ode(R_sep)\ndsolve(R_sep-lamb, R(r))\n```\n\nsympy seems to be able to classify the separated ODE as 'Liouville' and 'Liouville-Integral'. However the `dsolve` returns a NotImplementedError."
+}

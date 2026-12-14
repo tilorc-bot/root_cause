@@ -1,0 +1,17 @@
+{
+  "number": 4696,
+  "title": "turn expensive properties into methods in sympy/geometry",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "geometry",
+    "imported"
+  ],
+  "created_at": "2009-08-13T23:20:39Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/4696",
+  "body": "```\nSee issue 4606 .\n```\n\nOriginal issue for #4696: http://code.google.com/p/sympy/issues/detail?id=1597\nOriginal author: https://code.google.com/u/Vinzent.Steinberg@gmail.com/\nReferenced issues: #4606\nOriginal owner: https://code.google.com/u/Vinzent.Steinberg@gmail.com/\n"
+}

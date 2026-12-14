@@ -1,0 +1,15 @@
+{
+  "number": 23610,
+  "title": "Crash in `integrate`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.risch"
+  ],
+  "created_at": "2022-06-09T21:12:07Z",
+  "updated_at": "2024-08-12T10:35:56Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/23610",
+  "body": "Consider the following complete example:\n```py\nfrom sympy import * #Using SymPy 1.10.1 in Python 3.10.4\n\na = Symbol(\"a\")\nx = Symbol(\"x\")\n\nfxa = (x**a-1) / log(x)\n\nIa = Integral( fxa, (x,0,1) )\nprint(Ia)\n\ndIa_da = simplify(diff(Ia,a))\nprint(dIa_da)\n\nIa = integrate( dIa_da, a ) #crash\nprint(Ia)\n```\nThis produces:\n```text\nIntegral((x**a - 1)/log(x), (x, 0, 1))\nIntegral(x**a, (x, 0, 1))\nTraceback (most recent call last):\n  File \"path/to/test.py\", line 14, in <module>\n    Ia = integrate( dIa_da, a ) #crash\n  File \"path/to/sympy/integrals/integrals.py\", line 1566, in integrate\n    return integral.doit(**doit_flags)\n  File \"path/to/sympy/integrals/integrals.py\", line 500, in doit\n    did = self.xreplace(reps).doit(**hints)\n  File \"path/to/sympy/integrals/integrals.py\", line 548, in doit\n    antideriv = function._eval_integral(xab[0],\n  File \"path/to/sympy/functions/elementary/piecewise.py\", line 502, in _eval_integral\n    anti = integrate(abei[i][-2], x, **kwargs)\n  File \"path/to/sympy/integrals/integrals.py\", line 1566, in integrate\n    return integral.doit(**doit_flags)\n  File \"path/to/sympy/integrals/integrals.py\", line 613, in doit\n    antideriv = self._eval_integral(\n  File \"path/to/sympy/integrals/integrals.py\", line 956, in _eval_integral\n    result, i = risch_integrate(f, x, separate_integral=True,\n  File \"path/to/sympy/integrals/risch.py\", line 1849, in risch_integrate\n    i = NonElementaryIntegral(i.function.subs(DE.backsubs),i.limits)\nAttributeError: 'NaN' object has no attribute 'function'. Did you mean: 'is_Function'?\n```\nI assume the `integrate` function is not supposed to ever crash, so this would be a bug.\n\nNote that this example is intended as a simple demonstration of Feynman integration, and should be easily solvable by this means."
+}

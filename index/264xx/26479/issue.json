@@ -1,0 +1,13 @@
+{
+  "number": 26479,
+  "title": "Can't add N-dim arrays?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-04-08T22:34:10Z",
+  "updated_at": "2024-06-16T18:04:12Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26479",
+  "body": "The following code\n```python\nfrom sympy.tensor.array.expressions import ArraySymbol\na = ArraySymbol('a',(2,))\nb = ArraySymbol('b',(2,))\nprint((a+b)[0])\n```\ngives the error\n```\nTraceback (most recent call last):\n  File \"<path to file>\", line 4, in <module>\n    print((a+b)[0])\n          ~~~~^^^^\nTypeError: 'Add' object is not subscriptable\n```\n\nThe can cause less obvious errors later. For example if you try to differentiate `a + b` with respect to `a` or `b` gives a derivative that is not even the correct shape (2 rather than 2x2).\n\nNotes:\n- I'm not an experienced (or brand new) Sympy user, but this does seem like a proper bug to me.\n- My use case involves taking derivatives of expressions involving vectors, matrices, and tensors, so I can't easily get by with Matrix and MatrixSymbol, etc.\n"
+}

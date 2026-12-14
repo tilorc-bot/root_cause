@@ -1,0 +1,18 @@
+{
+  "number": 5642,
+  "title": "lambdify of constant functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "codegen",
+    "imported",
+    "utilities.lambdify"
+  ],
+  "created_at": "2011-07-06T02:03:23Z",
+  "updated_at": "2026-11-08T07:21:09Z",
+  "closed_at": null,
+  "comments": 48,
+  "url": "https://github.com/sympy/sympy/issues/5642",
+  "body": "Using sympy.lambdify together with numpy arrays\nhas a severe issue when the lambdified function\nis a constant. Let me show an example,\nfirst I show what I would like to have\nin any case:\n```\nx = sympy.Symbol(\"x\")\nf = sympy.lambdify(x, x**2, \"numpy\")\n```\nNow assume we want to evaluate f on a grid u:\n```\nu = numpy.linspace(-2,2,10)\n```\nwhere u.shape is (10,) and the result\nf(u).shape has shape (10,) too. This is what I\nexpect when doing numerics. Now the example where\nit goes wrong:\n```\ng = sympy.lambdify(x, sympy.diff(x**2,x,2), \"numpy\")\n```\nSo the function is essentially a constant independent of x.\nAnd this is the cause for the issue:\n\ng(u) return a single float 2 and not a numpy array anymore!\n\nThis is not what I expect in numerics, although it's obvious\nfrom a programmers point of view. (And the same issue is present\nin plain python lambda expressions.)\n\nPossible solutions:\n\n- use numpy.vectorize:\n```\n  h = numpy.vectorize(sympy.lambdify(x, sympy.diff(x**2,x,2), \"numpy\"))\n```\n  h(u) then gives\n  array([2, 2, 2, 2, 2, 2, 2, 2, 2, 2])\n\n  - Drawbacks: vectorize is SLOW, see also http://www.mail-archive.com/numpy-discussion@scipy.org/msg00587.html We should really only use it when absolutly necessary.\n\n- use an additional pseudo-dependence:\n```\n  k = sympy.lambdify(x, sympy.diff(x**2,x,2) + 0*x, \"numpy\")\n```\n  - This does not work because sympy simplifies the 0*x away\n\n\n- A possible starting point for a patch:\n```\ndef lambdify(symbols, expression):\n    \"\"\"Specialized lambdify routine avoiding the unused argument issue.\n    A common sympy/python lambda expression 'f = lambda x: 2' has the\n    problem that f(x) returns a float 2 even if x was a numpy array.\n    Thus we loose all information on the shape of x.\n    \"\"\"\n    f = sp.lambdify(symbols, expression, \"numpy\")\n\n    if not all([ i in expression for i in symbols ]):\n        f = np.vectorize(f)\n\n    return f\n```\n\nOriginal issue for #5642: http://code.google.com/p/sympy/issues/detail?id=2543\nOriginal author: https://code.google.com/u/107490137238222069432/\n"
+}

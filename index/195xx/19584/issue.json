@@ -1,0 +1,15 @@
+{
+  "number": 19584,
+  "title": "is_constant incorrectly reports False",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2020-06-18T11:51:21Z",
+  "updated_at": "2020-06-18T11:56:40Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19584",
+  "body": "From #19576,\n```python\n>>> expr = (9*x + sqrt(3))/(3*sqrt(3)*x + 1)\n>>> expr.is_constant\nFalse\n```\nbut \n```python\ns = solve(minpoly(expr), x)\nv = set([expr.subs(x, i) for i in s])\nif len(v) == 1:\n    print (v.pop().is_constant)\nelse:\n    print (False)\n```\ngives True. Using the `extension=True` option to `cancel` also reduces this to a constant:\n```python\n>>> cancel(expr,extension=True)\nsqrt(3)\n```\nI'm not sure if there would be cases where the expression could be constant but the `extension=True` would fail.\n\nI suspect that the false conclusion comes after evaluating `expr._random()` and comparing this float to the value obtained when using an integer for `x`."
+}

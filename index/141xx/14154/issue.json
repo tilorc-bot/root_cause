@@ -1,0 +1,15 @@
+{
+  "number": 14154,
+  "title": "integrate((1 - x**4)**(-1/3), (x, 0, 1))  causes an error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2018-02-11T04:28:37Z",
+  "updated_at": "2019-06-20T08:43:50Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/14154",
+  "body": "```\n>>> pprint(integrate((1 - x**4)**(Rational(-1,3)), (x, 0, 1)))\n        ┌─  ⎛1/4, 1/3 │  2⋅ⅈ⋅π⎞\nΓ(1/4)⋅ ├─  ⎜         │ ℯ     ⎟\n       2╵ 1 ⎝  5/4    │       ⎠\n───────────────────────────────\n            4⋅Γ(5/4)           \n>>> integrate((1 - x**4)**(-1/3), (x, 0, 1))\nTraceback (most recent call last):\n\n  File \"<ipython-input-13-ffd13c2a1df3>\", line 1, in <module>\n    integrate((1 - x**4)**(-1/3), (x, 0, 1))\n\n  File \".\\sympy\\integrals\\integrals.py\", line 1295, in integrate\n    risch=risch, manual=manual)\n\n  File \".\\sympy\\integrals\\integrals.py\", line 486, in doit\n    conds=conds)\n\n  File \".\\sympy\\integrals\\integrals.py\", line 908, in _eval_integral\n    h = meijerint_indefinite(g, x)\n\n  File \".\\sympy\\integrals\\meijerint.py\", line 1612, in meijerint_indefinite\n    res = _meijerint_indefinite_1(f.subs(x, x + a), x)\n\n  File \".\\sympy\\integrals\\meijerint.py\", line 1637, in _meijerint_indefinite_1\n    gs = _rewrite1(f, x)\n\n  File \".\\sympy\\integrals\\meijerint.py\", line 1560, in _rewrite1\n    g = _rewrite_single(g, x, recursive)\n\n  File \".\\sympy\\integrals\\meijerint.py\", line 1463, in _rewrite_single\n    exponents_only=True), x)\n\n  File \".\\sympy\\integrals\\meijerint.py\", line 335, in _get_coeff_exp\n    raise _CoeffExpValueError('expr not of form a*x**b: %s' % expr)\n\n_CoeffExpValueError: expr not of form a*x**b: 0.373282173907395\n```\n"
+}

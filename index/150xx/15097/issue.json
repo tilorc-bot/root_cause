@@ -1,0 +1,16 @@
+{
+  "number": 15097,
+  "title": "dsolve: untested code in `_linear_2eq_order2_type10`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve",
+    "solvers.dsolve.system"
+  ],
+  "created_at": "2018-08-15T06:12:05Z",
+  "updated_at": "2021-05-20T08:20:45Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/15097",
+  "body": "All SymPy code should be tested.  But I don't think this block is.\n\nIt would be nice to figure out what sort of problem it solves and design a test case that exercises this code path.  Then implement that test in `test_ode.py`.\n\nBackground needed: basic knowledge of ODEs, patience to study the dsolve code.\n\nIf you do this, *please do not* just take whatever `dsolve` says the answer is as a test case.  Instead, check by hand, or with another CAS, or both.  There are (or at least have been) too many bugs and sloppy tests in the in ODE code."
+}

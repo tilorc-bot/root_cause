@@ -1,0 +1,17 @@
+{
+  "number": 6564,
+  "title": "choose a plotting function from the list and implement it",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "plotting"
+  ],
+  "created_at": "2012-10-31T06:56:30Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/6564",
+  "body": "\nlist is here https://github.com/sympy/sympy/wiki/Plotting-capabilities\n\n\nOriginal issue for #6564: http://code.google.com/p/sympy/issues/detail?id=3465\nOriginal author: https://code.google.com/u/100157245271348669141/\n"
+}

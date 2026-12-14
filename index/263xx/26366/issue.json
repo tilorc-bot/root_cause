@@ -1,0 +1,13 @@
+{
+  "number": 26366,
+  "title": "`parse_latex` seems not to work well on complex latex expression.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-03-18T09:05:34Z",
+  "updated_at": "2024-03-22T02:05:04Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/26366",
+  "body": "In some simple or official examples, it can return Sympy expressions correctly.\n\n```python\nfrom sympy.parsing.latex import parse_latex\n\nlatex_expr = r\"P\\times\\left(\\frac{J}{1-\\left(1+\\frac{J}{100}\\right)^{-n}}\\right)\"\nprint(parse_latex(latex_expr))\n# P*(J/(1 - 1/(J/100 + 1)**n))    this is correct.\n```\n\nHowever I have some complex latex expressions in my work scenario, such as below:\n\n```python\nfrom sympy.parsing.latex import parse_latex\n\nlatex_expr = r\"\\frac{\\rho_1-\\rho_2}{\\rho_1 + \\rho_2} {g}_{k} + \\frac{\\gamma k^3}{\\rho_1 + \\rho_2} - \\frac{\\rho_1 \\rho_2}{(\\rho_1 + \\rho_2)^2} U^2 k^2\"\nprint(parse_latex(latex_expr))\n# g*((rho_{1} - rho_{2})/(rho_{1} + rho_{2}))\n```\n\nBut if I put this formula into the latex online website, it will be render as:\n![image](https://github.com/sympy/sympy/assets/28704977/1556f8a2-8215-4ec4-9c3e-cfb0339c2384)\n\nAnd when I substitute `{g}_{k}` which is in the latex_expr variable  with this `{g}` \n\n```python\nfrom sympy.parsing.latex import parse_latex\n\n# then re-run this snippet:\nlatex_expr = r\"\\frac{\\rho_1-\\rho_2}{\\rho_1 + \\rho_2} {g} + \\frac{\\gamma k^3}{\\rho_1 + \\rho_2} - \\frac{\\rho_1 \\rho_2}{(\\rho_1 + \\rho_2)^2} U^2 k^2\"\nprint(parse_latex(latex_expr))\n# -U**2*k**2*(rho_{1}*rho_{2})/((rho_{1} + rho_{2})**2) + (g*((rho_{1} - rho_{2})/(rho_{1} + rho_{2})) + (gamma*k**3)/(rho_{1} + rho_{2}))\n```\n\nLooks like it is fine. I dont understand why this is happening, as I am only replacing `{g}_{k}` with `{g}`...\n\nAnd in my another latex expression:\n\n```python\nfrom sympy.parsing.latex import parse_latex\n\nlatex_expr = r\"{P}_{PV}={P}_{N}\\frac {G} {{G}_{N}}\\left [ {1\\, +\\, \\partial P\\left ( {{T}_{C}-{T}_{STC}} \\right )} \\right ]\"\nprint(parse_latex(latex_expr))\n# P\n```\n\nThis snippet code is only returning a single character `P`.  Similarly, the rendering on the LaTeX online website looks like this:\n![image](https://github.com/sympy/sympy/assets/28704977/acbd1c42-c297-4cb9-acb5-13019d467474)\n\n\n"
+}

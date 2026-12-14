@@ -1,0 +1,15 @@
+{
+  "number": 23170,
+  "title": "Safe parsing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2022-02-26T19:43:59Z",
+  "updated_at": "2022-02-28T14:43:32Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/23170",
+  "body": "SymPy should have a new `parse` function, designed to be safe.\n\n**NOTE:** This is separate from the issue (#10805) of trying to remove `eval` from `sympify`.\nEventually this could play a role in a solution there, but for now it should be seen as independent.\nThus, there is no issue of backwards compatibility here.\n\nAs described [here](https://github.com/sympy/sympy/issues/10805#issuecomment-1048324846), the new `parse` function would be an alternative to `sympify`, designed to serve\n\n> use-cases like having a website where someone types in an expression and the backend uses sympy to do some calculations. SymPy is not usable in that context right now. Most people who want to do something like this only want a tiny fraction of what is in the SymPy namespace.\n\n\n## Proposed mechanism\n\nWe could use a custom AST node visitor like the one in #23147.\nIt should not support any more features of the Python language than absolutely necessary.\n\nThis allows us to parse the basic Python syntax in which SymPy expressions are written, while:\n\n* blocking any callables except those on an explicit whitelist, and\n* blocking calls unless the arguments are of expected types.\n\nThus, a whitelist might look something like (copied from [here](https://github.com/sympy/sympy/issues/10805#issuecomment-1048061760)):\n\n```python\nfunctions = {\n    # The cos function can be called with a single Expr argument.\n    'cos': (sympy.cos, (Expr,)),\n    ...\n}\n```\n\n\n## Whitelisted callables\n\nWhat goes on the whitelist, and how can it grow over time?\n\nAs discussed [here](https://github.com/sympy/sympy/issues/10805#issuecomment-1048351065),\n\n> We can provide multiple stable sets of functions e.g.:\n\n```python\nfrom sympy.parsing import parse, elementary_function, special_functions\nfunctions = elementary_functions | special_functions\nexpression = parse(string, functions=functions)\n```\n\n> We should start though from a limited set that is known to be useful and safe. That should be the default. The provided sets of functions for users to use should be stable across versions but it should also be possible for them to add their own like\n\n```python\nfunctions = elementary_functions | {'erf':sympy.erf}\n```\n"
+}

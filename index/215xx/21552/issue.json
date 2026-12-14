@@ -1,0 +1,15 @@
+{
+  "number": 21552,
+  "title": "Incomplete simplify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2021-05-31T11:08:21Z",
+  "updated_at": "2021-06-13T12:57:39Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21552",
+  "body": "`simplify(2*((2*x - 3*y**2)*(3*x - (3*x**2 - 2*y)/(2*x - 3*y**2)) + (3*x**2 - 2*y)*(3*y*(3*x**2 - 2*y)/(2*x - 3*y**2) - 1))/(2*x - 3*y**2)**2)` returns `2*x*y*(27*x**3 - 54*x*y + 27*y**3 + 8)/(8*x**3 - 36*x**2*y**2 + 54*x*y**4 - 27*y**6)`.\nBut `8*x**3 - 36*x**2*y**2 + 54*x*y**4 - 27*y**6` is `(2*x - 3*y**2)**3`."
+}

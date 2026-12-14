@@ -1,0 +1,16 @@
+{
+  "number": 27358,
+  "title": "Integrate piecewise 2D function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "integrals"
+  ],
+  "created_at": "2024-12-10T13:31:51Z",
+  "updated_at": "2024-12-11T13:02:09Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27358",
+  "body": "I try to compute the area of a 2D shape described by a piecewise function f(x,y).\nAfter declaring the piecewise function, I call method `integrate` over a defined range of values for `x` and `y`.\nBelow is an example where the shape is a circle.\n\n```python\n    from sympy import symbols, integrate, Piecewise\n    x, y = symbols('x y')\n    xc, yc, rc = 5, 5, 1\n    circle = (x - xc)**2 + (y - yc)**2 <= rc**2\n    circle = Piecewise((1, circle), (0, True))\n    integ = integrate(circle, (x, (0, 9)), (y, (0, 9)))\n```\n\nI expect the variable `integ` to be a float number (the shape area). But instead it is an instance of `sympy.Integral`.\nCalling `evalf()` does not help.\n\nIs it possible to get the result of the evaluated integral ?"
+}

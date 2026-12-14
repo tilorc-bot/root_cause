@@ -1,0 +1,17 @@
+{
+  "number": 5125,
+  "title": "Exact, algebraic, and integer_power substitution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "Matching",
+    "imported"
+  ],
+  "created_at": "2010-08-17T17:27:21Z",
+  "updated_at": "2015-04-17T16:59:21Z",
+  "closed_at": null,
+  "comments": 32,
+  "url": "https://github.com/sympy/sympy/issues/5125",
+  "body": "```\nThis has been discussed several times, but I don't think an issue has ever been created for it.  There needs to be a way to bypass all the algebraic tricks that subs uses, such as these:\n\nIn [1]: exp(2*x).subs(exp(x), y)\nOut[1]: \n 2\ny \n\nIn [2]: (x + 1).subs(x + 2, y)\nOut[2]: -1 + y\n\nThe first one in particular was screwing me up for the Risch Algorithm ( issue 5109 ), so I had to temporarily disable entirely it in my branch.  \n\nNow don't get me wrong. There are times when I want subs to be as smart as possible (there are cases of this in the Risch Algorithm too, actually), but there are also times when I don't.  So there needs to be a flag expr.subs(old, new, exact=True) that only does substitution if the expression old is exactly in expr.\n```\n\nOriginal issue for #5125: http://code.google.com/p/sympy/issues/detail?id=2026\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #5109, #4935\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

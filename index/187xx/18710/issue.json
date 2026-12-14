@@ -1,0 +1,15 @@
+{
+  "number": 18710,
+  "title": "Matrix slicing works, but addition to it returns error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-02-22T18:09:06Z",
+  "updated_at": "2020-11-07T18:03:09Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/18710",
+  "body": "Hello!\nI try:\n```python\nimport sympy as sy\nsy.init_printing()  # I use Jupyter Lab\nM = sy.Matrix(6,6,range(36))\nM[[3,5],[3,5]]\n```\nMatrix slicing works fine. I'd like to add matrix to this slice:\n```python\nK = sy.Matrix([\n    [1, -1],\n    [-1, 1]\n])\nM[[3,5],[3,5]] += K\n```\nI got an error: `Invalid index a[[3, 5]]`\nI can't understand, why slicing works, but matrix addition &mdash; not. Is this a bug?\n\nP.S.: `M[[3,5],[3,5]] = K` doesn't works too (`Invalid index a[[3, 5]]`)."
+}

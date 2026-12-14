@@ -1,0 +1,13 @@
+{
+  "number": 25049,
+  "title": "how to prevent Piecewise from appearing when simplifying a expression with sign func?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-04-13T03:37:11Z",
+  "updated_at": "2023-04-13T04:17:52Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25049",
+  "body": "Hi, I want to simplify an expression that may contain a `sign` function, but it will give me a `Piecewise` function. I used `my_measure` to stop this from happening, but it didn't work, what should I do?\n\nHere is my code\n\n```python\nfrom sympy import simplify, sign, count_ops, symbols, sin, cos\n\ndef my_measure(expr):\n    from sympy import Symbol, S\n    SIGN = Symbol('SIGN')\n    PIECEWISE = Symbol('PIECEWISE')\n    count = count_ops(expr, visual=True).subs(SIGN, 0).subs(PIECEWISE, 1000)\n    count = count.replace(Symbol, type(S.One))\n    return count\n\nx = symbols('x')\nexpr = x + sign(x) + (x + x**2)/(x*sin(x)**2 + x*cos(x)**2)\nexpr2 = simplify(expr,measure=my_measure)\nprint(expr2)\n```\n\nOutput:\n```python\nPiecewise((1, Eq(x, 0)), (2*x + x/Abs(x) + 1, True))\n```"
+}

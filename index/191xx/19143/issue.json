@@ -1,0 +1,15 @@
+{
+  "number": 19143,
+  "title": "handling symbolic zeros (and +/-oo)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2020-04-17T21:35:24Z",
+  "updated_at": "2020-04-19T19:23:23Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19143",
+  "body": "Like `signsimp` perhaps there should be a routine like `explicit_zero` that replaces symbols with `zero=True` with the value of zero. Otherwise this singleton can create [corner cases](https://github.com/sympy/sympy/pull/18960#issuecomment-615386696) as in\n\n```\n>>> j = Symbol('j', zero=True)\n>>> (4**j).equals(1)\nFalse\n>>> (4**j).is_constant\nFalse\n```\n\nIs there really a good reason to not allow a zero=True (and perhaps `extended_positive=infinite=True` and `extended_negative=infinite=True` assumption for Symbols?"
+}

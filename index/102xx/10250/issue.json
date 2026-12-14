@@ -1,0 +1,15 @@
+{
+  "number": 10250,
+  "title": "nsolve: NameError: global name 'Derivative' is not defined",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nsolve"
+  ],
+  "created_at": "2015-12-12T17:00:02Z",
+  "updated_at": "2020-03-08T21:36:27Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/10250",
+  "body": "``` python\n\nf = 2*x/(3+log((Abs(x-1)))-log((Abs(x-3))))\n\n>>> nsolve(f.diff(), x, 0)\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/base/data/home/apps/s~sympy-live-hrd/45.380685391411058699/sympy/sympy/solvers/solvers.py\", line 2480, in nsolve\n\n    return findroot(f, x0, **kwargs)\n\n  File \"/base/data/home/apps/s~sympy-live-hrd/45.380685391411058699/sympy/sympy/mpmath/calculus/optimization.py\", line 928, in findroot\n\n    fx = f(*x0)\n  File \"<string>\", line 1, in <lambda>\n\nNameError: global name 'Derivative' is not defined\n```\n"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 23761,
+  "title": "Piecewise Convolution Yields Overlapping Cases",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "integrals",
+    "simplify"
+  ],
+  "created_at": "2022-07-12T08:12:27Z",
+  "updated_at": "2022-07-19T15:35:47Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23761",
+  "body": "The convolution shown below of two piecewise functions appears to result in overlapping cases with varying degrees of severity, depending on the sympy version:\n- 1.7<=1.9 one overlapping case\n- 1.10.1  multiple overlapping case\n\n### Code\n\n```\nfrom sympy import oo, symbols, integrate, Piecewise, Max, Min, pprint\n\nx = symbols(\"x\", real=True)\ny = symbols(\"y\", real=True)\n\nf = Piecewise((1/(-Max(0, y) + Min(1, y + 1)), (x <= -Max(0, y)) & (x >= -Min(1, y + 1))), (0, True))\ng = Piecewise((1, (x >= 0) & (x <= 1)), (0, True))\n\ntau = symbols('tau', real=True)\npprint(integrate(f.subs(x, tau) * g.subs(x, x - tau), (tau, -oo, +oo)), use_unicode=False)\n```\n\n### Output for 1.7<=1.9\n\nOverlapping case `y=0` and `y ≤ 0`.\n\n```\n/        -Max(-1, x - 1) + Max(-1, x - 1, Min(0, x))           for y = 0 \n|                                                                        \n|  Max(-1, x - 1, -y - 1)   Max(-1, x - 1, -y - 1, Min(0, x))            \n|- ---------------------- + ---------------------------------  for y <= 0\n<          y + 1                          y + 1                          \n|                                                                        \n|        Max(-1, x - 1)   Max(-1, x - 1, Min(0, x, -y))                  \n|      - -------------- + -----------------------------        otherwise \n\\            1 - y                    1 - y                                             \n```\n\n\n### Output for 1.10\n\nMultiple cases overlapping at `y = 0`.\n\n```\n/          -Max(-1, x - 1) + Max(-1, x - 1, Min(0, x))                 for y = 0\n|                                                                             \n|-Max(-1, x - 1, -y - 1) + Max(-1, x - 1, -y - 1, Min(0, x, -y))  for Or(y = 0, y < 0)\n|                                                                             \n|           Max(-1, x - 1)   Max(-1, x - 1, Min(x, -y))                       \n|         - -------------- + --------------------------                for y > 0\n|               1 - y                  1 - y                                  \n<                                                                             \n|         Max(-1, x - 1)   Max(-1, x - 1, Min(0, x, -y))                      \n|       - -------------- + -----------------------------               for y >= 0  \n|             1 - y                    1 - y                                  \n|                                                                             \n|   Max(-1, x - 1, -y - 1)   Max(-1, x - 1, -y - 1, Min(0, x))                \n| - ---------------------- + ---------------------------------         otherwise\n\\           y + 1                          y + 1                     \n```         \n"
+}

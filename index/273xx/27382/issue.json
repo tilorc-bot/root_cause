@@ -1,0 +1,15 @@
+{
+  "number": 27382,
+  "title": "Wrong solution for finding roots of complex function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2024-12-19T09:40:35Z",
+  "updated_at": "2025-01-11T19:55:19Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/27382",
+  "body": "```\na,b,c,d,e, =sp.symbols('a,b,c,d,e',Complex=True)\nfun =  -2*a*d*conjugate(d) + 2*a*e*conjugate(e) + 2*b*c*conjugate(d) - 2*b*e*conjugate(c) - 2*c*conjugate(b)*conjugate(e) + 2*d*conjugate(b)*conjugate(c)\nsolve(fun,d)\n```\nThis returns \n[e, -e + 2*b*c/a]\nbut both of those solutions are wrong."
+}

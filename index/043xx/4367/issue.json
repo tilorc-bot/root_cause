@@ -1,0 +1,18 @@
+{
+  "number": 4367,
+  "title": "allow lambdify to take vectors and matrices are arguments",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Documentation",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2009-01-19T03:31:30Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 22,
+  "url": "https://github.com/sympy/sympy/issues/4367",
+  "body": "bc.. It would be nice to have the following code work. With the attached patch,\nit does. (Sorry I can't post to sympy-patches for some reason -- I have now\nsubscribed and my post is still not getting through.)\n\n```\nX=sympy.DeferredVector('X')\nM=Matrix([[X[0]**2, X[0]*X[1], X[0]*X[2]],\n          [X[1]*X[0], X[1]**2, X[1]*X[2]],\n          [X[2]*X[0], X[2]*X[1], X[2]**2]])\nf = lambdify(X, M, \"numpy\")\n\nXh = array([1.0, 2.0, 3.0])\nexpected = matrix([[Xh[0]**2, Xh[0]*Xh[1], Xh[0]*Xh[2]],\n                   [Xh[1]*Xh[0], Xh[1]**2, Xh[1]*Xh[2]],\n                   [Xh[2]*Xh[0], Xh[2]*Xh[1], Xh[2]**2]])\nactual = f(Xh)\nassert numpy.allclose(actual,expected)\n```\n\np. Original issue for \"#4367\":https://github.com/sympy/sympy/issues/4367: \"http://code.google.com/p/sympy/issues/detail?id=1268\":http://code.google.com/p/sympy/issues/detail?id=1268\n\np. Original author: \"https://code.google.com/u/114206442076551750786/\":https://code.google.com/u/114206442076551750786/\n"
+}

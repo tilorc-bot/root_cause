@@ -1,0 +1,16 @@
+{
+  "number": 14833,
+  "title": "coeff() returns incorrect results for non-commutative symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "Wrong Result"
+  ],
+  "created_at": "2018-06-24T11:37:18Z",
+  "updated_at": "2018-07-18T20:25:23Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/14833",
+  "body": "It seems that `coeff()` needs some additional logic to treat non-commutative symbols.\nMaybe, some kind of option to return only commutative coeffs, if I want only the coef of `a` and not `a * b` or whatever.\nOr this can be overcome by non-commutative support in `Poly()`, that would be great.\n```python\nfrom sympy import *\n\na, b = symbols('a b', commutative=False)\nx, y, z = symbols('x y z', commutative=True)\nexpr = x * a + y * b + z * a * b\n# for some reason it's 0, but it's definitely not:\nprint(expr.coeff(a))\n# >>> 0\n# substract the product, and now it's fine\nprint((expr-z*a*b).coeff(a))\n# >>> x\n```\nCompare with commutative case\n```python\na, b = symbols('a b', commutative=True)\nx, y, z = symbols('x y z', commutative=True)\nexpr = x * a + y * b + z * a * b\nprint(expr.coeff(a))\n# >>> b*z + x\nprint((expr-z*a*b).coeff(a))\n# >>> x\n```"
+}

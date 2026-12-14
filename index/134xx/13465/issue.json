@@ -1,0 +1,15 @@
+{
+  "number": 13465,
+  "title": "Rename \"Easy to Fix\" label to \"good first issue\"",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Workflow"
+  ],
+  "created_at": "2017-10-17T05:15:17Z",
+  "updated_at": "2025-05-08T19:26:36Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/13465",
+  "body": "GitHub has added \"help wanted\" and \"good first issue\" labels to their [default labels](https://help.github.com/articles/about-labels/), and states:\n> Now, GitHub will help potential first-time contributors discover issues labeled with `help wanted` or `good first issue`\n\nAlso, excerpted from https://github.com/servo/servo/issues/18905:\n> The keynotes at GitHub Universe indicated that they intend to do a lot of future work using these default labels to surface appropriate issue for new contributors. It is probably a good idea for us to get in the habit of using these standard labels, to take full advantage of the future tools that might become available and the training that prospective contributors get when working with other repositories.\n\nIt currently suggests it at the top of issues page for first-time contributors like:\n\n![issue](https://user-images.githubusercontent.com/888148/31647720-c1b63292-b344-11e7-93dc-97253506ce44.png)\n\nAs we are already using \"Easy to Fix\" label to flag issues appropriate for new contributors, I think we should rename \"Easy to Fix\" to \"good first issue\" or add \"good first issue\" to those with \"Easy to Fix\" where appropriate."
+}

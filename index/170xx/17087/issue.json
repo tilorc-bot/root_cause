@@ -1,0 +1,16 @@
+{
+  "number": 17087,
+  "title": "Remove args sorting from And and Or?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "logic"
+  ],
+  "created_at": "2019-06-24T19:18:39Z",
+  "updated_at": "2019-08-03T17:52:04Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/17087",
+  "body": "As you can see from https://github.com/sympy/sympy/issues/17066#issuecomment-504774120, the sorting in the And and Or constructor (from LatticeOp) can take up a significant amount of time when using large logic expressions. \n\nWe should see if we can remove it. The `_hashable_content`, which is used by `__eq__`, already uses the frozenset `_args`, so equality checking would work even if the `args` order is different. However, it will break any code that expects args to be ordered, or expects the current order, so I do not expect this to be an easy fix. \n\nAn important warning here, currently `LatticeOp.args` is cached. We should remove the cache when testing this. Otherwise the cache will make it so that equal objects always have the same args, and potential test failures will be hidden. The cache wouldn't be needed without sorting anyway. We could just set `.args` in the constructor.\n\nThis is related to https://github.com/sympy/sympy/issues/5954, but I think removing the ordering from Add/Mul will be much harder, as they are used everywhere. We should try doing it with the logic classes first, to see what are the issues that come up. "
+}

@@ -1,0 +1,16 @@
+{
+  "number": 11717,
+  "title": "dsolve(): classify_ode() is inefficient",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "solvers.dsolve"
+  ],
+  "created_at": "2016-10-13T00:52:48Z",
+  "updated_at": "2020-03-05T00:48:11Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/11717",
+  "body": "The docs claim:\n\n\"The idea is that there is a classify_ode() function, which takes in an ODE and tells you what hints, if any, will solve the ODE. It does this without attempting to solve the ODE, so it is fast.\" [source](http://docs.sympy.org/latest/modules/solvers/ode.html#module-sympy.solvers.ode)\n\nbut trying to match all possible hints is actually **not** fast. When profiling the [dsolve benchmark](https://github.com/sympy/sympy_benchmarks/blob/master/benchmarks/dsolve.py), I see that about one third of the time is spent in `classify_ode()`, and if I use one of the _Integral hints, that do little computation, the fraction can become more than 90%.\n\nClearly, the solution is to let `dsolve()` run only the relevant matches, which means stopping after the first match for `hint='default'` and running only the corresponding match when giving a specific hint. This does however require a major refactoring of the `ode` module.\n"
+}

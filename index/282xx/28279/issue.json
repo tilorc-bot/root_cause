@@ -1,0 +1,16 @@
+{
+  "number": 28279,
+  "title": "SymPy blocks on certain log to integer calculations",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "core",
+    "core.evalf"
+  ],
+  "created_at": "2025-08-01T16:11:05Z",
+  "updated_at": "2025-08-11T18:40:29Z",
+  "closed_at": null,
+  "comments": 17,
+  "url": "https://github.com/sympy/sympy/issues/28279",
+  "body": "Dear SymPy developers, I've found the following issue with SymPy version 1.14.0 on Python 3.12.10 running on an Apple Silicon M2 Pro with 16 MB.\n\nI'm trying to submit a sequence to the Online Encyclopedia of Integer Series (https://oeis.org/draft/A385248) and I´m generating the elements with SymPy.\n\nThis is the code I use:\n\n```python\nfrom sympy import Rational, log, sqrt # uses symbolic computation\nphi = (1+sqrt(5))/2\ndef a(n): return 1 if n==0 else  int(2**n *log(phi)/log(10)-Rational(1, 2)*log(5)/log(10))+1\n```\n\nIt works quite quickly and precisely even for large values of n (say 10000). However, if I try to calculate a(857) it fails.\n\nI noticed this when trying to generate a listing of values from 0 to 1000:\n\n```python\nfor i in range(0,1000+1):\n    print(f\"{i} {a(i)}\")\n```\n\nIt blocks on number 857, and so it did when doing it in reverse (with `range(1000,-1,-1)`). It does not depend on previously calculated numbers, as calculating directly a(857) also locks.\n\nI also found that a(1025), a(1254), a(1466), a(1499), a(1839), a(1905), a(1940), a(1974), a(2069), a(2397), a(2998), a(3092), a(3240), a(3245), a(3327), a(3358), a(3371), a(3380), a(3419), a(3602), a(3671), a(3833), a(3968), a(4092), a(4184), a(4215), a(4284), a(4399), a(4748), a(4833), and a(4920) also cause the same issue.\n\nDid not test beyond a(5000), hopefully that is enough to diagnose what is going on.\n\nI also was told that SymPy version 1.12 locked on a(108), but could not reproduce that myself as I did not have that version available, but I would guess it is probably the same issue.\n\nCould you please help me?"
+}

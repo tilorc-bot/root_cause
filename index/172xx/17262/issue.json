@@ -1,0 +1,15 @@
+{
+  "number": 17262,
+  "title": "Recursion error: (2*sin(1)/(exp(-I) + exp(I))).round()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-07-25T20:38:20Z",
+  "updated_at": "2019-07-27T22:39:29Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17262",
+  "body": "```\n>>> e = 2*sin(1)/(exp(-I) + exp(I))\n>>> print(e.round())\nTraceback (most recent call last):\n  File \"testing.py\", line 272, in <module>\n    print(i.round())\n  File \"/home/e/se2/sympy/core/expr.py\", line 3536, in round\n    return i.round(n) + S.ImaginaryUnit*r.round(n)\n  File \"/home/e/se2/sympy/core/expr.py\", line 3536, in round\n    return i.round(n) + S.ImaginaryUnit*r.round(n)\n  File \"/home/e/se2/sympy/core/expr.py\", line 3536, in round\n    return i.round(n) + S.ImaginaryUnit*r.round(n)\n  [Previous line repeated 969 more times]\n  File \"/home/e/se2/sympy/core/expr.py\", line 3529, in round\n    if not pure_complex(x.n(2), or_real=True):\n  File \"/home/e/se2/sympy/core/evalf.py\", line 1465, in evalf\n    return re + im*S.ImaginaryUnit\n  File \"/home/e/se2/sympy/core/decorators.py\", line 91, in __sympifyit_wrapper\n    return func(a, b)\n  File \"/home/e/se2/sympy/core/numbers.py\", line 1314, in __mul__\n    return Number.__mul__(self, other)\n  File \"/home/e/se2/sympy/core/decorators.py\", line 91, in __sympifyit_wrapper\n    return func(a, b)\n  File \"/home/e/se2/sympy/core/numbers.py\", line 758, in __mul__\n    return AtomicExpr.__mul__(self, other)\n  File \"/home/e/se2/sympy/core/decorators.py\", line 91, in __sympifyit_wrapper\n    return func(a, b)\n  File \"/home/e/se2/sympy/core/decorators.py\", line 129, in binary_op_wrapper\n    return func(self, other)\n  File \"/home/e/se2/sympy/core/expr.py\", line 192, in __mul__\n    return Mul(self, other)\n  File \"/home/e/se2/sympy/core/cache.py\", line 94, in wrapper\n    retval = cfunc(*args, **kwargs)\n  File \"/home/e/se2/sympy/core/numbers.py\", line 1393, in __eq__\n    other = _sympify(other)\n  File \"/home/e/se2/sympy/core/sympify.py\", line 422, in _sympify\n    return sympify(a, strict=True)\n  File \"/home/e/se2/sympy/core/sympify.py\", line 266, in sympify\n    if a in sympy_classes:\n  File \"/home/e/se2/sympy/core/numbers.py\", line 1485, in __hash__\n    return super(Float, self).__hash__()\n  File \"/home/e/se2/sympy/core/numbers.py\", line 810, in __hash__\n    return super(Number, self).__hash__()\nRecursionError: maximum recursion depth exceeded while calling a Python object\n```\n\nCan be manifested in various ways:\n\n```\n>>> e = -I*pi*(-exp(-I) + exp(I))/(exp(-I) + exp(I))\n>>> print(exp(e))\n...\n```\n\n```\n>>> f = sech(pi/cot(1))\n>>> print(f.rewrite(exp))\n...\n```\n\n```\n>>> g = x - sech(pi/cot(1))\n>>> print(simplify(g))\n...\n```"
+}

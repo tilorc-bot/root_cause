@@ -1,0 +1,17 @@
+{
+  "number": 6524,
+  "title": "Can't do integrate(exp(-2*c*d*x*(1-x)-2*c*x), (x, 0, p))",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2012-10-07T14:46:36Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/6524",
+  "body": "```\nc, d, x, p = symbols('c d x p')\nintegrate(exp(-2*c*d*x*(1-x)-2*c*x), (x, 0, p))\n\nJust gives an Integral. http://www.wolframalpha.com/input/?i=integrate(exp(-2*c*d*x*(1-x)-2*c*x)%2C+(x%2C+0%2C+p))&dataset= gives a nice closed form answer in terms of erfi (the imaginary error function, see http://mathworld.wolfram.com/Erfi.html .\n```\n\nOriginal issue for #6524: http://code.google.com/p/sympy/issues/detail?id=3425\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

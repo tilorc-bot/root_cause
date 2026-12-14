@@ -1,0 +1,16 @@
+{
+  "number": 11119,
+  "title": "``Pow`` and ``Mod`` are non-commutative, but the ``is_commutative`` property is always True.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "assumptions"
+  ],
+  "created_at": "2016-05-17T10:12:50Z",
+  "updated_at": "2025-03-03T16:10:54Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/11119",
+  "body": "When I test for commutativity of `Pow` and `Mod`, I always get `True`:\n\n``` python\n>>> Pow(x,y).is_commutative\nTrue\n>>> Mod(x,y).is_commutative\nTrue\n```\n\nShould it be `False` in both cases, or is the `is_commutative` attribute not meant to be applicable to `Pow` (inheriting `Expr`) and `Mod` (inheriting `Function`)?\n"
+}

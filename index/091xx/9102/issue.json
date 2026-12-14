@@ -1,0 +1,15 @@
+{
+  "number": 9102,
+  "title": "x-x=0 solved incorrectly",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2015-03-06T12:00:43Z",
+  "updated_at": "2015-06-22T17:53:43Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/9102",
+  "body": "x = Symbol('x', real=True)\nsolve(x-x,x)\n[]\nexpected result: And(-oo < x, x < oo)\n\nsimilar result for solve(0,x) and various expressions that are reducible to 0\n"
+}

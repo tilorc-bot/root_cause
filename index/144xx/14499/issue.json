@@ -1,0 +1,15 @@
+{
+  "number": 14499,
+  "title": "Add support for defining sympy Function from sympy expression",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2018-03-14T08:35:54Z",
+  "updated_at": "2019-02-26T01:38:33Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14499",
+  "body": "Sympy support the creation of user defined function by sub-classing the Function, these function can be used in expressions. However it dosen't seam to support the concept of defining a function interns of a sympy expression, this should be supported.\n\nI.e.\n\n```.py\ntheta = symbol('theta')\nhvc = sympy_lambda(theta, Rational(1,2)*(1+cos(theta)))\n```\n\nThis would work similar to the sympy.utilities.lambdify.lambdify, but rather than return a python function it would create a type based on Function that implements the provided expression and all operations supported on the expression. This would be useful for reducing complex expression to independent function when doing complicated calculations with sympy, while implicity supporting sympy operations i.e. \n\n```.py\n>>> theta = symbol('theta', real=True)\n>>> hvc(theta).diff(theta)\n-sin(theta)/2\n```\nan extra argument could be use to define options about the function i.e. return evaluated derivatives i.e.\n\n```.py\n>>> theta = symbol('theta', real=True)\n>>> hvc(theta).diff(theta)\nDerivative(hvc(theta), theta)\n```\n\nThis would again be useful when working out expressions for use in code, given the function and its derivative are defined functions, it could also be possible to provide python symbols that could replace the function/derivative when using sympy.utilities.lambdify.lambdify and such.\n\nBase on my research this feature is currently unimplemented, if its already possible could someone point me to the way of doing this."
+}

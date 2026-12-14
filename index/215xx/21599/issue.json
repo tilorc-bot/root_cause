@@ -1,0 +1,15 @@
+{
+  "number": 21599,
+  "title": "sqrtdenest not able to denest a square root",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2021-06-11T01:22:44Z",
+  "updated_at": "2021-06-13T12:44:55Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21599",
+  "body": "```py\n>>> sqrtdenest(sqrt(19 + 3*sqrt(2) + 6*sqrt(3) - sqrt(10)))\nsqrt(-sqrt(10) + 3*sqrt(2) + 6*sqrt(3) + 19)\n```\n\nThe answer is `(3 - 2*sqrt(2) + sqrt(3) + sqrt(5) - sqrt(6) + sqrt(15) + sqrt(30))/2)`. Increasing the undocumented `max_iter` flag doesn't seem to do anything.\n\n```py\n>>> (sqrt(19 + 3*sqrt(2) + 6*sqrt(3) - sqrt(10))).evalf()\n5.52020541939919\n>>> ((3 - 2*sqrt(2) + sqrt(3) + sqrt(5) - sqrt(6) + sqrt(15) + sqrt(30))/2).evalf()\n5.52020541939919\n```\n\nYou can also see that they have the same minimal polynomial. Also, solve() is not able to find the roots of it in explicit form.\n\n```py\n>>> minpoly(sqrt(19 + 3*sqrt(2) + 6*sqrt(3) - sqrt(10)))\n_x**8 - 12*_x**7 - 4*_x**6 + 540*_x**5 - 1706*_x**4 - 3444*_x**3 + 19260*_x**2 - 6300*_x - 31311\n>>> minpoly((3 - 2*sqrt(2) + sqrt(3) + sqrt(5) - sqrt(6) + sqrt(15) + sqrt(30))/2)\n_x**8 - 12*_x**7 - 4*_x**6 + 540*_x**5 - 1706*_x**4 - 3444*_x**3 + 19260*_x**2 - 6300*_x - 31311\n>>> solve(minpoly((3 - 2*sqrt(2) + sqrt(3) + sqrt(5) - sqrt(6) + sqrt(15) + sqrt(30))/2))\n[CRootOf(x**8 - 12*x**7 - 4*x**6 + 540*x**5 - 1706*x**4 - 3444*x**3 + 19260*x**2 - 6300*x - 31311, 0), CRootOf(x**8 - 12*x**7 - 4*x**6 + 540*x**5 - 1706*x**4 - 3444*x**3 + 19260*x**2 - 6300*x - 31311, 1), CRootOf(x**8 - 12*x**7 - 4*x**6 + 540*x**5 - 1706*x**4 - 3444*x**3 + 19260*x**2 - 6300*x - 31311, 2), CRootOf(x**8 - 12*x**7 - 4*x**6 + 540*x**5 - 1706*x**4 - 3444*x**3 + 19260*x**2 - 6300*x - 31311, 3), CRootOf(x**8 - 12*x**7 - 4*x**6 + 540*x**5 - 1706*x**4 - 3444*x**3 + 19260*x**2 - 6300*x - 31311, 4), CRootOf(x**8 - 12*x**7 - 4*x**6 + 540*x**5 - 1706*x**4 - 3444*x**3 + 19260*x**2 - 6300*x - 31311, 5), CRootOf(x**8 - 12*x**7 - 4*x**6 + 540*x**5 - 1706*x**4 - 3444*x**3 + 19260*x**2 - 6300*x - 31311, 6), CRootOf(x**8 - 12*x**7 - 4*x**6 + 540*x**5 - 1706*x**4 - 3444*x**3 + 19260*x**2 - 6300*x - 31311, 7)]\n```\n\nFrom https://twitter.com/realBannanna/status/1402590609182015496"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 23845,
+  "title": "Gruntz should have been free of _w, value error, recursion error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2022-07-27T16:43:17Z",
+  "updated_at": "2022-07-30T20:52:58Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/23845",
+  "body": "I'm trying to apply gruntz to the following limit\n\n```\nG = \"(-sqrt(5)*(3/2 - sqrt(5)/2)**k + 5*(3/2 - sqrt(5)/2)**k + (sqrt(5)/2 + 3/2)**k*(sqrt(5) + 5))/(-3*sqrt(5)*(3/2 - sqrt(5)/2)**k + 5*(3/2 - sqrt(5)/2)**k + (5 + 3*sqrt(5))*(sqrt(5)/2 + 3/2)**k)\"\ngruntz(sympify(G), sympify(\"k\"), sympify(\"oo\"))\n```\n\nAll k-exponential terms have positive bases, so I think gruntz is applicable to this expression.\n\nI get several errors though. To summarize:\n\n1. The coefficient should have been free of _w   (https://pastebin.com/CMFB5C64)\n2. ValueError: sign(log((4/((3 - sqrt(5))*(sqrt(5) + 3)))**(1/log(2/(sqrt(5) + 3))))) could not be evaluated   (https://pastebin.com/YwPUjAp1)\n3. RecursionError: maximum recursion depth exceeded while calling a Python object   (https://pastebin.com/fDXzQJBH)\n\nThe expression in 2 simplifies to log(1) = 0\n"
+}

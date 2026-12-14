@@ -1,0 +1,15 @@
+{
+  "number": 17718,
+  "title": "[Feature Request]: Add function `approx(expr, sym_quant_dict: dict)` for ignoring less important term for physics formula use.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised"
+  ],
+  "created_at": "2019-10-09T21:49:15Z",
+  "updated_at": "2019-10-15T10:32:27Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17718",
+  "body": "It would be awesome to add mechanism to abound insignificant term in expression according to `sym_quant_dict`, this is some thing similar to the argument in `expr.subs`. The only difference is `approx` function (request to new add) use this argument key's value as quantity level reference.\n\nFor example:\n\n```python3\n>>> approx(a*b+c, {a: 100000, b: 10000, c:0.01})\na*b\n\n>>> approx((x**5+a)/(y**3+b), {x: 1000000, y: 100000, a: 0.0001, b:0.00001})\nx**5/y**3\n\n\n>>> approx(sin(theta), {theta: 0.0000000000000001})\ntheta\n\n>>> approx(tan(theta), {theta: 0.0000000000000001})\ntheta\n\n```\n\nThe return value or essential argument can be determine after further discussion.\n\nThis type of function is helpful and awesome."
+}

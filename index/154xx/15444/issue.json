@@ -1,0 +1,15 @@
+{
+  "number": 15444,
+  "title": "Calling expand( ) on matrix expressions raises an exception ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2018-10-31T13:33:50Z",
+  "updated_at": "2018-10-31T17:18:05Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/15444",
+  "body": "```python\nM = MatrixSymbol(\"M\", k, k)\nN = MatrixSymbol(\"N\", k, k)\nexpr = M*(P + P.T)*N + N*(P + P.T)*M\nexpr.expand()\n```\n\nExpansion raises an exception. It shouldn't."
+}

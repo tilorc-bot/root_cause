@@ -1,0 +1,16 @@
+{
+  "number": 23575,
+  "title": "better support for series of generating function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Could Close",
+    "series"
+  ],
+  "created_at": "2022-06-04T03:02:36Z",
+  "updated_at": "2022-06-22T20:32:56Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23575",
+  "body": "I am not aware of a special method in SymPy to expand `1/(1 - x**e1)/(1-x**e2)/.../(1-x**en)/(1-x**(a*e1*e2*...*en)`. Series does not detect this special case and times increase dramatically as the number of terms requested is increased. Something like the following might be added to handle this case. This would make working with a generating function in combinatorics much more doable (e.g. in the classroom):\n```python\ndef gseries(*e, n=100):\n    \"\"\"return series expansion to order n at 0 of 1/Mul(*[(1-x**i) for\n    i in (e1, e2, e3, ..., G)]) where ei | G.\n\n    Examples\n    ========\n\n    >>> from sympy import series, Mul\n    >>> from sympy.abc import x\n    >>> Mul(*[1 - x**i for i in (1, 2, 6)])\n    (1 - x)*(1 - x**2)*(1 - x**6)\n    >>> series(1/_, n=8)\n    1 - x - x**2 + x**3 - x**6 + x**7 + O(x**8)\n    >>> _ - gseries(1, 2, 6, n=8)\n    O(x**8)\n    \"\"\"\n    from sympy.abc import x\n    from sympy import Poly, Mul, Add, quo, expand\n    k = max(e)\n    assert not any(k%i for i in e)\n    d = [1 - x**i for i in sorted(e)]\n    lcm = d[-1]\n    m = len(e)\n    num = Poly(Mul(*[quo(lcm, di) for di in d])).as_expr()\n    den = Add(*[binomial(m-1+i,i)*x**(k*i) for i in range(n//k + 1)])\n    a = expand(num*den).args\n    ex = Add(*[i for i in a if i.is_Number or i.as_independent(x)[1].as_base_exp()[1] < n])\n    return ex\n```\nHere were some timing results for the [making change generator](https://math.stackexchange.com/questions/15521/making-change-for-a-dollar-and-other-number-partitioning-problems):\n```console\ngseries(1,5,10,25,50,n=n)\nn   time/s\n10, 1.29\n20, 0.04\n30, 0.08\n40, 0.07\n50, 0.56\n60, 0.18\n70, 0.1\n80, 0.08\n90, 0.05\n\nseries(1/Mul(*[(1-x**i) for i in (1,5,10,25,50)]),n=n)\n10, 0.54\n20, 0.74\n30, 1.79\n40, 4.18\n50, 8.33\n60, 25.58\n70, 36.88\n```"
+}

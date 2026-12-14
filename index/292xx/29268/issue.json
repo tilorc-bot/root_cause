@@ -1,0 +1,13 @@
+{
+  "number": 29268,
+  "title": "solve_triangulated crashes with ValueError on positive-dimensional systems [DeepTest]",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-02-27T06:23:02Z",
+  "updated_at": "2026-02-27T06:23:02Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/29268",
+  "body": "`solve_triangulated` raises a `ValueError: min() iterable argument is empty` when given a polynomial system with infinitely many solutions. A cleaner option is to raise a `NotImplementedError`.\n\n## Reproduce\n\n```python\nfrom sympy import symbols, solve_triangulated\nx, y = symbols('x y')\nsolve_triangulated([x*y, y**2 - y], x, y)\n```\n\n## Traceback\n\n```\nFile \"sympy/solvers/polysys.py\", line 462, in solve_triangulated\n    p = min(H, key=lambda h: h.degree())\nValueError: min() iterable argument is empty\n```\n\n## Suggested fix\n\n1. Guard against empty `H` at line 462:\n\n```python\nif not H:\n    raise NotImplementedError(\n        \"solve_triangulated only supports zero-dimensional systems \"\n        \"(finitely many solutions)\")\n```\n\n2. Document the zero-dimensional requirement in the docstring.\n\n## Version\n\nSymPy 1.14.0, Python 3.13"
+}

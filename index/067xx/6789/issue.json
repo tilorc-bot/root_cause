@@ -1,0 +1,17 @@
+{
+  "number": 6789,
+  "title": "Use popup to choose versions in our docs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "Enhancement",
+    "imported"
+  ],
+  "created_at": "2013-03-10T11:37:41Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6789",
+  "body": "```\nThe Python docs have a nice popup at the top to pick what version you are looking at.  See http://docs.python.org/ .  We should change our sidebar thing to use that instead.\n```\n\nOriginal issue for #6789: http://code.google.com/p/sympy/issues/detail?id=3690\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

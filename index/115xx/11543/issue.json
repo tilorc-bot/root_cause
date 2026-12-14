@@ -1,0 +1,15 @@
+{
+  "number": 11543,
+  "title": "Update sympy section of scipy-lectures.org",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2016-08-23T19:45:53Z",
+  "updated_at": "2016-12-21T02:38:23Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11543",
+  "body": "http://www.scipy-lectures.org/ is somewhat popular, but the SymPy section, http://www.scipy-lectures.org/packages/sympy.html is a little outdated. \n\nIt would be nice to update it, perhaps borrowing some material from the [tutorial](http://docs.sympy.org/latest/tutorial/index.html).  The source is at https://github.com/scipy-lectures/scipy-lecture-notes. \n"
+}

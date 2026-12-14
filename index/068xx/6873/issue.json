@@ -1,0 +1,18 @@
+{
+  "number": 6873,
+  "title": "AttributeError: 'mpc' object has no attribute '_mpf_' with atan2.evalf()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Could Close",
+    "core.evalf",
+    "imported"
+  ],
+  "created_at": "2013-04-23T15:38:03Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/6873",
+  "body": "```\nIn [43]: atan2(I, -1).evalf()\n---------------------------------------------------------------------------\nAttributeError                            Traceback (most recent call last)\n<ipython-input-43-2960eed9b6bb> in <module>()\n----> 1 atan2 (I ,-Integer (1 )).evalf ()\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/evalf.pyc in evalf(self, n, subs, maxn, chop, strict, quad, verbose)\n   1281         except NotImplementedError:\n   1282             # Fall back to the ordinary evalf\n-> 1283             v = self._eval_evalf(prec)\n   1284             if v is None:\n   1285                 return self\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/function.pyc in _eval_evalf(self, prec)\n    394         try:\n    395             mpmath.mp.prec = prec\n--> 396             v = func(*args)\n    397         finally:\n    398             mpmath.mp.prec = orig\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/mpmath/ctx_mp.pyc in atan2(ctx, y, x)\n    255         x = ctx.convert(x)\n    256         y = ctx.convert(y)\n--> 257         return ctx.make_mpf(libmp.mpf_atan2(y._mpf_, x._mpf_, *ctx._prec_rounding))\n    258\n    259     def psi(ctx, m, z):\n\nAttributeError: 'mpc' object has no attribute '_mpf_'\n```\n\nOriginal issue for #6873: http://code.google.com/p/sympy/issues/detail?id=3774\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 19220,
+  "title": "TypeError when substituting for an undefined function in an integral",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-04-28T23:52:41Z",
+  "updated_at": "2020-05-02T23:17:14Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19220",
+  "body": "This works:\n```julia\nIn [1]: f(t)                                                                                                                                                  \nOut[1]: f(t)\n\nIn [2]: f(t).subs(f, g)                                                                                                                                       \nOut[2]: g(t)\n```\nThis leads to an error though because `g` is a class and `args` is a property attribute on `g`:\n```julia\nIn [3]: Integral(f(t), (t, 0, 1))                                                                                                                             \nOut[3]: \n1        \n⌠        \n⎮ f(t) dt\n⌡        \n0        \n\nIn [4]: Integral(f(t), (t, 0, 1)).subs(f, g)                                                                                                                  \n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\n<ipython-input-4-6659d943b434> in <module>\n----> 1 Integral(f(t), (t, 0, 1)).subs(f, g)\n\n~/current/sympy/sympy/sympy/core/basic.py in subs(self, *args, **kwargs)\n    969             rv = self\n    970             for old, new in sequence:\n--> 971                 rv = rv._subs(old, new, **kwargs)\n    972                 if not isinstance(rv, Basic):\n    973                     break\n\n~/current/sympy/sympy/sympy/core/basic.py in _subs(self, old, new, **hints)\n   1081             return new\n   1082 \n-> 1083         rv = self._eval_subs(old, new)\n   1084         if rv is None:\n   1085             rv = fallback(self, old, new)\n\n~/current/sympy/sympy/sympy/concrete/expr_with_limits.py in _eval_subs(self, old, new)\n    356             if isinstance(old, AppliedUndef) or isinstance(old, UndefinedFunction):\n    357                 sy2 = set(self.variables).intersection(set(new.atoms(Symbol)))\n--> 358                 sy1 = set(self.variables).intersection(set(old.args))\n    359                 if not sy2.issubset(sy1):\n    360                     raise ValueError(\n\nTypeError: 'property' object is not iterable\n```"
+}

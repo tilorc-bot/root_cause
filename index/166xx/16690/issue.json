@@ -1,0 +1,17 @@
+{
+  "number": 16690,
+  "title": "simplify(Piecewise) doesn't simplify the conditionals enough",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "logic",
+    "simplify"
+  ],
+  "created_at": "2019-04-19T18:45:11Z",
+  "updated_at": "2021-08-12T10:26:00Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/16690",
+  "body": "```py\n>>> Piecewise((x*y, And(x >= y, Eq(y, 0))), (x, Eq(x, 0)))\n⎧x⋅y  for y = 0 ∧ x ≥ y\n⎨\n⎩ x       for x = 0\n>>> simplify(Piecewise((x*y, And(x >= y, Eq(y, 0))), (x, Eq(x, 0))))\n{0  for (x = 0 ∨ y = 0) ∧ (x = 0 ∨ x ≥ 0)\n>>> simplify_logic(Piecewise((x*y, And(x >= y, Eq(y, 0))), (x, Eq(x, 0))).args[0].args[1])\ny = 0 ∧ x ≥ y\n``\n\nIt could actually be simplified even further to y = 0 ∧ x ≥ 0."
+}

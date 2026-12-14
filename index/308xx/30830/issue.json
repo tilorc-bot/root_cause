@@ -1,0 +1,13 @@
+{
+  "number": 30830,
+  "title": "simplify supports matrices, but its type annotation doesn't reflect that",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-24T15:49:40Z",
+  "updated_at": "2026-10-24T15:50:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/30830",
+  "body": "Example:\n\n```python\nfrom sympy import Matrix, cos, simplify, sin, symbols\n\nx = symbols(\"x\")\nsimplify(Matrix([[sin(x) ** 2 + cos(x) ** 2]]))  # Matrix([[1]])\n```\n\n`pyright`'s output:\n\n```text\nrepro.py\n  repro.py:4:7 - error: No overloads for \"simplify\" match the provided arguments (reportCallIssue)\n  repro.py:4:16 - error: Argument of type \"MutableDenseMatrix\" cannot be assigned to parameter \"expr\" of type \"Basic\" in function \"simplify\"\n    \"MutableDenseMatrix\" is not assignable to \"Basic\" (reportArgumentType)\n2 errors, 0 warnings, 0 informations\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 12249,
+  "title": "Simple integral hangs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2017-03-04T05:36:55Z",
+  "updated_at": "2019-03-12T07:39:29Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/12249",
+  "body": "\n```\nIn [1]: import sympy\nIn [2]: z, mu, r = sympy.symbols(['z', 'mu', 'r'])\nIn [3]: sympy.integrate((z-r*mu)/(z**2+r**2-2*r*z*mu)**(sympy.S(3) / 2), mu)\n<hangs>\n```\n\nseen on sympy 1.0.\n\nCorrect result is `(-r + mu*z)/(z**2*sqrt(r**2 - 2*mu*r*z + z^2))`\n\nOriginally reported on [Mathics mailing list](https://groups.google.com/forum/#!topic/mathics-users/HOvJR915ThQ)."
+}

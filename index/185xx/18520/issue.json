@@ -1,0 +1,16 @@
+{
+  "number": 18520,
+  "title": "different result in jacobian before and after simplification",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "matrices"
+  ],
+  "created_at": "2020-01-30T23:39:00Z",
+  "updated_at": "2020-02-01T15:03:03Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/18520",
+  "body": "before simplification,\n![Screenshot (262)](https://user-images.githubusercontent.com/43755000/73499760-4e27a380-4404-11ea-9522-75d61d9137be.png)\n![Screenshot (263)](https://user-images.githubusercontent.com/43755000/73499772-5ed81980-4404-11ea-878e-db26bc1e7a3c.png)\n![Screenshot (281)](https://user-images.githubusercontent.com/43755000/73594184-327ce400-454f-11ea-918d-44a4ee049f7f.png)\n![Screenshot (473)](https://user-images.githubusercontent.com/43755000/73594201-60622880-454f-11ea-9210-af621347dc8c.png)\n\n\nafter simplification,\n![Screenshot (267)](https://user-images.githubusercontent.com/43755000/73499880-ab235980-4404-11ea-9211-06efcc64c28b.png)\n![jacobian_grad](https://user-images.githubusercontent.com/43755000/73500049-166d2b80-4405-11ea-928c-e42525ef19fc.png)\n"
+}

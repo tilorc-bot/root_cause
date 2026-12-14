@@ -1,0 +1,15 @@
+{
+  "number": 26383,
+  "title": "suboptimal equals checking of tan(2*x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2024-03-21T23:52:54Z",
+  "updated_at": "2024-03-29T09:23:32Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26383",
+  "body": "```python\n>>> ans = 2*tan(x)/(1 - tan(x)**2)\n>>> assert (tan(2*x)).equals(ans) is None\nTrue\n>>> tan(2*x).expand(trig=1) == ans\nTrue\n"
+}

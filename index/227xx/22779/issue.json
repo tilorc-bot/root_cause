@@ -1,0 +1,15 @@
+{
+  "number": 22779,
+  "title": "Str of Str",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2022-01-01T13:48:26Z",
+  "updated_at": "2022-01-04T13:24:27Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/22779",
+  "body": "Currently `Str(Str('aa'))` is giving an error. \n\n```\nTraceback (most recent call last):\n\n  File \"C:\\Users\\Oscar\\AppData\\Local\\Temp/ipykernel_23444/2478101654.py\", line 1, in <module>\n    Str(Str(\"aa\"))\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\core\\symbol.py\", line 37, in __new__\n    raise TypeError(\"name should be a string, not %s\" % repr(type(name)))\n\nTypeError: name should be a string, not <class 'sympy.core.symbol.Str'>\n```\n\nIs that the idea or should one be able to do this?\n\nThe rationale to allow it is that `Str` is the \"sympified\" version of a string and if one would like to pass already sympified objects so (although it is not the result of `sympify` it is the correct way to store a string).\n\nCompare with `Integer(Integer(1))`."
+}

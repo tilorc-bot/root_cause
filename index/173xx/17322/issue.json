@@ -1,0 +1,15 @@
+{
+  "number": 17322,
+  "title": "Problems in lie_groups",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "liealgebras"
+  ],
+  "created_at": "2019-08-01T17:06:05Z",
+  "updated_at": "2019-08-05T01:25:04Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17322",
+  "body": "I am trying to modify the test coverage and trying to solve the problems of lie_groups.\nI found many problems with lie_groups \n\n1- It is hanging for some of the odes.(issue #16387)\n\n2- In the method of lie_group, we have to check and find that variable is separable or not and if separable we are using the results. But sometimes `separatevars` failed so due to this we are not able to get the solution.\n\nhttps://github.com/sympy/sympy/blob/de0a1a72e45bf1ead69b527a2c798e59372758e2/sympy/solvers/ode.py#L5846\neg- \n\n```\nIn [21]: eq = x*f(x).diff(x) - f(x)*( x*log(x**2/f(x)) + 2)                     \n\nIn [22]: eq                                                                     \nOut[22]: \n             ⎛     ⎛  2 ⎞    ⎞     \n  d          ⎜     ⎜ x  ⎟    ⎟     \nx⋅──(f(x)) - ⎜x⋅log⎜────⎟ + 2⎟⋅f(x)\n  dx         ⎝     ⎝f(x)⎠    ⎠     \n```\n\nDuring the process, we are getting the following equation for separation-\n\n```\nIn [23]: (r*log(r**2*exp(-s*exp(-r))) + r*log(exp(s*exp(-r))) + 2)*exp(r)/r     \nOut[23]: \n⎛     ⎛        -r⎞        ⎛    -r⎞    ⎞   \n⎜     ⎜ 2  -s⋅ℯ  ⎟        ⎜ s⋅ℯ  ⎟    ⎟  r\n⎝r⋅log⎝r ⋅ℯ      ⎠ + r⋅log⎝ℯ     ⎠ + 2⎠⋅ℯ \n──────────────────────────────────────────\n                    r                     \n\n```\n\nbut `separatevars` is not able to separate it and it is separable.\n\n\n3- Sometime in the code -https://github.com/sympy/sympy/blob/de0a1a72e45bf1ead69b527a2c798e59372758e2/sympy/solvers/ode.py#L5835\n\nWe are getting no solution (`sol = []`)\n\nso in the line https://github.com/sympy/sympy/blob/de0a1a72e45bf1ead69b527a2c798e59372758e2/sympy/solvers/ode.py#L5839\n\nwe are accessing the `sol[0] `so it is raising an IndexError problem.\n\n\nI have gone through the problems of lie_groups and I fond this type of problem.\nI am trying to solve the problems but I think for these type of problems I need to discuss it with you."
+}

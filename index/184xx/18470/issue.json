@@ -1,0 +1,15 @@
+{
+  "number": 18470,
+  "title": "nan**0 returns 1 instead of nan",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-01-26T14:37:49Z",
+  "updated_at": "2020-01-29T14:25:16Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/18470",
+  "body": "`((2*x + exp(5/x))**(x/2)).subs(x,0)` should be `NaN`, not `1`. The bug, possibly, comes from incorrect assumption, that everything raised to zero power is `1`. `NaN` raised to zero power is `NaN`."
+}

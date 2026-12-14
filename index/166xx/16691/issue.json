@@ -1,0 +1,16 @@
+{
+  "number": 16691,
+  "title": "simplify(A*(B*A)**-1*B) doesn't simplify for noncommutative A and B",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "simplify"
+  ],
+  "created_at": "2019-04-19T18:50:44Z",
+  "updated_at": "2019-04-27T11:15:58Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/16691",
+  "body": "```py\n>>> A, B = symbols(\"A B\", commutative=False)\n>>> simplify(A*(B*A)**-1*B)\n       -1\nA⋅(B⋅A)  ⋅B\n>>> expand(A*(B*A)**-1*B)\n1\n```\n@smichr adds\nHere is another situation where simplification does not occur:\n```\n>>> eq = A*(A*B)**2\n>>> nc_simplify(eq.expand())\nA**2*B*A*B\n```"
+}

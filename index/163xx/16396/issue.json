@@ -1,0 +1,16 @@
+{
+  "number": 16396,
+  "title": "integrate(1/(1+sqrt(tan(x))), (x, pi/3, pi/6)) does not evaluate",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.definite"
+  ],
+  "created_at": "2019-03-23T09:53:48Z",
+  "updated_at": "2020-05-19T14:30:20Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/16396",
+  "body": "```\n>>> integrate(1/(1+sqrt(tan(x))), (x, pi/3, pi/6))\nIntegral(1/(sqrt(tan(x)) + 1), (x, pi/3, pi/6))\n\n```\n\nSimilar result for the below integral as well.\n```\n>>> integrate(x*sin(x)/(1+cos(x)**2), (x, 0, pi))\nIntegral(x*sin(x)/(cos(x)**2 + 1), (x, 0, pi))\n```\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 6956,
+  "title": "Plot data as it is made",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "imported",
+    "plotting"
+  ],
+  "created_at": "2013-06-01T07:19:46Z",
+  "updated_at": "2022-09-21T21:22:19Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/6956",
+  "body": "One of the promises of the plot_implicit algorithm was the ability to plot the graph as it is made. This sort of thing could also be done just for simple line plots.  I know speed was one of the issues, but http://bastibe.de/posts/Speeding-up-Matplotlib.html has an interesting discussion on how to use the matplotlib internals to get faster plotting.\n```\n\nOriginal issue for #6956: http://code.google.com/p/sympy/issues/detail?id=3857\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n```"
+}

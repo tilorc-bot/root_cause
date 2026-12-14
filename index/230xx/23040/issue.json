@@ -1,0 +1,16 @@
+{
+  "number": 23040,
+  "title": "Should Float(1.0)*Symbol(x) simplify?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "simplify"
+  ],
+  "created_at": "2022-02-08T08:19:23Z",
+  "updated_at": "2022-02-17T00:42:14Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/23040",
+  "body": "I'm wondering what you feel regarding our current behavior:\n```python\n>>> (Float(1.0)*x).simplify()\n1.0⋅x\n```\nSince 1.0 is exactly representable in all floating point systems that I know of, I would argue that `.simplify()` should return `x` here. Especially since we have:\n```python\n>>> Float(1.0) == 1\nTrue\n```"
+}

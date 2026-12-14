@@ -1,0 +1,15 @@
+{
+  "number": 18316,
+  "title": "Standardize permutations in matrix decompositions with PermutationMatrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-01-12T21:11:51Z",
+  "updated_at": "2020-01-12T21:11:51Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/18316",
+  "body": "`LUdecomposition`, `LUdecomposition_Simple`, `LUdecompositionFF` are using inconsistent and obsolete permutation notations (`list` and explicit `Matrix`).\n\nAs `PermutationMatrix` is introduced now, it should be better than anything that were done before. And I think that every new matrix decomposition methods should use `PermutationMatrix` instead of defining things in obscure ways.\n\nBut if the old designs were already there, it may have to go the deprecation cycles, since it can change a lot of ways how the class can be used for.\n\nThe way I'd suggest is:\n1. Add a new keyword `perm_class` and add a new easy behavior temporarily to cast the permutation to different objects like `list` and `Matrix`, for keeping the old code.\n  And then the deprecation warning can be raised for the specifications like `list` and `Matrix`\n2. If 1 is resolved, then the `perm_class` keyword should also be deprecated from the \n\nIf this looks okay for you, I may work on this swiftly."
+}

@@ -1,0 +1,16 @@
+{
+  "number": 21000,
+  "title": "factor inside sqrt or power not working",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "polys"
+  ],
+  "created_at": "2021-02-23T13:52:45Z",
+  "updated_at": "2021-02-23T22:10:53Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21000",
+  "body": "Hi!\nI would expect that factor with `deep = True` would work inside a sqrt or a power (as it works inside a logarithm), but it doesn't. Here a small example:\n\n```\nfrom sympy import *\nmu_1, mu_2, tau, t, x = symbols(\"mu_1, mu_2, tau, t, x\", positive = True, real = True)\na = 4*mu_1**2*mu_2**2 + x**2*(mu_1**2 - 2*mu_1*mu_2 + mu_2**2)\nfactor(a, deep = True)\n# as expected\n# 4*mu_1**2*mu_2**2 + x**2*(mu_1 - mu_2)**2\nfactor(log(a), deep = True)\n# as expected\n# log(4*mu_1**2*mu_2**2 + x**2*(mu_1 - mu_2)**2)\nfactor(sqrt(a), deep = True)\n# not working\n# sqrt(4*mu_1**2*mu_2**2 + mu_1**2*x**2 - 2*mu_1*mu_2*x**2 + mu_2**2*x**2)\nfactor((a)**2, deep = True)\n# not working\n#(4*mu_1**2*mu_2**2 + mu_1**2*x**2 - 2*mu_1*mu_2*x**2 + mu_2**2*x**2)**2\nfactor((a)**.5, deep = True)\n# not working\n# (4*mu_1**2*mu_2**2 + mu_1**2*x**2 - 2*mu_1*mu_2*x**2 + mu_2**2*x**2)**0.5\n```\n"
+}

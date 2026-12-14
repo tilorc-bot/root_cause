@@ -1,0 +1,16 @@
+{
+  "number": 21416,
+  "title": "Allowed assumptions poorly documented and missing validation of assumptions ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "assumptions"
+  ],
+  "created_at": "2021-05-02T10:58:07Z",
+  "updated_at": "2021-05-19T23:55:25Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/21416",
+  "body": "The `Symbol` class allows one to specify assumptions. Assumptions are frequently needed in engineering and physics to express that certain variables are real and positive (e.g. mass of a particle). Which assumptions are understood by Sympy is not well documented and mistyping the assumptions does not cause an error, which is bad.\n\n#### Documentation issues\n\n1) Docstring of function `symbols`\n\nThe docstring mentions assumptions and shows `integer` and `real` in examples, but does not list all possible assumptions nor does it point to the place where such a list can be found (the latter would be better, the assumptions should be documented in the Symbol class, I suppose).\n\n2) Docstring of class `Symbol`\n\nThe docstring mentions assumptions in the class docstring but does not list all possible assumptions. The docstring of `assumptions0` (why the `0` at the end?) also does not list all possible assumptions, they only appear by chance in the example code.\n\n3) Searching for \"assumption\" in Sympy docs yields results, but not on first hit\n\nWhen you search in the Sympy online docs for the string \"assumption\" you find these hits (in that order):\n\n- https://docs.sympy.org/latest/modules/assumptions/index.html?highlight=assumption#module-sympy.assumptions\n  The first hit is very confusing and not what one was searching for.\n- https://docs.sympy.org/latest/modules/core.html?highlight=assumption#module-sympy.core.assumptions\n  The second hit is finally listing all possible assumptions. This is what the user wants to see.\n- https://docs.sympy.org/latest/modules/assumptions/index.html?highlight=assumption\n  This is again a variation of the first hit and therefore not useful.\n\n#### Validation issues\n\nThe class `Symbol` does not validate the assumptions. One can pass arbitrary arguments. The user is not informed about typos, this is bad.\n\n```py\n>>> from sympy import Symbol\n\n>>> Symbol(\"x\", real=True).assumptions0 # OK, real is a valid assumption\n{'real': True, 'complex': True, 'imaginary': False, 'hermitian': True, 'infinite': False, 'finite': True, 'commutative': True, 'extended_real': True}\n>>> Symbol(\"x\", is_real=True).assumptions0 # BAD, is_real is not a valid assumption, this should raise an error\n{'is_real': True, 'commutative': True}\n```"
+}

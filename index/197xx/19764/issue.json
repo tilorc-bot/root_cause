@@ -1,0 +1,15 @@
+{
+  "number": 19764,
+  "title": "Cannot turn Sympy array to Numpy array using lambdify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2020-07-14T08:40:32Z",
+  "updated_at": "2021-12-21T19:58:41Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/19764",
+  "body": "I try to lambdify a Sympy expression based on `Array`. In my use case, I would prefer to support arbitrary dimensions `n` of the array and ideally the input variable `x` could also be a numpy.array of dimension `m` (although this is not critical). In any case, I expect the result of calling the lambdified function to be a numpy array of dimension `n + m`, but instead a python list is returned. Here is a minimal example demonstrating the issue:\n\n```python\nfrom sympy import *\nx = Symbol('x')\nexpr = Array([x, x**2])\nf = lambdify('x', expressionless, modules={'Array': np.array, 'ImmutableDenseNDimArray': np.array})\nf(1).__class__\n```\nI expect this to return `ndarray`, but the actual result is `list`. How can I achieve this without applying `np.array` after calling the function?"
+}

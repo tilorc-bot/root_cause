@@ -1,0 +1,15 @@
+{
+  "number": 21076,
+  "title": "evalf gives incorrect results for division by zero when using subs option",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2021-03-12T18:32:01Z",
+  "updated_at": "2021-03-22T02:43:17Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/21076",
+  "body": "`evalf` gives incorrect result when division by zero occurs while using `subs` parameter. Expected result is obtained if `subs` is performed on the expression before `evalf`. If the denominator is `0.` instead of `0` for the `subs` option to `evalf`, then `evalf` raises `ZeroDivisionError`.  \n\n```python\n>>> import sympy\n>>> x,y = sympy.symbols('x,y')\n>>> test = x/y\n>>> test.subs({x:1, y:0}).evalf()\nzoo\n>>> test.evalf(subs={x:1, y:0})\n0\n>>> test.evalf(subs={x:1, y:0.})\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/home/grem/anaconda3/envs/jupyter/lib/python3.8/site-packages/sympy/core/evalf.py\", line 1473, in evalf\n    result = evalf(self, prec + 4, options)\n  File \"/home/grem/anaconda3/envs/jupyter/lib/python3.8/site-packages/sympy/core/evalf.py\", line 1325, in evalf\n    r = rf(x, prec, options)\n  File \"/home/grem/anaconda3/envs/jupyter/lib/python3.8/site-packages/sympy/core/evalf.py\", line 574, in evalf_mul\n    arg = evalf(arg, prec, options)\n  File \"/home/grem/anaconda3/envs/jupyter/lib/python3.8/site-packages/sympy/core/evalf.py\", line 1325, in evalf\n    r = rf(x, prec, options)\n  File \"/home/grem/anaconda3/envs/jupyter/lib/python3.8/site-packages/sympy/core/evalf.py\", line 694, in evalf_pow\n    return mpf_pow_int(re, p, target_prec), None, target_prec, None\n  File \"/home/grem/anaconda3/envs/jupyter/lib/python3.8/site-packages/mpmath/libmp/libmpf.py\", line 1070, in mpf_pow_int\n    if n == -1: return mpf_div(fone, s, prec, rnd)\n  File \"/home/grem/anaconda3/envs/jupyter/lib/python3.8/site-packages/mpmath/libmp/libmpf.py\", line 960, in mpf_div\n    raise ZeroDivisionError\nZeroDivisionError\n>>>\n```"
+}

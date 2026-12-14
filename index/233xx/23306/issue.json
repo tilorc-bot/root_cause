@@ -1,0 +1,16 @@
+{
+  "number": 23306,
+  "title": "Why does my Taylor series Euler's Number break after 10 decimal places?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "core.evalf"
+  ],
+  "created_at": "2022-04-02T02:40:46Z",
+  "updated_at": "2022-04-16T15:02:44Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/23306",
+  "body": "referencing https://en.wikipedia.org/wiki/E_(mathematical_constant)\nI am specifically wondering why the value is different after 10 decimal places. \n```\nfrom sympy import E,Sum,factorial,oo\nfrom sympy.abc import x,n\n(E**5).evalf()\n```\nOUTPUT:  148.413159102577\n\n```\nh = Sum((x**n)/factorial(n),(n,0,oo))\nprint(h.doit())\n```\nOUTPUT:  exp(x)\n```\nh.subs(x,5).evalf()\n```\nOUTPUT:  148.41315910258\n"
+}

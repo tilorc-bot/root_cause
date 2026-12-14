@@ -1,0 +1,15 @@
+{
+  "number": 17641,
+  "title": "parse_expr() fails when expression implicitly depends on an implemented function.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2019-09-23T15:24:59Z",
+  "updated_at": "2019-09-24T22:16:54Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17641",
+  "body": "Hi,\n\nas the title says, it seems to me that there is an important unconsidered case in the `parse_expr` implementation. When an expression implicitly depends on an `implemented_function`, sympy fails with `ValueError: object arrays are not supported` message. Actually, this error comes from scipy interpolation routine, but it should be catched by sympy, as suggested and implemented in [this](https://github.com/sympy/sympy/issues/10810) issue. \n\nPlease, check out the really simple minimal working example that follows where I show that the last `parse_expr` call fails with the previously described error:\n\n```python\nfrom sympy import Symbol, lambdify\nfrom scipy.interpolate import interp1d\nfrom sympy.parsing.sympy_parser import parse_expr\nfrom sympy.utilities.lambdify import implemented_function\n\n# independent variable or symbol\nt = Symbol('t')\n\n# this dictionary holds all the defined functions used for parsing\nfunc_dict = {}\n\nname = 'f'\nexpr = parse_expr('t ** 2 + sqrt(t)', local_dict=func_dict) # works as expected!\nprint(expr)\nf_lam = lambdify(t, expr, [func_dict, 'sympy'])\n# f_imp = implemented_function(name, f_lam)\nfunc_dict.update({name: f_lam})\n# func_dict.update({name: f_imp}) \n\nname = 'g'\nexpr = parse_expr('f(t) + cos(t)', local_dict=func_dict) # works as expected!\nprint(expr)\nf_lam = lambdify(t, expr, [func_dict, 'sympy'])\n# f_imp = implemented_function(name, f_lam)\nfunc_dict.update({name: f_lam})\n# func_dict.update({name: f_imp})\n\n# define an implemented function kappa(t) by means of a scipy interpolator \nname = 'kappa'\nxdata = [0, 1, 2, 3, 4, 5]\nfdata = [0, 1, 2, 3, 4, 5]\ninterpolant = interp1d(xdata, fdata, kind='linear')\nf_imp = implemented_function(name, interpolant)\n# f_lam = lambdify(t, f_imp(t))\nprint(f_imp(t - 2.)) # works as expected!\nfunc_dict.update({name: f_imp}) # must be f_imp\n\nname = 'h'\nexpr = parse_expr('f(t) + kappa(t)', local_dict=func_dict) # works as expected!\nprint(expr)\nf_lam = lambdify(t, expr, [func_dict, 'sympy'])\n# f_imp = implemented_function(name, f_lam)\nfunc_dict.update({name: f_lam})\n# func_dict.update({name: f_imp}) \n\nname = 's'\nexpr = parse_expr('h(t) + cos(t)', local_dict=func_dict) # does not work!\nprint(expr)\nf_lam = lambdify(t, expr, [func_dict, 'sympy'])\n# f_imp = implemented_function(name, f_lam)\nfunc_dict.update({name: f_lam})\n# func_dict.update({name: f_imp})\n```\n\nSo, I do not get any errors when I parse an expression that explicitly depends on `kappa(t)` (check `h(t)` case), while I get an error when the expression depends implicitly on `kappa(t)` (check `s(t)` case). "
+}

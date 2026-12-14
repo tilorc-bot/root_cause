@@ -1,0 +1,15 @@
+{
+  "number": 8996,
+  "title": "Prints out answer for non-convergent integral",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2015-02-15T13:54:49Z",
+  "updated_at": "2019-03-22T21:28:06Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/8996",
+  "body": "The following being a non-convergent integral,  SymPy still prints out the answer.\n`In [5]: integrate(1/(1-(sqrt(2))*sin(x)),(x,pi/3,pi/4))`\n"
+}

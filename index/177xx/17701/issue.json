@@ -1,0 +1,15 @@
+{
+  "number": 17701,
+  "title": "Make infinities absorb all finite terms regardless of `arg`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-10-05T10:29:21Z",
+  "updated_at": "2019-10-06T16:57:32Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17701",
+  "body": "See the discussion in #17535\n\n> We should probably have `oo + a -> oo` for any finite `a`, real or not.\n\nThat would simplify handling of infinities since it means that they are all simply characterised by their arg/sign.\n\nIt looks Wolfram does this:\nhttps://www.wolframalpha.com/input/?i=oo%2Bsqrt%28-1%29\n\nIt's also consistent with what limit does here:\n```julia\nIn [16]: limit(x + I*x*2, x, oo)                                                                                                  \nOut[16]: ∞⋅sign(1 + 2⋅ⅈ)\n\nIn [17]: limit(x + I*x**2, x, oo)                                                                                                 \nOut[17]: ∞⋅ⅈ\n```\n\nI guess it would be straight-forward to implement in `Add.flatten()`:\n\n1. If any infinite term is encountered all finite terms are dropped.\n2. If 2 or more infinities are encountered then either\n2a. They all have the same (non-nan) sign and the result is of the form `sign(a)*oo` for some finite a\n2b. There are infinities of different sign or nan-sign (e.g. zoo) and the result is nan.\n\nAlso `Mul.flatten()` could normalise the coefficient in `a*oo` to `sign(a)*oo` (which still gives nan if a is zero).\n\nThen we would have (for finite complex a and b):\n```\na+b*oo    ->  sign(b)*oo\na*oo + b*oo    -> sign(a)*oo (sign(a)==sign(b)) or nan (sign(a)!=sign(b)) or unevaluated\nzoo + oo -> zoo\na*zoo -> zoo (a!=0) or nan (a==0) or sign(a)*zoo\na*zoo + b*zoo -> nan\n```\nIf we also used Piecewise we could make it so that evaluated Adds never have infinities.\n\nThen `Eq` can just do:\n```\n    if lhs.is_infinite and rhs.is_infinite:\n        val = fuzzy_bool(Eq(arg(lhs), arg(rhs))\n        if val is not None:\n            return S(val)\n```\nexcept that this will fail for zoo since `arg(zoo)=nan` and `Eq(nan, nan)->False`. Specifically `Eq(zoo, zoo)` will be handled further up since `zoo==zoo` will be checked but there are other cases like `Eq(zoo, 1/(cos(x)**2+sin(x)**2-1))` to be handled.\n\nI wonder given all the above whether it makes sense to have `arg(zoo)` give:\n```\nIn [17]: AccumBounds(0, 2*pi)       # arg(zoo)                                                                                              \nOut[17]: <0, 2⋅π>\n```\nThen `Eq(inf1, inf2)` is simply equivalent to `Eq(arg(inf1), arg(inf2))`.\n\n_Originally posted by @oscarbenjamin in https://github.com/sympy/sympy/pull/17535#issuecomment-529397859_"
+}

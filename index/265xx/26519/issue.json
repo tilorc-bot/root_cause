@@ -1,0 +1,15 @@
+{
+  "number": 26519,
+  "title": "S(0)==False->True (should be False)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2024-04-19T04:20:53Z",
+  "updated_at": "2024-04-20T01:26:38Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/26519",
+  "body": "https://github.com/sympy/sympy/blob/af0c8559a845df49a6d0f8855659cebd0ddc9bc8/sympy/core/numbers.py#L1591"
+}

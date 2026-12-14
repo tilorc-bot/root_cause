@@ -1,0 +1,15 @@
+{
+  "number": 22932,
+  "title": "Nonlinsolve takes much time or hangs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2022-01-26T17:56:05Z",
+  "updated_at": "2022-01-27T06:59:49Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/22932",
+  "body": "`nonlinsolve([x**2*y**2 - 150*x**2*y - (2*x**2*y - 225*x**2 + 6750000)**2/360000, x**2*(y - 88)**2 - 5625*x**2 - (2*x**2*y - 225*x**2 + 10125000)**2/360000], x, y)` takes time, but not much.\n`nonlinsolve([x**2*y**2 - 150*x**2*y - (2*x**2*y - 225*x**2 + 6750000)**2/360000, x**2*(y - 88)**2 - 5625*x**2 - (2*x**2*y - 225*x**2 + 10125000)**2/360000], y, x)` - I didn't wait for the end of the calculations."
+}

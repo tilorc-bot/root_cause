@@ -1,0 +1,15 @@
+{
+  "number": 19064,
+  "title": "is it possible to simplify an expression without solving the equation?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-04-03T15:34:43Z",
+  "updated_at": "2020-04-03T21:33:58Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19064",
+  "body": "# situation\nFor example, in [Extreme Algebra Question](https://www.youtube.com/watch?v=1TBVeuOcY1w), if we have known\n```\na + b + c = 1\na**2 + b**2 + c**2 = 2\na**3 + b**3 + c**3 = 3\n```\nso \n```\na**5 + b**5 + c**5 = 6\n```\n\nOf cause, we can solve this by\n```python\nfrom sympy import *\na, b, c = symbols('a b c')\nans = nonlinsolve([ a+b+c-1, a**2+b**2+c**2-2, a**3+b**3+c**3-3 ], [a, b, c])\nfor i in ans: \n    print(simplify(i[0]**5 + i[1]**5  + i[2]**5))\n```\nwhich prints\n```\n6\n6\n6\n6\n6\n6\n```\nso we know the answer is 6 no matter which solution `[a, b, c]` is used.\n\nthere are some other examples, for example, in [Not Extreme Algebra](https://www.youtube.com/watch?v=f8VuJmjw0fU). If we have\n```\na*x + b*y = 3\na*x**2 + b*y**2 = 7\na*x**3 + b*y**3 = 16\na*x**4 + b*y**4 = 42\n```\nthen\n```\na*x**5 + b*y**5 = 20\n```\n\n# question\ncan we get the answer if we do not solve the non-linear equation really in sympy? If not, sorry, is there any other package can be used?\n\nthanks\n"
+}

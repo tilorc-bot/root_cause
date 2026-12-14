@@ -1,0 +1,17 @@
+{
+  "number": 10006,
+  "title": "Replacing solve() with solveset()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers",
+    "solvers.solve",
+    "solvers.solveset"
+  ],
+  "created_at": "2015-10-19T20:29:40Z",
+  "updated_at": "2023-12-07T22:50:29Z",
+  "closed_at": null,
+  "comments": 29,
+  "url": "https://github.com/sympy/sympy/issues/10006",
+  "body": "This is a tracking issue for the progress forward for replacing `solve` with `solveset`. We need to figure out what this will look like in the long run, as well as what should be done before the 1.0 release. \n\nSome things:\n- [ ] Replacing internal calls with solveset https://github.com/sympy/sympy/issues/8711\n- [x] Add `solveset` (and what other functions?) to `__init__.py`\n- [ ] Is the solveset API stable? Do any changes need to be made before 1.0?\n- [ ] Figure out how to deprecate solve in favor of solveset. A suggestion was to make solve a higher-level wrapper to solveset. Deprecation may be needed regardless, however, because of API changes.\n- [x] Document the deprecation (even if we don't end up doing a formal deprecation by 1.0, we should still document that the change is happening)\n  A couple of things that needs to be done to make it, at par with solve:\n\nimplement the following\n- [ ] Non-linear multivariate system\n- [ ] Equations solvable by LambertW (Transcendental equation solver).\n- [ ] nested (trig) expression e.g. issue #10217\n"
+}

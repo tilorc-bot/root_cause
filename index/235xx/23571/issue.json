@@ -1,0 +1,13 @@
+{
+  "number": 23571,
+  "title": "`sympy.Tuple` is not an instance of `collections.abc.Sequence`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2022-06-02T09:41:44Z",
+  "updated_at": "2022-06-02T10:46:43Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/23571",
+  "body": "`isinstance(..., Sequence)` does not evaluate to `True` for `sympy.Tuple` as it does for the builtin `tuple`. Is this desired behaviour? It seems counterintuitive to me.\n\nInput:\n\n```\nfrom collections.abc import Container, Sequence\nimport sympy\n\nx = [1, 2, 3]\nprint(x, isinstance(x, Container), isinstance(x, Sequence))\n\nx = (1, 2, 3)\nprint(x, isinstance(x, Container), isinstance(x, Sequence))\n\nx = sympy.Tuple(1, 2, 3)\nprint(x, isinstance(x, Container), isinstance(x, Sequence))\n```\n\nOutput:\n\n```\n[1, 2, 3] True True\n(1, 2, 3) True True\n(1, 2, 3) True False\n```"
+}

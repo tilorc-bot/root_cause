@@ -1,0 +1,15 @@
+{
+  "number": 22249,
+  "title": "Substitution for powers should be like polynomial division",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2021-10-10T09:44:44Z",
+  "updated_at": "2022-07-31T12:05:40Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/22249",
+  "body": "I think that there are some uses of defining custom substitutions to recognize syntactic integer powers and\nwhat is corresponding to the polynomial division.\n\nSo for the cases below, I'd expect `(x**3).subs(x**2, y)` to return `x*y` instead of returning `x**3`, but I'm not sure if there is any option from `Expr` to perform this sort of substitution.\n\n```python3\nfrom sympy import *\n\nx = Symbol('x')\ny = Symbol('y')\n\nprint((x**1).subs(x**2, y))\n# expect x\nprint((x**2).subs(x**2, y))\n# expect y\nprint((x**3).subs(x**2, y))\n# expect x*y\nprint((x**4).subs(x**2, y))\n# expect y**2\nprint((x**5).subs(x**3, y))\n# expect x**2*y\n```\n\nI think that algebraic substitution for `expr.subs(origin, dest)` could be defined as a rewriting that applies in top-down order\n\n- If `origin` is identical to `expr`, the substitution occurs like in usual `xreplace`\n- If `origin` is `Pow(b, n)`, where `n` is positive integer, and if `expr` is `Pow(b, m)` where `m` is positive integer, then `Pow(base, n)` should be replaced with `Pow(dest, m // n) * Pow(b, m % n)`\n- Otherwise, `.subs(origin, dest)` is applied recursively for its arguments.\n\nHowever, in these cases, `b` don't need to be restricted for single symbols like `x, y` (like we expect how polynomial should usually be), but also to any expressions like `x + y, log(x + y), ...`, that occurs in the the base of powers as the monomial.\n\nAlthough these options can be powerful, I doubt if the algebraic substitution options can be made easily compatible each other if we extend this more (to negative powers, fractional powers, real powers, exponentials, ...), so my idea is that we can first provide many different substitution APIs that deals with different algebraic options if there is request. But I would rather question how the idea of replacing the only occurances of `m % n == 0` came from.\n\n(Although some may argue that this can be replaced with `subs(x, sqrt(y))`, I don't think that this is mathematically correct for the cases where the radical can take arbitrary value than principal root)"
+}

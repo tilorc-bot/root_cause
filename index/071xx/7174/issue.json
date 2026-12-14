@@ -1,0 +1,17 @@
+{
+  "number": 7174,
+  "title": "More efficient to_cnf",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "imported",
+    "logic"
+  ],
+  "created_at": "2013-10-28T14:44:10Z",
+  "updated_at": "2026-09-15T04:36:38Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/7174",
+  "body": "to_cnf needs to be more efficient. For some expressions, it takes forever and produces huge expressions, which tend to have tons of unnecessary clauses (lots of x | ~x). \n\nI googled, and http://gauss.ececs.uc.edu/Courses/c626/lectures/BDD/st.pdf looks like it might be an algorithm. Any kind of optimization would probably help. Right now, it just does the naive distribution."
+}

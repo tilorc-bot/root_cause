@@ -1,0 +1,15 @@
+{
+  "number": 20948,
+  "title": "_parse_expr fails on more than 2 functions applications",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2021-02-12T09:51:23Z",
+  "updated_at": "2021-02-13T00:19:54Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20948",
+  "body": "`parse_expr('sin cos 5x +tan x')` works but `parse_expr(sin cos cot 5x + tanx)` doesn't."
+}

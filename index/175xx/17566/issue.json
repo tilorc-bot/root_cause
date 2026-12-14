@@ -1,0 +1,16 @@
+{
+  "number": 17566,
+  "title": "Recursion error in nonlinsolve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers",
+    "solvers.solveset"
+  ],
+  "created_at": "2019-09-02T18:26:28Z",
+  "updated_at": "2021-08-21T22:05:06Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17566",
+  "body": "```\nfrom sympy.abc import x, y\nsys = [2**x + 2**y - 3, 4**x + 9**y - 5]\nnonlinsolve(sys, x,y)\n```"
+}

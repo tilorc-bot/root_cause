@@ -1,0 +1,15 @@
+{
+  "number": 15838,
+  "title": "summation((n+1) / (n*(2*n-1)*(2*n+1)), [n, 2, oo]) returns nan",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2019-01-24T23:08:44Z",
+  "updated_at": "2020-04-17T14:55:58Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/15838",
+  "body": "```\n>>> from sympy import *\n>>> n = Symbol('n')\n>>> summation((n+1) / (n*(2*n-1)*(2*n+1)), [n, 2, oo])\nnan\n```\n\nThe actual value has a simple form: `-7/6 + log(4)`.\n\nThe finite summation also gives `nan`:\n```\n>>> k = Symbol('k')\n>>> summation((n+1) / (n*(2*n-1)*(2*n+1)), [n, 2, k])\nnan\n```"
+}

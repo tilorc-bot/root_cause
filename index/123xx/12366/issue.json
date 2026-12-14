@@ -1,0 +1,15 @@
+{
+  "number": 12366,
+  "title": "(all) GeometryEntity should return equation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2017-03-20T15:08:23Z",
+  "updated_at": "2019-03-11T00:55:57Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/12366",
+  "body": "For `Point(x1, y1)`, the equation could be `(x - x1)*(y - y1)` and for objects like `Segment`, a `Piecewise` could be returned. I'm not sure what could be returned for the undefined region, however. Maybe `I`?"
+}

@@ -1,0 +1,18 @@
+{
+  "number": 5080,
+  "title": "lambert simplifications",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "functions",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2010-07-15T08:05:15Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/5080",
+  "body": "```\nThere are a few simplifications of LambertW that have been added:\n\nexp(LambertW(x)) -> x/LambertW(x)\nlog(LambertW(x)) -> log(x) - LambertW(x)\nLambert(-pi/2) -> I*pi/2\n```\n\nOriginal issue for #5080: http://code.google.com/p/sympy/issues/detail?id=1981\nOriginal author: https://code.google.com/u/117933771799683895267/\nOriginal owner: https://code.google.com/u/117933771799683895267/\n"
+}

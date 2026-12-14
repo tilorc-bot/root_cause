@@ -1,0 +1,18 @@
+{
+  "number": 5156,
+  "title": "Units do not work together with evalf?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Matching",
+    "Needs Better Patch",
+    "imported"
+  ],
+  "created_at": "2010-09-17T06:27:33Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/5156",
+  "body": "```\nHi everybody,\n\nwhile working with the sympy.physics module an issue with the units appeared. I hope I am using the module correctly. While trying to calculate some real numbers the usual f.evalf(subs=...) did not work as without the units:\n\n>>> from sympy import *\n>>> from sympy.physics import units\n>>>\n>>> v = Symbol('v')\n\n# expected behavior\n>>> g = v / 100\n>>> g.evalf(subs={v:10})\n0.100000000000000\n\n>>> g = v/units.c\n>>> g\nv*s/(299792458*m)\n# substitution did not happen here: \n>>> g.evalf(subs={v:10})\n3.33564095198152e-9*v*s/m\n\n# no substitution here either:\n>>> g.evalf(subs=({v:1000*units.m/units.s}))\n3.33564095198152e-9*v*s/m\n\n# but it works with this syntax:\n>>> g.evalf().subs({v:1000*units.m/units.s})\n3.33564095198152e-6\n\nAm I missing something or is this a bug that can be fixed/worked around?\n\nAlexander\n```\n\nOriginal issue for #5156: http://code.google.com/p/sympy/issues/detail?id=2057\nOriginal author: https://code.google.com/u/115849668097078750829/\n"
+}

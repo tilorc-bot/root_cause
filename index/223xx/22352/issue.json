@@ -1,0 +1,18 @@
+{
+  "number": 22352,
+  "title": "Getting rid of core.compatibility",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Code quality",
+    "Deprecation Removal",
+    "core",
+    "utilities"
+  ],
+  "created_at": "2021-10-22T09:03:00Z",
+  "updated_at": "2022-02-04T07:56:49Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/22352",
+  "body": "core.compatibility was used to support both Python 2 and 3. However, it was also the location for some other support functions. Since only Python 3 is now supported, the remaining functions are moved to more suitable locations.\n\nThese are:\n\n* `as_int` => `utilities.misc`\n* `is_sequence` => `utilities.iterables`\n* `iterable` => `utilities.iterables`\n* `ordered` => `core.sorting`\n* `default_sort_key` => `core.sorting`"
+}

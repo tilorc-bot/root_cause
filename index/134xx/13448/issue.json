@@ -1,0 +1,16 @@
+{
+  "number": 13448,
+  "title": "Seems to be a dsolve speed regression after 1.0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "solvers.dsolve"
+  ],
+  "created_at": "2017-10-14T14:38:22Z",
+  "updated_at": "2020-03-05T01:33:31Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/13448",
+  "body": "Somewhere here:\n\nhttps://github.com/sympy/sympy/compare/307eaae4...b1041811\n\nbut not clear what it might be.\n\nBenchmark:\n\nhttp://www.moorepants.info/misc/sympy-asv/#dsolve.TimeDsolve01.time_dsolve"
+}

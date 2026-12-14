@@ -1,0 +1,17 @@
+{
+  "number": 6016,
+  "title": "Simplification of bessel functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2011-12-15T09:19:57Z",
+  "updated_at": "2015-04-17T16:58:15Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6016",
+  "body": "```\nBessel functions satisfy tons of identities. To get answers in reasonably nice form, a special simplification function is probably necessary.\n\nAlso bessel functions could use some more convenience helpers, for example besseli(S(1)/2, x).expand(func=True) does nothing, whereas besseli(S(1)/2, x).rewrite(besselj).expand(func=True) expresses using trig functions.\n\nA fairly simple, specific example is\n\nIn [69]: simplify(expand_complex(unpolarify(integrate(cos(a*x)/(x**4 + 1), (x, 0, oo), conds='none').rewrite(besselj).expand(func=True)).subs(gamma(S(5)/4), S(1)/4*gamma(S(1)/4)))).replace(sinh, lambda x: sinh(x).rewrite(exp)).replace(cosh, lambda x: cosh(x).rewrite(exp))\nOut[69]: \n                                          ___  \n                                       -╲╱ 2 ⋅a\n        ⎛   ⎛  ___  ⎞      ⎛  ___  ⎞⎞  ────────\n  ___   ⎜   ⎜╲╱ 2 ⋅a⎟      ⎜╲╱ 2 ⋅a⎟⎟     2    \n╲╱ 2 ⋅π⋅⎜sin⎜───────⎟ + cos⎜───────⎟⎟⋅ℯ        \n        ⎝   ⎝   2   ⎠      ⎝   2   ⎠⎠          \n───────────────────────────────────────────────\n                       4               \n\n-- here the string of simplification functions has been choosen judiciously to get a particularly nice answer.\n\n\nMany more examples can be found in test_meijerint.py and test_transforms.py.\n\nIn general goals of a besselsimp function should be to:\n\n- express bessel functions in terms of trig/exp functions, where possible\n- more importantly, get rid of various branch factors by rewriting in terms of other bessel functions\n```\n\nOriginal issue for #6016: http://code.google.com/p/sympy/issues/detail?id=2917\nOriginal author: https://code.google.com/u/104531927090589914088/\n"
+}

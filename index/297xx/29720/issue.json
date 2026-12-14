@@ -1,0 +1,15 @@
+{
+  "number": 29720,
+  "title": "stats/frv.py: a line of self that does nothing in the code",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2026-04-28T21:27:37Z",
+  "updated_at": "2026-04-30T14:28:09Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/29720",
+  "body": "There is a `self` line that does nothing after the if statement in `frv.py`.\nUnless I am missing something that this is some kind of workaround, this is not normal\nhttps://github.com/sympy/sympy/blob/0788103869a0d33724dc43de69dca8e857aa5c39/sympy/stats/frv.py#L467-L480\n\nThis is a similar to the https://github.com/sympy/sympy/pull/29711#event-24879667112\nSeems like the tests nor the linter tests cannot detect such cases like this."
+}

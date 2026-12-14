@@ -1,0 +1,15 @@
+{
+  "number": 9190,
+  "title": "1x1 Matrix + scalar should be valid",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2015-03-23T21:15:35Z",
+  "updated_at": "2024-04-25T01:03:08Z",
+  "closed_at": null,
+  "comments": 23,
+  "url": "https://github.com/sympy/sympy/issues/9190",
+  "body": "Some calculations I've beren doing lately involve both matrices and scalars. An example calculation would be:\n\n```\nw = Matrix([1, 2, 3])\nx = symbols('x')\nx + w.T*w\n```\n\nThis results in an error:\n\n```\nTypeError: cannot add matrix and <class 'sympy.core.symbol.Symbol'>\n```\n\nIn my mind, this should be valid. Currently, I can get around it by indexing out the solution, but ideally I wouldn't have to do this. Two solutions:\n1. expr + 1x1 Matrix -> expr\n2. expr + 1x1 Matrix -> Matrix\n\nI would prefer solution 1, as matrix operations that map to scalars I would most likely want to use as a scalar. However, an argument for 2 could be made, because then all matrix operations always result in matrices. Either way, this shouldn't error (IMO).\n"
+}

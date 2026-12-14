@@ -1,0 +1,15 @@
+{
+  "number": 17302,
+  "title": "[Discussion]: Class for Truss analysis in continuum_mechanics",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.continuum_mechanics"
+  ],
+  "created_at": "2019-07-31T07:58:42Z",
+  "updated_at": "2020-04-10T00:22:56Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/17302",
+  "body": "This is a discussion prior to starting the implementation of a class `Truss`, which helps in solving for the reactions in a loaded Truss.\nThis is the API that I had initially thought of :\n```\n>>> t = Truss()\n>>> t.add_node(\"node_1\", x_position, y_position)  # makes a dict- {'node_1': (x, y)}\n>>> t.add_member(start_node, end_node)\n>>> t.apply_load(node_1, magnitude=10, dir='x') # only point loads\n>>> t.apply_moment(node_3, magnitude, dir='z')\n>>> t.apply_support(node_4, type=\"fixed\")\n>>> t.solve()     # solve for reaction and internal forces\n>>> t.reactions\n# returns a dict with the values of reactions\n```\nThis API considers `Truss` to be a mutable class. But I am not sure whether we want a mutable or a non-mutable class for it. We could probably have a discussion on it.\nFurther details about solving for the reaction can be seen from phase-IV of the proposal [here](https://docs.google.com/document/d/1LOtMTr9cCrzQ8_OnKrgkZs8wFS9N9PxlR10h3aKG0jg/edit?usp=sharing)\nIt is based on the idea described [here](http://www.bennettlovelady.net/2013/09/analysing-a-truss-with-numpy-part-1/)\n\nping @jashan498 @moorepants @oscarbenjamin "
+}

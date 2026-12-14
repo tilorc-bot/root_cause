@@ -1,0 +1,15 @@
+{
+  "number": 25592,
+  "title": "factor_list sometimes generates PolificationFailed errors with algebraic extensions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2023-08-25T03:30:14Z",
+  "updated_at": "2024-01-20T14:29:02Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/25592",
+  "body": "When factoring certain polynomials with `factor_list` while using an algebraic extension, specifically those of the form `(_+_*extension)*polynomial`, sympy will raise a `PolificationFailed: can't construct a polynomial from _+_*extension` error. I think that the `factor_list` function is attempting to turn the constant factor into a polynomial.\n\nNote that these polynomials are factored correctly within the `factor` function, so this is an error exclusive to `factor_list`.\n\n**Examples**\n```\nfrom sympy import *\nx = Symbol(\"x\")\npoly = x-x*sqrt(5)\nprint(factor_list(poly, extension = sqrt(5)))\n```\ngives `PolificationFailed: can't construct a polynomial from 1 - sqrt(5)`, when it should output `(1-sqrt(5), [(x,1)])` \n\n```\nfrom sympy import *\nx = Symbol(\"x\")\npoly = (36+2*sqrt(301))*(x**2 - 301)\nprint(factor(poly, extension = sqrt(301)))\n```\ngives `PolificationFailed: can't construct a polynomial from 36 + 7*sqrt(301)`, when it should output `(36+2*sqrt(301), [(x + sqrt(301),1), (x - sqrt(301),1)])`"
+}

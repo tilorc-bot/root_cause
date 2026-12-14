@@ -1,0 +1,16 @@
+{
+  "number": 2856,
+  "title": "Sympify lambda to Lamda",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "core.sympify"
+  ],
+  "created_at": "2014-01-31T10:42:42Z",
+  "updated_at": "2015-04-17T14:27:43Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/2856",
+  "body": "Sympy has it's own implementation Lamda which is more robust and easier to work with in sympy. It will useful to sympify python lambda to sympy Lambda.\n"
+}

@@ -1,0 +1,21 @@
+{
+  "number": 15402,
+  "title": "Wrong results. (Integral, Trigonometric function(sin, cos), Absolute value)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "functions.elementary.piecewise",
+    "integrals",
+    "integrals.definite",
+    "solvers",
+    "solvers.solve",
+    "solvers.solveset"
+  ],
+  "created_at": "2018-10-17T15:50:27Z",
+  "updated_at": "2020-03-08T23:24:48Z",
+  "closed_at": null,
+  "comments": 20,
+  "url": "https://github.com/sympy/sympy/issues/15402",
+  "body": "```python\nfrom sympy import pprint, symbols, Integral, sin, pi\n\nx = symbols('x')\nIntegral(abs(sin(x)), (x, 0, 7 * pi)).doit()\n```\nResult is 2, but correct result is 14.\n\n[My Step-by-Step Solution](https://www.mkamimura.com/2018/10/python-javascript_17.html)\n\n[\\integral^7*pi_0\\abs(sin(x)) - Wolfram|Alpha](https://www.wolframalpha.com/input/?i=Integral%5E7*pi_0+%7Csin(x)%7C+dx)"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 28892,
+  "title": "Expectation of Binomial R.V.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2026-01-05T18:04:55Z",
+  "updated_at": "2026-02-03T15:51:23Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/28892",
+  "body": "The expectation of a binomial RV should be `n*p`, yet I'm getting a different result:\n\n```python\nfrom sympy.stats import Binomial, E\nfrom sympy import symbols\n\nn = symbols('n', positive=True, integer=True)\np = symbols('p', positive=True)\nX = Binomial('X', n, p)\nE(X)\n```\n\n<img width=\"348\" height=\"81\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/79c32391-556c-4500-a466-28b7180a0a6c\" />\n\nSimplifying this just expands the \"n choose k\" term. I'm using the latest release on python 3.13. "
+}

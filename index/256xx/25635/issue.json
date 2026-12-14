@@ -1,0 +1,16 @@
+{
+  "number": 25635,
+  "title": "Planner on future implementations in the State Space Class",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "physics.control"
+  ],
+  "created_at": "2023-09-06T16:41:16Z",
+  "updated_at": "2026-02-08T15:39:58Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25635",
+  "body": "As the upcoming week will be my last working week for `GSoC` I believe I won't have the time to complete all of these tasks, so I am documenting them here.\nThe design of the state space class is completed and will be subjected to reviews in the upcoming week https://github.com/sympy/sympy/pull/25473 .\n\n- [ ] Solve examples mentioned in https://github.com/sympy/sympy/issues/25502 and add them to the `control_problems` file . The required functionality is already supported in the pull request.\n- [ ] Add a symbolic solver (and a numeric solver if required) with the help of the ODE module to solve `x' = Ax + Bu` form.\n\nMake the class more feature rich - \n\n- [ ] Read about Laub's or Horner's method to evaluate system transfer function at complex frequency. This will be the equivalent of `eval_frequency` for Transfer Functions.\n- [ ] Add Feedback interconnection between 2 state space LTI systems.\n- [ ] Other features can be picked up on comparison with `MATLAB` and `python-control`.\n"
+}

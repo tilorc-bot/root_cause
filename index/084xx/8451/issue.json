@@ -1,0 +1,17 @@
+{
+  "number": 8451,
+  "title": "Infinity equals infinity, or not?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "core",
+    "floats"
+  ],
+  "created_at": "2014-11-14T14:08:10Z",
+  "updated_at": "2021-11-19T00:51:45Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/8451",
+  "body": "I'd expect `.equals(...)` to be symmetric. Look at that:\n\n``` python\nIn [2]: Float(float('inf')).equals(oo)\nOut[2]: True\n\nIn [3]: oo.equals(Float(float('inf')))\nOut[3]: False\n```\n\nSo... do we expect `oo` to be equal to `+inf`, or not?\n"
+}

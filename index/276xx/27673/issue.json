@@ -1,0 +1,13 @@
+{
+  "number": 27673,
+  "title": "Implement comprehensive testing framework for lambdify backends",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-03-01T06:57:05Z",
+  "updated_at": "2025-03-03T10:14:21Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/27673",
+  "body": "**Description:**\n\nWe should implement a more rigorous and comprehensive testing framework for ```lambdify``` backends, as suggested in https://github.com/sympy/sympy/pull/24433#issuecomment-1367541896. This framework would systematically compare outputs from different versions of lambdify (mpmath, cmath, scipy, etc.) for all relevant functions and operations.\n\n**Current situation:**\n\n- Individual test functions are written for each combination of backend and mathematical function.\n- This approach is time-consuming and may not provide optimal test coverage.\n- Bugs may go undetected due to lack of systematic comparison between backends.\n\n**How we should approach this:**\n\n- Create a testing framework that loops over groups of functions and backends.\n- Compare results from different backends to ensure consistency.\n- Implement special and random value testing for each function.\n\n**Benefits:**\n\n- Improved test coverage and efficiency.\n- Easier addition of new backends or functions to the test suite.\n- Immediate detection of inconsistencies between backends.\n\nOriginally suggested by @oscarbenjamin in https://github.com/sympy/sympy/pull/24433#issuecomment-1367541896."
+}

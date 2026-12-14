@@ -1,0 +1,15 @@
+{
+  "number": 20485,
+  "title": "Rational powers for non-monomial PolyElement",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2020-11-25T12:53:51Z",
+  "updated_at": "2020-11-25T12:53:51Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20485",
+  "body": "I see it rounds the rational exponent when the term is not monomial.\nSo `(x + y)**QQ(3, 2)` becomes `x + y`, but should not be allowed anyway because it isn't a valid Puiseux polynomial.\nIs it a corner case that wasn't catched before?\n\n```python3\nfrom sympy import *\nfrom sympy.polys.rings import ring\n\nR, x, y = ring('x y', QQ)\nf = x**QQ(3, 2)\n# x**(3/2)\nf = (x + y)**QQ(3, 2)\n# x + y\n```"
+}

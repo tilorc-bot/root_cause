@@ -1,0 +1,15 @@
+{
+  "number": 16599,
+  "title": "problem with classify_ode",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2019-04-08T13:46:18Z",
+  "updated_at": "2019-04-12T10:55:10Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/16599",
+  "body": "I am trying to implement ODEs  of Bessel and Airys type and i got a problem when whole equation is divided or multiplied with some variable or constant then dsolve is unable to solve  it.\nOther problem is ,When multiplication of 2 or more ode passed in dsolve it is not able to solve every time.\n\ne.g\n\n> \n> However if I divide the whole equation by `x` it fails:\n> \n> ```julia\n> In [46]: eq = f(x).diff(x, 2)/x - f(x)                                                                                                         \n> \n> In [47]: eq                                                                                                                                    \n> Out[47]: \n>           2      \n>          d       \n>         ───(f(x))\n>           2      \n>         dx       \n> -f(x) + ─────────\n>             x    \n> \n> In [48]: dsolve(eq)                                                                                                                            \n> ---------------------------------------------------------------------------\n> NotImplementedError\n> ```\n\n\n\n\n\n```\nBut above equation is solvable.\n\n\n\n\n_Originally posted by @RituRajSingh878 in https://github.com/sympy/sympy/pull/16581#issuecomment-480764498_"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 13996,
+  "title": "x*DiracDelta(x) does not simplify to 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2018-01-23T14:28:18Z",
+  "updated_at": "2018-01-24T20:03:44Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/13996",
+  "body": "Neither `simplify`, nor `expand_func`, not other methods I tried could turn `x*DiracDelta(x)` into 0. \n\nWell, except for the absurd \"integrate and then differentiate\" trick. \n\n[Reported on Stack Overflow](https://stackoverflow.com/questions/48402981/simplification-of-dirac-delta-in-x%CE%B4x)"
+}

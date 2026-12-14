@@ -1,0 +1,15 @@
+{
+  "number": 16882,
+  "title": "Inconsistent code generation for fractions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2019-05-23T22:31:10Z",
+  "updated_at": "2026-11-03T19:48:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/16882",
+  "body": "Sympy currently generates C code for fractions in a very inconsistent way:\n```\nx = sympy.symbols(\"x\")\nsympy.printing.ccode(x/3)    # '(1.0/3.0)*x'\nsympy.printing.ccode(-x/3)   # '-1.0/3.0*x'\nsympy.printing.ccode(3/x)    # '3/x'\nsympy.printing.ccode(-3/x)   # '-3/x'\nsympy.printing.ccode(1/x)    # '1.0/x'\nsympy.printing.ccode(-1/x)   # '-1/x'\n```\nSomehow the addition of a minus sign removes the (redundant) parenthesis, and in some cases also causes the coefficient to be printed as an integer rather than a floating point number. The latter  is particularly problematic when `x` is complex, because at least in C++, dividing an integer by a (floating point) complex number produces an error. Is there any way to make the behavior more consistent?"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 20253,
+  "title": "Complex and real arguments for factorial2",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2020-10-13T12:43:13Z",
+  "updated_at": "2025-02-19T18:41:27Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/20253",
+  "body": "Currently, `factorial2` does not support complex and real-valued arguments:\n\n```julia\nIn [1]: factorial(1.5)\nOut[1]: 1.32934038817914\n\nIn [2]: factorial2(1.5)\n...\nValueError: argument must be nonnegative integer or negative odd integer\n```\n\nThis identity from [Wolfram](https://functions.wolfram.com/GammaBetaErf/Factorial2/02/0001/) should work well enough:\n\n![image](https://user-images.githubusercontent.com/34541656/95861806-9662d800-0d7f-11eb-8bb0-0dddeee5e08e.png)\n"
+}

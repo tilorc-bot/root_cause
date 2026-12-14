@@ -1,0 +1,15 @@
+{
+  "number": 26301,
+  "title": "solve returns an empty set for a linear complex equation of parameters z and conjugate(z), although a solution is expected",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2024-03-04T13:10:38Z",
+  "updated_at": "2024-03-05T09:32:23Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/26301",
+  "body": "I try to solve a linear complex equation of parameters z and conjugate(z) using sympy version 1.11.1 in Python 3:\n\n`z - 1 + 2*I*conjugate(z) - I = 0`\n\nFrom analytical calculation I know the solution is `z=(1+I)/3`.\n\nHowever, using the following code I receive an empty set. I also tried the above solution which shows that it is a solution.\n\nCode input:\n```\n# importing from sympy library\nimport sympy\nfrom sympy import conjugate, solve, Eq, simplify, symbols, I\nprint(\"sympy version\", sympy.__version__)\n\n# defining the symbolic variable 'z'\nz = symbols('z')\n\n# setting up the complex equation z - 1 + 2j*conjugate(z) - 1j\nexpr = z - 1 + 2*I*conjugate(z) - I\nequation = Eq(expr, 0+0*I)\n\n# solving the equation symbolically to find complex solutions\nsolutions = solve(equation, z)\n\n# printing solutions (empty)\nprint(\"Solutions:\", solutions)\n\n# try my solution\nmySolution = (1+I)/3\nprint(\"Check mySolution:\", mySolution, \" results in LHS=\", simplify(expr.subs(z, mySolution)), \" = RHS = 0\")\n```\nCode output:\n\n```\nsympy version 1.11.1\nSolutions: []\nCheck mySolution: 1/3 + I/3  results in LHS= 0  = RHS = 0\n```\n\nQuestion: Is this equation already too complicate to be solved with sympy?"
+}

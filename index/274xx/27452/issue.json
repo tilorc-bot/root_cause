@@ -1,0 +1,13 @@
+{
+  "number": 27452,
+  "title": "Include datetime in code generation header",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-01-07T00:34:39Z",
+  "updated_at": "2025-01-08T05:54:27Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/27452",
+  "body": "The title says it all. The code generation header [here](https://github.com/sympy/sympy/blob/d7938cbc2f703801413075c147f54db350d29bff/sympy/utilities/codegen.py#L855) does not contain any datetime stamping.\n\nCould something simple like the following be added to the header?\n```\nimport datetime\ndatetime.datetime.now()\n```\n\nI am reporting this as an issue because I am not setup for contributing to SymPy at the moment and maybe someone else could apply this quickly."
+}

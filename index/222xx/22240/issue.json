@@ -1,0 +1,16 @@
+{
+  "number": 22240,
+  "title": "subs is slow",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "core"
+  ],
+  "created_at": "2021-10-09T00:43:03Z",
+  "updated_at": "2024-06-20T14:22:37Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/22240",
+  "body": "Hi, it seems that the `.subs` function is quite slow. When I have a long expression `e` (can contain nonlinear terms like `x**2, y*x*z`), calling `e.subs(some_dict)` takes some noticeable time (two sec's or so). In fact `subs` is often slower than solving  large equations. Is there something obvious that I miss ?  My main goal is to just substitute variables in the expression with concrete values,   e.g.,  `x*y.subs({x:3}) = 3*y`"
+}

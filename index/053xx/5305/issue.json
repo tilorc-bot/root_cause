@@ -1,0 +1,17 @@
+{
+  "number": 5305,
+  "title": "plus-minus object",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "core",
+    "imported"
+  ],
+  "created_at": "2011-03-06T08:50:37Z",
+  "updated_at": "2025-01-03T12:11:18Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/5305",
+  "body": "Do others think this would be useful?\n\nI think we should have an object that represents plus-minus (±), and another to represent minus-plus (∓) .  \nThey would probably be called pm and mp or something.  The behavior would be\n```\n>>> a = pm*x\n>>> a\n±⋅x\n>>> -a\n∓⋅x\n```\nThere are many cases where you want to keep track of two expressions that differ only by a plus/minus sign somewhere in the expression (like conjugates or something), and I think an object like this would be useful.\n\nOriginal issue for #5305: http://code.google.com/p/sympy/issues/detail?id=2206\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

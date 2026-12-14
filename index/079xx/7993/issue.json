@@ -1,0 +1,16 @@
+{
+  "number": 7993,
+  "title": "is_zero: integer minus non-zero non-integer should be false",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "assumptions"
+  ],
+  "created_at": "2014-09-06T22:53:52Z",
+  "updated_at": "2014-12-20T11:09:05Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/7993",
+  "body": "```\nx = Dummy(integer=True)\ny = Dummy(integer=False, real=True, zero=False)\n(x-y).is_zero     # gives None, but should be False\n```\n"
+}

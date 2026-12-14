@@ -1,0 +1,16 @@
+{
+  "number": 10403,
+  "title": "nsimplify could use as_real_imag",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "simplify"
+  ],
+  "created_at": "2016-01-17T02:35:23Z",
+  "updated_at": "2019-03-20T21:27:55Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/10403",
+  "body": "``` python\n>>> n = S('-I*log(1/2 - sqrt(3)*I/2)')\n>>> nsimplify(n)\n-I*log(1/2 - sqrt(3)*I/2)\n>>> n.as_real_imag()\n(-pi/3, 0)\n```\n"
+}

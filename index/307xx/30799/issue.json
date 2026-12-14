@@ -1,0 +1,13 @@
+{
+  "number": 30799,
+  "title": "how to properly show an unreduced fraction/Rational",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-22T08:58:21Z",
+  "updated_at": "2026-10-22T09:36:30Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/30799",
+  "body": "In #27949, the ability to represent an unreduced fraction was deprecated. In the educational context this is a natural form of a fraction to want to work with. Is there a recommended way to represent such fractions?\n\n```python\n>> Rational(2,4,gcd=1)\n<python-input-74>:1: SymPyDeprecationWarning:\n\ngcd is deprecated in Rational, use nsimplify instead\n\nSee https://docs.sympy.org/latest/explanation/active-deprecations.html#deprecated-rational-gcd\nfor details.\n\nThis has been deprecated since SymPy version 1.11. It\nwill be removed in a future version of SymPy.\n\n2/4\n>>> _+1\n6/4\n>>> 2*_\n6/2\n>>> _+S(1)/4\n13/4\n\n>>> ratio = lambda p, q: Mul(p, Pow(q, -1, evaluate=False), evaluate=False)\n>>> ratio(2, 4)\n2/4\n>>> _+1\n2/4 + 1\n>>> 2*_\n4/4 + 2\n>>> _+S.Half/2  # 2 + 5/4?  4/4 + 9/4? no, 1 + 9/4\n1 + 9/4\n>>> _.doit()\n13/4\n\n>>> UnevaluatedExpr(ratio(2,4))\n2/4\n>>> _+1\n1 + 2/4\n>>> 2*_\n2*(1 + 2/4)\n>>> _+S(1)/4\n1/4 + 2*(1 + 2/4)\n>>> expand(_)\n9/4 + 2*(1/2)\n\n>>> Symbol('2')/4\n2/4\n>>> _+1\n2/4 + 1\n>>> 2*_\n2/2 + 2\n>>> _+S(1)/4\n2/2 + 9/4\n\n>>> 2/Symbol('4')\n2/4\n>>> _+1\n1 + 2/4\n>>> 2*_\n2 + 4/4\n>>> _+S(1)/4\n9/4 + 4/4\n\n>>> Symbol('2')/4\n2/4\n>>> latex(_)\n\\\\frac{2}{4}\n>>> eq = Symbol('2')/4+Symbol('3')/6\n>>> f\"{eq} = {S(str(eq))}\"\n'2/4 + 3/6 = 1'\n```\n\nPerhaps a section in gotchas, tutorial or documentation would be good to add, making a suggestion of how to do this."
+}

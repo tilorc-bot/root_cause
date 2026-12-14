@@ -1,0 +1,15 @@
+{
+  "number": 29359,
+  "title": "Add all the inferable assumptions to sympy.stats.RandomSymbol.symbol",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2026-03-09T09:51:17Z",
+  "updated_at": "2026-03-15T07:45:44Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29359",
+  "body": "Consider an example like this:\n\n```python\nfrom sympy import Symbol\nfrom sympy.stats import Poisson, pspace\n\nrate = Symbol('lambda', positive=True, real=True)\n\nrv = Poisson('y', rate)\n```\n\nNow, when I look at:\n\n```python\nrv.symbol.assumptions0 \n```\n\nI get the output:\n\n```python\n{'commutative': True}\n```\n\nHowever, note that `pspace(rv).domain.set is Naturals0`. This means, we can infer the additional following assumptions on `rv.symbol`, that I would expect to also be included in the output:\n\n```python\n{'nonnegative': True, 'integer': True}\n```\n\n(as well as anything that logically follows, of course)\n"
+}

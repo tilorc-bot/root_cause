@@ -1,0 +1,15 @@
+{
+  "number": 22893,
+  "title": "'limit' in combination with 'positive=True' gives wrong result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "limits"
+  ],
+  "created_at": "2022-01-20T18:00:42Z",
+  "updated_at": "2022-02-01T07:03:14Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/22893",
+  "body": "I have encountered a problem with the 'limit' function in combination with the 'positive=True' assumption on symbols. Here is a minimal example that reproduces the problem:\n\n`a, b = symbols(\"a b\", positive=True)`\n`my_expr = (a * exp(-a*x) + b * exp(-b * x)) * exp(b * x)`\n`limit(my_expr,x,oo)`\n\nwhich returns\n\n` oo`\n\nwhile the result should be `b`, `a+b` or `oo`, depending on the sign of (b-a).\n\nWhen the 'positive=True' assumption is removed, as in \n\n`a, b = symbols(\"a b\")`\n`my_expr = (a * exp(-a*x) + b * exp(-b * x)) * exp(b * x)`\n`limit(my_expr,x,oo)`\n\nthe result is\n\n`NotImplementedError: Result depends on the sign of -sign(a)`\n\nwhich is OK, but actually the result depends on the sign of b-a only, not on the sign of a.\n\nIf the expression is expanded before evaluation, as in \n\n`a, b = symbols(\"a b\", positive = True)`\n`my_expr = (a * exp(-a*x) + b * exp(-b * x)) * exp(b * x)`\n`limit(my_expr.expand(),x,oo)`\n\nthe result is \n\n`NotImplementedError: Result depends on the sign of sign(-a + b)`\n\nwhich is the correct behavior from my point of view.\n\n\n"
+}

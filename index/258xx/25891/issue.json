@@ -1,0 +1,15 @@
+{
+  "number": 25891,
+  "title": "Deprecate pyglet plotting module?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2023-11-09T23:17:03Z",
+  "updated_at": "2023-11-09T23:24:41Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25891",
+  "body": "Is the pyglet plotting module useful? It predates the current plotting module, and isn't in the default namespace.\n\nFor me, I don't know if it has *ever* worked on Mac. I just tried it, using the pyglet package from conda-forge, and it caused Python to segfault:\n\n```\n>>> from sympy.plotting.pygletplot import PygletPlot\n>>> from sympy.abc import x\n>>> PygletPlot(x)\n[0]: x, 'mode=cartesian'\n>>> 2023-11-09 16:12:51.389 python[51007:896206] *** Terminating app due to uncaught exception 'NSInternalInconsistencyException', reason: 'NSWindow drag regions should only be invalidated on the Main Thread!'\n*** First throw call stack:\n(\n\t0   CoreFoundation                      0x00007ff8093736f3 __exceptionPreprocess + 242\n\t1   libobjc.A.dylib                     0x00007ff8090d38bb objc_exception_throw + 48\n\t2   CoreFoundation                      0x00007ff80939bfd6 -[NSException raise] + 9\n\t3   AppKit                              0x00007ff80bd59064 -[NSWindow(NSWindow_Theme) _postWindowNeedsToResetDragMarginsUnlessPostingDisabled] + 321\n\t4   AppKit                              0x00007ff80bd45014 -[NSWindow _initContent:styleMask:backing:defer:contentView:] + 1288\n\t5   AppKit                              0x00007ff80bd44b06 -[NSWindow initWithContentRect:styleMask:backing:defer:] + 42\n\t6   libffi.8.dylib                      0x0000000106920d92 ffi_call_unix64 + 82\n\t7   ???                                 0x0000700006947830 0x0 + 123145412704304\n)\nlibc++abi: terminating with uncaught exception of type NSException\nAbort trap: 6\n```\n\nThis is after supposedly \"fixing\" it back in https://github.com/sympy/sympy/pull/16513. Although the pyglet tests do pass for me, but they do everything except try to display the plot.\n\nI also asked about this back in 2018 https://groups.google.com/g/sympy/c/VN3lSNZ0kOw/m/O9TVBeyXAAAJ \n\nI wonder if it's worth keeping around. It adds complexity to the codebase to have an optional dependency that depends on things like graphics drivers. And I'm not sure if it adds anything that can't be done by the existing plotting module. Maybe some 3d plotting?\n\nIt's also used as the default for preview() (#8276), which is a bad user experience in my experience. "
+}

@@ -1,0 +1,15 @@
+{
+  "number": 16755,
+  "title": "Improvements for CONTRIBUTING.md",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Workflow"
+  ],
+  "created_at": "2019-04-29T21:33:04Z",
+  "updated_at": "2019-04-29T23:25:09Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/16755",
+  "body": "This issue is created to discuss the changes that can be made to [CONTRIBUTING.md](https://github.com/sympy/sympy/blob/master/CONTRIBUTING.md) and [introduction to contributing](https://github.com/sympy/sympy/wiki/Introduction-to-contributing) wiki to make them more beginner friendly.\n\nAny suggestions regarding how to improve the wiki and CONTRIBUTING.md is appreciated.\n\nFor more information, refer to #16742 "
+}

@@ -1,0 +1,15 @@
+{
+  "number": 9476,
+  "title": "`M.row_insert(index)` and `M.col_insert(index)` should operate correctly for all indices",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2015-06-05T18:13:45Z",
+  "updated_at": "2019-03-21T23:03:30Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/9476",
+  "body": "`M.row_insert(index)` should operate correctly for all indices\n\n```\n>>> N = Matrix([ [1, 2, 3], [2, 3, 4] ])\n>>> N.row_insert(-5.5, V)                                 # operates even for non-integers\nMatrix([ [1, 1, 1], [1, 2, 3], [2, 3, 4] ])\n```\n\nAccording to documentation `row_insert: Insert one or more rows at the given row position`\nThis operations violates it.\nPerhaps if it is Ok we should also look into making `row_insert` and `col_insert` in-place operation rather that returning new Matrices, #6992\n@toolforger perhaps the issue #6992 is the one you have been referring to.\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 15141,
+  "title": "Incorrect result with rref()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2018-08-24T21:11:41Z",
+  "updated_at": "2019-10-16T10:23:54Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/15141",
+  "body": "While tracing down the issue #15118, #15125, I had found another issue from rref.\n```\nfrom sympy import *\n\nq = symbols(\"q\", positive = True)\nm = Matrix([\n[-2*cosh(q/3),      exp(-q),            1],\n[      exp(q), -2*cosh(q/3),            1],\n[           1,            1, -2*cosh(q/3)]])\nm.rref()\n```\n```\n(Matrix([\n [1, 0, 0],\n [0, 1, 0],\n [0, 0, 1]]), (0, 1, 2))\n```\n\nWhile the result from Mathematica is\n```\n$Assumptions = q>0;\nRowReduce[\n{\n{-2*Cosh[q/3], Exp[-q],1},\n{Exp[q], -2*Cosh[q/3], 1},\n{1, 1, -2*Cosh[q/3]}\n}\n]//FullSimplify\n```\n```\n{{1, 0, -E^(-q/3)}, {0, 1, -E^(q/3)}, {0, 0, 0}}\n```\n\nI think there are some fundamental issue from the algorithm, that it fails to detect some complex formula like below\n```\n(-exp(q) - 2*cosh(q/3))*(-2*cosh(q/3) - exp(-q)) - (4*cosh(q/3)**2 - 1)**2\n```\nthat it is zero, some weird cross canceling occurs after recognizing it as a pivot rather than zero, and then the row multiplied with these kinds of formula gets broken.\n\nSee Also\n--------\n#15322, #13087, #10279, #10120, #9060, #7567, #4227"
+}

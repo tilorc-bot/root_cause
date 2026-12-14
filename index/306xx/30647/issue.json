@@ -1,0 +1,13 @@
+{
+  "number": 30647,
+  "title": "XOR simplification can be made on simplifed expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-02T14:54:38Z",
+  "updated_at": "2026-10-24T05:35:37Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/30647",
+  "body": "My program requires simplifed CNF/DNF expressions to be XOR-ified or XNOR-ified. Because biconditionals can be done by just inverting XOR, I don't need that.\n\nI just really get confused at times on how to simplify certain expressions to XOR, like `(a & b & ~c) | (~a & ~b & c)`."
+}

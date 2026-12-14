@@ -1,0 +1,13 @@
+{
+  "number": 29423,
+  "title": "Support thousands separator/digit grouping in LaTeX printer",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-03-16T09:20:21Z",
+  "updated_at": "2026-03-20T04:10:16Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29423",
+  "body": "I wish to support using a (thin) space to separate thousands (in an educational context) when printed as TeX. This should be the primary functionality of a digit grouping feature, as it is an [international standard](https://metricviews.uk/2023/07/07/space-dilemmas-for-writing-metric-symbols-and-thousands-separators/).\nMore advanced patterns could be supported at some point, but my request concerns a minimal implementation. See https://en.wikipedia.org/wiki/Decimal_separator#Digit_grouping for all details"
+}

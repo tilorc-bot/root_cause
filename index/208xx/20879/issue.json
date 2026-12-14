@@ -1,0 +1,17 @@
+{
+  "number": 20879,
+  "title": "pprint a quaternion seems not to be such pretty",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "algebras",
+    "printing",
+    "printing.pretty"
+  ],
+  "created_at": "2021-01-30T16:47:16Z",
+  "updated_at": "2021-03-14T11:10:14Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/20879",
+  "body": "I'm working with quaternion multiplication.\nI try to print a quaternion in a pretty form but the result didn't to be such pretty\n```python\nfrom sympy import Quaternion\nfrom sympy import sin, cos\nfrom sympy import init_printing, pprint\nfrom sympy.abc import alpha, beta, gamma\n\ninit_printing(use_unicode=True, use_latex=\"mathjax\", num_columns=80)\n\nqx = Quaternion(cos(alpha), sin(alpha), 0, 0)\n\npprint(qx)\n```\nThe result in notebook cannot even convert alpha to a single Greek alphabet.\nThe output is `cos(alpha/2) + sin(alpha/2)*i + 0*j + 0*k`\n\nThat's wired. Any suggestings?\n![无标题](https://user-images.githubusercontent.com/23056005/106362322-1461e380-635d-11eb-99ac-1dcce483f538.png)\n\n\n"
+}

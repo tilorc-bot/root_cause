@@ -1,0 +1,15 @@
+{
+  "number": 19349,
+  "title": "solve with re and im parts is missing simplifying condition",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-05-17T14:39:04Z",
+  "updated_at": "2020-05-18T03:43:09Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19349",
+  "body": "Noticed [here](https://stackoverflow.com/questions/61833932/using-sympy-to-solve-complex-systems-containing-abs-operation/61836319), the following equations, written in terms of re and im parts, could try to re-write variables not appearing with re/im in terms of re/im.\n```\n_abs = Abs # save definition\n\nAbs = lambda x: sqrt(re(x)**2 + im(x)**2)\nI1, I2, I3, Z3 = symbols(\"I1, I2, I3, Z3\", real=False)\nR2 = symbols(\"R2\", real = True)\nf1 = I2 * R2 - 220\nf2 = I3 * Z3 - 220\nf3 = Abs(I1) - 4\nf4 = Abs(I2) - 2\nf5 = Abs(I3) - 3\n\neq=solve([f1, f2, f3, f4, f5], [I1, I2, I3, R2, Z3])\n\nAbs = _abs # restore definition\n```\ngives\n```\n[{\n    re(I1): (I1**2 + 16)/(2*I1), \n    im(I1): I*(16 - I1**2)/(2*I1), \n    re(I2): (R2**2 + 12100)/(110*R2), \n    im(I2): I*(R2**2 - 12100)/(110*R2), \n    re(I3): (9*Z3**2 + 48400)/(440*Z3), \n    im(I3): I*(9*Z3**2 - 48400)/(440*Z3), \n    I2: 220/R2, \n    I3: 220/Z3}]\n```\nBut if `I2` were written as `re(I2) + I*im(I2)` then equation `f1` would allow it to conclude that `im(I2)` = 0 so `R2 = 110` and `I2 = 2`."
+}

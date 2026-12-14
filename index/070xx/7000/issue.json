@@ -1,0 +1,17 @@
+{
+  "number": 7000,
+  "title": "Improve integration of li(z)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2013-06-24T09:29:43Z",
+  "updated_at": "2021-11-19T00:51:45Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/7000",
+  "body": "```\nSympy can integrate only very simple integrands containing li(z):\n\nIn [3]: li(x)\nOut[3]: li(x)\n\nIn [4]: integrate(_, x)\nOut[4]: x*li(x) - Ei(2*log(x))\n\nIn [5]: _.rewrite(li)\nOut[5]: x*li(x) - li(x**2)\n\nIn [6]: integrate(_, x)\nOut[6]: Integral(x*li(x) - li(x**2), x)\n\nThis is because we build support into heurisch.\n\nFricas (an Axiom flavor) can easily handle much more complicated integrands:\n\n(11) -> integrate(li(x), x)          \n\n               2\n   (11)  - li(x ) + x li(x)\n                                         Type: Union(Expression(Integer),...)\n(12) -> integrate(%, x)              \n\n             3           2     2\n         li(x ) - 2x li(x ) + x li(x)\n   (12)  ----------------------------\n                       2\n                                         Type: Union(Expression(Integer),...)\n(13) -> integrate(%, x)  \n\n               4           3      2    2     3\n         - li(x ) + 3x li(x ) - 3x li(x ) + x li(x)\n   (13)  ------------------------------------------\n                              6\n                                         Type: Union(Expression(Integer),...)\n(14) -> integrate(%, x)  \n\n             5           4      2    3      3    2     4\n         li(x ) - 4x li(x ) + 6x li(x ) - 4x li(x ) + x li(x)\n   (14)  ----------------------------------------------------\n                                  24\n                                         Type: Union(Expression(Integer),...)\n(15) -> integrate(%, x)  \n\n               6           5       2    4       3    3      4    2     5\n         - li(x ) + 5x li(x ) - 10x li(x ) + 10x li(x ) - 5x li(x ) + x li(x)\n   (15)  --------------------------------------------------------------------\n                                          120\n                                         Type: Union(Expression(Integer),...)\n\nThey have extended Risch to do the hard work.\n\nA second issue: at the moment it is not clear how to add li(z) to our\nMeijer-g algorithm. In the discussion of PR #1708 we found:\n\n------------------------------------------------------------------------------------\nUnfortunately I see no way to accomodate the extra additive terms without rewriting some parts of meijerint.py :(. [Which ought to be done anyway...] But here we have meijerg with logarithmic arguments anyway, so this really is no help ... this is probably why I did not take care of logarithmic integrals in the first place.\n\nIf you really want to integrate these using meijerint, you should extend the heuristics to start out with a substitution z -> exp(z), and then recognise li(exp(z)) as meijerg with a normal argument. This is likely non-trivial.\n------------------------------------------------------------------------------------\n```\n\nOriginal issue for #7000: http://code.google.com/p/sympy/issues/detail?id=3901\nOriginal author: https://code.google.com/u/107490137238222069432/\nOriginal owner: https://code.google.com/u/107490137238222069432/\n"
+}

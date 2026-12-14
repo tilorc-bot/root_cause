@@ -1,0 +1,13 @@
+{
+  "number": 27787,
+  "title": "Adding summatory functions for totient and mobius",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-03-19T11:30:28Z",
+  "updated_at": "2025-03-19T11:34:38Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27787",
+  "body": "Hello,\n\nI'm brand new to contributing (I'm not sure opening an issue is the right way, I thought about posting this on gitter too) and I would like to add summatory functions such as [the totient summatory function](https://en.wikipedia.org/wiki/Totient_summatory_function), but I would like to know:\n\n1) If this has not yet been implemented, I've searched for related terms in the repo, but I might have missed it.\n2) If this is not considered as too much (I know some people, included myself, that could use this, but I have not found on your documentation if there has to be a minimum of use for something to be implemented, and this is a little niche)\n3) Where should this be implemented, my two main propositions are in sympy.ntheory.factor or in sympy.concrete.summation? \n\nFeel free to redirect me if I should check anything before moving on.\n\nThanks by advance"
+}

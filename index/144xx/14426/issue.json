@@ -1,0 +1,15 @@
+{
+  "number": 14426,
+  "title": "How to process the 'ZeroDivisionError: matrix is numerically singular'",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nsolve"
+  ],
+  "created_at": "2018-03-08T08:43:36Z",
+  "updated_at": "2020-03-08T22:45:58Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/14426",
+  "body": "I try to use scipy and sympy to solve same equations. But encounter the 'ZeroDivisionError: matrix is numerically singular' when i using lib sympy.\nFollowing are codes:\n\n\n\nI don't know what happened in above problem? It sames that scipy can solve it. "
+}

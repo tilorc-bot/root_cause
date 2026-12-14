@@ -1,0 +1,15 @@
+{
+  "number": 20823,
+  "title": "Adding grid in 2-D graphs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2021-01-19T12:41:51Z",
+  "updated_at": "2021-02-02T06:53:19Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/20823",
+  "body": "There is no grid for the graphs plotted in 2-D unlike 3-D, adding a feature of grid in the documentation will make the graph more understandable.\n\n        self.title = title\n        self.xlabel = xlabel\n        self.ylabel = ylabel\n        self.aspect_ratio = aspect_ratio\n        self.axis_center = axis_center\n        self.axis = axis\n        self.xscale = xscale\n        self.yscale = yscale\n        self.legend = legend\n        self.autoscale = autoscale\n        self.margin = margin\n        self.annotations = annotations\n        self.markers = markers\n        self.rectangles = rectangles\n        self.fill = fill\n"
+}

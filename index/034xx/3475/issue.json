@@ -1,0 +1,18 @@
+{
+  "number": 3475,
+  "title": "f.match(p*g(q*x)) fails",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Could Close",
+    "core",
+    "imported"
+  ],
+  "created_at": "2007-09-25T01:30:44Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/3475",
+  "body": "bc.. When I did the Cos -> cos transition, this stopped working:\n# assert f.match(p_g(q_x)) == {p: 1, g: cos, q: 5}\n\nbut all the other tests pass, so I committed and commented out this test. I\ndon't know how to fix it easily. But I suggest to move all the other\nfunctions first and then fix it.\n\np. Original issue for \"#3475\":https://github.com/sympy/sympy/issues/3475: \"http://code.google.com/p/sympy/issues/detail?id=376\":http://code.google.com/p/sympy/issues/detail?id=376\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n"
+}

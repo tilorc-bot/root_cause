@@ -1,0 +1,15 @@
+{
+  "number": 25653,
+  "title": "Should `ZZ_n.unify(ZZ)` give ZZ or ZZ_n?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2023-09-08T13:32:20Z",
+  "updated_at": "2023-09-15T21:43:45Z",
+  "closed_at": null,
+  "comments": 31,
+  "url": "https://github.com/sympy/sympy/issues/25653",
+  "body": "Currently we have:\n```python\nIn [1]: GF(3).unify(ZZ)\nOut[1]: ZZ\n```\nNote firstly that SymPy's GF is incorrectly named (gh-9544) so really what is called `GF(n)` here is what is usually called `Z/(n)` or `Z_n` (the integers mod `n`) rather than a finite field (`F_p` or `F_q`). I will call refer to `Z_n` below but what I mean is the domain currently referred to as `GF(p)` (or `FF(p)`) in SymPy.\n\nI can sort of see the argument that `ZZ` is a \"superset\" of `ZZ_n` and that usually `unify` chooses a superset. Really though neither `ZZ` nor `ZZ_n` is a superset of each other and `ZZ_n` does not fit in the scheme of sets that are otherwise subsets of the complex numbers (`ZZ`, `QQ`, `RR`, `CC` etc).\n\nNeither `ZZ_n.unify(ZZ) -> ZZ` nor `ZZ_n.unify(ZZ) -> ZZ_n` will always make sense but I would say that if there is an objective criterion that should be used then it is that if we have `A.unify(B) -> C` then there should be natural homomorphisms from `A -> C` and `B -> C` so that arithmetic in either of `A` or `B` maps homorphically to arithmetic in `C`. Whenever `A` is a subset of `B` there will be such a homorphism. In the case of `ZZ_n` and `ZZ` there is a homomorphism from `ZZ -> ZZ_n` but not vice versa so I think that the only sensible result here is `ZZ_n.unify(ZZ) -> ZZ_n`.\n\nWe also have this:\n```python\nIn [2]: GF(3).unify(GF(2))\nOut[2]: GF(3)\n```\nIn this case there are no nontrivial homomorphisms in any direction because of the different characteristic so this should just be an error.\n\nSee also https://github.com/sympy/sympy/issues/19070#issuecomment-609368900 and gh-20327"
+}

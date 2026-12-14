@@ -1,0 +1,15 @@
+{
+  "number": 12100,
+  "title": "ContourSet not saved",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2017-01-25T21:34:43Z",
+  "updated_at": "2019-03-13T00:00:00Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/12100",
+  "body": "(Discussed workarounds on [Stack Overflow](http://stackoverflow.com/questions/41573111/retrieve-contourset-from-matplotlib).)\n\nWhen plotting a `ContourSeries` with matplotlib, the `ContourSet` returned by pyplot function `contour()` is discarded:\nhttps://github.com/sympy/sympy/blob/03268800330a27da9e43ebba9eb58c0b00683261/sympy/plotting/plot.py#L912-L913\n\nThe `ContourSet` is needed for things such as adding inline labels using `clabel`. Would it be possible to save the `ContourSet` to the `_backend`, similar to how collections are saved for other types of plots?\n\n**EDIT:** After some more digging, I see that some plots store what pyplot returns in a `collection` variable; however I only see where it gets stored in `_backend.ax.collections` for `Line2DBaseSeries` and `Line3DBaseSeries`, but not any others such as `SurfaceBaseSeries` (so I probably wouldn't be able to access `Poly3DCollection` returned by `plot_surface()` either).\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 9431,
+  "title": "Bug in sympy/galgebra/stringarrays",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2015-05-27T02:32:21Z",
+  "updated_at": "2019-03-22T00:26:15Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/9431",
+  "body": "I tested the method str_array(base,n) :\n\n```\ndef str_array(base, n=None): \n    \"\"\" \n    Generate one dimensional (list of strings) or two dimensional (list \n    of list of strings) string array. \n\n    For one dimensional arrays: - \n\n        base is string of variable names separated by blanks such as \n        base = 'a b c' which produces the string list ['a','b','c'] or \n        it is a string with no blanks than in conjunction with the \n        integer n generates - \n\n            str_array('v',n=-3) = ['v_1','v_2','v_3'] \n            str_array('v',n=3) = ['v__1','v__2','v__3']. \n\n        In the case of LaTeX printing the '_' would give a subscript and \n        the '__' a super script. \n\n    For two dimensional arrays: - \n\n        base is string where elements are separated by spaces and rows by \n        commas so that - \n\n            str_array('a b,c d') = [['a','b'],['c','d']] \n\n    \"\"\" \n    if n is None: \n        if ',' in base: \n            base_array = [] \n            base_split = base.split(',') \n            for base_arg in base_split: \n                base_array.append(list(filter(lambda x: x != '', base_arg.split(' ')))) \n            return base_array \n        else: \n            return base.split(' ') \n    result = [] \n    if isinstance(n, str): \n        if n[0] == '-': \n            for index in n[1:].split(' '): \n                result.append(base + '_' + index) \n        if n[0] == '+': \n            for index in n[1:].split(' '): \n                result.append(base + '__' + index) \n    if n > 0: \n        for i in range(1, n + 1): \n            result.append(base + '__' + str(i)) \n    if n < 0: \n        for i in range(1, -n + 1): \n            result.append(base + '_' + str(i)) \n    return result \n```\n\nI think the method assumed the parameter \"n\" can be a string since there is a if condition that \n if isinstance(n, str): \nHowever, if I used n as a string, the code will also execute the line after n > 0 and raise an error in line:\nfor i in range(1, n + 1): \nand the error type is : cannot concatenate a string with an integer.\nExample input:\nstr_array('v','-3')\noutput: error message:  cannot concatenate a string with an integer\nexpected output: [‘v_3’]\n"
+}

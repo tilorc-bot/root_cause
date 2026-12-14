@@ -1,0 +1,16 @@
+{
+  "number": 22399,
+  "title": "Current tests can fail depending on terminal width",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "interactive"
+  ],
+  "created_at": "2021-10-31T20:56:47Z",
+  "updated_at": "2021-11-10T00:12:55Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/22399",
+  "body": "To my surprise, today as I was testing a branch, it failed in the pretty printer tests. Since I had not touched those files, I reverted to the master branch and still had this issue.\n\nIt turns out that when I have my terminal on full screen, a test is failed because it is expected to contain a newline, but it does not have it. Indeed, that output fits on one line:\n![afbeelding](https://user-images.githubusercontent.com/35560762/139600945-65f29208-5723-4315-962b-86cbdeadbf50.png)\n\nWhile I appreciate that my screen might be a bit larger than average, I would argue that it is not a completely unreasonable resolution to work at. The issue might be related to working with Ubuntu on WSL2.\n\nMaking my terminal smaller indeed solves the failed test.\n"
+}

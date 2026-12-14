@@ -1,0 +1,15 @@
+{
+  "number": 24251,
+  "title": "series reversion does wrong calculations for multvariate functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ringseries"
+  ],
+  "created_at": "2022-11-12T21:55:02Z",
+  "updated_at": "2022-11-13T11:30:09Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/24251",
+  "body": "The method cannot invert a linear function with symbolic coefficient.\n\n```\nfrom sympy.polys.ring_series import rs_series_reversion\nfrom sympy.abc import x,y,k\n\nf = x*k\n\nR = f.as_poly(x).domain\nRx = R[x,y]\nxr = Rx.from_sympy(x)\nkr = Rx.from_sympy(k)\nfr = Rx.from_sympy(f)\n\nassert(fr==xr*kr) # poly in [x,y] over Z[x]\nassert rs_series_reversion(fr,xr,2,y) == 0\n```\n\nSeems caused by this illegitimate division operation (it works only when the inversion works within the ring supplied).\n\nhttps://github.com/sympy/sympy/blob/45572b52a401d73fa17001a28ee28276d6e76b1c/sympy/polys/ring_series.py#L640\n\nIf we set the debugger after this line, we get:\n\n```\nIn [4]: from sympy.polys.ring_series import rs_series_reversion\n   ...: from sympy.abc import x,y\n   ...: \n   ...: f = x*y\n   ...: \n   ...: R = f.as_poly(x).domain\n   ...: Rx = R[x]\n   ...: xr = Rx.from_sympy(x)\n   ...: yr = Rx.from_sympy(y)\n   ...: fr = Rx.from_sympy(f)\n   ...: \n   ...: assert(fr==xr*yr) # poly in [y] over Z[x]\n   ...: assert rs_series_reversion(fr,xr,2,xr) == 0\n> /home/azureuser/projects/sympy/sympy/polys/ring_series.py(679)rs_series_reversion()\n-> for i in range(2, n):\n(Pdb) r\n--Return--\n> /home/azureuser/projects/sympy/sympy/polys/ring_series.py(683)rs_series_reversion()->0\n-> return r\n(Pdb) quit\n```\n\n"
+}

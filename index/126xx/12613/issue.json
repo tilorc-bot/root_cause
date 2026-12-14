@@ -1,0 +1,15 @@
+{
+  "number": 12613,
+  "title": "[feature] add option for Polygon arbitrary_point to parameterize by segment position instead of total length",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2017-05-02T13:13:04Z",
+  "updated_at": "2026-12-04T03:48:11Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/12613",
+  "body": "```\ndef arbitrary_point(self, t):  # modify to match existing functions\n  args = []\n  n = len(self.sides)\n  for i,s in enumerate(self.sides):\n    pt = s.arbitrary_point(t)\n    pt = pt.subs(t, t-i)\n    x = Mod(t, n)\n    args.append((pt, And(i<=x,x<i+1)))\n  return Piecewise(*args)\n```\n\nFor example:\n\nFor `Polygon(Point2D(0,0),Point2D(0,1),Point2D(1,1),Point2D(3,0))` this would give\n```\nPiecewise(\n(Point2D(0,t),And(Mod(t,4)<1,Mod(t,4)<>=0)),\n(Point2D(t−1,1),And(Mod(t,4)<2,Mod(t,4)>=1)),\n(Point2D(2∗t−3,−t+3),And(Mod(t,4)<3,Mod(t,4)>=2)),\n(Point2D(3∗t−9,0),And(Mod(t,4)<4,Mod(t,4)>=3)))\n```\n\n"
+}

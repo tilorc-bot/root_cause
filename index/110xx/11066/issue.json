@@ -1,0 +1,15 @@
+{
+  "number": 11066,
+  "title": "Float to integer, printer bug?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2016-04-29T21:56:31Z",
+  "updated_at": "2019-05-09T16:04:14Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/11066",
+  "body": "that must a stupid question but I have come accross the following thing: I have a variable result that contains 45.0000 as sympy.core.numbers.Float that I want to convert into an integer. However, calling int(result) returns 44 as well as Integer\nsee snapshot\nanyone with an idea, what could be causing this\n\n![float_to_int_sympy](https://cloud.githubusercontent.com/assets/4107563/14930658/472031f0-0e2b-11e6-84b8-0ecbbaabf0ce.png)\n\nAaron Meurer @asmeurer 15:01\nwhat is result._mpf_?\n\nLyonnet @dibus2 15:01\nOut[30]: (0, 6333186975989759L, -47, 53)\n\nAaron Meurer @asmeurer 15:02\nI see. So the number is really this\n In [51]: import mpmath\n\nIn [52]: mpmath.mpf((0, 6333186975989759, -47, 53))\nOut[52]: mpf('44.999999999999993')\ni.e., it’s 44.99999999\nbut for whatever reason, Float is rounding when it prints\nsrepr does the right thing\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14258,
+  "title": "Rationalizing instead of taking LCM of the Denominator",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2018-02-18T06:49:12Z",
+  "updated_at": "2019-02-26T23:15:21Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14258",
+  "body": "```\n>> pprint(solve(x**3 + 3*x + 2, x)[-1])\n  3 ____________                 \n  ╲╱ 27 + 27⋅√2          3       \n- ────────────── + ──────────────\n        3          3 ____________\n                   ╲╱ 27 + 27⋅√2 \n>> pprint(simplify(solve(x**3 + 3*x + 2, x)[-1])          \n          2/3    \n- (1 + √2)    + 1\n─────────────────\n    3 ________   \n    ╲╱ 1 + √2 \n```\n\n             \nObtaining the real root:    \nx^3 + 2 = 3 (-1) x    \nx^3 + (1 - √2) + (1 + √2) = 3 (-1) x     \nx + (1 - √2)^(1/3) + (1 + √2)^(1/3) = 0      \nx = (√2 - 1)^(1/3) - (√2 + 1)^(1/3)     \n      \nThe real root of the cubic equation be simplified to the above value, which should be obtained by reducing both terms (in the output of solve, cancelling 3) and rationalizing the second term instead of combining with first directly (taking LCM of denominator).    \n    \nUpdated the comment on @Roland-Sands suggestion."
+}

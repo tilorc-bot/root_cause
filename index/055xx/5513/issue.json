@@ -1,0 +1,18 @@
+{
+  "number": 5513,
+  "title": "Deferred expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "codegen",
+    "imported",
+    "printing"
+  ],
+  "created_at": "2011-05-23T02:11:23Z",
+  "updated_at": "2019-04-23T01:31:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/5513",
+  "body": "I'm concerned about improving the performance of differentiation and subsequent code generation. It would be handy to mark certain intermediate expressions such that they would not be expanded directly in symbolic manipulation. Here is a simple example of the idea.\n```\nfrom sympy import *\ndef grad(f,x):\n    return Matrix([f]).jacobian(Matrix([x]))\ndef div(q,X):\n    return sum(diff(*t) for t in zip(q,X))\nx,y = symbols('x y')\nX = Matrix([x,y])\nu = sin(x+y)*cos(x*y**3)\ndu = grad(u,X)\ndef q(u,du):\n    return (u**2 + du.dot(du))*du # This might be quite complicated\nf = div(q(u,du),X)\nprint len(ccode(f)) # 2066\n\n# Use intermediate symbols\nU = Symbol('U')\ndU = Matrix(symbols('Ux Uy')).reshape(1,2)\nddU = Matrix(symbols('Uxx Uxy Uyx Uyy')).reshape(2,2)\nQ = q(U,dU)\nf2 = (grad(Q[0],U) * dU[0] + grad(Q[0],dU) * ddU[:,0] +\n      grad(Q[1],U) * dU[1] + grad(Q[1],dU) * ddU[:,1])[0]\nprint sum(map(len,map(ccode,[u] + list(du) + list(grad(du,X)) + [f2]))) # 982\n\n# Proposed alternative\nf3 = div(deferred(u),deferred(du))\nccode(f3) # Would produce code similar to f2\n```\n\nOriginal issue for #5513: http://code.google.com/p/sympy/issues/detail?id=2414\nOriginal author: https://code.google.com/u/107978208786843979508/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 12968,
+  "title": "No support for Eq(f(x + T), f(x)) match",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2017-07-14T07:03:18Z",
+  "updated_at": "2019-03-06T01:35:18Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/12968",
+  "body": "It's ok to do the following code,\nx = Wild('x')\nT = Wild('T')\npattern = Eq(cos(x + T), cos(x))\nexpr = Eq(cos(x+2*pi, evaluate=False), cos(x, evaluate=False), evaluate=False)\nd = expr.match(pattern)\nprint(d)\n\nbut it's not ok to do:\nx = Wild('x')\nT = Wild('T')\npattern = Eq(f(x + T), f(x))\nexpr = Eq(cos(x+2*pi, evaluate=False), cos(x, evaluate=False), evaluate=False)\nd = expr.match(pattern)\nprint(d)\n\nCan you guys support that?\n\n"
+}

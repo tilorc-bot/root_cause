@@ -1,0 +1,15 @@
+{
+  "number": 14043,
+  "title": "integrate(cos(x)/(x**2+1), (x, 0, oo)) results in a too complicated answer",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2018-01-30T12:15:30Z",
+  "updated_at": "2019-02-27T00:15:58Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14043",
+  "body": "The integral evaluates to pi/2*e\n\n`>>> integrate(cos(x)/(x**2+1), (x, 0, oo))`\n`sqrt(pi)*(-sqrt(pi)*sinh(1) + sqrt(pi)*cosh(1))/2`"
+}

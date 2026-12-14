@@ -1,0 +1,16 @@
+{
+  "number": 21675,
+  "title": "some questions to parse_latex",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing",
+    "parsing.latex"
+  ],
+  "created_at": "2021-06-28T07:46:31Z",
+  "updated_at": "2021-06-30T23:46:26Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21675",
+  "body": "I have 2 questions about using sympy to parse latex.\n\n1) how to get traversal on the expression trees for equations without symbols.\n\n```\nfrom sympy.parsing.latex import parse_latex\nexpr = parse_latex(\"\\sqrt{(-5-7)^2 + (-2-3)^2} = 13\")\n\ndef pre(expr):\n  print(expr, expr.func, expr.args)\n  for arg in expr.args:\n    pre(arg)\n\npre(expr)\n```\nreturns `true` instead of expressions. **how to return expression that can be used to build a algebraical tree?**\n\n2 how to build algebraical trees with subtraction and division operator\n\n```\nexpr = parse_latex(\"a-b\")\n```\n\nthe tree will be \n<pre>\n     +\n    /  \\\n  a     *\n        / \\\n       b   -1\n</pre>\n**is there any method or codes to get the tree like**\n<pre>\n    -\n   / \\\n  a   b\n</pre>\n\n"
+}

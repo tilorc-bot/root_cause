@@ -1,0 +1,15 @@
+{
+  "number": 26942,
+  "title": "Simplification of indexed expressions changes their meaning by deduplicating indices.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2024-08-10T13:51:43Z",
+  "updated_at": "2024-08-27T14:08:19Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/26942",
+  "body": "If I write x[i]*x[i], then by the documented rules of Indexed expressions it seems there is supposed to be an implied sum, since the index i is present twice. However this gets automatically simplified to x[i]**2, which then apparently has no contractions. By the documented rules of implied contractions, it seems that any simplification of indexed expressions should never change whether an index is present once vs more than once, since this changes where the implied sums are.\n\nI understand that I can do Mul(...,evaluate=False) but this seems like a serious footgun, especially when it arises for something as simple as a vector norm. I would expect the simplification rules of a family of expressions to only reduce to semantically equivalent versions.\n\nFor my application it would be annoying to deal with the extra index juggling/restrictions of the Tensor library. Is there an IndexedMul of some kind?"
+}

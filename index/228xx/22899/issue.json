@@ -1,0 +1,15 @@
+{
+  "number": 22899,
+  "title": "Possible problem with simplifying sinh and cosh functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2022-01-21T21:46:45Z",
+  "updated_at": "2022-01-22T22:21:17Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/22899",
+  "body": "It's not clear to me if the issue seems to be with the package EinsteinPy or with SymPy itself.\n\nI am unable to evaluate the Ricci and Einstein tensors for a specific metric. The same error occurs in the following notebooks:\n\nhttps://github.com/GeoffCope/General_Relativity_Python/blob/main/EhlersKundtRosenMetric.ipynb\n\nhttps://github.com/GeoffCope/General_Relativity_Python/blob/main/Distinct_family_of%20colliding_gravitational_waves_in_general_relativity_by_Halilsoy.ipynb\n\nA simpler case of the above metric does work as long as it doesn't involve the hyperbolic sin and cos:\n\nhttps://github.com/GeoffCope/General_Relativity_Python/blob/main/Bell_Szekeres_Solution_and_Related_Solutions_of_the_Einstein_Maxwell_Equations_Barrabes_Hogan.ipynb"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 25222,
+  "title": "`intersection` isn't correct in the symbolic case",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2023-06-08T20:41:56Z",
+  "updated_at": "2026-02-21T02:41:29Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25222",
+  "body": "```python\n>>> Plane((x,y,z),normal_vector=(1,1,1)).intersection(Line((x,y,z),(1,-1,0)))\n[Point3D(x, y, z)]\n>>> Plane((0,0,0),normal_vector=(1,1,1)).intersection(Line((0,0,0),(1,-1,0)))\n[Line3D(Point3D(0, 0, 0), Point3D(1, -1, 0))]\n```\nSo the first line should really return `[Line3D(Point3D(x, y, z), Point3D(1, -1, 0))]`.\n\nLogic behind this is discussed [here](https://github.com/sympy/sympy/pull/25220#discussion_r1223525099)."
+}

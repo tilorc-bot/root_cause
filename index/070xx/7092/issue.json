@@ -1,0 +1,15 @@
+{
+  "number": 7092,
+  "title": "Cannot solve x*y'' - xy' + y = 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2013-08-28T20:31:01Z",
+  "updated_at": "2020-01-26T15:12:55Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/7092",
+  "body": "dsolve: Cannot solve `-x*Derivative(y(x), x) + x*Derivative(y(x), x, x) + y(x)`\n\nOn wolfram the solution exist:\n\nwww.wolframalpha.com/input/?i=x*y%27%27+-+xy%27+%2B+y+%3D+0\n\nOriginal issue for #7092: http://code.google.com/p/sympy/issues/detail?id=3993\nOriginal author: https://code.google.com/u/112786146078013975159/\n"
+}

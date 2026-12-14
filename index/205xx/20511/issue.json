@@ -1,0 +1,15 @@
+{
+  "number": 20511,
+  "title": "Re-write rules for probability distributions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2020-11-30T08:08:42Z",
+  "updated_at": "2020-12-13T11:21:31Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/20511",
+  "body": "There should also be rewrite rules e.g.:\n```python\n>>> LogNormalDistribution(0, 1).rewrite(NormalDistribution)\nTransformedDistribution(exp(x), (x, NormalDistribution(0, 1)))\n```\n\n_Originally posted by @oscarbenjamin in https://github.com/sympy/sympy/issues/20079#issuecomment-697437856_\n\nThe above is just an example. The first step should be discuss the API design(using some fake examples of I/O) of such re-write rules like should it be done through RVs or their underlying distributions."
+}

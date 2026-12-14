@@ -1,0 +1,16 @@
+{
+  "number": 25680,
+  "title": "make univariate-And args more canonical",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.relational",
+    "logic"
+  ],
+  "created_at": "2023-09-13T21:58:22Z",
+  "updated_at": "2024-09-18T15:55:51Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25680",
+  "body": "I am not sure there is a good reason for the variety of orderings for given relational operators as shown below:\n\n![image](https://github.com/sympy/sympy/assets/90703/f3496d3b-0e1f-4b22-9aac-5a6053d014a3)\n\nas noted in #25647 "
+}

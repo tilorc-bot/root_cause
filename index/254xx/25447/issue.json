@@ -1,0 +1,15 @@
+{
+  "number": 25447,
+  "title": "nsolve and trignometric equation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nsolve"
+  ],
+  "created_at": "2023-07-30T12:37:40Z",
+  "updated_at": "2024-06-06T10:35:01Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25447",
+  "body": "Hi\nI am trying to solve 2 simultaneous trignometric equation numerically using sympy nsolve.\n\n```python\nfrom sympy import *\nx, y = symbols(\"x y\",real=True)\nsolutions = nsolve([ Eq(sin(x) + (y-x)*cos(x), 0.) , Eq(-1.5*(y-x)*sin(1.5*x) + cos(1.5*x) - 2., 0.) ], [x,y], [0.1,0.1])\n```\n\nI get the following error\n```python\nException has occurred: TypeError\n'>=' not supported between instances of 'NoneType' and 'int'\n```\nThe solution of the equation can be found by running the same problem on wolfram alpha website:\nsolve sin(x) + (y-x)*cos(x) ==0 and -1.5*(y-x)*sin(1.5*x) + cos(1.5*x) - 2 ==0\n\nPlease let me know how I can get the numeric solution to the problem.\n\n"
+}

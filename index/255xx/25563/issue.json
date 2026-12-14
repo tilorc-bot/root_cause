@@ -1,0 +1,15 @@
+{
+  "number": 25563,
+  "title": "Using the $...$ notation in our docstrings causes math to be unrenderable by tools other than Sphinx",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2023-08-21T12:41:33Z",
+  "updated_at": "2023-08-21T14:22:06Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25563",
+  "body": "Take the IDE Spyder for example. Spyder will attempt to render the doc strings in a nice format in the IDE. Here is the `gamma()` function:\n![image](https://github.com/sympy/sympy/assets/276007/854f592b-df4a-42e7-9a2f-79968442a780)\n\nIf we use the restructuredtext `:math:` or `.. math::` Spyder renders the mathmatics nicely. But if we use the dollar sign notation, which is not a supported restructuredtext format then the math does not render, e.g.:\n\n![image](https://github.com/sympy/sympy/assets/276007/8ab662b2-777b-4ae4-8210-d34413d4fae7)\n\n(that is from a recent PR https://github.com/sympy/sympy/pull/25553)\n\nThe conclusion is that if we use specialized notation based on Sphinx plugins, other tools, like an IDE, aren't going to be able to render our documentation unless some kind of dollar sign plugin is made for that tool (or for a RestructredText parser). Jupyter Lab can render documenation too (I think), so I guess it would have the same issue.\n\n"
+}

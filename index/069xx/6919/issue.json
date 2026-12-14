@@ -1,0 +1,17 @@
+{
+  "number": 6919,
+  "title": "Let factorint() act as an iterator",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "ntheory"
+  ],
+  "created_at": "2013-05-13T09:30:29Z",
+  "updated_at": "2022-11-04T02:46:42Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/6919",
+  "body": "```\nfactorint sometimes hangs forever, because the factors are very large. But it also finds small factors very quickly. If someone is only interested in checking factors for some property, and possibly exiting early if one is found, it would be useful to have factorint act as an iterator, which yields the factors as they are found. \n\nThe same is true of factor(), if the algorithm works that way.\n```\n\nOriginal issue for #6919: http://code.google.com/p/sympy/issues/detail?id=3820\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

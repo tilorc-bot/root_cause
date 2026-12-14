@@ -1,0 +1,13 @@
+{
+  "number": 28167,
+  "title": "Springed supports and hinges in Column module, update boundary conditions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-06-19T15:08:54Z",
+  "updated_at": "2025-06-19T15:08:54Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/28167",
+  "body": "Springed hinges and supports are structural elements that give resistance to their displacement. Currently only pinned supports (that are fixed), and telescope hinges (that are free to move) have been implemented. Springed telescope hinges can be modeled as follows:\n\n![Image](https://github.com/user-attachments/assets/c6a9b401-bfc7-4f91-8e98-3455a6730f6d)\n\nThe boundary conditions for this type of hinge is as follows:\n\n$$\nF(a) = K_u * u_v\n$$\n\nwhere F(a) is the axial force of the structure applied to the hinge, $K_u$ is the spring stiffness and $u_v$ the displacement of the spring. The remaining axial force on each side of this spring is thus 'absorbed' by the spring, and does not transfer to the other element. \n\nNormal pinned supports have a boundary conditions where $u(a) = 0$. Springed supports can be modeled as follows:\n\n![Image](https://github.com/user-attachments/assets/c7c7cf5f-0495-45e3-9eeb-3bdb74a8d4fa)\n\nThe boundary condition is now:\n\n$$\nu(a) = -F_{veer} / K_u\n$$\n\nwhere u(a) is the displacement at the support and $F_{veer}$ is the reaction force of the support.\n\nThe column module currently only saves the locations of the boundary conditions for forces and displacements. This is because up until now all values of these conditions have been zero. With springed supports and hinges, this is not the case. The manner in which boundary conditions are saved thus also has to change, their value also has to be stored.\n\n@tom-van-woudenberg"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 24172,
+  "title": "Implement and use a lazy dict for constants",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance"
+  ],
+  "created_at": "2022-10-25T12:09:57Z",
+  "updated_at": "2023-05-18T18:15:34Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/24172",
+  "body": "There are a few places where dictionaries are created to look up constants.\n\nIt is probably a bit more efficient to only create these constants when they are required. In that way one can check if the key is there without actually computing the full dict.\n\nhttps://stackoverflow.com/questions/69947671/lazy-evaluation-of-dict-values\n\n(Not clear what happens with a combination of caching though.)"
+}

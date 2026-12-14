@@ -1,0 +1,17 @@
+{
+  "number": 6946,
+  "title": "Derivatives of special functions, step by step",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "SymPy Gamma",
+    "imported"
+  ],
+  "created_at": "2013-05-26T08:03:48Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/6946",
+  "body": "```\nCurrently the sympy gamma step by step integrator gives up on special functions: http://www.sympygamma.com/input/?i=diff%28fresnels%28x%29%2Cx%29 An idea would be to add a \"table lookup\" step. Then\nis could print out something like this:\n\n1.) Look up the definition of the special function \"fresnels(x)\".\n    It is defined as: ...\n    From the definition we get the following derivative: ...\n\nThe derivative can \"in the back\" be computed by sympy.\n\nWith that artificial step, gamma could show a step by step solution\nto, for example:\n\ndiff(fresnels(x + cosh(x)), x)\n\nas:\n\n1.) The definition of fresnels(x) is ...\n    Its derivative is therefore: ...\n\n2.) Apply the chain rule ...\n\n3.) \"Normal\" step by step computation for x + cosh(x)\n    follows here ... http://www.sympygamma.com/input/?i=diff%28fresnels%28x+%2B+cosh%28x%29%29%2C+x%29\n```\n\nOriginal issue for #6946: http://code.google.com/p/sympy/issues/detail?id=3847\nOriginal author: https://code.google.com/u/107490137238222069432/\nOriginal owner: https://code.google.com/u/112898427768461421869/\n"
+}

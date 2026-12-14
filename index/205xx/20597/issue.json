@@ -1,0 +1,15 @@
+{
+  "number": 20597,
+  "title": "RecursionError in gcd for unevaluated Mul func with integer args",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2020-12-13T16:22:02Z",
+  "updated_at": "2021-01-08T18:47:03Z",
+  "closed_at": null,
+  "comments": 16,
+  "url": "https://github.com/sympy/sympy/issues/20597",
+  "body": "Spotted this earlier. I have workaround by just pre-evaluating before running gcd.\n\n```python\n>>> import sympy as sp\n>>> sp.gcd(sp.Mul(2, 3, evaluate=False), 2)\n---------------------------------------------------------------------------\nPolificationFailed                        Traceback (most recent call last)\n.../.venv/lib/python3.7/site-packages/sympy/polys/polytools.py in gcd(f, g, *gens, **args)\n   5277     try:\n-> 5278         (F, G), opt = parallel_poly_from_expr((f, g), *gens, **args)\n   5279 \n\n.../.venv/lib/python3.7/site-packages/sympy/polys/polytools.py in parallel_poly_from_expr(exprs, *gens, **args)\n   4311     opt = options.build_options(gens, args)\n-> 4312     return _parallel_poly_from_expr(exprs, opt)\n   4313 \n\n.../.venv/lib/python3.7/site-packages/sympy/polys/polytools.py in _parallel_poly_from_expr(exprs, opt)\n   4366     if not opt.gens:\n-> 4367         raise PolificationFailed(opt, origs, exprs, True)\n   4368 \n\nPolificationFailed: can't construct polynomials from 2*3, 2\n\nDuring handling of the above exception, another exception occurred:\n\n<stack repeats then eventually...>\n\nRecursionError: maximum recursion depth exceeded\n```\n\nUsing another operator works fine:\n\n```python\n>>> sp.gcd(sp.Pow(2, 3, evaluate=False), 2)\n2\n```"
+}

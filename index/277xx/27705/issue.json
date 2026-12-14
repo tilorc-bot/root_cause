@@ -1,0 +1,15 @@
+{
+  "number": 27705,
+  "title": "Inconsistency in ask(Q.finite(oo * y), Q.zero(y)) returning False instead of None",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2025-03-06T19:27:35Z",
+  "updated_at": "2025-03-31T01:09:19Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27705",
+  "body": "**Issue Description:**\nThere is an inconsistency in how ask evaluates the finiteness of oo * y when y is zero. The two similar queries give different results:\n\n**Expected Behavior:**\nMultiplying infinity (oo) by zero (0) is an indeterminate form, so it should return None (unknown), not False.\n\n**Current Behavior:**\n```\nfrom sympy import oo, ask, Q\nprint(ask(Q.finite(oo * y), Q.eq(y, 0)))   # Returns None (correct)\nprint(ask(Q.finite(oo * y), Q.zero(y)))    # Returns False (incorrect)\n```\n\nThe first query correctly returns ```None```, indicating uncertainty.\nThe second query incorrectly returns ```False```, which suggests that ```oo * 0``` is definitively not finite."
+}

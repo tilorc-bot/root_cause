@@ -1,0 +1,16 @@
+{
+  "number": 6959,
+  "title": "Remove #doctest: +SKIP where possible",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2013-06-03T09:05:27Z",
+  "updated_at": "2022-09-21T21:22:01Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6959",
+  "body": "Fix all issues mentioned in https://github.com/sympy/sympy/pull/1901#issuecomment-15089287 points 1-3 should be fixed by #2051\n\nOriginal issue for #6959: http://code.google.com/p/sympy/issues/detail?id=3860\nOriginal author: https://code.google.com/u/t.hisch@gmail.com/\n"
+}

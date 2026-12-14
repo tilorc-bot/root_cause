@@ -1,0 +1,15 @@
+{
+  "number": 17896,
+  "title": "Complement with ImageSet is not simplified",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2019-11-13T19:49:47Z",
+  "updated_at": "2019-11-17T00:35:49Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17896",
+  "body": "Is it possible to simplify `Complement` with `Imageset`?\n`Interval.open(-pi, pi) \\ Union({0}, ImageSet(Lambda(_n, 2*_n*pi + pi/2), Integers), ImageSet(Lambda(_n, 2*_n*pi + 3*pi/2), Integers))` to `FiniteSet(0, pi/2, -pi/2)`?"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 17567,
+  "title": "Sympy gives weird complement",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2019-09-02T18:53:20Z",
+  "updated_at": "2019-09-07T21:33:10Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/17567",
+  "body": "`solveset(log(b/a**x), x)` gives Complement.\nHow to make sympy output `x=log(b)/log(a)` or how Wolfram `x = (log(b) + 2 i π n)/log(a)` ?"
+}

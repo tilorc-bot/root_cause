@@ -1,0 +1,15 @@
+{
+  "number": 11317,
+  "title": "from_sympy(exp(-x**2)*erf(x)).integrate(x).to_sympy() fails",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "holonomic"
+  ],
+  "created_at": "2016-06-29T20:43:56Z",
+  "updated_at": "2016-06-29T20:43:56Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11317",
+  "body": "This integral:\n\n```\nIn [12]: integrate(exp(-x**2)*erf(x), x)\nOut[12]: \n      2   \n√π⋅erf (x)\n──────────\n    4     \n```\n\nCan be almost done, except the last step:\n\n```\nIn [13]: from_sympy(exp(-x**2)*erf(x)).integrate(x)\nOut[13]: HolonomicFunction((8*x**2 + 2)Dx + (6*x)Dx**2 + (1)Dx**3, x), f(0) = 0, f'(0) = 0, f''(0) = 2/sqrt(pi)\n\nIn [14]: _.to_sympy()\n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\n<ipython-input-14-d44d95e68fc6> in <module>()\n----> 1 _.to_sympy()\n\n/home/certik/repos/sympy/sympy/holonomic/holonomic.pyc in to_sympy(self)\n   1442         \"\"\"\n   1443 \n-> 1444         return hyperexpand(self.to_hyper()).simplify()\n   1445 \n   1446     def change_ics(self, b):\n\n/home/certik/repos/sympy/sympy/holonomic/holonomic.pyc in to_hyper(self)\n   1366 \n   1367         if not is_hyper:\n-> 1368             raise TypeError(\"The series is not Hypergeometric\")\n   1369 \n   1370         a = r.listofpoly[0]\n\nTypeError: The series is not Hypergeometric\n```\n\nAny ideas how to convert it back to sympy?\n"
+}

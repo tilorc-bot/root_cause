@@ -1,0 +1,17 @@
+{
+  "number": 7037,
+  "title": "Solving Integrals that have Elliptic Integrals in Solution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2013-07-10T02:11:25Z",
+  "updated_at": "2021-11-19T00:51:45Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/7037",
+  "body": "Integrals that decompose into elliptic integrals cannot be solved. For example:\n```\n>>> from sympy import integrate, sin, cos,sqrt, Symbol\n>>> x = Symbol('x')\n>>> integrate(1/sqrt(1+sin(x)**2),x)\nIntegral(1/sqrt(sin(x)**2 + 1), x)\n```\n\nA potentially simpler case to implement might be an integral that can be decomposed into complete elliptics, such as the definite integral of the above from 0 to Pi.\n\nSome discussion occurred here: http://stackoverflow.com/questions/16991997/decomposing-integral-into-elliptic-integrals/17013218?noredirect=1#comment25499503_17013218\n\n\nOriginal issue for #7037: http://code.google.com/p/sympy/issues/detail?id=3938\nOriginal author: https://code.google.com/u/107505124445315447330/\n"
+}

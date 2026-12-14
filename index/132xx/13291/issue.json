@@ -1,0 +1,15 @@
+{
+  "number": 13291,
+  "title": "Use Mathematica complexity function in simplify()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2017-09-09T22:46:46Z",
+  "updated_at": "2019-02-28T21:36:24Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/13291",
+  "body": "Here is MMA complexity function (see [here](https://reference.wolfram.com/language/ref/ComplexityFunction.html?q=ComplexityFunction) at \"Properties & Relations\")\n\n```mathematica\nSimplifyCount[p_]:=With[{hd=Head[p]},\n  Which[\n    hd === Symbol, 1,  \n    hd === Integer, If[ p === 0, \n                        1, \n                        Floor[N[Log[2, Abs[p]] / Log[2,10] ]] + If[ Positive[p], 1, 2 ]\n                      ],\n    hd === Rational, SimplifyCount[Numerator[p]] + SimplifyCount[Denominator[p]] + 1,\n    hd === Complex, SimplifyCount[Re[p]] + SimplifyCount[Im[p]] + 1,\n    NumberQ[p], 2,\n    True, SimplifyCount[Head[p]] + If[Length[p] == 0, \n                                       0, \n                                       Plus @@(SimplifyCount /@ (List@@p))\n                                     ]\n  ]\n]\n```\nIt has some advantages and gives more control than the measure currently used by `simplify()`, I think.\nDo you think it is worth to implement it (or an improved version) as the default measure? Maybe using the Symengine backend?\n"
+}

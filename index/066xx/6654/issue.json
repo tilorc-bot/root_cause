@@ -1,0 +1,17 @@
+{
+  "number": 6654,
+  "title": "Simplify Stats expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "stats"
+  ],
+  "created_at": "2012-12-12T04:17:04Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/6654",
+  "body": "```\nSymPy.stats doesn't attempt to simplify expressions given statistical knowledge.  Instead it generates integrals and trusts in those more mature algorithms.  \n\nThis fails in a number of solvable cases.  A simple example\n\nX = Normal('X', mu, sigma)\nexpr = X**2\ndensity(expr)\n\nThis fails (the integral is difficult to solve/simplify) but the density of X**2 is well known as a special case of the chi-squared distribution.\n\nBy adding another simplification layer at the higher statistical level we can likely simplify many more problems.\n\nI was motivated to post this because I stumbled across this visual database of relations between distributions http://www.math.wm.edu/~leemis/chart/UDR/UDR.html These would be relatively simple to implement with unification and rewrite rules if anyone wants to give it a try.\n```\n\nOriginal issue for #6654: http://code.google.com/p/sympy/issues/detail?id=3555\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

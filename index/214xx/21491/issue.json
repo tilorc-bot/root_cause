@@ -1,0 +1,15 @@
+{
+  "number": 21491,
+  "title": "sympify: don't use `Mul(-1,1)` to represent -1",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.sympify"
+  ],
+  "created_at": "2021-05-19T12:21:42Z",
+  "updated_at": "2021-05-19T22:12:04Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21491",
+  "body": "In #20875, an issue with printing of unevaluated expressions was raised:\n```python\n>>> S('y-2',evaluate=False)\ny + (-1)*2\n```\nIt might be a processing hack that is producing this. In the `evaluate=True` context this collapses to `Symbol('y') + Integer(-2)` but does not do so in the `evaluate=False` context. \n\n`sympify` should be fixed to not use this construction or else to figure out how to remove it before returning the result to the call."
+}

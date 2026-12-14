@@ -1,0 +1,17 @@
+{
+  "number": 15166,
+  "title": "Don't change the case of autolev variables",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Easy to Fix",
+    "parsing",
+    "physics.mechanics"
+  ],
+  "created_at": "2018-08-29T18:49:23Z",
+  "updated_at": "2024-04-20T16:17:40Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/15166",
+  "body": "Currently the autolev parser converts all autolev variables into lower case python equivalents. This introduces cognitive overload for the reader of the two code versions. Autolev is case insensitive but an author of the autolev code may (and is likely) to use case when writing the code to help with readability. When we convert everything to lower case it is hard to read both sets of code and check for errors etc. We should not change the case of the Autolev code (even though python style guides recommend lower case variables). This could be an option in the parser, but the default should be to not change case.\n\n@NikhilPappu do you have thoughts on this?"
+}

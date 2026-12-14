@@ -1,0 +1,15 @@
+{
+  "number": 14136,
+  "title": "Increasing the scope of summation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2018-02-09T20:47:17Z",
+  "updated_at": "2019-02-26T23:43:24Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/14136",
+  "body": "For summation, SymPy uses Gosper's algorithm \nI have seen Karr's algorithm mentioned several times, but it has never been implemented due to it's difficulty\nWould it be worthwhile implementing algorithms by Zeilberger and Petkovsek (and perhaps, related algorithms for q-series), which are far easier than Karr's algorithm"
+}

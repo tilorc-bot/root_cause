@@ -1,0 +1,15 @@
+{
+  "number": 29095,
+  "title": "Early coprime detection for sparse multivariate polynomial GCD",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2026-02-03T19:20:41Z",
+  "updated_at": "2026-02-28T16:37:15Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/29095",
+  "body": "### Problem\n\nFor sparse multivariate polynomials, GCD pipeline performs deflation and\nenters heuristic/PRS GCD even when the polynomials are coprime, leading to\nunnecessary overhead for high-degree sparse inputs.\n\nTested with:\n- SymPy: 1.15.0.dev\n- Python: 3.12.3\n\n### Examples\n\n#### Example 1: low degree sparse (coprime)\n```python\nfrom sympy import symbols, Poly\nfrom time import perf_counter\n\nx, y = symbols('x y')\n\nf = Poly(x**3 + y**3 + 1, x, y)\ng = Poly(x**2 + y**2 + 1, x, y)\n\nt0 = perf_counter()\nh = f.gcd(g)\nt1 = perf_counter()\n\nprint(\"Time:\", t1 - t0)\nprint(\"GCD:\", h)\n```\nOutput:\n```\nTime: 0.00022981899928709026\nGCD: Poly(1, x, y, domain='ZZ')\n```\n#### Example 2: higher degree sparse (coprime)\n```python\nf = Poly(x**500 + y**500 + 1, x, y)\ng = Poly(x**499 + y**499 + 1, x, y)\n\nt0 = perf_counter()\nh = f.gcd(g)\nt1 = perf_counter()\n\nprint(\"Time:\", t1 - t0)\nprint(\"GCD:\", h)\n```\nOutput:\n```\nTime: 1.2828751569995802\nGCD: Poly(1, x, y, domain='ZZ')\n```\n#### Example 3: very high degree sparse (coprime)\n```python\nf = Poly(x**1000 + y**1000 + 1, x, y)\ng = Poly(x**999 + y**999 + 1, x, y)\n\nt0 = perf_counter()\nh = f.gcd(g)\nt1 = perf_counter()\n\nprint(\"Time:\", t1 - t0)\nprint(\"GCD:\", h)\n```\nOutput:\n```\nTime: 16.27896119700017\nGCD: Poly(1, x, y, domain='ZZ')\n```\n### Analysis\n\nThe current call chain is:\n\n`Poly.gcd → dmp_gcd → dmp_inner_gcd → dmp_multi_deflate → _dmp_inner_gcd`.\n\nThere does not appear to be an early coprime test after deflation and before\nentering `_dmp_inner_gcd`, so sparse coprime inputs still trigger heuristic and\nPRS GCD.\n\nBasic tests like variable exclusion test is already there.\n\n\nI checked it for both ZZ and QQ domain.\n\n```python\nJ, (f, g) = dmp_multi_deflate((f, g), u, K)\nh, cff, cfg = _dmp_inner_gcd(f, g, u, K)\n```\n### Possible direction\n\nA conservative coprime test could be added after `dmp_multi_deflate` and before\n`_dmp_inner_gcd`, using only sufficient conditions (e.g. monomial support,\ncontent, variable exclusion), so correctness is preserved while avoiding\nunnecessary work.\n"
+}

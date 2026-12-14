@@ -1,0 +1,15 @@
+{
+  "number": 24879,
+  "title": "Integral and limit fail with hyper: 'TupleArg' object has no attribute 'as_leading_term'",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "limits"
+  ],
+  "created_at": "2023-03-08T18:55:15Z",
+  "updated_at": "2024-01-10T19:27:04Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/24879",
+  "body": "This fails:\n```python\nIn [10]: integrate(1/sqrt(1+x**3),(x,-1,oo))\n...\nAttributeError: 'TupleArg' object has no attribute 'as_leading_term'\n> /home/oscar/current/sympy/sympy.git/sympy/core/function.py(796)<listcomp>()\n    794         \"\"\"\n    795         from sympy.series.order import Order\n--> 796         args = [a.as_leading_term(x, logx=logx) for a in self.args]\n    797         o = Order(1, x)\n    798         if any(x in a.free_symbols and o.contains(a) for a in args):\n```\nThis comes from trying to compute the limit of the antiderivative:\n```python\nIn [11]: integrate(1/sqrt(1+x**3), x)\nOut[11]: \n          ┌─  ⎛1/3, 1/2 │  3  ⅈ⋅π⎞\nx⋅Γ(1/3)⋅ ├─  ⎜         │ x ⋅ℯ   ⎟\n         2╵ 1 ⎝  4/3    │        ⎠\n──────────────────────────────────\n             3⋅Γ(4/3)             \n\nIn [12]: integrate(1/sqrt(1+x**3), x).limit(x, oo)\n...\nAttributeError: 'TupleArg' object has no attribute 'as_leading_term'\n```\nA simple example shows the basic problem:\n```python\nIn [13]: h = hyper((x, y), (z,), 1/t)\n\nIn [14]: h\nOut[14]: \n ┌─  ⎛x, y │ 1⎞\n ├─  ⎜     │ ─⎟\n2╵ 1 ⎝ z   │ t⎠\n\nIn [15]: h.as_leading_term(t)\n...\nAttributeError: 'TupleArg' object has no attribute 'as_leading_term'\n```\nThe problem is that the main `.as_leading_term` method assumes that it can be applied to any args but the args themselves might not be Expr."
+}

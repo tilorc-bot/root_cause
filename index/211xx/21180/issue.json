@@ -1,0 +1,15 @@
+{
+  "number": 21180,
+  "title": "Bug: sympy.factor doesn't work for Poly !!!",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2021-03-27T23:43:53Z",
+  "updated_at": "2021-03-29T00:21:31Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/21180",
+  "body": "Minimum reproduction example:\n\n`from sympy import symbols, Poly, factor`\n`x = symbols('x')`\n`print(factor(Poly(x ** 4 + 6 * x ** 3 + 4 * x ** 2 - 30 * x - 45, x)))`\n\nThis outputs `Poly(x**4 + 6*x**3 + 4*x**2 - 30*x - 45, x, domain='ZZ')`, but I expect factorization into `(x+3)(x+3)(x^2−5)`\n\nsympy version: 1.7.1\nPython version: 3.7.8 (tags/v3.7.8:4b47a5b6ba, Jun 28 2020, 08:53:46) [MSC v.1916 64 bit (AMD64)]"
+}

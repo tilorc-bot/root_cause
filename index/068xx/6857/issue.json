@@ -1,0 +1,19 @@
+{
+  "number": 6857,
+  "title": "Sphinx SymPy Live code blocks",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Documentation",
+    "SymPy Live",
+    "imported",
+    "polys"
+  ],
+  "created_at": "2013-04-15T05:19:35Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/6857",
+  "body": "```\nhttp://docs.sympy.org/0.7.2/modules/polys/reference.html#sympy.polys.polytools.nth_power_roots_poly Something looks very off about those examples: it is really just one block of code, but it is rendered as five different ones, each with its own link to run in SymPy Live. Worse, each block depends on the previous one. So if you click on one of the later ones without first clicking on the earlier ones, you get an error.\n\nI assume there are many such examples throughout the docs.\n```\n\nOriginal issue for #6857: http://code.google.com/p/sympy/issues/detail?id=3758\nOriginal author: https://code.google.com/u/111461499536629158271/\n"
+}

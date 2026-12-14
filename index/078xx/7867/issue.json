@@ -1,0 +1,15 @@
+{
+  "number": 7867,
+  "title": "evalf of expression that is 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2014-08-14T17:57:38Z",
+  "updated_at": "2014-11-26T15:28:16Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7867",
+  "body": "When evalf tries to evaluate an expression that is zero, it will return an evaluated value with precision of 1 (meaning it didn't evaluate with precision). There are two cases that might be encountered: one with subs and one without.\n\nwith:\n\n```\n>>> (x-1).evalf(subs={x:1})\n0.e-125\n>>> _._prec\n1\n```\n\nwithout:\n\n```\n>>> (cos(1)**2+sin(1)**2-1).n()\n-0.e-124\n>>> _._prec\n1\n```\n\nWhen there are subs and a 0 is obtained, it seems like it might be worth simply trying the subs and if it's 0 then a 0 could be returned rather than the precision-less zero. In the other case, perhaps it is best to leave the result as precisionless since without simplification it may be impossible to distinguish between an actual zero and a number that is some finite amount different than zero.\n"
+}

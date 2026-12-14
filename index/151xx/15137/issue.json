@@ -1,0 +1,16 @@
+{
+  "number": 15137,
+  "title": "when sin**2 + cos**2 can be simplified to 1?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "simplify"
+  ],
+  "created_at": "2018-08-24T08:42:50Z",
+  "updated_at": "2019-01-31T22:22:31Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/15137",
+  "body": "it seems that the simple math expression can be simplyfied\n```python\nu = sympy.symbols('u', real=True)\n\nt = sympy.sin(u)**2 + sympy.cos(u)**2\nprint('sympy.sin(u)**2 + sympy.cos(u)**2')\nprint('    is ',  t)\nprint('    can be simplified to', t.simplify())\nprint()\n\nt = sympy.sin(u/100)**2 + sympy.cos(u/100)**2\nprint('sympy.sin(u/100)**2 + sympy.cos(u/100)**2')\nprint('    is ',  t)\nprint('    can be simplified to', t.simplify())\nprint()\n\nprint(sympy.sqrt(sympy.sin(u/100)**2 + sympy.cos(u/100)**2).simplify())\nprint(((sympy.sin(u/100)**2 + sympy.cos(u/100)**2)**0.5).simplify())\n\nprint(sympy.sqrt(sympy.sin(u/100)*sympy.sin(u/100) + sympy.cos(u/100)*sympy.cos(u/100)).simplify())\nprint(((sympy.sin(u/100)*sympy.sin(u/100) + sympy.cos(u/100)*sympy.cos(u/100))**0.5).simplify())\nprint()\n```\nsays\n```\nsympy.sin(u)**2 + sympy.cos(u)**2\n    is  sin(u)**2 + cos(u)**2\n    can be simplified to 1\n\nsympy.sin(u/100)**2 + sympy.cos(u/100)**2\n    is  sin(u/100)**2 + cos(u/100)**2\n    can be simplified to 1\n\n1\n1\n1\n1\n```\n\nthen the more complex one fails\n```python\nt = sympy.Matrix([-100*sympy.sin(u/100)+100, 100*sympy.cos(u/100), u-u])\nt_d1 = t.diff(u, 1)\nprint('dt/du is ', t_d1)\nprint('    the norm is ', t_d1.norm())\nprint('    the norm can be simplified to ', t_d1.norm().simplify())\nt_n = t_d1.normalized()\nprint('    the normalized vertcor is ', t_n)\nt_n.simplify()\nprint('    the normalized vertcor can be simplified to ', t_n)\nprint()\n```\nsays\n```\ndt/du is  Matrix([[-cos(u/100)], [-sin(u/100)], [0]])\n    the norm is  sqrt(sin(u/100)**2 + cos(u/100)**2)\n    the norm can be simplified to  1\n    the normalized vertcor is  Matrix([[-cos(u/100)/sqrt(sin(u/100)**2 + cos(u/100)**2)], [-sin(u/100)/sqrt(sin(u/100)**2 + cos(u/100)**2)], [0]])\n    the normalized vertcor can be simplified to  Matrix([[-cos(u/100)/sqrt(sin(u/100)**2 + cos(u/100)**2)], [-sin(u/100)/sqrt(sin(u/100)**2 + cos(u/100)**2)], [0]])\n```\nas we can see, the normalized vertcor in the last line is not `[-cos(u/100), -sin(u/100), 0]`. I don't know whether this has the common reason as that in https://github.com/sympy/sympy/issues/15129"
+}

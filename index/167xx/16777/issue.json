@@ -1,0 +1,15 @@
+{
+  "number": 16777,
+  "title": "allow for unevaluated Order expression",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2019-05-06T03:30:59Z",
+  "updated_at": "2019-05-06T23:00:02Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/16777",
+  "body": "from [here](https://stackoverflow.com/questions/55998251/how-to-make-sympy-print-o2n-instead-of-oexpnlog2/55998434#55998434)\n\n    >>> o = O(2**n, (n, oo))\n    >>> Function(\"O\")(*map(simplify,o.args))\n    O(2**n, (n, oo))\n    >>> o.func(*map(simplify, o.args), evaluate=False)\n    O(exp(n*log(2)))\n\nIt looks like O is coded to always show the expression in a particular form -- in this case as `exp` -- but one might prefer a different representation and it doesn't appear possible to do that.\n"
+}

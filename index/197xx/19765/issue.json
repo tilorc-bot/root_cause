@@ -1,0 +1,15 @@
+{
+  "number": 19765,
+  "title": "Under what assumptions can (x-2)/sqrt(x-2) be simplified?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-07-14T09:00:04Z",
+  "updated_at": "2020-07-18T07:02:12Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19765",
+  "body": "How to simplify `(x-2)/sqrt(x-2)` to `sqrt(x-2)`?\n\nAlso, it is possible to find gcd for non-rational function, like `(x-2)/(sqrt((x-2)(x-3)))`? It is `sqrt(x-2)` here."
+}

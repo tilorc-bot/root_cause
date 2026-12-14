@@ -1,0 +1,16 @@
+{
+  "number": 20370,
+  "title": "Error in trigonometric definite integration",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.definite"
+  ],
+  "created_at": "2020-11-02T11:21:38Z",
+  "updated_at": "2021-09-09T18:02:56Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/20370",
+  "body": "I think this could be another case of #20360.\n\nConsider this snippet:\n```python\n>>> from sympy import *\n>>> from sympy.abc import x\n>>> a = symbols('a', positive=True)\n>>> expr = (1 + a * cos(x))**-1\n```\nnote that this expression, for `a < 1`, is always positive. With a concrete value this results in a positive result:\n\n```python\n>>> integrate(expr.subs(a, Rational(1, 2)), (x, 0, 2 * pi))\n4*sqrt(3)*pi/3\n```\nbut with the general `a`, we get a result that doesn't actually depend on `a`:\n```python\n>>> integrate(expr, (x, 0, 2 * pi))\n0\n```\n\nI'd like to help solve this however I can!\n\nNote: I've tested this on a bunch of versions between 1.6.2 and 1.0. The result is the same in each of them."
+}

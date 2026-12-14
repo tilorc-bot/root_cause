@@ -1,0 +1,17 @@
+{
+  "number": 25190,
+  "title": "Logscale plotting uses incorrect x range for `adaptive=False`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Add test to close",
+    "already solved in master",
+    "plotting"
+  ],
+  "created_at": "2023-05-30T19:57:11Z",
+  "updated_at": "2025-02-10T17:00:42Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/25190",
+  "body": "```\nfrom sympy import cos, log, plot\nfrom sympy.abc import x\n\nplot(sin(log(x)), (x, .001, 10), xscale='log')\n```\n![image](https://github.com/sympy/sympy/assets/34944973/7584d611-b9c0-4b25-975f-4f3b4e6225c9)\n\n```\nplot(sin(log(x)), (x, .001, 10), xscale='log', adaptive=False)\n```\n![image](https://github.com/sympy/sympy/assets/34944973/7c5f1608-507c-4234-80e5-dad74cc56baf)\n"
+}

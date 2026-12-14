@@ -1,0 +1,15 @@
+{
+  "number": 12887,
+  "title": "Assumptions are ignored in Quantity()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2017-07-04T13:44:52Z",
+  "updated_at": "2019-03-06T01:45:17Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/12887",
+  "body": "Assumptions passed to `Quantity()`, e.g. `real=True` are not passed on to `Symbol()`. I believe this should be done in https://github.com/sympy/sympy/blob/master/sympy/physics/units/quantities.py#L30"
+}

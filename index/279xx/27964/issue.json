@@ -1,0 +1,16 @@
+{
+  "number": 27964,
+  "title": "`ask(False, False)` wrongly gives False",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "assumptions"
+  ],
+  "created_at": "2025-04-17T19:26:19Z",
+  "updated_at": "2025-04-17T22:37:56Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/27964",
+  "body": "```python\nfrom sympy import ask, Implies\nprint(ask(False, False)) # False (unexpected)\nprint(ask(Implies(False, False))) # True (expected)\n```\n\nIt's a bit unintuitive, but both $F \\implies F$ and $F \\implies T$ are considered True. \n\nEdit: it would be better if `ask(False, False)` raised an inconsistent assumptions exception "
+}

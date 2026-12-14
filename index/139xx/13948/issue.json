@@ -1,0 +1,15 @@
+{
+  "number": 13948,
+  "title": "Cross product does not work correctly with addition",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "vector"
+  ],
+  "created_at": "2018-01-17T14:41:43Z",
+  "updated_at": "2019-02-27T00:48:35Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/13948",
+  "body": "Try this minimal example in order to verify that: https://pastebin.com/dWQSXP5N"
+}

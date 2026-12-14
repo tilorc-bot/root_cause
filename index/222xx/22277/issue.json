@@ -1,0 +1,15 @@
+{
+  "number": 22277,
+  "title": "Hardcoded \"return\" in the lambdify printer prevents multiline code in lambdify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2021-10-14T08:45:47Z",
+  "updated_at": "2022-03-03T20:45:23Z",
+  "closed_at": null,
+  "comments": 23,
+  "url": "https://github.com/sympy/sympy/issues/22277",
+  "body": "Currently, the lambdify printer uses a string with \"return\" in order to return the result of the expr it is trying to evaluate. This precludes e.g. multiline AST `CodeBlocks`. Instead, it should be using the AST `Return`"
+}

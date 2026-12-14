@@ -1,0 +1,15 @@
+{
+  "number": 22372,
+  "title": "solveset's linear_eq_to_matrix does not support RandomSymbol instance",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2021-10-26T07:40:07Z",
+  "updated_at": "2021-10-30T23:22:26Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/22372",
+  "body": "The reason is that there has a check instance function in `linear_eq_to_matrix `:\n```python\n    for i in symbols:\n        if not isinstance(i, Symbol):\n            raise ValueError(filldedent('''\n            Expecting a Symbol but got %s\n            ''' % i))\n```\nHowever, it actually does support the RandomSymbol, and simply change this code to:\n```python\n    for i in symbols:\n        if not (isinstance(i, Symbol) or isinstance(i,sympy.stats.rv.RandomSymbol)):\n            raise ValueError(filldedent('''\n            Expecting a Symbol but got %s\n            ''' % i))\n```\nwill work."
+}

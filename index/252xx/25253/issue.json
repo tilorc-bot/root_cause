@@ -1,0 +1,13 @@
+{
+  "number": 25253,
+  "title": "ecm.py should use sympy-seeded random number generator; primefactors should accept `factorint` keywords",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-06-17T20:44:04Z",
+  "updated_at": "2023-12-18T13:32:53Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/25253",
+  "body": "Greetings.\n\nInteger factorization using code such as this:\n\n```\nfrom sympy import primefactors\nfrom timeit import default_timer as timer\nstart = timer()\nprint (primefactors(1111111111111111111111111111111111111111111111111111111111111111111111111111111111))\nend = timer()\nprint(end - start)\n```\n\ntakes very different runtimes for each call. One user reports runtimes of:\n\n```\n157.78903823095607\n\n98.25994733098196\n\n103.65130478399806\n\n110.66390570497606\n\n309.7015662890044\n```\n\nseconds, all on the same computer and another user reports:\n\n```\n143.1462114790338\n\n293.5698876410024\n\n523.6875524830539\n\n244.05478483595653\n\n41.27652587596094\n\n425.0380747059826\n```\nseconds on a different computer.\n\n(Originally discussed and localized here: https://octave.discourse.group/t/symbolic-pkg-has-a-strange-delay/4611/11)\n\nIt would be nice if SymPy could return the same runtime for the same input."
+}

@@ -1,0 +1,16 @@
+{
+  "number": 9332,
+  "title": "Basic.compare uses (l > r) - (l < r)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "core"
+  ],
+  "created_at": "2015-04-23T10:34:14Z",
+  "updated_at": "2019-03-22T00:50:53Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/9332",
+  "body": "The `(l > r) - (l < r)` idiom has three problems that I think warrant no more using it:\n- It exploits that `True - False` happens to have the same result as what `__cmp__` must return, an undocumented fact.\n- It does not work in Python 3.4 (and possibly not in Python 3.x in general), because not all types are comparable to each other anymore. Most notably, `None` is no more comparable.\n- It runs two comparisons, `<` and `>`. If `l` and `r` are large (e.g. if `_hashable_content` includes a `dict`), the doubled comparison overhead could become noticeable.\n\nWork on this should probably start by checking whether the mechanisms in `Basic` for comparison and hashing are still needed at all.\n"
+}

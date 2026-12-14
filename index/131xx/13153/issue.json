@@ -1,0 +1,15 @@
+{
+  "number": 13153,
+  "title": "Dimensional contraction support",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.units"
+  ],
+  "created_at": "2017-08-18T14:54:46Z",
+  "updated_at": "2019-03-01T00:36:44Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/13153",
+  "body": "Sometimes dimensions get contracted.\n\nFor example, when setting the speed of light to one, the spacial and temporal dimensions become the same (seconds can be converted to meters by using the speed of light value). Addition of length and time intervals should therefore be allowed (which is currently not allowed).\n\nHow would you implement a contraction API? And a de-contraction API to restore the physical constants?\n\nSample idea for API:\n```python\n>>> c = speed_of_light\n>>> contract_dims(Eq(E, m*c**2), contract_quantities=[c])\nE == m\n>>> decontract_dims(Eq(E, m), contract_quantities=[c], dim_map={E: energy, m: mass})\nE == m*c**2\n```"
+}

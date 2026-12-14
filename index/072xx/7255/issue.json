@@ -1,0 +1,15 @@
+{
+  "number": 7255,
+  "title": "Can't integrate a complicated function with sqrt",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2014-03-10T19:26:40Z",
+  "updated_at": "2019-04-14T23:46:36Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/7255",
+  "body": "When attempting to run the following:\n\n``` python\n integrate(sqrt(1+(x**2-1/(4*x**2))**2), x)\n```\n\nSympy eats up an entire core of my core i7 for ~ 50 seconds\n\nand then prints:\n\n``` python\nIntegral(sqrt((x**2 - 1/(4*x**2))**2 + 1), x)\n```\n\nWolfram seems to find the integral just fine.\n\nTested using 0.7.5\n"
+}

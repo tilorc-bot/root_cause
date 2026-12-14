@@ -1,0 +1,15 @@
+{
+  "number": 16989,
+  "title": "Summing matrix powers doesn't work",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2019-06-07T19:10:03Z",
+  "updated_at": "2019-07-22T21:53:25Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/16989",
+  "body": "This example raises an exception:\n\n```\n>>> A = Matrix([ [0,1,0], [-1,0,0], [0,0,0] ])\n>>> n = symbols(\"n\")\n>>> summation(A**n, (n, 1, 1))\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/usr/lib/python3.7/site-packages/sympy/concrete/summations.py\", line 847, in summation\n    return Sum(f, *symbols, **kwargs).doit(deep=False)\n  File \"/usr/lib/python3.7/site-packages/sympy/concrete/summations.py\", line 184, in doit\n    return self.expand().doit()\n  File \"/usr/lib/python3.7/site-packages/sympy/core/cache.py\", line 94, in wrapper\n    retval = cfunc(*args, **kwargs)\n  File \"/usr/lib/python3.7/site-packages/sympy/core/expr.py\", line 3191, in expand\n    expr, hit = Expr._expand_hint(expr, hint, deep=deep, **hints)\n  File \"/usr/lib/python3.7/site-packages/sympy/core/expr.py\", line 3132, in _expand_hint\n    newexpr = getattr(expr, hint)(**hints)\n  File \"/usr/lib/python3.7/site-packages/sympy/concrete/expr_with_limits.py\", line 407, in _eval_expand_basic\n    [self.func(i, *self.limits) for i in summand._mat])\nAttributeError: 'MatPow' object has no attribute '_mat'\n```\n\nThis example just never returns:\n\n```\n>>> B = Matrix([ [1/2, 1/2, 0,0], [1/2, 0, 1/2, 0], [1/2, 0,0,1/2], [0,0,0,1] ])\n>>> n = symbols(\"n\")\n>>> summation(B**n, (n, 1, 1))\n```\n\nI'm using Sympy 1.4 with Python 3."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 9791,
+  "title": "Substitution of Indexed expressions does not seem to work well with `simulataneous=True`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2015-08-08T05:25:04Z",
+  "updated_at": "2019-03-21T00:18:42Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9791",
+  "body": "For simple substitution operation on expressions involving indexed objects from the tensor module, like\n\n``` Py\nfrom sympy import *\na = IndexedBase('a')\nb = IndexedBase('b')\ni = symbols('i')\nexpr = a[i]\nexpr.subs({a: b})\n```\n\nwould work fine. However, doing\n\n``` Py\nexpr.subs({a: b}, simultaneous=True)\n```\n\nwill give an error of\n\n```\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.4/site-packages/sympy/core/cache.py\", line 91, in wrapper\n    retval = cfunc(*args, **kwargs)\n  File \"/usr/local/Cellar/python3/3.4.3_2/Frameworks/Python.framework/Versions/3.4/lib/python3.4/functools.py\", line 472, in wrapper\n    result = user_function(*args, **kwds)\n  File \"/usr/local/lib/python3.4/site-packages/sympy/core/basic.py\", line 1006, in _subs\n    rv = fallback(self, old, new)\n  File \"/usr/local/lib/python3.4/site-packages/sympy/core/basic.py\", line 983, in fallback\n    rv = self.func(*args)\n  File \"/usr/local/lib/python3.4/site-packages/sympy/tensor/indexed.py\", line 146, in __new__\n    Indexed expects string, Symbol or IndexedBase as base.\"\"\"))\nTypeError: \nIndexed expects string, Symbol or IndexedBase as base.\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/usr/local/lib/python3.4/site-packages/sympy/core/basic.py\", line 883, in subs\n    rv = rv._subs(old, d*m, **kwargs)\n  File \"/usr/local/lib/python3.4/site-packages/sympy/core/cache.py\", line 93, in wrapper\n    retval = func(*args, **kwargs)\n  File \"/usr/local/lib/python3.4/site-packages/sympy/core/basic.py\", line 1006, in _subs\n    rv = fallback(self, old, new)\n  File \"/usr/local/lib/python3.4/site-packages/sympy/core/basic.py\", line 983, in fallback\n    rv = self.func(*args)\n  File \"/usr/local/lib/python3.4/site-packages/sympy/tensor/indexed.py\", line 146, in __new__\n    Indexed expects string, Symbol or IndexedBase as base.\"\"\"))\nTypeError: \nIndexed expects string, Symbol or IndexedBase as base.\n```\n\nAny idea about how this could be fixed will be appreciated! Thank you!\n"
+}

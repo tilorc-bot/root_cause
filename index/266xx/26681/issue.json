@@ -1,0 +1,13 @@
+{
+  "number": 26681,
+  "title": "collect function bug",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-06-06T17:05:59Z",
+  "updated_at": "2024-06-07T19:16:34Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26681",
+  "body": "if you run the code below you get the error this time:\n\nfrom sympy import Symbol, symbols, collect, expand, Function\nx = Symbol(\"x\", real = True)\ntheta = Symbol(\"theta\", real = True)\nt = Symbol(\"t\", real = True)\nu = symbols('u', real = True, cls = Function)(x, theta, t)\nv = symbols('v', real = True, cls = Function)(x, theta, t)\n\nexpr = u.diff(x, x, t) * x + u.diff(x, x, t) * t + x * v.diff(x, t)\n\nexpr = collect(expand(expr), u.diff(x, x, t))\nprint(expr)\n\n\n\nwhen you have two multi-variable like u and v or more in expr collect can't be done but mathematically it should do it very easily"
+}

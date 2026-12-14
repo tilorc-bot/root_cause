@@ -1,0 +1,15 @@
+{
+  "number": 27589,
+  "title": "SymPy can't solve relational with power",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.inequalities"
+  ],
+  "created_at": "2025-02-14T02:47:17Z",
+  "updated_at": "2026-10-06T21:32:22Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/27589",
+  "body": "```\nimport sympy\n\nx = sympy.Symbol(\"x\", real=True, positive=True, nonzero=True)\niteration_counter = sympy.Symbol(\"iteration_counter\", real=True, positive=True, nonzero=True)\n\nsympy.solve(1/(2**iteration_counter) * x <= 1, iteration_counter, domain=sympy.S.Reals)\n```\n\nresults in `NotImplementedError: relationship did not evaluate: 2**(log(1/x)/log(2) + 1)*x - 1 <= 0`, yet `(1/(2**iteration_counter) * x <= 1).subs(iteration_counter, sympy.log(x, 2))` is true, so sympy should be able to solve this."
+}

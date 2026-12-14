@@ -1,0 +1,15 @@
+{
+  "number": 24943,
+  "title": "Quaternion norm and real_field not in args",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "algebras"
+  ],
+  "created_at": "2023-03-20T13:23:28Z",
+  "updated_at": "2024-08-22T08:30:43Z",
+  "closed_at": null,
+  "comments": 45,
+  "url": "https://github.com/sympy/sympy/issues/24943",
+  "body": "In `Quaternion` an extra argument called `norm` to allow the definition of a quaternion with a pre-determined norm. This is useful to define symbolic unit quaternions that simplify a lot of symbolic computation. Defining:\n```python\nfrom sympy import Quaternion\nfrom sympy.abc import a, b, c, d\n```\n`Quaternion(a, b, c, d).norm()` returns `sqrt(a**2 + b**2 + c**2 + d**2)`, while `Quaternion(a, b, c, d, norm=1).norm()` returns `1`.\n\nHowever, `norm` isn't added in the `args`, so making that:\n```python\nq1 = Quaternion(a, b, c, d, norm=1)\nq2 = q1.func(*q1.args).norm()\n``` \nGives  `sqrt(a**2 + b**2 + c**2 + d**2)` instead of `1`.\n\nIs that something that should be fixed?\n\nMoreover, the argument `real_field` has the same problem."
+}

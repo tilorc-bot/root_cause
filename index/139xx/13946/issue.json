@@ -1,0 +1,16 @@
+{
+  "number": 13946,
+  "title": "Simplify simple non commutative expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "simplify"
+  ],
+  "created_at": "2018-01-17T11:59:51Z",
+  "updated_at": "2019-02-27T00:48:52Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/13946",
+  "body": "Consider the following expression\n\n```\na, b, c = sympy.symbols('a b c', commutative=False)\n(a * b + a * c).simplify()\n```\nwhich returns `a * b + a * c` instead of `a * (b + c)`. Is there any reason why such simple simplifications are not performed when the symbols are not commutative? Or is there a way to force simplification in such a case?\nWhile `collect(a)` still works, this behaviour is inconsistent with the output of `simplify` in the noncommutative scenario.\n"
+}

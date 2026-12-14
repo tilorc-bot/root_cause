@@ -1,0 +1,13 @@
+{
+  "number": 28065,
+  "title": "Solve reaction loads and apply distributed forces Column Module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-05-14T12:59:29Z",
+  "updated_at": "2025-05-14T12:59:29Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/28065",
+  "body": "A base for the Column module has been created in pull request #28049. This pull request fixed issue #28053. This issue will focus on improving the Column module.\n\nThe load equation can now be set up for a column with multiple supports. The next step is to solve for the reaction loads and integration constants. When these unknown are calculated, the formulas for the axial forces and deformation can be derived. Take the following example:\n\n![Image](https://github.com/user-attachments/assets/ac095aa2-6a7f-4396-8207-14fa8649ae9c)\n\nThe module can calculate the load equation, namely:\n\n$$ q_x(x) = R_0 * SingularityFunction(x, 0, -1) - F * SingularityFunction(x, L/2, -1) + R_L * SingularityFunction(x, L, -1) $$\n\nThere are two unknown reaction loads and two unknown integration constants. These integration constants are due to the static equation:\n\n$$\nEA \\frac{d^2 u}{dx^2} + q_x = 0\n$$\n\nTo find the deformation equation you have to integrate twice, giving two constants. \n\nThere are also 4 boundary conditions for this example. Every column has the following two boundary conditions for axial force at the ends:\n\n$$\nN(0^-) = 0 \\quad \\text{and} \\quad N(L^+) = 0\n$$\n\nwhere:\n- \\( N(x) \\) is the axial force in the column\n- \\( 0^- \\) indicates a point just to the left of the column's left end\n- \\( L^+ \\) indicates a point just to the right of the column's right end\n\nWith every support there is also an extra boundary condition for the displacement: $u(x) = 0$, where x is the location of the support.\n\nThe column module thus needs methods to integrate the load equations and solve for all unknowns. It is also smart to first add support for distributed loads. More future additions are described in issue #28053.\n\n@tom-van-woudenberg"
+}

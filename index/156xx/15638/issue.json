@@ -1,0 +1,15 @@
+{
+  "number": 15638,
+  "title": "Issue with floor division with SetExpr",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2018-12-14T19:45:35Z",
+  "updated_at": "2018-12-20T17:18:16Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/15638",
+  "body": "```py\n>>> from sympy.sets.setexpr import SetExpr\n>>> SetExpr(Interval(0, 2))//2\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"./sympy/core/decorators.py\", line 91, in __sympifyit_wrapper\n    return func(a, b)\n  File \"./sympy/core/decorators.py\", line 132, in binary_op_wrapper\n    return func(self, other)\n  File \"./sympy/core/expr.py\", line 212, in __floordiv__\n    return floor(self / other)\n  File \"./sympy/core/function.py\", line 449, in __new__\n    result = super(Function, cls).__new__(cls, *args, **options)\n  File \"./sympy/core/function.py\", line 270, in __new__\n    evaluated = cls.eval(*args)\n  File \"./sympy/functions/elementary/integers.py\", line 25, in eval\n    if arg.is_imaginary or (S.ImaginaryUnit*arg).is_real:\n  File \"./sympy/core/decorators.py\", line 91, in __sympifyit_wrapper\n    return func(a, b)\n  File \"./sympy/core/decorators.py\", line 131, in binary_op_wrapper\n    return f(self)\n  File \"./sympy/core/decorators.py\", line 91, in __sympifyit_wrapper\n    return func(a, b)\n  File \"./sympy/core/decorators.py\", line 132, in binary_op_wrapper\n    return func(self, other)\n  File \"./sympy/sets/setexpr.py\", line 51, in __rmul__\n    return _setexpr_apply_operation(set_mul, other, self)\n  File \"./sympy/sets/setexpr.py\", line 99, in _setexpr_apply_operation\n    out = op(x, y)\n  File \"./sympy/sets/sets.py\", line 2004, in set_mul\n    return _apply_operation(_set_mul, x, y, commutative=True)\n  File \"./sympy/sets/sets.py\", line 1989, in _apply_operation\n    out = ImageSet(Lambda(d, op(x, d)), y).doit()\n  File \"./sympy/sets/fancysets.py\", line 342, in doit\n    return SetExpr(base_set)._eval_func(f).set\n  File \"./sympy/sets/setexpr.py\", line 88, in _eval_func\n    res = set_function(func, self.set)\n  File \"./sympy/sets/sets.py\", line 2016, in set_function\n    return _set_function(f, x)\n  File \"./sympy/multipledispatch/dispatcher.py\", line 198, in __call__\n    return func(*args, **kwargs)\n  File \"./sympy/sets/handlers/functions.py\", line 86, in _set_function\n    start, end = Min(*extr), Max(*extr)\n  File \"./sympy/functions/elementary/miscellaneous.py\", line 350, in __new__\n    args = frozenset(cls._new_args_filter(args))\n  File \"./sympy/functions/elementary/miscellaneous.py\", line 523, in _new_args_filter\n    raise ValueError(\"The argument '%s' is not comparable.\" % arg)\nValueError: The argument 'I' is not comparable.\n```\n\nI'm not sure where the imaginary number comes from. "
+}

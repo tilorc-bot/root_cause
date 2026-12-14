@@ -1,0 +1,13 @@
+{
+  "number": 27623,
+  "title": "`x + sqrt(y)` cannot be simplified correctly in relational",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-02-20T20:07:45Z",
+  "updated_at": "2025-02-22T11:58:02Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/27623",
+  "body": "```python\nfrom sympy import *\n\nx = Symbol(\"x\")\ny = Symbol(\"y\")\n\n(x + sqrt(y) >= x - sqrt(y)).simplify()\n```\n\nshould simplify to `sqrt(y) >= 0` but it does not.\n\nNote that it does simplify to that without the sqrt even when `y` is complex.\n\n```python\nfrom sympy import *\n\nx = Symbol(\"x\")\ny = Symbol(\"y\")\n\n(x + y >= x - y).simplify()\n```\n-->\n\n`y >= 0`"
+}

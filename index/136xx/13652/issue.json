@@ -1,0 +1,15 @@
+{
+  "number": 13652,
+  "title": "lambdify improvement via Direct mappings from Sympy Operations to Numpy/Scipy/ect.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2017-11-30T00:15:37Z",
+  "updated_at": "2019-02-27T01:41:27Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/13652",
+  "body": "Tried using pycode and its scipy code with just the binomial coefficient and it did not work. And `lambdify` is just not verbose enough. So here is my prototype of a way to verbosely define the mappings between sympy mathematical operations and their respective main numerical python implementation by means of defining the mapping as a dunder method in the sympy operations class definition. I am more of front-end user then developer so this is the best I know how to do at the moment\n\nhttps://github.com/GProtoZeroW/PythonToolForge/blob/master/SympyNumericalBinding.ipynb"
+}

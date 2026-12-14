@@ -1,0 +1,13 @@
+{
+  "number": 27487,
+  "title": "Addition of Hausdorff distance in Geometry Module.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-01-17T11:37:34Z",
+  "updated_at": "2025-01-18T13:22:04Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27487",
+  "body": "Currently, SymPy doesn't have a direct function to calculate the [Hausdorff Distance](https://en.wikipedia.org/wiki/Hausdorff_distance) between subsets of metric space. Adding a Hausdorff_distance function to the geometry module would be a great addition."
+}

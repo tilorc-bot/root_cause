@@ -1,0 +1,15 @@
+{
+  "number": 26041,
+  "title": "factor()/factor_nc() don't properly respect non-commutative symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative"
+  ],
+  "created_at": "2024-01-04T20:40:13Z",
+  "updated_at": "2024-01-19T01:01:39Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/26041",
+  "body": "```\n>>> from sympy import *\n>>> x, y = symbols('x y', commutative=False)\n>>> x.is_commutative\nFalse\n>>> y.is_commutative\nFalse\n>>> factor(x**2 + 2*x*y + y**2)\n(x + y)**2\n>>> factor_nc(x**2 + 2*x*y + y**2)\n(x + y)**2\n```\n\nTo make the bug explicit, since `x` and `y` are non-commutative, `(x+y)**2` expands to `x**2 + x*y + y*x + y**2` which is *not* equal to the original `x**2 + 2*x*y + y**2`.\n\nThe bug occurs both on the main branch of this repo and also in the sympy-1.12 package.\n\n`factor` is calling `factor_nc` under the hood, of course, so no surprise that they return the same result. I'm having some trouble reasoning about the `factor_nc` function - the whole masking aspect seems strange and means that it breaks for e.g. symbolic matrices (https://github.com/sympy/sympy/issues/24980). Since it also isn't even handling basic non-commutative factoring correctly either, maybe the approach to factoring expressions with non-commutative symbols should be rethought.\n\nOne idea that seems appealing to me is that if an expression has non-commutative symbols, then for the purpose of factoring, the non-commutative symbols should be treated as indeterminates and any commutative symbols should be treated as symbolic coefficients. (i.e. if x is non-commutative and a and b are commutative, then `a**2*x**2 + b**2*x**2` is a monomial of degree two and coefficient `a**2+b**2`)\n\nThis arxiv paper (https://arxiv.org/abs/1002.3180) has an (exponential-time) algorithm to produce the set of factorizations of a polynomial with non-commutative indeterminates. It was brought up as potentially interesting in a sympy discussion 12 years ago: https://github.com/sympy/sympy/pull/422\n\nI also found this paper (https://arxiv.org/pdf/1907.04328.pdf) with a promising title, but it is abstruse enough that I'm not even sure whether it's relevant.\n\n"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 23662,
+  "title": "Solve slow for system of polynomial equations with logs",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "Performance",
+    "solvers",
+    "solvers.solve"
+  ],
+  "created_at": "2022-06-21T13:46:14Z",
+  "updated_at": "2022-10-05T21:02:57Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/23662",
+  "body": "I try to solve symbolic equations, but the script runs few hours without results.\nThe following are varibles and equations.\nK_1, K_2,K_3 and p_CH3CH2CH3 are all symbolic constants.\n\nVariables:\n```\n[theta_0, theta_1, theta_2, s_0]\n```\nEquations:\n```\n[Eq(s_0, -theta_0 - theta_1 - theta_2 + 1.0),\nEq(log(K_1*p_CH3CH2CH3*s_0**2), log(theta_0*theta_2)),\nEq(log(K_2*s_0*theta_0), log(theta_1*theta_2)),\nEq(log(K_3*theta_1), log(p_CH3CHCH2*s_0))] \n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14649,
+  "title": "Add documentation on crucial differences between numpy and sympy",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2018-04-20T11:21:28Z",
+  "updated_at": "2019-02-13T13:56:13Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14649",
+  "body": "See here for such a difference\nhttps://stackoverflow.com/questions/49940433/sympy-apparent-incoherent-notation\n\nI assume a big chunk of sympy users overlap with numpy users so such a comparison would be usefull (to me at least it would have saved me more than one hour of work time)"
+}

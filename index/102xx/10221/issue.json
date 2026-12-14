@@ -1,0 +1,16 @@
+{
+  "number": 10221,
+  "title": "Deprecate var() for non-interactive use?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "core"
+  ],
+  "created_at": "2015-12-09T21:26:28Z",
+  "updated_at": "2019-03-20T22:19:41Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/10221",
+  "body": "A lot of people use `var` to create symbols, but it's not recommended usage except when working interactively. `var` works by injecting variables in the namespace which is unpythonic and can have unexpected consequences. \n\nShould we raise a warning when var is used in a non-interactive usage? See http://stackoverflow.com/q/2356399/161801 for how we can check for this. \n"
+}

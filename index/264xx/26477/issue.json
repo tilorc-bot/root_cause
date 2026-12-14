@@ -1,0 +1,16 @@
+{
+  "number": 26477,
+  "title": "Error in integral result using hyper",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.meijerg"
+  ],
+  "created_at": "2024-04-08T14:43:33Z",
+  "updated_at": "2024-04-11T21:37:21Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26477",
+  "body": "It seems that when computing the result of integrals that derive from the beta function, some unexpected factors appear :\n\n```python\nPython 3.11.7 (main, Dec 15 2023, 18:12:31) [GCC 11.2.0] on linux\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\n>>> import sympy as sp\n>>> sp.__version__\n'1.12'\n>>> x = sp.Symbol(\"x\", positive=True)\n>>> y = sp.Symbol(\"y\", positive=True)\n>>> z = sp.Symbol(\"z\", real=True)\n>>> i = sp.Integral(z**(x-1)*(1-z)**(y-1), (z, 0, 1)) # = beta(x, y) by definition\n>>> i.doit()\ngamma(x)*hyper((x, 1 - y), (x + 1,), 1)/gamma(x + 1)\n>>> _.simplify()\ngamma(x)*gamma(y)/gamma(x + y) # correct\n>>> i = sp.Integral(z**(x+0.5-1)*(1-z)**(y-1), (z, 0, 1)) # = beta(x+0.5, y)\n>>> i.doit().simplify()\n(-1)**y*exp(I*pi*y)*gamma(y)*gamma(x + 0.5)/gamma(x + y + 0.5) # ???\n>>> \n```\n\nNotice that using a particular value for y can yield results that are not consistent with the previous calculation :\n```python\n>>> i = sp.Integral(z**(x-0.5)*sp.sqrt(1-z), (z, 0, 1)) # = beta(x+0.5, 1.5)\n>>> i.doit().simplify()\n-sqrt(pi)*gamma(x + 0.5)/(2*gamma(x + 2.0)) # only a sign error, recall gamma(3/2)=sqrt(pi)/2\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 8412,
+  "title": "Sum(1/x**2, (x, a, b)) should return Piecewise",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2014-11-09T14:38:01Z",
+  "updated_at": "2014-11-09T14:39:20Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/8412",
+  "body": "```\n>>> Sum(1/x**2,(x,1,a)).doit()\nharmonic(a, 2)\n>>> Sum(1/x**2,(x,a,oo)).doit()\nlerchphi(1, 2, a)\n>>> Sum(1/x**2,(x,a,b)).doit()\nlerchphi(1, 2, a) - (b**2 + 2*b + 1)*lerchphi(1, 2, b + 1)/(b + 1)**2\n>>> _.subs(b,oo)\nnan\n```\n\nSomething like this might be better\n\n```\nPiecewise((harmonic(b, 2), a == 1), (-Piecewise((0, b == oo), ((b**2 +\n2*b + 1)*lerchphi(1, 2, b + 1)/(b + 1)**2, True)) + lerchphi(1, 2, a),\nTrue))\n```\n"
+}

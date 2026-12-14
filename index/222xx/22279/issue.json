@@ -1,0 +1,15 @@
+{
+  "number": 22279,
+  "title": "Improve ArrayContraction printing to NumPy so that it can handle contractions of a single Array",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2021-10-14T10:15:20Z",
+  "updated_at": "2021-10-17T22:38:32Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/22279",
+  "body": "_Follow-up to https://github.com/sympy/sympy/discussions/22269#discussioncomment-1474878_\n\n> https://github.com/sympy/sympy/discussions/22269#discussioncomment-1475546\n> So let's say we have the following expression.\n> ```python\n> A = ArraySymbol(\"A\")  # actually ArrayContraction requires a shape, is that really needed?\n> expr = ArrayContraction(A, (1,))\n> ```\n> Should this lambdify to `np.einsum(A, [0, 1, ...], [0, ...])`? And would this be equivalent to `np.sum(A, axis=1)`?\n> If so, this would still have to be implemented, because `NumPyPrinter._print_ArrayContraction` currently can't handle this case.\n\n> https://github.com/sympy/sympy/discussions/22269#discussioncomment-1475987\n> `_print_ArrayContraction` can be modified. Maybe we need to disable the automatic normalization of array expressions first (i.e. if you nest two `ArrayContraction` calls, only one `ArrayContraction` will appear, maybe this should not be the default behaviour)."
+}

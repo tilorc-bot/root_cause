@@ -1,0 +1,15 @@
+{
+  "number": 19729,
+  "title": "Support Order and Range statistics",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2020-07-08T22:08:16Z",
+  "updated_at": "2020-10-20T10:11:01Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/19729",
+  "body": "Order statistics as described in Wikipedia:\nhttps://en.wikipedia.org/wiki/Order_statistic\n\nWe should create a class to support this in SymPy."
+}

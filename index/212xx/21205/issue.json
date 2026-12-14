@@ -1,0 +1,15 @@
+{
+  "number": 21205,
+  "title": "Memory leak",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2021-03-31T10:42:40Z",
+  "updated_at": "2021-04-11T21:13:31Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/21205",
+  "body": "I call plot() metod many times:\n```\ndef graph(expression):\n    image = plot(expression, show=False)\n    image.save(\"graph.png\")\n\nwhile True:\n    graph(\"x**3+8\")\n```\nAnd memory starts to fill up by 4-6 mb per iteration.\ndoes sympy have cleaning methods?\nUPD: I looked through the documentation, I could not find what I needed ..."
+}

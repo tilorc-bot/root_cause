@@ -1,0 +1,13 @@
+{
+  "number": 23272,
+  "title": "`.count_ops()` often breaks for sets",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2022-03-22T22:28:38Z",
+  "updated_at": "2022-09-27T16:15:27Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/23272",
+  "body": "```python\nfrom sympy import *\nfrom sympy.abc import x\n\nImageSet(Lambda(x, x**2), ConditionSet(x, x > 3, Reals)).count_ops()\n```\nThis gives an error:\n```python\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/usr/lib/python3.10/site-packages/sympy/core/basic.py\", line 1732, in count_ops\n    return count_ops(self, visual)\n  File \"/usr/lib/python3.10/site-packages/sympy/core/function.py\", line 3246, in count_ops\n    ops = [count_ops(i, visual=visual) for i in expr]\n  File \"/usr/lib/python3.10/site-packages/sympy/core/function.py\", line 3246, in <listcomp>\n    ops = [count_ops(i, visual=visual) for i in expr]\n  File \"/usr/lib/python3.10/site-packages/sympy/sets/fancysets.py\", line 403, in __iter__\n    for i in self.base_pset:\n  File \"/usr/lib/python3.10/site-packages/sympy/utilities/iterables.py\", line 293, in iproduct\n    for e in iterables[0]:\nTypeError: 'ConditionSet' object is not iterable\n```"
+}

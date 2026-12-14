@@ -1,0 +1,15 @@
+{
+  "number": 28478,
+  "title": "Add aviation length unit Flight Level - Hard challenge",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.units"
+  ],
+  "created_at": "2025-10-17T07:43:00Z",
+  "updated_at": "2025-10-25T18:17:13Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/28478",
+  "body": "Add the Flight Level length unit that is used in aviation, will be helpful in some specific projects.\nIt is hard challenge due to different format.\n\nFlight levels are described by a number, which is the nominal altitude, or pressure altitude in hundreds of feet, and a multiple of 500 ft.\n\nFlight levels are usually designated in writing as FLxxx, where xxx is a two- or three-digit number indicating the pressure altitude in units of 100 feet (30 m). In radio communications, FL290 would be stated as \"flight level two nine(r) zero\".\n\nhttps://en.wikipedia.org/wiki/Flight_level\n\nBest Regards"
+}

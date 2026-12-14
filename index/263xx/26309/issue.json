@@ -1,0 +1,15 @@
+{
+  "number": 26309,
+  "title": "Several PhysicalQuantities have ugly rendering",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.units"
+  ],
+  "created_at": "2024-03-05T14:26:33Z",
+  "updated_at": "2024-03-06T13:04:39Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/26309",
+  "body": "Several of the PhysicalConstants defined in sympy.physics.units.definitions.unit_definitions have very ugly default renderings in notebooks:\n\n![bild](https://github.com/sympy/sympy/assets/100362316/d885d487-5143-4692-a843-818a3ee16a73)\n\n"
+}

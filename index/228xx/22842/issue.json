@@ -1,0 +1,15 @@
+{
+  "number": 22842,
+  "title": "Doesn't integrate to find arc length.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2022-01-12T03:18:30Z",
+  "updated_at": "2022-01-12T13:11:49Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/22842",
+  "body": "I want to automatically compute the arc length of curves. I give an example below.\n\n```python\nimport sympy\nfrom sympy.vector import CoordSys3D\n\nN = CoordSys3D('N')\n\nt, T = sympy.var('t, T')\n\nr = t**2*N.i + t**2*N.j + t**3*N.k\n\nintegrand = sympy.sqrt(sympy.diff(r).dot(sympy.diff(r)))\n\narclength =  sympy.integrate(integrand, (t, 0, T))\n```\n\nI find that `arclength` simply contains `Integral(sqrt(9*t**4 + 8*t**2), (t, 0, T))` instead of evaluating the integral, but I confirmed with Wolfram Alpha that there exists a closed form solution. Why doesn't `integrate` play nice with square roots of elementary functions and can this be fixed?"
+}

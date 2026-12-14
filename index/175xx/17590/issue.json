@@ -1,0 +1,16 @@
+{
+  "number": 17590,
+  "title": "Add a dsubs function for performing substitutions in derivatives and differential equations",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus",
+    "solvers.dsolve"
+  ],
+  "created_at": "2019-09-08T13:11:45Z",
+  "updated_at": "2021-02-18T10:02:44Z",
+  "closed_at": null,
+  "comments": 36,
+  "url": "https://github.com/sympy/sympy/issues/17590",
+  "body": "See e.g. https://stackoverflow.com/questions/57840957/differential-equation-change-of-variables-with-sympy\n\nThere should be a function say `dsubs` that you can call like:\n```\neq = dsubs(eq, (f(x), g(y)), (x, exp(y)))\n```\nto transform a differential equation in terms of `f(x)` into one in terms of `g(y)` where `x=exp(y)`.\n\nNormal subs doesn't work with derivatives:\n```julia\nIn [12]: eq = Derivative(f(x), x) - f(x)                                                                                          \n\nIn [13]: eq                                                                                                                       \nOut[13]: \n        d       \n-f(x) + ──(f(x))\n        dx      \n\nIn [14]: eq.subs(x, exp(y))                                                                                                       \nOut[14]: \n   ⎛ y⎞   ⎛d       ⎞│    \n- f⎝ℯ ⎠ + ⎜──(f(x))⎟│   y\n          ⎝dx      ⎠│x=ℯ \n\nIn [15]: eq.subs(x, exp(y)).doit()                                                                                                \nOut[15]: \n   ⎛ y⎞   ⎛d       ⎞│    \n- f⎝ℯ ⎠ + ⎜──(f(x))⎟│   y\n          ⎝dx      ⎠│x=ℯ \n```"
+}

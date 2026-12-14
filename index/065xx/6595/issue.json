@@ -1,0 +1,17 @@
+{
+  "number": 6595,
+  "title": "Assumptions known_facts only apply to atomic expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "assumptions",
+    "imported"
+  ],
+  "created_at": "2012-11-07T02:44:23Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6595",
+  "body": "```\nAssumptions has a mechanism to allow some predicates to imply others. \n\nknown_facts = { ...\n    Implies(Q.lower_triangular, Q.triangular),\n    Implies(Q.upper_triangular, Q.triangular),\n    ...} \n\nWhich enables successful queries as follows\n\n    In [4]: ask(Q.triangular(X), Q.lower_triangular(X))\n    Out[4]: True\n\nUnfortunately this implication does not propagate to larger queries like the following\n\n    In [5]: ask(Q.triangular(X+Y), Q.lower_triangular(X) & Q.lower_triangular(Y))\n    <returns None>\n\nDespite the fact that the X+Y bit is handled in a handler\n\n    In [3]: ask(Q.lower_triangular(X+Y), Q.lower_triangular(X) & Q.lower_triangular(Y))\n    Out[3]: True\n```\n\nOriginal issue for #6595: http://code.google.com/p/sympy/issues/detail?id=3496\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

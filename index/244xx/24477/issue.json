@@ -1,0 +1,16 @@
+{
+  "number": 24477,
+  "title": "Expand before integrate gives different results with big O",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "series"
+  ],
+  "created_at": "2023-01-07T13:17:05Z",
+  "updated_at": "2024-02-03T07:48:03Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/24477",
+  "body": "I observed a weird result when I `expand` or not an expression before using `integrate`. \nMaybe this has to do with big O and/or trigonometric expressions, but I am not sure as I could not find any similar result without the big O. \n\nHere is the code:\n```python\nfrom sympy import *\n\nr = Symbol('r', positive=True)\ntheta = Symbol('theta')\n\nexpr1 = r * sin(theta) + O(r**4)\nexpr2 = r * expr1\nexpr3 = expand(expr2)\n\nprint(integrate(expr1, (theta, 0, 2*pi))) # -> O(r**4) (OK)\nprint(integrate(expr2, (theta, 0, 2*pi))) # -> 0       (wrong! should be O(r**5) as below)\nprint(integrate(expr3, (theta, 0, 2*pi))) # -> O(r**5) (OK)\n```\nHere `expr2` and `expr3` are the same expression, but one is expanded while the other is not. \nHowever their integration gives a different result.\n\nI could not find any clue in the documentation of SymPy about big O notation and integration, is it working well?\n\n"
+}

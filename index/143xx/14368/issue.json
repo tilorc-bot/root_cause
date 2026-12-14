@@ -1,0 +1,15 @@
+{
+  "number": 14368,
+  "title": "Shouldn't be dup_count_complex_roots() == count non-real roots?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2018-03-02T07:14:47Z",
+  "updated_at": "2019-02-26T02:32:16Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14368",
+  "body": "An example:\n```\nIn [1]: R, x = ring(\"x\", QQ)\n\nIn [2]: f = x**4 + x**3 - x + 1\n\nIn [3]: R.dup_count_complex_roots(f)\nOut[3]: 4\n\nIn [4]: f.is_squarefree\nOut[4]: True\n\nIn [5]: len(R.dup_isolate_complex_roots_sqf(f))\nOut[5]: 4\n\nIn [6]: g = (x - 1)*f\n\nIn [7]: g.is_squarefree\nOut[7]: True\n\nIn [8]: R.dup_count_complex_roots(g)\nOut[8]: 5\n\nIn [9]: len(R.dup_isolate_complex_roots_sqf(g))\nOut[9]: 4\n```\n\nApparently, dup_count_complex_roots and dup_isolate_complex_roots_sqf use different convention.  First - count all roots.  Second - return only roots with nonzero imaginary part."
+}

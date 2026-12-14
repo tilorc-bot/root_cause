@@ -1,0 +1,16 @@
+{
+  "number": 14918,
+  "title": "Bug: Simplify, Piecewise, Q.is_true, assuming don't make sense",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "simplify"
+  ],
+  "created_at": "2018-07-14T14:08:37Z",
+  "updated_at": "2019-02-09T01:42:27Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14918",
+  "body": "sensible:\n```\nMathematica 11.1.0 Kernel for Microsoft Windows (64-bit)\nCopyright 1988-2017 Wolfram Research, Inc.\n\nIn[1]:= Assuming[Abs[x] < 1,  Simplify[Piecewise[{{a, Abs[x] < 1}, {b, True}}]]]\n\nOut[1]= a\n\nIn[2]:=\n```\nnot sensible:\n```\nPython 3.6.4 (default, Jan  7 2018, 15:53:53) \nType \"copyright\", \"credits\" or \"license\" for more information.\n\nIPython 4.2.1 -- An enhanced Interactive Python.\n?         -> Introduction and overview of IPython's features.\n%quickref -> Quick reference.\nhelp      -> Python's own help system.\nobject?   -> Details about 'object', use 'object??' for extra details.\n\nIn [1]: from sympy import *\n\nIn [2]: from sympy.abc import a, b, x\n\nIn [3]: with assuming(Q.is_true(abs(x) < 1)): print(simplify(Piecewise((a, abs(x) < 1), (b, True))))\n\nPiecewise((a, Abs(x) < 1), (b, True))\n\nIn [5]: \n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 29107,
+  "title": "Implement time-dependent base scalars in the vector module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "vector"
+  ],
+  "created_at": "2026-02-05T20:47:31Z",
+  "updated_at": "2026-02-06T10:52:54Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/29107",
+  "body": "Consider a Cartesian system, a spherical system, and a particle moving on the surface of a sphere of radius `r`. The velocity of the particle can be computed by taking the time derivative of the position vector:\n\n<img width=\"338\" height=\"164\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/970546e9-15a6-4e43-8fd0-400cefbd1f39\" />\n\nSymPy is computing a wrong result:\n\n```py\nfrom sympy import *\nfrom sympy.vector import CoordSys3D, express\nt = symbols(\"t\") # time\nC = CoordSys3D(\"C\")\nS = C.create_new(\"S\", transformation=\"spherical\")\nr, theta, phi = S.base_scalars()\ne_r, e_theta, e_phi = S.base_vectors()\n# position vector\np = r * e_r\n# velocity vector\nv = p.diff(t)\nv\n# out: 0 (vector zero)\n```\n\nWe can see that the transformation from spherical to cartesian is correct:\n\n```py\nS.transformation_to_parent()\n# (S.r*sin(S.theta)*cos(S.phi), S.r*sin(S.phi)*sin(S.theta), S.r*cos(S.theta))\n```\n\nHere, `S.r, S.theta, S.phi` are instances of  `BaseScalar`. Let's check that base unit vectors are expressed correctly in the cartesian system:\n\n```py\nprint(express(e_r, C))\n# (sin(S.theta)*cos(S.phi))*C.i + (sin(S.phi)*sin(S.theta))*C.j + (cos(S.theta))*C.k\nprint(express(e_theta, C))\n# (cos(S.phi)*cos(S.theta))*C.i + (sin(S.phi)*cos(S.theta))*C.j + (-sin(S.theta))*C.k\nprint(express(e_phi, C))\n# (-sin(S.phi))*C.i + (cos(S.phi))*C.j\n```\n\nThey are good. Now, let's take their time derivative:\n\n```py\nprint(express(e_r, C).diff(t))\n# 0 (vector zero)\nprint(express(e_theta, C).diff(t))\n# 0 (vector zero)\nprint(express(e_phi, C).diff(t))\n# 0 (vector zero)\n```\n\nThe problem is that `BaseScalar` acts like a symbol, so it is unaware of the time dependence. To implement the desired behavior, `BaseScalar` should act like an undefined function of time. Here are some notes:\n\n<img width=\"731\" height=\"458\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/0abc6538-5411-4ead-8f13-6d2b68602c27\" />"
+}

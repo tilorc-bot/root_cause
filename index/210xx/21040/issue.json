@@ -1,0 +1,16 @@
+{
+  "number": 21040,
+  "title": "Unevaluated `Mod` node contains large integers cannot be evaluated",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "functions"
+  ],
+  "created_at": "2021-03-05T04:08:49Z",
+  "updated_at": "2021-03-11T23:50:49Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21040",
+  "body": "```python\nimport sympy\nimport sys\nfrom sympy import N, sqrt, Mod\nprint()\nprint(sys.version)\nprint(sympy.__version__)\n\n\ne=(\n\t7734043559142197183103118037623786938037237389312951610593388932346002789141178639329662491882895667097082265600000000000\n\t-\n\t2923193698061588667580827727825975899020305383427191489666859467906833970547985241432587015720283460060137270771214832317*sqrt(7)\n\t) % sqrt(7)\nassert e.func==Mod\nassert N(e, 1000).func==Mod\nassert N(e, 1000, maxn=5000).func==Mod\n```\n\nAll the assertions passes (`N` doesn't work)."
+}

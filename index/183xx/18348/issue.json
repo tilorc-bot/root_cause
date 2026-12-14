@@ -1,0 +1,17 @@
+{
+  "number": 18348,
+  "title": "Refactor the ODE module using classes for solvers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "Performance",
+    "solvers.dsolve"
+  ],
+  "created_at": "2020-01-15T22:19:44Z",
+  "updated_at": "2021-03-28T16:36:07Z",
+  "closed_at": null,
+  "comments": 20,
+  "url": "https://github.com/sympy/sympy/issues/18348",
+  "body": "This is a suitable GSOC idea.\n\nCurrently the ODE module (sympy/solvers/ode.py) which implements the `dsolve` function is messy. The code there would be easier to understand and maintain if each of the separate solvers was implemented as a class.\n\nThe idea here is to have classes like\n```python\nclass Solver:\n    def __init__(self, eq, func):\n        # Store the inputs passed to dsolve\n        self.eq = eq\n        self.func = func\n\nclass FirstLinear(Solver):\n    def match(self):\n        # return True if this method can solve the equation\n\n    def get_general_solution(self):\n        # return the general solution\n```\n\nThe `dsolve` can be rewritten so it looks more like this:\n```python\nall_solvers = [\n    FirstLinear,\n    ...\n]\n\ndef dsolve(eq, func):\n    solvers = []\n    for solvercls in all_solvers:\n        solver = solvercls(eq, func)\n        if solver.matches():\n            solvers.append(solver)\n\n    # Get the first solver that matched and use it to return the solution\n    return solvers[0].get_general_solution()\n```\nRewriting the code like this will make it much easier to understand and maintain. This can be done one solver at a time so if interested in this as a GSOC idea you could start beforehand by doing one or two solvers.\n\nThe real benefit of doing this will come at the end when `dsolve` can be written like\n```python\ndef dsolve(eq, func):\n    solvers = []\n    for solvercls in all_solvers:\n        solver = solvercls(eq, func)\n        if solver.matches():\n            # Shortcut this loop and return the solution immediately\n            return solver.get_general_solution()\n```\nThis will make dsolve *much* faster for most ODEs."
+}

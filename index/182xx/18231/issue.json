@@ -1,0 +1,15 @@
+{
+  "number": 18231,
+  "title": "trigsimp doesn't simplify completely",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-01-04T19:05:49Z",
+  "updated_at": "2020-01-04T20:32:31Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/18231",
+  "body": "`trigsimp((cos(x-pi*cos(x))-cos(x+pi*cos(x)))*cos(x))` gives `2sin(x)cos(x)sin(pi*cos(x))` and `trigsimp(trigsimp((cos(x-pi*cos(x))-cos(x+pi*cos(x)))*cos(x)))` gives `sin(2x)sin(pi*cos(x))`"
+}

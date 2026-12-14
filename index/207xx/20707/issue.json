@@ -1,0 +1,15 @@
+{
+  "number": 20707,
+  "title": "_af_rmuln function does not work for more than 8 inputs.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "combinatorics"
+  ],
+  "created_at": "2021-01-01T15:26:55Z",
+  "updated_at": "2021-01-10T07:41:19Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20707",
+  "body": "'_af_rmuln()' in sympy>combinatorics>permutations.py is defined for each number of inputs separately. Does not work for more than 8 inputs.\n\n```\nif m == 3:\n        p0, p1, p2 = a\n        return [p0[p1[i]] for i in p2]\n    if m == 4:\n        p0, p1, p2, p3 = a\n        return [p0[p1[p2[i]]] for i in p3]\n    if m == 5:\n        p0, p1, p2, p3, p4 = a\n        return [p0[p1[p2[p3[i]]]] for i in p4]\n    if m == 6:\n        p0, p1, p2, p3, p4, p5 = a\n        return [p0[p1[p2[p3[p4[i]]]]] for i in p5]\n    if m == 7:\n        p0, p1, p2, p3, p4, p5, p6 = a\n        return [p0[p1[p2[p3[p4[p5[i]]]]]] for i in p6]\n    if m == 8:\n        p0, p1, p2, p3, p4, p5, p6, p7 = a\n        return [p0[p1[p2[p3[p4[p5[p6[i]]]]]]] for i in p7]\n    if m == 1:\n        return a[0][:]\n    if m == 2:\n        a, b = a\n        return [a[i] for i in b]\n    if m == 0:\n        raise ValueError(\"String must not be empty\")\n```\n\nThis is a very cumbersome way for the code to be written, and cannot be replicated for more inputs."
+}

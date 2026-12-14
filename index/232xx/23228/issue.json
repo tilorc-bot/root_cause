@@ -1,0 +1,15 @@
+{
+  "number": 23228,
+  "title": "EPath improvement for setting value of sub-expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2022-03-12T14:17:05Z",
+  "updated_at": "2022-04-03T21:47:38Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23228",
+  "body": "Hello,\nI find it a bit weird how to change a sub-expression inside an expression. The first line below is impossible. The second line works, but is not very intuitive and is unnecessarily complicated.\n```\nEXPR.args[0].args[1] = NEW_SUB_EXPRESSION   # Impossible\nepath(\"/[1]/[0]\", EXPR, lambda subexpr: NEW_SUB_EXPRESSION)   # Works\n```\nCould the situation be improved in such a way that the two lines below would work?\n```\nEPath(\"/[1]/[0]\").set(EXPR, NEW_SUB_EXPRESSION)\nepath(\"/[1]/[0]\", EXPR, repl=NEW_SUB_EXPRESSION)\n```\nThis would imply creating a set() method in EPath, which would simply call apply() in the background. If you are not affraid, I could write the change and send a pull request."
+}

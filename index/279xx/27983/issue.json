@@ -1,0 +1,18 @@
+{
+  "number": 27983,
+  "title": "sympy.Eq cannot evaluate some expressions with sympy.oo",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "core.evalf",
+    "core.relational",
+    "functions"
+  ],
+  "created_at": "2025-04-23T09:38:42Z",
+  "updated_at": "2025-04-23T10:29:03Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27983",
+  "body": "The example of what sympy.Eq cannot evaluate (it just runs without printing result):\n```\nimport sympy as sp\nsp.init_printing()\nx = sp.symbols('x')\n\n# Calculation (definite integral which equals to infinity)\ne1 = sp.Integral(1/x, (x, 0, 1))\ne2 = e1.doit()\n\n# The following works fine (i.e. the simple calculation above is correct)\nprint(e1, e2)\n\n# The following just runs, prints nothing and never stops (until keyboard interrupt)\nsp.Eq(e1, e2)\n```\nVersion of my software: Win11, Python 3.11.6, Sympy 1.12\nThanks in advance for any explanation."
+}

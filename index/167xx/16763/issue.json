@@ -1,0 +1,15 @@
+{
+  "number": 16763,
+  "title": "Key Invariance not ensured",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2019-05-01T08:26:43Z",
+  "updated_at": "2019-05-07T14:32:32Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/16763",
+  "body": "\"Every well-formed SymPy expression must either have empty args or satisfy expr == expr.func(*expr.args).\"\nHowever, \nfollowing returns false. \n    expr = r\"(90-1)*2\"\n    sym = latex2sympy(expr)\n    sym2 = sym.func(*sym.args)\n    print sym == sym2 // false\n\nWhat is well-formed anyway?"
+}

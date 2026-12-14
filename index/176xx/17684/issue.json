@@ -1,0 +1,15 @@
+{
+  "number": 17684,
+  "title": "use Rubi within SymPy",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.rubi"
+  ],
+  "created_at": "2019-10-02T00:22:30Z",
+  "updated_at": "2019-10-02T21:23:25Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17684",
+  "body": "Hi,\n\nI would like to use Rubi within SymPy. https://rulebasedintegration.org/downloadRubi.html\nDoes it require a special installation or something? Or is `sympy.integrate` already silently using Rubi when I ask it to integrate a function?\nI have a `sympy/integrals/rubi` folder in my anaconda SymPy installation, but I'm not sure whether SymPy actually uses it.\n\nThank you\n"
+}

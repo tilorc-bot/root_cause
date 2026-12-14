@@ -1,0 +1,15 @@
+{
+  "number": 29814,
+  "title": "The docstring style guide has no guidance for class attributes",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2026-05-30T19:03:47Z",
+  "updated_at": "2026-11-12T00:56:28Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/29814",
+  "body": "There are classes in SymPy which have attributes and the numpydoc style guide gives guidance on how to document the attributes in the class docstring, but our style guide does not offer any recommendations for this.\n\nnumpydoc guidance: https://numpydoc.readthedocs.io/en/latest/format.html#documenting-classes\n\nMany SymPy classes (most that are mathematical in nature) do not have attributes so maybe that explains why we have no guidance.\n\nIt would be helpful if we had guidance on this. Should we follow the numpydoc guide, for example?\n\nThis is a request to have some guidance for this added to our docstring style guide."
+}

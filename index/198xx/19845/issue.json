@@ -1,0 +1,18 @@
+{
+  "number": 19845,
+  "title": "Conjugation for noncommutative multiplication is wrong",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "Wrong Result",
+    "algebras",
+    "core"
+  ],
+  "created_at": "2020-07-26T10:44:58Z",
+  "updated_at": "2025-01-04T16:46:08Z",
+  "closed_at": null,
+  "comments": 17,
+  "url": "https://github.com/sympy/sympy/issues/19845",
+  "body": "```python3\n>>> from sympy import *\n>>> x, y = symbols('x y', commutative=False)\n>>> conjugate(x * y)\nconjugate(x)*conjugate(y)\n```\n\nAs in the example for quaternion, `conjugate(x * y)` actually equals `conjugate(y)*conjugate(x)` than `conjugate(x)*conjugate(y)`\n\n```python3\n>>> from sympy.algebras.quaternion import Quaternion\n>>> a = Quaternion(1, 2, 3, 4)\n>>> b = Quaternion(5, 6, 7, 8)\n\n>>> conjugate(a * b)\n(-60) + (-12)*i + (-30)*j + (-24)*k\n>>> conjugate(a) * conjugate(b)\n(-60) + (-20)*i + (-14)*j + (-32)*k\n>>> conjugate(b) * conjugate(a)\n(-60) + (-12)*i + (-30)*j + (-24)*k\n```\nSo now I would raise a question that conjugate should be `conjugate(y)*conjugate(x)`,\n\nBut I think that there is no universal property for noncommutative algebra for conjugation because `conjugate(x*y) == conjugate(x)*conjugate(y)` is true for matrix multiplication.\n![image](https://user-images.githubusercontent.com/34944973/88477060-d6cc6a00-cf77-11ea-98cd-bee9d56066ff.png)\n![image](https://user-images.githubusercontent.com/34944973/88477109-5bb78380-cf78-11ea-8475-cc3362475c89.png)\n"
+}

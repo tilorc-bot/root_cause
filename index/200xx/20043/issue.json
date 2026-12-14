@@ -1,0 +1,15 @@
+{
+  "number": 20043,
+  "title": "Solving an integral without manual substitution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2020-09-03T14:33:23Z",
+  "updated_at": "2020-09-06T01:52:58Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/20043",
+  "body": "I have still not managed to figure this out after some months. I have an integral that cannot be solved with the default arguments. I need to specifically perform a substitution to find the result.\n\nBut all this is user-inputted and I will have no knowledge of the integrand. So I need to treat this integral the same way, in code, as any other. Is there any way I can achieve this? That is, I want one function to treat regular integrals and these ones. Checking the structure of the integral with if statements is a last resort.\n\n```python\nfrom sympy import *\n\na, b, x, t = symbols('a b x t', positive=True)\nintegrand = (x/b)**a * (ln(x/b))**2 * a*x**(a-1)/b**a * exp(-(x/b)**a)\n\nresult = Integral(integrand, (x, 0, oo))\nresult = result.transform((x/b)**a, t)  # let t = (x/b)**a\n# correct result\nprint(result.doit())\n\n# but this just hangs\nprint(integrate(integrand, (x, 0, oo)))\n```\n\nAny help much appreciated."
+}

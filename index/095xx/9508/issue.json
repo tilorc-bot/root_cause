@@ -1,0 +1,17 @@
+{
+  "number": 9508,
+  "title": "Almost a name conflict: `transpose`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions",
+    "matrices",
+    "matrices.expressions"
+  ],
+  "created_at": "2015-06-11T10:52:33Z",
+  "updated_at": "2020-02-02T15:05:46Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/9508",
+  "body": "Definitions:\n`sympy.matrices.expressions.transpose` (matrix transposition)\n`sympy.functions.elementary.complexes` (I'm unsure what this does, it this an adjoint followed by conjugating items when applied to a matrix?)\n\nIn the SymPy namespace, we have `Transpose` (from `matrices`) and `transpose` (from `complexes`).\nThis is bound to be confusing for people who work with complex matrices.\n\nI'm not sure what the best course of action is.\n"
+}

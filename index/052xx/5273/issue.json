@@ -1,0 +1,18 @@
+{
+  "number": 5273,
+  "title": "LUdecompositionFF and det_bareis are returning fractions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "matrices",
+    "polys"
+  ],
+  "created_at": "2011-02-01T00:00:46Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/5273",
+  "body": "```\nLUdecompositionFF and det_bareis (determinant using bareis algorithms) are very useful functions when the matrices are full of symbols. However, the current implementations do not do a good job of dividing out the factors.\n\nFor example LUdecompositionFF has:\n\nU[i,j] = (Ukk*U[i,j]-U[k,j]*Uik)/oldpivot\n\nThe theory guarantees that oldpivot divides Ukk*U[i,j]-U[k,j]*Uik, however the sympy '/' does not go that deep.\n\ndet_bareis does:\n\nD = M[k,k]*M[i,j] - M[i,k]*M[k,j]\nD /= M[k-1,k-1]\nM[i,j] = Poly.cancel(D)\n\nAgain, the theory guarantees that D has a denominator of 1, but Poly.cancel does not complete the full division.\n\n\nTherefore, I propose that that 'div' be used in both functions. LUdecompositionFF would look like:\n\nU[i,j] = div(Ukk*U[i,j]-U[k,j]*Uik),oldpivot,*symbols)[0]\n\ndet_bareis would look like:\nD = div(D,M[k-1,k-1],*symbols)\n\nBecause div requires symbols to do the division, we would need to add them as parameters to the functions\n\ndef LUdecompositionFF(self,*symbols):\n    ...\n\n\ndef det_bareis(self,*symbols):\n    ...\n\nThese changes will produce fraction free results (as expected), and yield faster execution since div is fast.\n\nthank you,\nrosen diankov,\n```\n\nOriginal issue for #5273: http://code.google.com/p/sympy/issues/detail?id=2174\nOriginal author: https://code.google.com/u/ffxvzero@gmail.com/\n"
+}

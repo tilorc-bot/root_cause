@@ -1,0 +1,15 @@
+{
+  "number": 11254,
+  "title": "Integration of sech and csch functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2016-06-18T17:09:24Z",
+  "updated_at": "2022-06-23T03:40:23Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/11254",
+  "body": "Sympy does not evaluate the integrals involving the hyperbolic secant and hyperbolic cosecant functions when I try to do so.\n\n```\nIn [1]: import sympy\n\nIn [2]: sympy.init_session()\nIPython console for SymPy 1.0 (Python 3.5.1-64-bit) (ground types: gmpy)\n...\n\nIn [3]: integrate(sech(x), (x, 0, 1))\nOut [3]:\n1\n⌠          \n⎮ sech(x) dx\n⌡           \n0\n\nIn [4]: integrate(sech(x)**2, x)\nOut[4]: \n⌠            \n⎮     2      \n⎮ sech (x) dx\n⌡        \n```\n\nThe result is similar for `csch`.  However, `sinh`, `cosh`, `tanh`, and `coth` all evaluate as expected, so I can do\n\n```\nIn [5]: integrate(1/cosh(x)**2, x)\nOut[5]:\n       ⎛x⎞  \n 2⋅tanh⎜─⎟  \n       ⎝2⎠  \n────────────\n    2⎛x⎞    \ntanh ⎜─⎟ + 1\n     ⎝2⎠    \n\nIn [6]: _.simplify()\nOut [6]: tanh(x)\n```\n\nwhich is the result I expected for integrating `sech(x)**2`.  Is there a reason for this behavior?\n"
+}

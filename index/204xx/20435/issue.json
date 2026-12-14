@@ -1,0 +1,17 @@
+{
+  "number": 20435,
+  "title": "FCodePrinter and Integer arguments",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "codegen",
+    "printing"
+  ],
+  "created_at": "2020-11-16T15:56:31Z",
+  "updated_at": "2026-02-13T13:38:16Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/20435",
+  "body": "How can I overcome the error which this code generates:\n\n```\nimport sympy as sp\nfrom sympy.utilities.autowrap import autowrap\nfrom sympy.printing.fcode import FCodePrinter\nfrom sympy.utilities.codegen import FCodeGen\nx = sp.Symbol('x')\nn = sp.Symbol('n', integer= True)\nexp = sp.besselj(n+1,x**2)\nprinter = FCodePrinter(settings={'user_functions':{'besselj':'BESJN'}})\nbesjn = autowrap(exp, args=[n,x], backend=\"f2py\", code_gen=FCodeGen(printer=printer),tempdir='autowraptmp')\n```\nThe error is\n```wrapped_code_0.f90:14:17:\n   14 | autofunc = BESJN(n + 1.0d0, x**2)\n      |                 1\nError: 'n' argument of 'besjn' intrinsic at (1) must be INTEGER\n```\nwhich due to FCodePrinter replacing an integer in the function argument with the float.\nRemoving +1 from `exp = sp.besselj(n+1,x**2)` is working fine."
+}

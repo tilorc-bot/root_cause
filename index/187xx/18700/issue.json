@@ -1,0 +1,15 @@
+{
+  "number": 18700,
+  "title": "Undefined function and commutative assumption",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2020-02-21T10:13:02Z",
+  "updated_at": "2020-02-22T09:42:21Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/18700",
+  "body": "Sympy v1.5.1.\n\nI have a few examples and I'm not sure if the output is correct, so if I'm wrong please say so...\n\n```\nh = sp.Function(\"h\")\nh.is_commutative\n\n>>> <property at 0x7fd434158230>\n```\nHere I was expecting `None`, after all I didn't set the property.\n\nNow I apply the undefined function (with unset commutative property) to some arguments: the commutative nature has been correctly determined from its arguments.\n\n```\na = sp.Symbol(\"a\")\nb = sp.Symbol(\"b\", commutative=False)\nprint(h(a).is_commutative, h(b).is_commutative, h(a, b).is_commutative)\n\n>>> True False False\n```\n\nNow I set the commutative property of the undefined function to `False`. The output appears good to me.\n\n```\nh = sp.Function(\"h\", commutative=False)\nprint(h.is_commutative, h(a).is_commutative, h(b).is_commutative, h(a, b).is_commutative)\n\n>>> False False False False\n```\n\nHowever, if I set the commutative property of the undefined function to `True`:\n\n```\nh = sp.Function(\"h\", commutative=True)\nprint(h.is_commutative, h(a).is_commutative, h(b).is_commutative, h(a, b).is_commutative)\n\n>>> True True True True\n```\n\nI was expecting `h(b).is_commutative, h(a, b).is_commutative` to be both `False`, since `b` is non-commutative.\n\nSeems like that if the commutative property is set on the undefined function it will not check the commutative nature of the arguments. Is this the way it is supposed to work? "
+}

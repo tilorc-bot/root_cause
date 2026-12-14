@@ -1,0 +1,15 @@
+{
+  "number": 10430,
+  "title": "`solveset` has problem handling equations in the form `f(x)*g(x) = 0` for x complex",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2016-01-20T07:47:14Z",
+  "updated_at": "2018-04-16T16:51:19Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/10430",
+  "body": "``` Python\n>>> eq = (x-1)*sin(x)\n... solveset(eq, x, domain=S.Complexes)\n...\n{x | x ∊ ℂ ∧ (x - 1)⋅sin(x) = 0}\n```\n\nHowever, if the argument is assumed to be real then the equation can be solved:\n\n``` Python\n>>> solveset(eq, x, domain=S.Reals)\n{1} ∪ {2⋅n⋅π | n ∊ ℤ} ∪ {2⋅n⋅π + π | n ∊ ℤ}\n```\n\nI believe the discrepancy lies in the different implementation of `solveset_complex` and `solveset_real`. When there former is called, the given expressions are always expanded as long as its denominator part does not contain the variable to solve:\n\n``` Python\n# solvers/solveset.py\ndef solveset_complex(f, symbol):\n    ...\n    if not fraction(f)[1].has(symbol):\n        f = expand(f)\n    ...\n```\n\nThus after the expansion `f` changes to `x*sin(x) - sin(x)`, losing its product structure. \nHowever, in the case of `solveset_real` the expansion is carried out only if the expression in question is a rational function, so the product structure is preserved and `solveset_real` can proceed to solve each part of the product:\n\n``` Python\n# solvers/solveset.py\ndef solveset_real(f, symbol):\n    ...\n    if not symbol in fraction(f)[1].free_symbols and f.is_rational_function():\n        f = expand(f)\n    ...\n```\n\nCould anybody help explain the implementation differences? Simply copying lines from `solveset_real` to `solveset_complex` does break some tests.\n"
+}

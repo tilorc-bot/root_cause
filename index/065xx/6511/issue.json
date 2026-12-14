@@ -1,0 +1,17 @@
+{
+  "number": 6511,
+  "title": "Targed expansion",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2012-10-01T16:03:42Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/6511",
+  "body": "[We](https://groups.google.com/forum/?fromgroups=#!topic/sympy/pCcmpkhpbL8) want a way to expand something like\n\n```python\n(x + a)*(b + c + x + y) in only a, b, and c, resulting in x*(x + y) + x*b + a*b + x*c + a*c + a*(x + y).\n```\n```\nOriginal issue for #6511: http://code.google.com/p/sympy/issues/detail?id=3412\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n```"
+}

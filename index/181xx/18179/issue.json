@@ -1,0 +1,15 @@
+{
+  "number": 18179,
+  "title": "NameError from lambdify with hyper/exp_polar",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2019-12-30T14:08:32Z",
+  "updated_at": "2020-04-29T21:39:52Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/18179",
+  "body": "Functions involving `hyper` or `exp_polar` don't lambdify correctly:\n```julia\nIn [99]: lam = lambdify(x, hyper([1], [1], x))                                                                                    \n\nIn [100]: lam(1)                                                                                                                  \n---------------------------------------------------------------------------\nNameError                                 Traceback (most recent call last)\n<ipython-input-100-8dfdd37fe1f2> in <module>\n----> 1 lam(1)\n\n<lambdifygenerated-7> in _lambdifygenerated(x)\n      1 def _lambdifygenerated(x):\n----> 2     return (hyper((1,), (1,), x))\n\nNameError: name 'hyper' is not defined\n\nIn [101]: lam = lambdify(x, exp_polar(x))                                                                                         \n\nIn [102]: lam(1)                                                                                                                  \n---------------------------------------------------------------------------\nNameError                                 Traceback (most recent call last)\n<ipython-input-102-8dfdd37fe1f2> in <module>\n----> 1 lam(1)\n\n<lambdifygenerated-8> in _lambdifygenerated(x)\n      1 def _lambdifygenerated(x):\n----> 2     return (exp_polar(x))\n\nNameError: name 'exp_polar' is not defined\n```\nThis causes `nsolve` to fail for equations involving these functions as in here:\nhttps://stackoverflow.com/a/59532115/9450991"
+}

@@ -1,0 +1,13 @@
+{
+  "number": 23523,
+  "title": "Q: where I can find `sympylive` sphinx extension?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2022-05-19T17:35:28Z",
+  "updated_at": "2022-05-20T19:32:50Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/23523",
+  "body": "I'm trying to build `sympy` documentation and I found that it needs `sympylive` module.\nWhere I can find it? 🤔 \n```console\n+ /usr/bin/sphinx-build -n -T -b man doc/src build/sphinx/man\nRunning Sphinx v4.5.0\nfatal: not a git repository (or any parent up to mount point /home/tkloczko)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n/home/tkloczko/rpmbuild/BUILD/sympy-sympy-1.10.1/doc/src/conf.py:279: UserWarning: Failed to get the git commit hash as the command 'git rev-parse HEAD' is not working. The commit hash will be assumed as the SymPy master, but the lines may be misleading or nonexistent as it is not the correct branch the doc is built with. Check your installation of 'git' if you want to resolve this warning.\n  warnings.warn(\nloading translations [en]... done\n\nTraceback (most recent call last):\n  File \"/usr/lib/python3.8/site-packages/sphinx/registry.py\", line 425, in load_extension\n    mod = import_module(extname)\n  File \"/usr/lib64/python3.8/importlib/__init__.py\", line 127, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n  File \"<frozen importlib._bootstrap>\", line 1014, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 991, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 973, in _find_and_load_unlocked\nModuleNotFoundError: No module named 'sympylive'\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/usr/lib/python3.8/site-packages/sphinx/cmd/build.py\", line 272, in build_main\n    app = Sphinx(args.sourcedir, args.confdir, args.outputdir,\n  File \"/usr/lib/python3.8/site-packages/sphinx/application.py\", line 223, in __init__\n    self.setup_extension(extension)\n  File \"/usr/lib/python3.8/site-packages/sphinx/application.py\", line 380, in setup_extension\n    self.registry.load_extension(self, extname)\n  File \"/usr/lib/python3.8/site-packages/sphinx/registry.py\", line 428, in load_extension\n    raise ExtensionError(__('Could not import extension %s') % extname,\nsphinx.errors.ExtensionError: Could not import extension sympylive (exception: No module named 'sympylive')\n\nExtension error:\nCould not import extension sympylive (exception: No module named 'sympylive')\n```\n"
+}

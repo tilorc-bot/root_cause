@@ -1,0 +1,16 @@
+{
+  "number": 16458,
+  "title": "symbolic parallel computing.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "Performance"
+  ],
+  "created_at": "2019-03-27T07:36:23Z",
+  "updated_at": "2019-03-27T12:32:37Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/16458",
+  "body": "For some symbolic computing (especially for finding high level derivatives) with sympy, it will be time-consuming with single thread. If there is a possibility, for the symbolic computing which can build into small parts (like differentiate with addition expression), it will be awesome when enabling multi-process. "
+}

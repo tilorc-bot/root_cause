@@ -1,0 +1,17 @@
+{
+  "number": 6788,
+  "title": "Remove DeferredVector",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2013-03-10T05:25:07Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/6788",
+  "body": "```\nDoes anyone use this?  I'm not sure what its purpose is.\n```\n\nOriginal issue for #6788: http://code.google.com/p/sympy/issues/detail?id=3689\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 5301,
+  "title": "Get Gates working with symbolic controls and targets.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "imported",
+    "physics.quantum"
+  ],
+  "created_at": "2011-03-02T18:57:39Z",
+  "updated_at": "2026-01-04T20:27:39Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/5301",
+  "body": "```\nCurrent Gate objects have to have Integer arguments like X(0).  We need to expand this to take things like X('i') so we can do gate transformations.\n```\n\nOriginal issue for #5301: http://code.google.com/p/sympy/issues/detail?id=2202\nOriginal author: https://code.google.com/u/110706953761515533762/\nOriginal owner: https://code.google.com/u/110706953761515533762/\n"
+}

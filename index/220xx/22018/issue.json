@@ -1,0 +1,15 @@
+{
+  "number": 22018,
+  "title": "Proper support for Nand, Nor, and Xnor",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "logic"
+  ],
+  "created_at": "2021-09-04T12:44:21Z",
+  "updated_at": "2021-12-13T15:49:23Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/22018",
+  "body": "Right now `Nand`, `Nor`, and `Xnor` are rewritten as `Not(And(...))` and so on. This is useful it one considers that most of the simplifications etc only support `And`, `Or`, and `Xor`. However, from a circuit perspective it is typically better to expression the boolean expressions (or rather realize the circuit) using `Nand` and `Nor` (not so much `Xnor`). Hence, it would be better if `Nand` and `Nor` developed into a proper class with its own methods and the possibility to rewrite to different forms.\n\nA foundation here are the https://en.wikipedia.org/wiki/De_Morgan%27s_laws which can be used to transform any sum of products (dnf/or of ands) expression into a nand of nands and any product of sums (cnf/and of ors) into a nor of nor. Hence, there should be easy support to perform at least these transformations."
+}

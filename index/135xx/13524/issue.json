@@ -1,0 +1,15 @@
+{
+  "number": 13524,
+  "title": "make hydrogen functions allow symbolic input",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics"
+  ],
+  "created_at": "2017-10-23T20:50:07Z",
+  "updated_at": "2021-01-17T06:04:47Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/13524",
+  "body": "There are many tests like `if foo.is_integer and (foo < 1):` in the hydrogen.py file. These will fail if someone passes `Symbol('i', integer=True)` but won't fail for generic `Symbol('i')`. Perhaps it would be better to return a Piecewise like:\n\n```\nPiecewise((f(a, b, c), And(a < 1, b > 0, abs(c) > a)), (S.NaN, True))\n```\n\nwhich will default to f(a,b,c) if the assumptions are right, else remain Piecewise or become nan if some assumption is wrong at instantiation *or later* when replacing `a,b,c` with actual numbers."
+}

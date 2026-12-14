@@ -1,0 +1,15 @@
+{
+  "number": 13321,
+  "title": "autowrap sparse matrix with cython",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2017-09-18T13:18:25Z",
+  "updated_at": "2019-02-28T01:13:55Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/13321",
+  "body": "I started off by wanting to see if sympy does something clever when generating C code for sparse matrices (something like `memset`  to set zeros and then only setting the relevant elements). \n\nThe answer to that seems to be no, but instead what I ran into was I think a simple bug.\n\n```\nimport sympy as sp\nfrom sympy.utilities.autowrap import autowrap\nfrom sympy.matrices import SparseMatrix\n\na,b=sp.symbols('a,b')\nM=SparseMatrix(3,3,0)\nM[0,1]=a\nM[1,2]=b\nautowrap(M,args=[a,b],backend='cython',tempdir='.')\n```\nThrew an error when compiling. See the generated C code -- `autofunc` is being declared as a `double` but treated as `double*`.\n\n```\n#include \"wrapped_code_5.h\"\n#include <math.h>\n\ndouble autofunc(double a, double b) {\n\n   double autofunc_result;\n   autofunc_result[0] = 0;\n   autofunc_result[1] = a;\n   autofunc_result[2] = 0;\n   autofunc_result[3] = 0;\n   autofunc_result[4] = 0;\n   autofunc_result[5] = b;\n   autofunc_result[6] = 0;\n   autofunc_result[7] = 0;\n   autofunc_result[8] = 0;\n   return autofunc_result;\n\n}\n```"
+}

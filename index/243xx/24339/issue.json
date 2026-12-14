@@ -1,0 +1,15 @@
+{
+  "number": 24339,
+  "title": "change location of legend",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2022-12-02T08:18:45Z",
+  "updated_at": "2022-12-02T11:16:04Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/24339",
+  "body": "it defaults to upper right\nneed to add a way to change the default location of legend in sympy plot, without having to convert the plot to matplotlib\n\n![image](https://user-images.githubusercontent.com/114392296/205247984-0ed65766-ff1f-494a-a5d2-06e0925fa18d.png)\n"
+}

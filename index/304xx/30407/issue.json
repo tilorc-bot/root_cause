@@ -1,0 +1,13 @@
+{
+  "number": 30407,
+  "title": "Add test to prevent direct import of mpmath",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-09-03T21:47:33Z",
+  "updated_at": "2026-09-09T08:14:02Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/30407",
+  "body": "We should not allow expressions like:\n\n```python\nimport mpmath\nfrom mpmath import workprec\n```\n\ncorrect way is to add relative imports inside methods:\n\n```python\nfrom sympy.external.mpmath import prec_to_dps, local_workprec\n```\n\nThis could be enforced by a code quality check."
+}

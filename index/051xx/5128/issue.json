@@ -1,0 +1,18 @@
+{
+  "number": 5128,
+  "title": "Poly simplification functions need a deep option",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "polys",
+    "simplify"
+  ],
+  "created_at": "2010-08-19T06:37:16Z",
+  "updated_at": "2019-08-01T12:17:25Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/5128",
+  "body": "```\nI know there is the use() function in polys11, but I think there should also just be a deep option to the Poly simplification functions like factor() and cancel() that works similar to the deep options to expand() and powsimp().  For example, suppose I want to simplify the following:\n\nIn [1]: print cancel(log((x**2 - 1)/(x + 1)))\n-log(1 + x) + log(-1 + x**2)\n\nIn [2]: print factor(log(x**2 - 1))\nlog(-1 + x**2)\n\nNow, this is how I would expect it to work:\n\nIn [3]: print cancel(log((x**2 - 1)/(x + 1)), deep=True)\nlog(-1 + x)\n\nIn [4]: print factor(log(x**2 - 1), deep=True)\nlog(-(1 + x)*(1 - x))\n\nIdeally you could then call expand() on the output of [4] and get log(x + 1) + log(-1 + x), but expand() has assumptions based restrictions on log expansion that prevent it from doing that (these make it worthless in my opinion, but that's another issue).\n```\n\nOriginal issue for #5128: http://code.google.com/p/sympy/issues/detail?id=2029\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/101069955704897915480/\n"
+}

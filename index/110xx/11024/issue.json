@@ -1,0 +1,16 @@
+{
+  "number": 11024,
+  "title": "dsolve should allow to pass in iterator for arbitrary constants",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Easy to Fix",
+    "solvers.dsolve"
+  ],
+  "created_at": "2016-04-18T18:42:29Z",
+  "updated_at": "2026-10-25T12:51:30Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/11024",
+  "body": "Right now the arbitrary constants for `dsolve` are fixed to `numbered_symbols(\"C\")`. There should be a flag to `dsolve` to pass in any iterator, similar to `cse`. \n"
+}

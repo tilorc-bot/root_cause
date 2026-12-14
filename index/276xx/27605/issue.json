@@ -1,0 +1,15 @@
+{
+  "number": 27605,
+  "title": "SymPy cannot simplify additions between Pows and Infinities",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2025-02-16T19:53:31Z",
+  "updated_at": "2026-03-28T18:21:21Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/27605",
+  "body": "```\nz = sympy.Symbol(\"z\")\n((sqrt(z) + oo)**2).refine(Q.real(sqrt(z)))\n```\nshould return `oo` but it doesn't.\n\n```\nx = sympy.Symbol(\"x\", real=True)\n((x + oo)**2)\n```\n\ndoes return `oo` howeber."
+}

@@ -1,0 +1,18 @@
+{
+  "number": 6736,
+  "title": "sympy.stats depends on old_assumptions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "assumptions",
+    "imported",
+    "stats"
+  ],
+  "created_at": "2013-02-13T08:36:41Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6736",
+  "body": "```\nin sympy/stats/crv_types.py the methods `_check` all enforce conditions on inputs.  E.g. for a normal distribution mu must be real and sigma must be positive.  \n\nThese should no longer be checked at creation but perhaps they should still exist passively or even inject themselves during computations.\n```\n\nOriginal issue for #6736: http://code.google.com/p/sympy/issues/detail?id=3637\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

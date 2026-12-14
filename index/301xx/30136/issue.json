@@ -1,0 +1,13 @@
+{
+  "number": 30136,
+  "title": "integrate ln(1+exp(2*x))",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-07-25T04:53:42Z",
+  "updated_at": "2026-07-25T04:53:42Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/30136",
+  "body": "SymPy:\n\n```python\nIn [1]: integrate(ln(1+exp(2*x)))\nOut[1]:\n                    ⌠\n                    ⎮     2⋅x\n     ⎛ 2⋅x    ⎞     ⎮  x⋅ℯ\nx⋅log⎝ℯ    + 1⎠ - 2⋅⎮ ──────── dx\n                    ⎮  2⋅x\n                    ⎮ ℯ    + 1\n                    ⌡\n```\n\nWolframAlpha:\n\n<img width=\"1040\" height=\"206\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/9a31dfc1-aab3-49a8-86ac-d409931c1dac\" />\n\nIn order to solve this integral we need to take u=exp(2*x) -> du=2*exp(2*x)*dx -> du=2*u*du. Inspecting `find_substitution`, we find that it does in fact reach this form. However, because there exists no dilog rule. The integrator skips this form and later tries IBP and returns it. In this case, the substituted form is actually solvable by the meijerg integrator, so the only issue is the inability to use it after the u-sub step."
+}

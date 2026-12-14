@@ -1,0 +1,13 @@
+{
+  "number": 28007,
+  "title": "Developer Documentation for Lark-based LaTeX parser",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-04-28T10:14:00Z",
+  "updated_at": "2025-05-03T07:36:45Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/28007",
+  "body": "As the person who set up the groundwork for the Lark-based parser, it brings me great joy to see that people are interested in making fixes and adding features to the Lark-based parser.\n\nAs a part of my GSoC project, I made sure to add documentation for the Lark parser. However, there are things which are not appropriate for normal user-facing docs, which would nonetheless be quite valuable for developers to know.\n\nSo, my question is, where should that type of \"developer documentation\" go? One option I can think of is to host it on my blog, and link to it from the SymPy docs, stating something like \"If you are interested in working on the Lark-based LaTeX parser, you should read [this](link) first.\" But what is the preferred way of doing things in SymPy?"
+}

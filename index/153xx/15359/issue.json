@@ -1,0 +1,15 @@
+{
+  "number": 15359,
+  "title": "Only install isympy with setuptools on Windows",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "IPython"
+  ],
+  "created_at": "2018-10-08T00:01:26Z",
+  "updated_at": "2019-01-30T23:41:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/15359",
+  "body": "In https://github.com/sympy/sympy/pull/13193 we install isympy with setuptools if setuptools is installed, so that it can work on Windows. But we should perhaps be more conservative and only do so on Windows, so that we don't runtime depend on pkg_resources (c.f. https://github.com/conda-forge/sympy-feedstock/pull/13#discussion_r223233385). "
+}

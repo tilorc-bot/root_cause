@@ -1,0 +1,15 @@
+{
+  "number": 21451,
+  "title": "Quotient ring with old_poly_ring behaves incorrectly",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2021-05-10T07:44:45Z",
+  "updated_at": "2021-05-19T22:16:29Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21451",
+  "body": "When constructing a quotient ring, sometimes terms that should be dropped by the quotient are left in e.g.:\n```\n>>> from sympy import *\n>>> d1, d2, d3 = symbols('d_1 d_2 d_3')\n>>> InfRing = RR.old_poly_ring(d1,d2) / [d1**2, d2**2]\n>>> d_1 = InfRing.convert(d1); d_2 = InfRing.convert(d2)\n>>> print((d_2+d_1)**2)\n2.0*d_1*d_2 + 1.0*d_2**2 + <1.0*d_1**2,1.0*d_2**2>\n```\nThe output of this should be:\n```\n2.0*d_1*d_2 + <1.0*d_1**2,1.0*d_2**2>\n```\nThis is not always the case as the following statements are correct:\n```\n>>> print(d_1**2)\n0 + <1.0*d_1**2,1.0*d_2**2>\n>>> print(d_2**2)\n0 + <1.0*d_1**2,1.0*d_2**2>\n>>> print((d_1 + 1) **2)\n2.0*d_1 + 1.0 + <1.0*d_1**2,1.0*d_2**2>\n```\n"
+}

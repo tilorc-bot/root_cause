@@ -1,0 +1,16 @@
+{
+  "number": 7199,
+  "title": "chopping occurs too early in Mul",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "imported"
+  ],
+  "created_at": "2013-11-09T17:14:53Z",
+  "updated_at": "2019-04-15T00:23:15Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7199",
+  "body": "chopping occurs for any number in a Mul, apparently, not only the final result. This is sub-optimal. e.g. (pi/65).n(chop=.01) rounds to\nzero because the 1/65 rounds to less than 0.02 and is\nreplaced with zero even though if the rounding was delayed\nuntil the multiplication by pi occured, it wouldn't have\nbeen rounded.\n\n\nOriginal issue for #7199: http://code.google.com/p/sympy/issues/detail?id=4100\nOriginal author: https://code.google.com/u/117933771799683895267/\n"
+}

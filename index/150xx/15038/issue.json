@@ -1,0 +1,15 @@
+{
+  "number": 15038,
+  "title": "Incorrect notation when converting log with base to latex",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2018-08-05T16:09:43Z",
+  "updated_at": "2024-10-21T05:23:04Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/15038",
+  "body": "Issue comes when you try to get the latex equivalent of an expression like this `log(x, 3)` which should return `\\log_{3}(x)` but instead you get `\\log{\\left (x \\right )}`\n\n    function = log(x, 3)\n    print(latex(function))\n\nprints the following\n\n    \\log{\\left (x \\right )}\n\n"
+}

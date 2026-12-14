@@ -1,0 +1,18 @@
+{
+  "number": 23970,
+  "title": "Value of the spherical bessel function `jn(0, x)` for negative x",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "functions",
+    "plotting",
+    "utilities.lambdify"
+  ],
+  "created_at": "2022-08-25T14:49:45Z",
+  "updated_at": "2022-08-27T16:25:28Z",
+  "closed_at": null,
+  "comments": 13,
+  "url": "https://github.com/sympy/sympy/issues/23970",
+  "body": "Plotting the spherical bessel function `plot(jn(0, x))` gives\n![j0](https://user-images.githubusercontent.com/1159732/186693223-8335ccfe-afae-4b89-b58f-b499c2ae15f2.png)\nHowever `expand_func` gives:\n```python\nIn [68]: expand_func(jn(0, x))\nOut[68]: \nsin(x)\n──────\n  x \n```\nThat plots as\n![sinc](https://user-images.githubusercontent.coFigure_1m/1159732/186693490-9acf7996-6e8e-4b45-9053-63359f1e1a1e.png)\n\nI'm not sure what the value of `jn(0, x)` for negative `x` should be. It seems that for all complex numbers except those on the imaginary axis `jn(0, x) - sin(x)/x` is equal to zero when evaluated by evalf:\n```python\nIn [1]: (jn(0, x) - sin(x)/x).subs(x, -S(3)/4).n()\nOut[1]: -1.81770336006222\n\nIn [2]: (jn(0, x) - sin(x)/x).subs(x, -S(3)/4 + I).n()\nOut[2]: -0.e-124 - 0.e-125⋅ⅈ\n\nIn [3]: (jn(0, x) - sin(x)/x).subs(x, -S(3)/4 - I).n()\nOut[3]: -0.e-124 + 0.e-125⋅ⅈ\n\nIn [4]: (jn(0, x) - sin(x)/x).subs(x, +S(3)/4 - I).n()\nOut[4]: 0.e-125 + 0.e-125⋅ⅈ\n```\n\nPlotting the function directly with scipy gives\n```python\nIn [4]: (jn(0, x) - sin(x)/x).subs(x, +S(3)/4 - I).n()\nOut[4]: 0.e-125 + 0.e-125⋅ⅈ\n\nIn [13]: from scipy.special import spherical_jn\n\nIn [14]: from pylab import plot\n\nIn [15]: x = np.linspace(-10, 10, 1000)\n\nIn [16]: plot(x, spherical_jn(0, x))\nOut[16]: [<matplotlib.lines.Line2D at 0x7fddec011ee0>]\n```\n![scipy](https://user-images.githubusercontent.com/1159732/186695375-61abd53f-c317-4f2d-ac0f-ba72ab734bb9.png)\n\nIt seems that `evalf`, `lambdify` and `scipy` are all giving different results for `jn(0, x)`."
+}

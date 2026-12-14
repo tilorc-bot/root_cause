@@ -1,0 +1,16 @@
+{
+  "number": 13945,
+  "title": "Sum of many variable is slow",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "core"
+  ],
+  "created_at": "2018-01-17T08:37:23Z",
+  "updated_at": "2019-02-27T00:52:42Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/13945",
+  "body": "Hi dear SymPy people,\n\nI noticed something strange while generating sums of many variables:\n ```python\na = sympy.symbols('a0:100')\n%timeit (sum(a))\n# >>> 198 µs ± 11.4 µs per loop (mean ± std. dev. of 7 runs, 1 loop each)\n\nb = sympy.symbols('b0:1000')\n%timeit (sum(b))\n# >>> 1.85 ms ± 356 µs per loop (mean ± std. dev. of 7 runs, 1 loop each)\n\nc = sympy.symbols('c0:3000')\n%timeit (sum(c))\n# >>> 5min 7s ± 2.57 s per loop (mean ± std. dev. of 7 runs, 1 loop each)\n```\n\nsympy version: 1.1.1\nPython 3.5.3\nIPython 6.2.1\n\nMy workaround has been to split my sum into partial sums and then sum them together. Any idea why that might happen ?\n\nBest,\n\nPierre"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 11740,
+  "title": "Sympy is unable to simplify Eq(1/x, 0) to False",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2016-10-17T10:21:17Z",
+  "updated_at": "2019-03-13T20:19:38Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/11740",
+  "body": "I don't know if this ommission is indended to account for the possibilty that x equals infinity, but it seems unfortunate.\n"
+}

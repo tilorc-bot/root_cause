@@ -1,0 +1,15 @@
+{
+  "number": 27750,
+  "title": "`(sqrt(x) >= 0).refine(Q.real(sqrt(x)))` should be true",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2025-03-13T19:15:15Z",
+  "updated_at": "2026-02-09T22:05:13Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/27750",
+  "body": "```\nx = Symbol(\"x\", real=True)\n(sqrt(x) >= 0).refine(Q.real(sqrt(x)))\n```\n\ngives `sqrt(x) >= 0`, but it should be able to return `True`, since `sqrt(x)` is non-negative if it has no imaginary component."
+}

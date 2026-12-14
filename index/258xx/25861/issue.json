@@ -1,0 +1,15 @@
+{
+  "number": 25861,
+  "title": "`KroneckerDelta(x, m, (0, k)).diff(j)` needs better `_eval_derivative`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2023-11-02T00:17:00Z",
+  "updated_at": "2023-11-14T12:28:22Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25861",
+  "body": "When a delta range is given then the delta range should not be differentiated. I'm not sure what is supposed to happen, but the `_eval_derivative` routine needs to be defined or modified for KD.\n```\n>>> KroneckerDelta(x, m, (0, k - 1)).diff(x)\nTraceback (most recent call last):\n...\nAttributeError: 'Tuple' object has no attribute 'diff'\n```"
+}

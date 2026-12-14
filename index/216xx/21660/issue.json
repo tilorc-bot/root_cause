@@ -1,0 +1,16 @@
+{
+  "number": 21660,
+  "title": "Problem with adding support at location with decimal values",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "physics.continuum_mechanics"
+  ],
+  "created_at": "2021-06-25T08:55:17Z",
+  "updated_at": "2021-11-22T09:57:46Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/21660",
+  "body": "from sympy import *\nfrom sympy.physics.continuum_mechanics.beam import Beam\nE, I = symbols('E, I')\nb = Beam(9, E, I)\nb.apply_load(-12, 9, -1)\nb.apply_load(-50, 5, -2)\nb.apply_load(-8, 0, 0, end=5)\nb.apply_support(0, type='fixed')\nb.apply_support(4.5, type='roller')\nb.load\n\n\nafter adding the above load i am getting the following equation\n𝑀0⟨𝑥⟩−2+𝑅0⟨𝑥⟩−1+𝑅4.50000000000000⟨𝑥−4.5⟩−1−8⟨𝑥⟩0−50⟨𝑥−5⟩−2+8⟨𝑥−5⟩0−12⟨𝑥−9⟩−1\n\nhow i am supposed to find the reaction forces with those trailing zeros?\nplease help\n"
+}

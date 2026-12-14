@@ -1,0 +1,15 @@
+{
+  "number": 12738,
+  "title": "More unevaluated operators for the vector module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "vector"
+  ],
+  "created_at": "2017-06-12T14:56:55Z",
+  "updated_at": "2019-03-07T00:54:12Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/12738",
+  "body": "We have introduced unevaluated expressions for some vector quantities:\nhttps://github.com/sympy/sympy/pull/12696\n\nThis can be extended to include other operators, like:\n\n- `Cross`, `Dot` operators (for cross and dot products),\n- the laplacian,\n- directional derivatives"
+}

@@ -1,0 +1,13 @@
+{
+  "number": 25415,
+  "title": "init_vprinting wrong derivative shown with Latex",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-07-23T15:12:10Z",
+  "updated_at": "2023-07-27T09:19:48Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/25415",
+  "body": "I was playing with the `sympy.physics.mechanics` module, but I found a bug when rendering a derivative with Latex.\n\n```py\nfrom sympy import *\nimport sympy.physics.mechanics as me\nme.init_vprinting()\n# init_printing()\nR = Symbol('R')\nt = Symbol('t')\nL = Symbol('L')\ntheta = Function('theta')\ne = -R*sin(theta(t))*Derivative(theta(t), t) - R*sin(theta(t))*Derivative(asin(R*sin(theta(t))/L), t)\ne\n```\n![image](https://github.com/sympy/sympy/assets/9921777/2ec20306-9092-4a59-842b-668fdaae83d3)\n\nThe terms inside the big parenthesis is an unevaluated derivative, but it is not clear by looking at it the way it is rendered.\n\nIn contrast, this is what SymPy's `LatexPrinter` shows:\n\n```py\ninit_printing()\ne\n```\n![image](https://github.com/sympy/sympy/assets/9921777/f282c30a-5049-491c-ad22-e7b63e540962)\n"
+}

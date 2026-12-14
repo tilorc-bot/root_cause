@@ -1,0 +1,15 @@
+{
+  "number": 29805,
+  "title": "stats: `conditional_space` raises `UnboundLocalError` when `normalize=False`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2026-05-28T16:37:43Z",
+  "updated_at": "2026-05-31T02:37:06Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/29805",
+  "body": "## Description\n\nRunning `pylint --enable=E0606` on `sympy/stats/` reveals two instances\nwhere the variable `density` is used before assignment in `conditional_space`:\n\n```\nsympy/stats/rv.py:541:  E0606: Possibly using variable 'density' before assignment\nsympy/stats/crv.py:463: E0606: Possibly using variable 'density' before assignment\n```\n\nIn both cases, `density` is only assigned inside the `if normalize:` block\nbut is used in the `return` statement unconditionally. When `normalize=False`,\nthis raises `UnboundLocalError`.\n\n## Reproduction\n\n```python\nfrom sympy.stats import Normal\nfrom sympy.stats.rv import pspace\n\nX = Normal('X', 0, 1)\npspace(X).conditional_space(X > 0, normalize=False)\n# UnboundLocalError: cannot access local variable 'density'\n# where it is not associated with a value\n```\n\nThe same bug exists in both `ProductPSpace.conditional_space` (`rv.py`)\nand `ContinuousPSpace.conditional_space` (`crv.py`).\n\n## Proposed fix\n\nAdd an `else` branch that sets `density` to the original pdf\nwithout normalization:\n\n```python\nif normalize:\n    ...\n    density = Lambda(tuple(domain.symbols), pdf)\nelse:\n    density = Lambda(tuple(domain.symbols), self.pdf)\n```\n\nI'd like to work on this if that approach makes sense."
+}

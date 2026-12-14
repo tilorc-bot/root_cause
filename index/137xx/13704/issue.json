@@ -1,0 +1,15 @@
+{
+  "number": 13704,
+  "title": "Add option to project model onto selected subset of variables",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "logic"
+  ],
+  "created_at": "2017-12-08T14:43:44Z",
+  "updated_at": "2019-02-27T01:33:55Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/13704",
+  "body": "It would be useful in `sympy.logic.inference.satisfiable` to have an option such as `project_onto` which would be a set of variables, a subset of free variables of the SAT instance formula. When a model is found, only distinct assignments to variables from this subset are returned. This would be especially useful combined with `all_models=True` when the SAT instance has some auxiliary variables, so that equivalent models are not returned."
+}

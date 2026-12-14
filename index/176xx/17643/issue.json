@@ -1,0 +1,16 @@
+{
+  "number": 17643,
+  "title": "Checks for required sections in docstrings",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "GSoD"
+  ],
+  "created_at": "2019-09-23T22:04:32Z",
+  "updated_at": "2022-03-13T06:25:21Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17643",
+  "body": "In the guide @lglattly is working on, the \"purpose\" and \"examples\" sections will be required in all docstrings (\"purpose\" is just the first sentence at the top of the docstring, which doesn't have an explicit header). We need a check for the tests that makes sure every docstring has this, so that we can enforce it in pull requests. \n\nCC @sympy/gsod "
+}

@@ -1,0 +1,13 @@
+{
+  "number": 24330,
+  "title": "copy torch tensor to sympy matrix",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [],
+  "created_at": "2022-11-30T14:42:03Z",
+  "updated_at": "2022-12-21T17:19:03Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/24330",
+  "body": "I have a torch tensor\n```\ntorch_tensor = torch.randn(2, 2)\n```\n\nI create a sympy matrix\n```\nsympy_matrix = Matrix(MatrixSymbol('M', 2, 2))\n```\nhow do I copy the torch tensor values to sympy matrix?\n```\nsympy_matrix.subs(sympy_matrix, torch_tensor) # does not work\n```\n(would also like to copy pandas data frame to sympy matrix)"
+}

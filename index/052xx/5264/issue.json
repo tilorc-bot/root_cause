@@ -1,0 +1,17 @@
+{
+  "number": 5264,
+  "title": "Pow.is_bounded could handle more cases",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "assumptions",
+    "imported"
+  ],
+  "created_at": "2011-01-26T21:34:43Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/5264",
+  "body": "The request for whether a power is bounded or not could give a definitive answer in more cases. The commit 2164 in branch 2084 gives different answers than master in these cases:\n\n```\nKEY:\n  eps = infinitesimal=True\n  ~eps= infinitesimal=False\n  x   = generic symbol\n  n_  = negative=True\n  nn_ = nonnegative=True\n\n               s base**exponent bounded?\n               -------------------------\n                    master\nbase      exponent    |   2164\n |         |          |   |\n-2        -oo       None True \n-2        -2        None True \n-2        n_eps     None True \n-2        n_~eps    None True \n-2        n_x       None True \n0         oo        None True \n0         nn_eps    None True \n0         nn_~eps   None True \n0         nn_x      None True \n2         -oo       None True \n2         -2        None True \n2         n_eps     None True \n2         n_~eps    None True \n2         n_x       None True \neps       0         None True \neps       2         None True \nn_eps     0         None True \nn_eps     2         None True \nn_x       -oo       None True \nn_x       -2         None True \nn_x       n_eps     None True \nn_x       n_~eps    None True \nn_x       n_x       None True \nnn_eps    0         None True \nnn_eps    2         None True \nn_~eps  -oo         None True \nn_~eps  -2          None True \nn_~eps  n_eps       None True \nn_~eps  n_~eps      None True \nn_~eps  n_x         None True \nnn_~eps -oo         None True \nnn_~eps -2          None True \nnn_~eps n_eps       None True \nnn_~eps n_~eps      None True \nnn_~eps n_x         None True \n\nNote: although actual values above would not result in a power (like 0**oo) concrete values were used rather than generating many different symbols. These base and exponent values were then fed into a routine to simulate the logic of master's power's is_bounded routine.\n\nDoes anyone see logic errors here?\n```\n\nOriginal issue for #5264: http://code.google.com/p/sympy/issues/detail?id=2165\nOriginal author: https://code.google.com/u/117933771799683895267/\nOriginal owner: https://code.google.com/u/117933771799683895267/\n"
+}

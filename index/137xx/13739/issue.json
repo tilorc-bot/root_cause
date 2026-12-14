@@ -1,0 +1,15 @@
+{
+  "number": 13739,
+  "title": "Some issues with combsimp",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2017-12-13T04:29:54Z",
+  "updated_at": "2019-02-27T01:33:04Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/13739",
+  "body": "See https://stackoverflow.com/questions/47772976/python-sympy-plot-overflowerror-int-too-large-to-convert-to-float. \n\nI tried to use combsimp to simplify the expression and ran into some problems:\n\n- If you try to simplify the expression as-is, it just hangs. I think it is trying to expand the factorial in the denominator as a polynomial. \n\n- If you replace 365 with `n`, it works, but doesn't give a good answer. \n\n- To get binomials instead of gammas, you have to set `x` to be `integer=True`, which is counterintuitive. I thought the point of separating combsimp and gammasimp was to avoid this ambiguity. \n\n- To actually get a binomial, you have to manually multiply and divide by `factorial(n)`:\n\n```\n>>> x = symbols('x', integer=True)\n>>> 1 - combsimp(factorial(n) / ((n ** x) * factorial(n - x)*factorial(x)))*factorial(x)\n1 - n**(-x)*binomial(n, x)*factorial(x)\n```\n\n- Ideally gammasimp would give me a beta as well. \n\n\n\nCC @ylemkimon "
+}

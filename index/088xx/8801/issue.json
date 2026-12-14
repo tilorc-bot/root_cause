@@ -1,0 +1,15 @@
+{
+  "number": 8801,
+  "title": "Solving bell(x).diff(x)>0 leads to maximum recursion error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2015-01-10T19:50:18Z",
+  "updated_at": "2019-11-04T21:05:12Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/8801",
+  "body": "The following:\n\n``` python\n>>> x = Symbol('x', real=True)\n>>> solve(bell(x).diff(x)>0)\n```\n\nleads to\n\n``` pytb\n...\n  File \"sympy/core/function.py\", line 1519, in evalf\n    return self.doit().evalf(prec, **options)\n  File \"sympy/core/function.py\", line 1519, in evalf\n    return self.doit().evalf(prec, **options)\n  File \"sympy/core/function.py\", line 1519, in evalf\n    return self.doit().evalf(prec, **options)\n  File \"sympy/core/function.py\", line 1519, in evalf\n    return self.doit().evalf(prec, **options)\n  File \"sympy/core/function.py\", line 1519, in evalf\n    return self.doit().evalf(prec, **options)\n  File \"sympy/core/function.py\", line 1516, in doit\n    return self.expr.doit().subs(list(zip(self.variables, self.point)))\n  File \"sympy/core/function.py\", line 1216, in doit\n    return self.func(expr, *self.variables, **hints)\n  File \"sympy/core/function.py\", line 1091, in __new__\n    obj = expr._eval_derivative(v)\n  File \"sympy/core/function.py\", line 503, in _eval_derivative\n    l.append(df * da)\n  File \"sympy/core/decorators.py\", line 77, in __sympifyit_wrapper\n    return func(a, b)\n  File \"sympy/core/decorators.py\", line 118, in binary_op_wrapper\n    return func(self, other)\n  File \"sympy/core/expr.py\", line 141, in __mul__\n    return Mul(self, other)\n  File \"sympy/core/cache.py\", line 91, in wrapper\n    retval = cfunc(*args, **kwargs)\n  File \"sympy/core/compatibility.py\", line 854, in wrapper\n    key = make_key(args, kwds, typed) if kwds or typed else args\n  File \"sympy/core/compatibility.py\", line 786, in _make_key\n    return _HashedSeq(key)\n  File \"sympy/core/compatibility.py\", line 764, in __init__\n    self.hashvalue = hash(tup)\n  File \"sympy/core/basic.py\", line 107, in __hash__\n    h = hash((type(self).__name__,) + self._hashable_content())\nRuntimeError: maximum recursion depth exceeded\n```\n"
+}

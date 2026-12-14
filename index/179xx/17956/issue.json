@@ -1,0 +1,15 @@
+{
+  "number": 17956,
+  "title": "erf and erfc functions do not combine to simplify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2019-11-25T02:14:03Z",
+  "updated_at": "2019-11-27T23:41:46Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/17956",
+  "body": "Simplifying does not seem to combine erf and erfc functions when they contain the same argument. erf(x) + erfc(x) = 1.\ne.g. \n```python\nm = sympy.Symbol('m', constant=True, real=True, positive=True)\nw = sympy.Symbol('omega', constant=True, real=True, positive=True)\nhbar = sympy.Symbol('hbar', constant=True, real=True, positive=True)\nx = sympy.Symbol('x', real=True)\n\npsi_t_0 = (1 - 2 * sympy.sqrt(m * w/hbar)* x)**2 * sympy.exp(-m * w / 2/ hbar * x * x)\n```\n\nreturns this:\n<img width=\"276\" alt=\"Screen Shot 2019-11-24 at 6 10 13 PM\" src=\"https://user-images.githubusercontent.com/5331996/69506976-bb3f2a00-0ee5-11ea-8826-7159f9322e17.png\">\n\nSympy version 1.4\nPython version 3.7.4\n"
+}

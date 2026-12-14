@@ -1,0 +1,15 @@
+{
+  "number": 18840,
+  "title": "Simplification of expressions having abs and pow",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2020-03-12T10:51:26Z",
+  "updated_at": "2020-03-18T05:04:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/18840",
+  "body": "Simplification does not occur for these kind of expressions:\n```python\nIn [56]: x = Symbol('x', zero=False)                                                                                                                                                                        \n\nIn [57]: t = Symbol('t')                                                                                                                                                                                    \n\nIn [58]: z = abs(t*abs(x)/x)**2                                                                                                                                                                             \n\nIn [59]: z                                                                                                                                                                                                  \nOut[59]: \n       2\n│t⋅│x││ \n│─────│ \n│  x  │ \n\nIn [60]: z.simplify()                                                                                                                                                                                       \nOut[60]: \n       2\n│t⋅│x││ \n│─────│ \n│  x  │ \n\n```\n\nThe expression above should simplify to `abs(t)**2`"
+}

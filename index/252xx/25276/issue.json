@@ -1,0 +1,13 @@
+{
+  "number": 25276,
+  "title": "Should Q.positive(x, y) throw an error?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-06-20T23:21:59Z",
+  "updated_at": "2025-04-17T21:48:37Z",
+  "closed_at": null,
+  "comments": 26,
+  "url": "https://github.com/sympy/sympy/issues/25276",
+  "body": "              > But maybe Q.positive(x,y) should throw an error?\n\nThis used to be an error but a recent refactor of the predicates made it not one. In SymPy 1.0:\n\n```py\n>>> Q.positive(x, y)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nTypeError: __call__() takes 2 positional arguments but 3 were given\n```\n\nWe should reintroduce this type check.\n\n_Originally posted by @asmeurer in https://github.com/sympy/sympy/issues/25221#issuecomment-1595264220_\n            "
+}

@@ -1,0 +1,17 @@
+{
+  "number": 17483,
+  "title": "ValueError solving quartic polynomial (from sift)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys",
+    "solvers",
+    "utilities"
+  ],
+  "created_at": "2019-08-22T10:46:09Z",
+  "updated_at": "2022-02-01T10:25:16Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/17483",
+  "body": "While playing around with #17454 and #17482 I found the following:\n\n```\nfrom sympy import *\nx = Symbol('x')\ns = solve(((pi - x - sqrt(2)*I)**3*(sin(1) + x - sqrt(pi)*I)).expand(), x)\n```\n\nleads to \n\n```\nTraceback (most recent call last):\n\n  File \"<ipython-input-2-d1e3e67ec6be>\", line 2, in <module>\n    s = solve(((pi - x - sqrt(2)*I)**3*(sin(1) + x - sqrt(pi)*I)).expand(), x)\n\n  File \"/nobackup/data/sympy/sympy/solvers/solvers.py\", line 1171, in solve\n    solution = _solve(f[0], *symbols, **flags)\n\n  File \"/nobackup/data/sympy/sympy/solvers/solvers.py\", line 1657, in _solve\n    soln = roots(poly, **solvers)\n\n  File \"/nobackup/data/sympy/sympy/polys/polyroots.py\", line 1017, in roots\n    for currentroot in _try_decompose(f):\n\n  File \"/nobackup/data/sympy/sympy/polys/polyroots.py\", line 915, in _try_decompose\n    for currentroot in _try_heuristics(factors[0]):\n\n  File \"/nobackup/data/sympy/sympy/polys/polyroots.py\", line 961, in _try_heuristics\n    result += roots_quartic(f)\n\n  File \"/nobackup/data/sympy/sympy/polys/polyroots.py\", line 322, in roots_quartic\n    sols = _roots_quartic_euler(e, f, g, aon4)\n\n  File \"/nobackup/data/sympy/sympy/polys/polyroots.py\", line 228, in _roots_quartic_euler\n    xsols = list(roots(Poly(eq, x), cubics=False).keys())\n\n  File \"/nobackup/data/sympy/sympy/polys/polyroots.py\", line 1003, in roots\n    res = to_rational_coeffs(f)\n\n  File \"/nobackup/data/sympy/sympy/polys/polytools.py\", line 6153, in to_rational_coeffs\n    r = _try_translate(f, f1)\n\n  File \"/nobackup/data/sympy/sympy/polys/polytools.py\", line 6121, in _try_translate\n    c1, c2 = sift(args, lambda z: z.is_rational, binary=True)\n\n  File \"/nobackup/data/sympy/sympy/utilities/iterables.py\", line 706, in sift\n    raise ValueError('keyfunc gave non-binary output')\n\nValueError: keyfunc gave non-binary output\n```\n\ncaused by `is_rational` returning `None`. This should be a quite common possible error for `sift`:ing with `is_xx`, so not sure if it should be dealt with in `sift` or in `_try_translate`.\n\n(And, yes, it is a made up example, but not unrealistic.)"
+}

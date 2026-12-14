@@ -1,0 +1,15 @@
+{
+  "number": 10522,
+  "title": "ufuncify fails with complex numbers + matrices",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.autowrap"
+  ],
+  "created_at": "2016-02-04T08:32:18Z",
+  "updated_at": "2016-02-12T00:11:20Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/10522",
+  "body": "I don't know if this is intentional or not, but ufuncify does not seem to handle complex numbers at all and complains that the symbol `I` is undeclared when compiling (with backend 'numpy'). By adding `#include <complex.h>` to the temporary output and changing `double` to `double complex` I was able to compile it manually by running the generated `setup.py` script, but this is of course a suboptimal solution. A simple example that fails is:\n\n`f = ufuncify((a,), exp(I * a))`\n\nAlso, when trying to use a matrix as the expression, it doesn't even generate output but gives the error:\n`CodeGenArgumentListError: (\"Argument list didn't specify: out_8932729926928909049 \", [OutputArgument(out_8932729926928909049, Matrix([ <<insert long matrix expression here>> ]), out_8932729926928909049])`\n\nUsing f2py, I am able to generate some code, but it seems to assign the entire matrix to a dummy variable, although I am not well–versed in Fortran. But it produces something like:\n\n```\nsubroutine autofunc(Dummy...)\n...\nREAL*8, intent(in), dimension(1:Dummy_884_885) :: V_ss_sigma__SnSn__2_909\nINTEGER*4 :: Dummy_885_886\n\nREAL*8 :: Matrix([ <<insert 1000 lines of matrix expression>> ])\ndo ...blahblahblah\n```\n\nIt might be worth mentioning that this is a very real application where I'm using SymPy to generate generic numerical tight–binding hamiltonians (hermitian matrices) which are subsequently diagonalised using numpy. So far, lambdify actually does what I need, but it would be nice to be able to add a bit of speed on top of it by generating optimized code, especially if it is to be run on a cluster or supercomputer.\n\nI use Python 3.5 and the latest SymPy (0.7.7.dev), numpy (1.10.4), etc. from PyPI on Arch Linux with GCC (5.3.0), but as far as I can tell from the SymPy source, this is a built-in restriction in the `ufuncify` numpy C code pattern string.\n"
+}

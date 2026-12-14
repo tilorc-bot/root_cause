@@ -1,0 +1,13 @@
+{
+  "number": 26288,
+  "title": "Inconsistent behaviour when differentiating MatrixSymbols with respect to each other",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-02-28T22:00:01Z",
+  "updated_at": "2024-03-29T22:05:00Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/26288",
+  "body": "Assume we have\n```python\nimport sympy\n\nn = sympy.symbols(\"n\",positive=True,integer=True)\nX=sympy.MatrixSymbol(\"X\",n,1)\nY=sympy.MatrixSymbol(\"Y\",n,1)\n```\nThen `sympy.diff(X+Y,Y)` return `I` (which is consistent with e.g. the behaviour for normal symbols, where `sympy.diff(x+y,y)` returns 1), but `sympy.diff(X,Y)` returns `Derivative(X,Y)` (for normal symbols, `sympy.diff(x,y)` returns `0`).\n\nIt seems `sympy` assumes a dependency between `X` and `Y` if we the expression does not explicitly depend on `Y`, but not otherwise.\n\nIs this a bug or am I misunderstanding how this should work?\n\nRight now I really just want to get the coefficients of an expression of the form `a*X+b*Y` (which will always be linear in `X` and `Y`), for which I'd like to use `.diff(Y)` (since `.expand().coeff(Y)` also doesn't seem to work). Is there some other way to achieve this without running into the issue above?"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 11388,
+  "title": "Series of Integral returns evaluated expansion",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "series"
+  ],
+  "created_at": "2016-07-13T12:45:34Z",
+  "updated_at": "2022-01-11T04:21:17Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11388",
+  "body": "Consider the difference:\n\n``` python\nIn [20]: Derivative(sin(x), x).series(x)\nOut[20]: \n  ⎛  5⎞     ⎛  3 ⎞                \nd ⎜ x ⎟   d ⎜-x  ⎟   d        ⎛ 6⎞\n──⎜───⎟ + ──⎜────⎟ + ──(x) + O⎝x ⎠\ndx⎝120⎠   dx⎝ 6  ⎠   dx           \n\nIn [21]: Integral(-cos(x), x).series(x)\nOut[21]: \n      3     5        \n     x     x     ⎛ 6⎞\n-x + ── - ─── + O⎝x ⎠\n     6    120        \n```\n\n_Derivative_ is expanded into a series of unevaluated derivatives. Shouldn't _Integral_ be expanded as a series of unevaluated integrals as well.\n"
+}

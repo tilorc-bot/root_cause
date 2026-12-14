@@ -1,0 +1,15 @@
+{
+  "number": 8981,
+  "title": "Tensor module - there can be no symmetry between different index types",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2015-02-12T18:52:24Z",
+  "updated_at": "2019-03-22T21:28:29Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/8981",
+  "body": "```\nA = tensorhead('A', [L, S], [[1, 1]])\n```\n\nThis creates `A` as a symmetric tensor, but `L` and `S` are different index types: they cannot be interchanged.\n"
+}

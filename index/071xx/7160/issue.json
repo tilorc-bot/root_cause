@@ -1,0 +1,16 @@
+{
+  "number": 7160,
+  "title": "Wrong result for integrate(1/(x - y)**2, (x, y - 1, y + 1))",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2013-10-20T04:57:56Z",
+  "updated_at": "2019-04-15T01:04:03Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7160",
+  "body": "```\n>>> x, y = symbols('x y')\n>>> integrate(1/(x - y)**2, (x, y - 1, y + 1)) \n-2\n\nThe function has a pole at y. The integral is divergent. Returned value should be zoo.\n```\n\nOriginal issue for #7160: http://code.google.com/p/sympy/issues/detail?id=4061\nOriginal author: https://code.google.com/u/118279007905392951376/\n"
+}

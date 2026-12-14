@@ -1,0 +1,13 @@
+{
+  "number": 27392,
+  "title": "sympy.solvers.ode.ode.classify_ode check2 error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-12-22T09:38:32Z",
+  "updated_at": "2024-12-28T14:22:21Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/27392",
+  "body": "[1085](https://github.com/sympy/sympy/blob/b4ce69ad5d40e4e545614b6c76ca9b0be0b98f0b/sympy/solvers/ode/ode.py#L1085):              `check2 = (check1.diff(x)).subs({x: point, y: value})`\n\n\nshould be replaced by,\n\n\n`check2 = (check.diff(x)).subs({x: point, y: value})`\n"
+}

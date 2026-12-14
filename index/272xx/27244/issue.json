@@ -1,0 +1,15 @@
+{
+  "number": 27244,
+  "title": "Show where imports are coming from in lambdify docstrings",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2024-11-10T22:50:27Z",
+  "updated_at": "2024-11-11T19:34:45Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/27244",
+  "body": "Pulled out from the discussion at https://github.com/sympy/sympy/issues/27216#issuecomment-2466964221.\n\nIt would be useful if the docstring of a lambdified function showed what namespace(s) the functions in the function came from. Something like\n\n```\nfrom numpy import cos\n\ndef lambdify1(a):\n    return cos(a)\n```\n\nIt would also be nice if this could be added to the linecache, but I don't know if that supports adding things outside of the function definition. \n\nI'm not sure how hard this is to implement currently. As an aside, though, I also wonder if only adding the functions that are needed to the function's `globals` would make any difference in runtime performance. Right now we just dump everything from `import *` in there. "
+}

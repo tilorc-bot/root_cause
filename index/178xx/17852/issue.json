@@ -1,0 +1,15 @@
+{
+  "number": 17852,
+  "title": "ZeroDivisionError when plotting 1/(x+y) with plot3d",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2019-11-05T17:06:14Z",
+  "updated_at": "2019-12-10T17:18:51Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17852",
+  "body": "Call plot3d from sympy.plotting with the follwoing expression:\n\nMul(Integer(1),Pow(Add(Symbol('x'),Symbol('y')),Integer(-1)))\n\nGet ZeroDivisionError: float division by zero\n\nThe full stack trace follows:\n\nFile \"C:\\Users\\roman\\AppData\\Local\\Programs\\Python\\Python36\\lib\\site-packages\\sympy\\plotting\\plot.py\", line 950, in process_series\n    x, y, z = s.get_meshes()\n  File \"C:\\Users\\roman\\AppData\\Local\\Programs\\Python\\Python36\\lib\\site-packages\\sympy\\plotting\\plot.py\", line 792, in get_meshes\n    return (mesh_x, mesh_y, f(mesh_x, mesh_y))\n  File \"C:\\Users\\roman\\AppData\\Local\\Programs\\Python\\Python36\\lib\\site-packages\\sympy\\plotting\\experimental_lambdify.py\", line 161, in __call__\n    results = self.vector_func(*args)\n  File \"C:\\Users\\roman\\AppData\\Local\\Programs\\Python\\Python36\\lib\\site-packages\\numpy\\lib\\function_base.py\", line 1972, in __call__\n    return self._vectorize_call(func=func, args=vargs)\n  File \"C:\\Users\\roman\\AppData\\Local\\Programs\\Python\\Python36\\lib\\site-packages\\numpy\\lib\\function_base.py\", line 2048, in _vectorize_call\n    outputs = ufunc(*inputs)\n  File \"C:\\Users\\roman\\AppData\\Local\\Programs\\Python\\Python36\\lib\\site-packages\\sympy\\plotting\\experimental_lambdify.py\", line 317, in __call__\n    return self.lambda_func(*args, **kwargs)\n  File \"<string>\", line 1, in <lambda>\nZeroDivisionError: float division by zero\n\n\n\n\n"
+}

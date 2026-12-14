@@ -1,0 +1,15 @@
+{
+  "number": 16660,
+  "title": "Default transcendental constants in nsimplify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-04-15T22:25:02Z",
+  "updated_at": "2019-04-16T14:17:30Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/16660",
+  "body": "`nsimplify` currently has a `constants` argument which is empty by default to specify the constants that are expected to appear in the target expression. Eg.\n\n```\n>>> e = log(pi) / pi\n>>> nsimplify(e.evalf(50))\n 36437883967590625704958773031616241389170703909861\n───────────────────────────────────────────────────\n100000000000000000000000000000000000000000000000000\n>>> nsimplify(e.evalf(50), constants=[pi])\nlog(π)\n──────\n  π   \n\n```\n\n\nIt might be helpful to have a number of transcendental constants (pi, e, ln(2)) that are passed by default to  mpmath's `identify`. However, I'm not sure what the overhead of such a change would be."
+}

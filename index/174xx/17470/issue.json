@@ -1,0 +1,15 @@
+{
+  "number": 17470,
+  "title": "Can not create 3D Polygon",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2019-08-21T08:47:45Z",
+  "updated_at": "2019-09-28T20:22:05Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17470",
+  "body": "Hello, I am trying to create 3D polygons, using Polygon or RegularPolygon, and both classes do not support 3D points. When 3D points are passed, a \"ValueError: Nonzero coordinates cannot be removed\" is returned. Example:\n```\nfrom sympy import Point, RegularPolygon\npoly = RegularPolygon(Point(1, 1, 0), 1, 4)\nprint(poly)\n# Works\n```\n```\nfrom sympy import Point, RegularPolygon\npoly = RegularPolygon(Point(1, 1, 1), 1, 4)\nprint(poly)\n# Does not work\n```"
+}

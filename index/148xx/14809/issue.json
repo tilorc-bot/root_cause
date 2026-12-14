@@ -1,0 +1,16 @@
+{
+  "number": 14809,
+  "title": "secondquant.py evaluate_deltas eliminates non-dummy indices",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics",
+    "tensor"
+  ],
+  "created_at": "2018-06-19T16:17:20Z",
+  "updated_at": "2019-02-09T02:27:33Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14809",
+  "body": "My use of secondquant.py requires that I sum over some indices but not others. My understanding is that SymPy assumes an index is summed over if it is a dummy, and not summed over otherwise. (See the _expand_operators docstring, and that we have substitute_dummies instead of substitute_symbols.) When I use the evaluate_deltas function, it can eliminate an index that is not marked as a dummy. It can eliminate an index that I'm not summing over!\n\nExample:\n```python\nfrom sympy.physics.secondquant import F, evaluate_deltas, KroneckerDelta\nfrom sympy import symbols, Dummy\n\nt = symbols('t')\na = symbols('a', cls=Dummy, above_Fermi=True)\nterm = KroneckerDelta(a, t)*F(t)\n\ndisplay(term)\n# The below line gives F(a), but the expression can't be simplified.\n# If t is below fermi, for instance, I expect 0.\ndisplay(evaluate_deltas(term))\n```\n\nFirst, is this a case of SymPy giving me the wrong result, or do I misunderstand the second quantization module? If the latter, I think that clarifying the documentation would be very much in order, and I'd also appreciate help on how to tell SymPy that even though an index appears twice, I really don't want to sum over it.\n\nIf it is a bug, I can take a shot at fixing this. It should just be a case of adding `is_Dummy` checks to the delta evaluation and modifying the test case."
+}

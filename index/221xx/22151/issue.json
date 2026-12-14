@@ -1,0 +1,16 @@
+{
+  "number": 22151,
+  "title": "Solve() in fractional exponents",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "solvers"
+  ],
+  "created_at": "2021-09-24T16:57:53Z",
+  "updated_at": "2021-09-24T17:21:38Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/22151",
+  "body": "I have tried to execute the following piece of code:\n```python\nL = symbols('L')\nMstar = symbols('M')\nZ = symbols('Z')\n\nexpr = Mstar**(Rational(71,13)) * Z**(-Rational(14,13)) - L\nsolve(expr, Mstar)\n```\nAnd it hangs. It seems that solving equations with fractional exponents doesn't work."
+}

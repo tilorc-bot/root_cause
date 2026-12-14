@@ -1,0 +1,18 @@
+{
+  "number": 6237,
+  "title": "polys expanded representation problem",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Wrong Result",
+    "imported",
+    "polys"
+  ],
+  "created_at": "2012-03-11T21:45:38Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/6237",
+  "body": "```\nThere is something a little strange about the expanded representation of the following after replacing `x` with `-y+2`:\n\n    >>> Poly(x**2 + 2*x*y + y**2 - 4, x, y, domain='ZZ').subs(x, -y+2)\n    Poly(-y + 2**2 + 2*-y + 2*y + y**2 - 4, -y + 2, y, domain='ZZ')\n\nNotice all the unevaluated terms (`2**2` should be `4`, `2*-y` should be `-2*y` and cancel the `2*y`, ...)\n\nThe expanded form should be zero:\n\n    >>> _.as_expr()\n    y**2 + 2*y*(-y + 2) + (-y + 2)**2 - 4\n    >>> _.expand()\n    0\n```\n\nOriginal issue for #6237: http://code.google.com/p/sympy/issues/detail?id=3138\nOriginal author: https://code.google.com/u/117933771799683895267/\n"
+}

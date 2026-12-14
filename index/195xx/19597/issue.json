@@ -1,0 +1,17 @@
+{
+  "number": 19597,
+  "title": "Feature request: use symbols like functions in Integral, Derivative, dsolve etc.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "core",
+    "solvers.dsolve"
+  ],
+  "created_at": "2020-06-19T14:25:14Z",
+  "updated_at": "2020-06-25T15:02:44Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/19597",
+  "body": "I would like to use `dsolve` on symbolic expressions such as e.g.:\n```\na = Symbol('a')\nx = Symbol('x', positive=True)\ny = Symbol('y', positive=True)\nz = Symbol('z')\ndsolve(Derivative(y(x),x)/z(x))\n```\nHowever, this returns an error: `TypeError: 'Symbol' object is not callable`\nFor this to work, I have to define `y` and `z` as functions, but then I cannot pass any assumptions to them, e.g.:\n```\na = Symbol('a')\nx = Symbol('x', positive=True)\ny = Function('y')\nz = Function('z')\ndsolve(Derivative(y(x),x)/z(x) - a)\n```\nWould it be possible to extend `Symbol` so that the first example would work?"
+}

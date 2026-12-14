@@ -1,0 +1,15 @@
+{
+  "number": 18693,
+  "title": "Primitive polynomial over Galois fields.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2020-02-20T11:54:57Z",
+  "updated_at": "2020-06-22T18:17:08Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/18693",
+  "body": "Before any proper work is done for finite field over `p**n`, I couldn't find any work done for primitive polynomial in `galoistools`.\nBut I think that it should be done first, because I guess the only computationally constructive way to develop an arithmetic over finite field is by finding a primitive polynomial.\n\n```python3\nfrom sympy.polys.galoistools import gf_irreducible_p, gf_trunc, gf_rem, gf_degree\n\ndef gf_primitive_p(f, p, K):\n    if not gf_irreducible_p(f, p, K):\n        return False\n\n    f = gf_trunc(f, p)\n    n = gf_degree(f)\n    for l in range(n, p**n-1):\n        c = [1] + [0]*(l-1) + [p-1]\n        rem = gf_rem(c, f, p, K)\n        if not rem:\n            return False\n    return True\n```\n\nI could only find one improvement over the naive algorithm in \nhttps://www.researchgate.net/publication/4137376_Fast_identification_of_primitive_polynomials_over_Galois_fields_results_from_a_course_project\nas I had followed the references in MATLAB\nSo that can be used instead of this naive construction.\n\nI would also expect this to be a public method of `Poly`, but since `is_primitive` is conflicting, I guess a different name should be used.\nI just wonder if this can be a valid addition to `galoistools`."
+}

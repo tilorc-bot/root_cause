@@ -1,0 +1,15 @@
+{
+  "number": 16285,
+  "title": "Adding the Hamiltonian Approach to Getting Equations of Motion",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus"
+  ],
+  "created_at": "2019-03-17T05:31:40Z",
+  "updated_at": "2019-03-17T11:07:13Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/16285",
+  "body": "There is already a function in `sympy.calculus.euler.euler_equations` that gets the set of Euler-Lagrange equations for a given Lagrangian.\nI believe we should have a corresponding function that takes in the **Hamiltonian** and outputs the 2N Hamilton's equations for that particle."
+}

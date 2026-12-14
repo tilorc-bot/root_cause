@@ -1,0 +1,16 @@
+{
+  "number": 26313,
+  "title": "Error result for limit of a piecewise",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "limits"
+  ],
+  "created_at": "2024-03-06T11:20:13Z",
+  "updated_at": "2024-03-14T05:23:17Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/26313",
+  "body": "Error result for limit of a piecewise:\n```python\nfrom sympy import symbols, Piecewise, limit\nx = symbols('x')\np = Piecewise((x**2, x <= 2), (5*x - 7, x > 2))\n[\n  limit(p, x, 2, '+'), #--> 4  *the correct result is 3, not 4\n  limit(p, x, 2, '-')  #--> 4\n]\n```\n\n#limit #piecewise"
+}

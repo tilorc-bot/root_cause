@@ -1,0 +1,18 @@
+{
+  "number": 20300,
+  "title": "[Problem]convert to latex",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing",
+    "printing.latex",
+    "printing.pretty",
+    "unevaluated"
+  ],
+  "created_at": "2020-10-20T13:49:56Z",
+  "updated_at": "2021-12-31T10:44:33Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/20300",
+  "body": "```python\ntext = \"5-(-4)\"\nexpr = sympify(text, evaluate=False)\nprint(latex(expr))\n```\n\noutput:  5 - -4\nShould be:  5 - (-4) ?"
+}

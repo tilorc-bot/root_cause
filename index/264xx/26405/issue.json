@@ -1,0 +1,15 @@
+{
+  "number": 26405,
+  "title": "x.subs(1/x,y) behavior differs when x is symbol and when x is a function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2024-03-25T21:53:37Z",
+  "updated_at": "2024-04-01T18:46:54Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26405",
+  "body": "```\n>>> x.subs(1/x, y)\n1/y\n>>> cos(x).subs(1/cos(x), y)\ncos(x)               <- should be 1/y?\n\nfor i in (var('x'), f(x), cos(x)):\n    print (i,Tuple(i**2,i,1/i,1/i**2).subs(i,y))\n    print (i,Tuple(i**2,i,1/i,1/i**2).subs(1/i,1/y))\n\nx (y**2, y, 1/y, y**(-2))\nx (y**2, y, 1/y, y**(-2))  <--1/x targets x**2 and x\nf(x) (y**2, y, 1/y, y**(-2))\nf(x) (y**2, f(x), 1/y, y**(-2))  <-- 1/f(x) targets f(x)**2 but not f(x)\ncos(x) (y**2, y, 1/y, y**(-2))\ncos(x) (y**2, cos(x), 1/y, y**(-2))  <-- 1/cos(x) targets cos(x)**2 but not f(x)\n```\n"
+}

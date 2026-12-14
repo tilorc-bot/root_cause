@@ -1,0 +1,16 @@
+{
+  "number": 14780,
+  "title": "Endless loop on 4x4 matrix when calculating eigenvectors",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "matrices"
+  ],
+  "created_at": "2018-06-07T07:59:44Z",
+  "updated_at": "2019-02-09T03:22:17Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14780",
+  "body": "When i tried to run the code below, it seemed to loop endlessly without a result even after 14 hours of computation. What I tried was to compute the eigenvectors of a 4x4 matrix. I have the same problem wether I run it on a jupyter notebook or in ipython.\n\nI ran the \n\n```python\nimport numpy as np\nimport sympy as sp\na=np.array([11,12,21,22])\nUA = np.array(sp.symbols('UA_{0} UA_{1} UA_{2} UA_{3}'.format(*a))).reshape(2,2)\nUB = np.array(sp.symbols('UB_{0} UB_{1} UB_{2} UB_{3}'.format(*a))).reshape(2,2)\nUAB = np.array(sp.symbols('UAB_{0} UAB_{1} UAB_{2} UAB_{3}'.format(*a))).reshape(2,2)\nP = sp.Matrix(np.zeros([4,4]))\nP[0:2,0:2] = UA\nP[2:4,2:4] = UB\nP[2:4,0:2] = UAB\nP[0:2,2:4] = UAB.T\nsp.Matrix(P).eigenvects()\n#display(sp.Matrix(P).eigenvects()) # I ran it from within a jupyter notebook\n´´´"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 23822,
+  "title": "nsimplify behaves strangely if given a string",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2022-07-23T18:17:59Z",
+  "updated_at": "2026-01-08T16:13:08Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/23822",
+  "body": "nsimplify(\"3\") returns 3 as you would expect. But nsimplify(\"4678\") returns a complicated fraction. Why is this?\n\n\nAdding rational=True resolves the problem. Similarly, if you omit the quotes there is no problem."
+}

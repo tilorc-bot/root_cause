@@ -1,0 +1,13 @@
+{
+  "number": 29282,
+  "title": "`Example of Custom Printer` snippet doesnt work as described",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-02-28T12:17:42Z",
+  "updated_at": "2026-03-02T20:37:27Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29282",
+  "body": "I tried to run example of a custom latex printer from [https://docs.sympy.org/latest/modules/printing.html#example-of-custom-printer](https://docs.sympy.org/latest/modules/printing.html#example-of-custom-printer), but it didnt change anything (using sympy 1.14.0). The output:\n```\n\\frac{\\partial^{2}}{\\partial y\\partial x} f{\\left(x,y \\right)}\n\\frac{\\partial^{2}}{\\partial y\\partial x} f{\\left(x,y \\right)}\n```\n\nI believe the problem is in if-clause:\n```python\n        if not isinstance(type(function), UndefinedFunction) or \\\n           not all(isinstance(i, Symbol) for i in vars):\n            return super()._print_Derivative(expr)\n```\n\nBecause now `vars` variable is a list of tuples `(Symbol, int)`, so this check always fails. "
+}

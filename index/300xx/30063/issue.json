@@ -1,0 +1,13 @@
+{
+  "number": 30063,
+  "title": "AutoLev parser uses truncated 0.0174533 instead of pi/180 for degrees-to-radians conversion",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-07-13T18:40:55Z",
+  "updated_at": "2026-07-13T18:56:39Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/30063",
+  "body": "The AutoLev-to-SymPy translator hardcodes a truncated value of the degrees-to-radians conversion factor.\n\n**Location:** `sympy/parsing/autolev/_listener_autolev_antlr.py`, line 1167\n\n```python\nfactor = 0.0174533\n```\n\n`0.0174533` is `pi/180` rounded to 6 significant figures. The exact value is `pi/180 = 0.017453292519943295` (15-16 significant figures in a double). Using the truncated literal introduces a relative error of about 4x10^-7 into every angle the translator converts from degrees to radians.\n\nBecause this lives in the AutoLev parser, the error is applied silently during translation and ends up baked into otherwise-symbolic output, where a user would reasonably expect an exact `pi/180`.\n\n**Suggested fix**\n\n```python\nfactor = pi/180\n```\n\n`pi` is already available in this module, so the conversion becomes exact with no other change.\n"
+}

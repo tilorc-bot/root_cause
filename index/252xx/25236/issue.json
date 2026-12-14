@@ -1,0 +1,16 @@
+{
+  "number": 25236,
+  "title": "Better representation of Transfer Function expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "physics.control"
+  ],
+  "created_at": "2023-06-13T13:22:30Z",
+  "updated_at": "2025-12-29T10:25:38Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25236",
+  "body": "```\n >>> sys6  # Final unevaluated Feedback object\nFeedback(Series(TransferFunction(1, s + 10, s), TransferFunction((s + 1)**3*(s + 2)*(s + 6)**2*(s**2 + 1)*(-(s + 1)**2*(s**2 + 1) +\n(s + 2)*(s + 6)*(s**2 + 4*s + 4))*(s**2 + 4*s + 4)**2, (s + 1)*(s + 6)*(-(s + 1)**2*(s**2 + 1) + (s + 2)*(s + 6)*(s**2 + 4*s + 4))*\n((s + 1)**2*(s + 6)*(-(s + 1)**2*(s**2 + 1) + (s + 2)*(s + 6)*(s**2 + 4*s + 4))*(s**2 + 4*s + 4) + (s + 1)*(s + 2)*(s + 6)*(2*s + 12)*\n(s**2 + 1)*(s**2 + 4*s + 4))*(s**2 + 4*s + 4), s)), TransferFunction(1, 1, s), -1)\n```\nDerived from this [comment](https://github.com/sympy/sympy/pull/25227#discussion_r1225768465), The current representation looks confusing and to be discussed in further phases of my GSOC project for possible improvements.\n\nAny suggestions on this are appreciated."
+}

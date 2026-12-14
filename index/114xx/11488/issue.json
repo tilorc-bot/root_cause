@@ -1,0 +1,15 @@
+{
+  "number": 11488,
+  "title": "Why does an expression get constants like C1?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "holonomic"
+  ],
+  "created_at": "2016-08-08T14:54:13Z",
+  "updated_at": "2016-08-08T14:54:13Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11488",
+  "body": "An example is here, the output [9] has a constant `C₁`:\n\n```\nIn [4]: p = expr_to_holonomic(sqrt(x))\n\nIn [5]: q = expr_to_holonomic(sqrt(x**2-x))\n\nIn [6]: p\nOut[6]: HolonomicFunction((-1/2) + (x)Dx, x), {1/2: [1]}\n\nIn [7]: q\nOut[7]: HolonomicFunction((-x + 1/2) + (x**2 - x)Dx, x), {1/2: [I]}\n\nIn [8]: p+q\nOut[8]: HolonomicFunction((x/2 - 3/4) + (-x**2/2 + x)Dx + (x**3 - x**2)Dx**2, x), {1/2: [1 + I]}\n\nIn [9]: (p+q).to_expr()\nOut[9]: \n   ⎛       ⎛  ________    ⎞        ⎞\n√x⋅⎝- 2⋅C₁⋅⎝╲╱ -x + 1  - 1⎠ + 1 + ⅈ⎠\n\nIn [10]: p.to_expr()\nOut[10]: √x\n\nIn [11]: q.to_expr()\nOut[11]: \n       ________\nⅈ⋅√x⋅╲╱ -x + 1 \n```\n\nI thought that both `p` and `q` is uniquely given here, aren't they?\n\nAlso, if the `C₁` constant is needed, the user should have a way to specify a generator for these, similarly how the ODE solvers work.\n"
+}

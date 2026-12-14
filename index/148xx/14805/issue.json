@@ -1,0 +1,15 @@
+{
+  "number": 14805,
+  "title": "More effective backsubstitution in solve_poly_system()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers"
+  ],
+  "created_at": "2018-06-17T18:42:05Z",
+  "updated_at": "2019-02-09T02:46:39Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/14805",
+  "body": "The solve_poly_system function, which is used for solving systems of polynomial equations, currently implements the backsubstitution method: construct groebner basis w.r.t. the lexicographic ordering and then use backsubstitution to find all solutions, starting with the univariate basis polynomial. If you look into the implementation of solve_poly_system, you can see that at each step of the backsubstitution, the groebner basis is computed again from scratch. Computation of groebner basis can be very expensive and you don't want to do it more than once if it's not necessary. In this case, it is quite easy to implement the backsubstitution method in a way that constructs the groebner basis only once.\n\nSo unless there is a reason why the groebner basis is computed from scratch at each step, I suggest I could fix this."
+}

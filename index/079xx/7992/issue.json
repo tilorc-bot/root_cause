@@ -1,0 +1,16 @@
+{
+  "number": 7992,
+  "title": "difference of noncommutative symbols: 'is_zero' returns false",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "assumptions"
+  ],
+  "created_at": "2014-09-06T20:59:12Z",
+  "updated_at": "2019-03-24T02:55:20Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/7992",
+  "body": "```\nIn [63]: A, B = symbols(\"A B\", commutative=False)\n\nIn [64]: A.is_zero\nOut[64]: False\n\nIn [65]: (A-B).is_zero\nOut[65]: False\n```\n\nBoth these results are wrong: even if they are non-zero, doesn't imply anything of their difference.\n\nCausing test failures in #7960, but this issue itself does not have a test.\n"
+}

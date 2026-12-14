@@ -1,0 +1,15 @@
+{
+  "number": 24913,
+  "title": "series of expression with big-O ignore the big-O",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2023-03-15T10:16:48Z",
+  "updated_at": "2023-08-15T05:38:52Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/24913",
+  "body": "It seems that when an expression involves a big-O, then its series expansion does note take into account this big-O. \n\nThe example below shows the expansion of `1/(1+x)` and `1/(1+x+O(x**n))` at point `0` and order `4`, which I believe should be different \n```python\nfrom sympy import *\n\nx = Symbol('x')\n\nf = 1 / (1 - x)\ng = 1 / (1 - x + O(x**2))\n\n# Ok: 1 + x + x**2 + x**3 + x**4 + O(x**5)\nprint(series(f, x, 0, 4)) \n\n# Wrong: 1 + x + x**2 + x**3 + x**4 + O(x**5) \n# Expected: 1 + x + O(x**2)\nprint(series(g, x, 0, 4))\n\n```\nIt seems that the `O(x**5)`  is ignored right?"
+}

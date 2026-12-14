@@ -1,0 +1,16 @@
+{
+  "number": 20933,
+  "title": "Random test failures after new release of mpmath",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "Uncategorised"
+  ],
+  "created_at": "2021-02-10T16:03:28Z",
+  "updated_at": "2021-02-15T09:12:23Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/20933",
+  "body": "The latest release of mpmath is causing random test failures for sympy:\n```\n_______ sympy/functions/special/tests/test_elliptic_integrals.py:test_P ________\nTraceback (most recent call last):\n  File \"/home/runner/work/sympy/sympy/sympy/functions/special/tests/test_elliptic_integrals.py\", line 158, in test_P\n    assert td(P(rx, ry, m), m)\nAssertionError\n```\nThese failures show up in CI but to see them locally you need to install the latest version of mpmath with e.g. `pip install -U mpmath`.\n\nHere's a script that demonstrates the problem:\n```python\nfrom sympy.testing.randtest import (test_derivative_numerically as td,\n                                      random_complex_number as randcplx)\nfrom sympy.functions.special.elliptic_integrals import elliptic_pi as P\nfrom sympy import srepr\n\nfrom sympy.abc import m\n\nfor i in range(10000):\n    print(i)\n    rx, ry = randcplx(), randcplx()\n    assert td(P(rx, ry, m), m), str((srepr(rx), srepr(ry)))\n```\nThe output is (should all be True):\n```console\n$ python test.py \n0 True\n1 True\n2 True\n3 True\n4 True\n5 True\n6 True\n7 True\n8 True\n9 True\n10 True\n11 True\n12 True\n13 True\n14 True\n15 True\n16 True\n17 True\n18 True\n19 True\n20 True\n21 False\n22 True\n23 True\n24 True\n25 True\n26 False\n27 True\n28 True\n```\nPossibly this is just a bug in mpmath but we need to do something about the test failures on sympy's master branch.\n\nThe change in mpmath should be bisected to find the commit in mpmath that has caused this problem.\n\nThe other issue I notice is that this script is a lot slower with the newer version of mpmath."
+}

@@ -1,0 +1,16 @@
+{
+  "number": 11114,
+  "title": "consider the cost of type checking for time critical functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "core"
+  ],
+  "created_at": "2016-05-15T22:38:29Z",
+  "updated_at": "2019-03-17T00:34:42Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11114",
+  "body": "`igcd` converts its arguments to integers and whether or not the input is an int (or Integer) has a big impact on speed; even the function call to do the test has a large impact. Consider the following:\n\n``` python\n>>> from sympy.core.numbers import _gcdcache as G\n>>> from fractions import gcd\n>>> def Go(args, gcd):\n...  for i in range(len(args)):\n...   for j in range(i):\n...    gcd(args[i],args[j])\n...\n>>> G.clear()  # start with no cached values\n>>> t=time();Go(list(Range(100)), igcd);time()-t\n0.09799981117248535\n\nNow run again taking advantage of the values that have all\nbeen cached:\n\n>>> t=time();Go(list(Range(100)), igcd);time()-t\n0.06399989128112793\n\nNow send ints instead of Integers:\n\n>>> t=time();Go(list(range(100)), igcd);time()-t\n0.03299999237060547\n\nNow avoid the cache and type checking altogether by using `gcd` from `fractions`:\n\n>>> t=time();Go(range(100), gcd);time()-t\n0.012000083923339844\n\nAnd try to do so with Integers and the run time goes back up (I assume) because there is type-checking in the `Integer.__mod__` function.\n\n>>> t=time();Go(list(Range(100)), gcd);time()-t\n0.10300016403198242\n```\n\nThe take-away is that arg type matters and we need to think about at what level to stop checking argument types. There is an order of magnitude difference (factor of 10) in avoiding the type-checking and working with ints. So when computing the gcd of values is a critical parrt of some routine, it might be better (for internal code) to not use a function like `igcd` and to make sure that the arguments are converted to `int` before processing them with something like `gcd` or `reduce(gcd, args, 0)` (to handle many args efficiently).\n"
+}

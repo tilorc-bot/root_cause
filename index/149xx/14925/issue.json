@@ -1,0 +1,15 @@
+{
+  "number": 14925,
+  "title": "Fix broken hyperlinks in Sphinx",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2018-07-15T14:59:16Z",
+  "updated_at": "2019-02-09T01:40:39Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/14925",
+  "body": "As reported in #14924, our documentation has some broken links, that should be fixed, as reported by @JohnStone2017 and @skirpichev:\n\n\"broken hyperlinks should emit warnings while building of the sphinx docs (in nit-picky mode) and such warnings will break travis-ci build\""
+}

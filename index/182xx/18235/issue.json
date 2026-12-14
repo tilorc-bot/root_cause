@@ -1,0 +1,16 @@
+{
+  "number": 18235,
+  "title": "Flake8 and mypy comments",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Flake8",
+    "mypy"
+  ],
+  "created_at": "2020-01-05T03:09:13Z",
+  "updated_at": "2020-01-09T04:59:04Z",
+  "closed_at": null,
+  "comments": 13,
+  "url": "https://github.com/sympy/sympy/issues/18235",
+  "body": "I'm almost at the point of making the sympy codebase flake8 warning free (with the exception of rubi and autolev which are blacklisted). I've just hit a new snag though which is that @Upabjojr's recent PR for tensor adds some mypy type-hints in comments and it seems that flake8 picks up on these and gives warnings e.g.:\n```\nsympy/tensor/tensor.py:231:34: F821 undefined name 'List'\nsympy/tensor/tensor.py:1961:9: F901 'raise NotImplemented' should be 'raise NotImplementedError'\nsympy/tensor/tensor.py:1966:9: F901 'raise NotImplemented' should be 'raise NotImplementedError'\nsympy/tensor/tensor.py:1970:9: F901 'raise NotImplemented' should be 'raise NotImplementedError'\nsympy/tensor/tensor.py:1973:34: F821 undefined name 'List'\nsympy/tensor/tensor.py:1974:9: F901 'raise NotImplemented' should be 'raise NotImplementedError'\nsympy/tensor/tensor.py:2310:34: F821 undefined name 'List'\nsympy/tensor/tensor.py:2403:34: F821 undefined name 'Set'\nsympy/tensor/tensor.py:2408:46: F821 undefined name 'Set'\nsympy/tensor/tensor.py:2409:68: F821 undefined name 'List'\nsympy/tensor/tensor.py:2409:68: F821 undefined name 'Set'\nsympy/tensor/tensor.py:2788:29: F821 undefined name 'List'\nsympy/tensor/tensor.py:2794:34: F821 undefined name 'List'\nsympy/tensor/tensor.py:3316:34: F821 undefined name 'List'\n```\nI'm not sure how these should be fixed given that we (presumably) don't want mypy as a runtime dependency.\n\n(The warnings about `raise NotImplemented` are valid)"
+}

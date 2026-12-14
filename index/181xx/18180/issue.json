@@ -1,0 +1,15 @@
+{
+  "number": 18180,
+  "title": "Number.copy() throws error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-12-30T14:39:13Z",
+  "updated_at": "2020-01-17T10:48:16Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/18180",
+  "body": "Calling `copy` on any class that extends Number throws an error.\n```python\nNumber(2).copy()\n# sympy/core/basic.py in copy(self)\n# sympy/core/cache.py in wrapper(*args, **kwargs)\n# TypeError: __new__() missing 1 required positional argument: 'i'\n```"
+}

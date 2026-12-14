@@ -1,0 +1,15 @@
+{
+  "number": 16971,
+  "title": "is_extended_real should not evaluate if sign is not known",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2019-06-05T12:07:02Z",
+  "updated_at": "2019-06-18T19:24:06Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/16971",
+  "body": "```python\n>>> var('a', extended_positive=True)\na\n>>> var('b', extended_negative=True)\nb\n>>> (a+b).is_extended_real\nTrue  --> should be None because...\n>>> oo-oo\nnan\n>>> _.is_extended_real\n```\n\nThe presence of an extended reals with opposite sign should result in None."
+}

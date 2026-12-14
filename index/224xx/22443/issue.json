@@ -1,0 +1,15 @@
+{
+  "number": 22443,
+  "title": "continuum_mechanics: Beam.deflection() fails for indeterminate problem",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.continuum_mechanics"
+  ],
+  "created_at": "2021-11-08T13:10:55Z",
+  "updated_at": "2022-01-31T23:34:14Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/22443",
+  "body": "When trying to solve the following system with an indeterminacy of 1 an error is issued when calculating the beams `deflection()`. However, all other quantities (`reaction_loads`, `shear_force`, `bending_moment`) can be calculated.\n\n```python\nfrom sympy.physics.continuum_mechanics.beam import Beam\nfrom sympy import symbols\n    \nb = Beam(length=10000.,\n         elastic_modulus=210000,\n         second_moment=7.3808551e+07)\n\n# Restrict 3 DOF\nb.apply_support(loc=7000., type='roller')\nb.apply_support(loc=0., type='pin')\n\n# Add 4th boundary condition\nR_NH = symbols('R_NH')\nb.apply_load(R_NH, 5000., -1)\nb.bc_deflection.append((5000., 0))\n\n# Add point load\nb.apply_load(32000., 4000., -1)\n\n# The following works:\nb.solve_for_reaction_loads(*(i[0] for i in b.applied_loads))\nb.shear_force()\nb.plot_shear_force()\nb.bending_moment()\nb.plot_bending_moment()\n\n# Computation of deflection causes an error:\nb.deflection()\n```\n\n### Traceback:\n```python\n\n>>> File \"\\sympy\\physics\\continuum_mechanics\\beam.py\", line 1220, in deflection\n>>>    deflection_curve = deflection_curve.subs({C3: constants[0][0], C4: constants[0][1]})\n\n>>> IndexError: list index out of range\n```\n"
+}

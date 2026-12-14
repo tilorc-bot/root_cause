@@ -1,0 +1,13 @@
+{
+  "number": 28172,
+  "title": "Drawing function in Column module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-06-20T10:44:31Z",
+  "updated_at": "2025-06-20T10:44:31Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/28172",
+  "body": "Currently in the Column module, it is hard for the user to visualize exactly what they are building. To help with this, a drawing function can be useful. This function would display the column object, along with the applied supports and loads. Telescope hinges should also be correctly modeled, showing a discontinuity in the column. A drawing function has already been modeled for the Beam module, therefore large parts of the code can be reused.\n\n@tom-van-woudenberg"
+}

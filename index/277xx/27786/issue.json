@@ -1,0 +1,15 @@
+{
+  "number": 27786,
+  "title": "A sum of positive elements returns 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2025-03-19T10:47:52Z",
+  "updated_at": "2025-03-26T17:32:04Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/27786",
+  "body": "The following code returns 0:\n```\nimport sympy as sp\nfrom sympy.abc import k\n\nsp.summation(1 / ((k + 1) ** 4 + 1), (k, -sp.oo, sp.oo))\n```\nAll elements of this sum are positive. This must be a bug?\n\n"
+}

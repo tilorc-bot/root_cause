@@ -1,0 +1,17 @@
+{
+  "number": 6743,
+  "title": "use of random should not modify the global random state",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Uncategorised",
+    "imported"
+  ],
+  "created_at": "2013-02-16T05:53:26Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/6743",
+  "body": "There is discussion of this at https://github.com/sympy/sympy/pull/1785 Basically, all random functions should be derived from a random.Random(SYMPY_RANDOM_SEED). So, for example, `from random import randint` should be replaced with \n\n```\nfrom random import Random\nrng = Random(SYMPY_RANDOM_SEED)\nrandint = rng.randint\n```\n\nBut perhaps it would be better to leave the `rng` in place in the code so it's clear that the call to randint is using rng rather than the global random module.  Similarily, calls to `random.random()` would be replace with `rng.random()`\n\n\nOriginal issue for #6743: http://code.google.com/p/sympy/issues/detail?id=3644\nOriginal author: https://code.google.com/u/117933771799683895267/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 22769,
+  "title": "Normalize symbol names",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision"
+  ],
+  "created_at": "2021-12-31T07:28:12Z",
+  "updated_at": "2021-12-31T15:05:22Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/22769",
+  "body": "Possibly, it is a good idea to normalize symbol names, because `Symbol('a1')==Symbol('a_1')` and `Symbol('a_1')==Symbol('a_{1}')` are both `False` but their representation in latex is same."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 20694,
+  "title": "ValueError: Abs(1*1) is not an integer",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2020-12-29T14:10:36Z",
+  "updated_at": "2021-01-23T19:32:26Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/20694",
+  "body": "\n```python\nfrom sympy.abc import x\nfrom sympy import sqrt, cbrt, evaluate\nfrom sympy import __version__\n__version__\n'1.7.1'\nwith evaluate(False):\n    (sqrt(9+2*x)-5)/(cbrt(x)-2)\n```\n\n```\n>>> from sympy.abc import x\n>>> from sympy import sqrt, cbrt, evaluate\n>>> from sympy import __version__\n>>> __version__\n'1.7.1'\n>>> with evaluate(False):\n...     (sqrt(9+2*x)-5)/(cbrt(x)-2)\n... \nTraceback (most recent call last):\n  File \"/home/satels/workenvs/krcore/lib/python3.8/site-packages/sympy/core/compatibility.py\", line 373, in as_int\n    return operator.index(n)\nTypeError: 'Abs' object cannot be interpreted as an integer\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<stdin>\", line 2, in <module>\n  File \"/home/satels/workenvs/krcore/lib/python3.8/site-packages/sympy/functions/elementary/miscellaneous.py\", line 208, in cbrt\n    return Pow(arg, Rational(1, 3), evaluate=evaluate)\n  File \"/home/satels/workenvs/krcore/lib/python3.8/site-packages/sympy/core/cache.py\", line 72, in wrapper\n    retval = cfunc(*args, **kwargs)\n  File \"/home/satels/workenvs/krcore/lib/python3.8/site-packages/sympy/core/numbers.py\", line 1664, in __new__\n    gcd = igcd(abs(p), q)\n  File \"/home/satels/workenvs/krcore/lib/python3.8/site-packages/sympy/core/numbers.py\", line 252, in igcd\n    args_temp = [abs(as_int(i)) for i in args]\n  File \"/home/satels/workenvs/krcore/lib/python3.8/site-packages/sympy/core/numbers.py\", line 252, in <listcomp>\n    args_temp = [abs(as_int(i)) for i in args]\n  File \"/home/satels/workenvs/krcore/lib/python3.8/site-packages/sympy/core/compatibility.py\", line 375, in as_int\n    raise ValueError('%s is not an integer' % (n,))\nValueError: Abs(1*1) is not an integer\n```"
+}

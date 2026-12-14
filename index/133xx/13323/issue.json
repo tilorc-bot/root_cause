@@ -1,0 +1,15 @@
+{
+  "number": 13323,
+  "title": "Weird behavior with Wild replace",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2017-09-18T23:18:50Z",
+  "updated_at": "2019-02-28T01:11:50Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/13323",
+  "body": "Originally reported at https://github.com/JuliaPy/SymPy.jl/issues/186\n\n```py\n>>> a = Wild('a')\n>>> var('b c d e f g')\n(b, c, d, e, f, g)\n>>> phrase = c * d / e\n>>> eq = b * c * d / e + f\n>>> eq.replace(a*phrase, a*g)\nb*e*e**(-e*g/(c*d))*g + f\n```\n\nThe desire was to get `b*g + f`. `subs` does this just fine, but I think the replace call should also work. The result is correct (if you replace `g` with `phrase` you get the original expression back), but why did it introduce a power? "
+}

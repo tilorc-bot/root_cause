@@ -1,0 +1,15 @@
+{
+  "number": 16821,
+  "title": "Raise errors for scalars in matrix conjugate, transpose, adjoint",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2019-05-13T06:00:46Z",
+  "updated_at": "2019-12-17T05:58:53Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/16821",
+  "body": "Reminder for comments in #16812\n\nI wonder if `is_scalar` can work here\nbut at least the one in the matrix expressions module should not work with things other than matrix.\n\nFor the `transpose` in `functions.elementary.complexes`, should it be restricted to linear functions, or should it be made something universal, so that it can automatically switching to the `Transpose` in `matrices.expressions.transpose` depending on its arguments?\n\nThere are numerous definitions for the transpositions used in different domains like\n\nhttps://en.wikipedia.org/wiki/Transpose_of_a_linear_map\nhttps://en.wikipedia.org/wiki/Transpose\nhttps://en.wikipedia.org/wiki/Transposition_(logic)\nhttps://en.wikipedia.org/wiki/Cyclic_permutation#Transpositions\n\nI'm also afraid that things are confusing, as names conflict like this."
+}

@@ -1,0 +1,13 @@
+{
+  "number": 26906,
+  "title": "Real Spherical Harmonics",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-08-03T17:00:47Z",
+  "updated_at": "2024-08-03T17:03:17Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26906",
+  "body": "Hi @certik,\n\nThank you for maintaining the sympy.\n\nHere is the code where simplify(Znm(3, -1, theta, phi).expand(func=True)) failed to cancel out the imaginary part symbolically.\n\n \n```\nfrom sympy import symbols, I, sin, cos, simplify, exp\nfrom sympy.functions.special.spherical_harmonics import Znm\n# Define symbolic variables\ntheta, phi = symbols('theta phi')\ndisplay(simplify(Znm(3, -1, theta, phi).expand(func=True)) )\n```\n\nBest,\nJ\n"
+}

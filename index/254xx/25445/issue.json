@@ -1,0 +1,13 @@
+{
+  "number": 25445,
+  "title": "Poly.unit: AttributeError: 'DMP' object has no attribute 'unit'",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-07-29T19:13:47Z",
+  "updated_at": "2023-07-29T19:37:50Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25445",
+  "body": "When running the below code I get an attribute error:\n```python\nx = symbols(\"x\")\nPoly(x, x, domain=FF(7)).unit\n```\n\n```python\nTraceback (most recent call last):\n  File \"...\", line 110, in test_divpoly\n    divpoly(self.secp128r1.curve, 11, 1)\n  File \"...\", line 163, in divpoly\n    Poly(x, x, domain=FF(7)).unit\n  File \"sympy/polys/polytools.py\", line 441, in unit\n    return self.new(self.rep.unit(self.rep.lev, self.rep.dom), *self.gens)\n                    ^^^^^^^^^^^^^\nAttributeError: 'DMP' object has no attribute 'unit'\n```\n\nIt appears the `unit` property on the `Poly` class is broken because the internal representations do not have the API.\nThe `zero` and `one` properties work, as they call the internal rep API and it has those methods. This was highlighted\nin a previous version of the function:\nhttps://github.com/sympy/sympy/blob/4bf9e366382ca8be8b968cddbc429282d988c69a/sympy/polys/polytools.py#L568-L571\n\nThe comment got lost at some point. It is not clear to me what the method should do for multivariate polynomials, so just dropping it seems the best. It is broken for a long time anyway."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 16999,
+  "title": "fresnelc/fresnels.as_real_imag with extended_real",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2019-06-08T20:02:27Z",
+  "updated_at": "2019-06-10T12:20:30Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/16999",
+  "body": "```\nfrom sympy import Symbol, fresnelc, fresnels\nx = Symbol('x', extended_real=True)\nfresnelc(x).as_real_imag()\n```\ngives \n`(fresnelc(fresnelc(x)), nan)`\nbut should be\n`(fresnelc(x), 0)`\n\nSimilar for `fresnels`."
+}

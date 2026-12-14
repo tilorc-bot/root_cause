@@ -1,0 +1,15 @@
+{
+  "number": 18801,
+  "title": "Sympy overloads maximum numpy function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2020-03-08T11:35:01Z",
+  "updated_at": "2020-03-17T10:38:04Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/18801",
+  "body": "Hi,\n\nI have encountered the following bug recently.\n\nThe implementation described in [#16473](https://github.com/sympy/sympy/pull/16473) overloads the maximum/minimum functions from numpy. I would like to get the componentwise maximum from two numpy arrays.\n\n```\nimport sympy\nfrom sympy import sympify, lambdify, Symbol\nimport numpy as np\n\nsym_formula = sympify(\"maximum(a,b)\")\nfct = lambdify([Symbol(\"a\"), Symbol(\"b\")], sym_formula)\n\nna1 = np.array([1.0, -2.0])\nna2 = np.array([-1.0, 2.0])\nfct(na1, na2)\n```\n\nWith sympy version 1.4 this code block returned np.array([1.0, 2.0]). Since upgrading to sympy version 1.5 sympify interprets the maximum(a,b) function as a.\n\nIs there a workaround for this behaviour?\n"
+}

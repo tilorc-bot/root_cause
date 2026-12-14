@@ -1,0 +1,15 @@
+{
+  "number": 20743,
+  "title": "Make MatchPy a dependency of SymPy on pip/conda",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "external"
+  ],
+  "created_at": "2021-01-05T11:29:04Z",
+  "updated_at": "2022-06-27T17:53:14Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/20743",
+  "body": "MatchPy could become the default pattern matching library for SymPy.\n\nThe only GPL'd dependency in MatchPy was removed in https://github.com/HPAC/matchpy/pull/64\n\nMatchPy only supports Python 3.6+, which was a problem until a year ago. Since we dropped Python 3.5 support, we can now make MatchPy a hard dependency.\n\nI've also suggested that the unit test framework in MatchPy be extended to test SymPy's pattern matcher. This can be done as soon as a new release of SymPy is out.\n\nSo, what about making MatchPy a pip/conda dependency of SymPy?"
+}

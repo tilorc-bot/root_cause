@@ -1,0 +1,15 @@
+{
+  "number": 11366,
+  "title": "codegen: Braces around nested relationals",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2016-07-09T06:48:56Z",
+  "updated_at": "2020-04-06T19:10:02Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/11366",
+  "body": "With the addition of printer for relationals after this [PR](https://github.com/sympy/sympy/pull/11336) a new issue must be looked upon.\n\n```\nIn [1]: expr = Eq(x, Le(y, z))\nIn [2]: ccode(expr)\nOut[2]: 'x == y <= z'\n```\n\nSo far, we don't have parenthesis around nested relationals. However, as mentioned by @cbm755, the solution for the same should be the one with braces as one would typically expect.\n\n```\nIn [1]: expr = Eq(x, Le(y, z))\nIn [2]: ccode(expr)\nOut[2]: 'x == (y <= z)'\n```\n"
+}

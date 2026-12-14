@@ -1,0 +1,15 @@
+{
+  "number": 10073,
+  "title": "1/(-ln(35) + 2*sqrt(3)) > 0.1 evaluates but 1/(-ln(35) + 2*sqrt(4)) > 0.1 does not",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2015-10-29T19:49:03Z",
+  "updated_at": "2019-05-17T13:54:44Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/10073",
+  "body": "As reported on the mailing list\n\n```\nIn [5]: 1/(-ln(35) + 2*sqrt(4)) > 0.1\nOut[5]:\n     1\n──────────── > 0.1\n-log(35) + 4\n\nIn [6]: 1/(-ln(35) + 2*sqrt(3)) > 0.1\nOut[6]: False\n```\n\nThe former should be True.\n\nI dig into it, and it's coming from `Expr._eval_is_positive` where it calls `_eval_evalf(2)` on the expression. We have\n\n```\nIn [8]: (-0.1 + 1/(-log(35) + 4))._eval_evalf(2)\nOut[8]: zoo\n\nIn [9]: (-0.1 + 1/(-log(35) + 2*sqrt(3)))._eval_evalf(2)\nOut[9]: -0.e+0\n```\n\nThe `zoo._prec` is then checked, which raises AttributeError, so the routine returns None.\n\nI think the routine would do the right thing if it weren't for this (if I comment out that check, it works and gives the right answer). So, in my view, the problem is that `_eval_evalf()` is returning `zoo`, which isn't a Float. \n\nNot sure what the right fix is. Probably one of these:\n1. Make `_eval_evalf()` only return floats (i.e., make some floating point zoo, or use `+inf` or `nan`).\n2. Make `zoo` a `Float`.\n3. Don't assume that the result of `_eval_evalf()` will have `_prec`, or at least don't assume that if it doesn't that the rest of the routine will fail in `Expr._eval_positive`.\n"
+}

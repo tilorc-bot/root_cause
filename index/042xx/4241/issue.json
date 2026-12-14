@@ -1,0 +1,17 @@
+{
+  "number": 4241,
+  "title": "sympy.test() improve error reporting",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2008-10-09T02:59:32Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/4241",
+  "body": "bc.. When reporting exceptions, first remember the stack trace and print it,\njust like now. And then, at the reporting time, try to reexecute the\nparticular test and print the variables, just like ipython or py.test. The\nsecond step is fragile, so it may fail, or produce different results -- it\nshould cope with that.\n\np. Original issue for \"#4241\":https://github.com/sympy/sympy/issues/4241: \"http://code.google.com/p/sympy/issues/detail?id=1142\":http://code.google.com/p/sympy/issues/detail?id=1142\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n"
+}

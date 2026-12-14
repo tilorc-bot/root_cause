@@ -1,0 +1,13 @@
+{
+  "number": 30719,
+  "title": "Centralize EncodedCNF invariants and SAT backend result conventions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-10T18:44:23Z",
+  "updated_at": "2026-10-12T13:13:44Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30719",
+  "body": "The changes across four backends in #30715 suggest we should define the boundary between `EncodedCNF` and the solvers more clearly. Otherwise, each new backend has to handle the same special cases.\n\nFollowing the discussion in https://github.com/sympy/sympy/pull/30715#issuecomment-6099419163, I suggest:\n\n1. **Use one CNF representation.** `EncodedCNF.data` should contain sets of nonzero signed integers: `[]` means True, and an empty clause means False. We should remove the `{0}` encoding entirely.\n\n2. **Handle public result conventions in `satisfiable()`.** The dispatcher should handle trivial True/False cases, including `{True: True}` and the `all_models=True` behavior, before calling a backend.\n\n3. **Normalize clauses centrally and test every backend against the same contract.** Clause insertion should go through `EncodedCNF` rather than directly appending to `.data`. Shared tests should cover True, False, SAT, UNSAT, and model enumeration.\n\nThis would keep the representation rules in one place and make adding a backend less error-prone."
+}

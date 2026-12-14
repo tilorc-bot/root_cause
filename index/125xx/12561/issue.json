@@ -1,0 +1,16 @@
+{
+  "number": 12561,
+  "title": "solve() with Dummy(real=True) outputs non-reals",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "solvers.solve"
+  ],
+  "created_at": "2017-04-19T02:46:37Z",
+  "updated_at": "2021-01-09T22:00:14Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/12561",
+  "body": "Input requests real results only:\n\n\timport sympy\n\tx = sympy.Dummy('x', real=True)\n\tfor r in sympy.solve(x ** 3 - x + 1, x):\n\t\tprint(r.evalf())\n\nOutput still contains non-real numbers:\n\n\t0.662358978622373 + 0.562279512062301*I\n\t0.662358978622373 - 0.562279512062301*I\n\t-1.32471795724475"
+}

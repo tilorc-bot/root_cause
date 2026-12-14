@@ -1,0 +1,15 @@
+{
+  "number": 25715,
+  "title": "Better conversion to/from SymPy/SymEngine (or others)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "SymEngine"
+  ],
+  "created_at": "2023-09-21T21:57:48Z",
+  "updated_at": "2023-09-23T10:35:18Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/25715",
+  "body": "Following on from discussion in gh-25401\n\nCC @isuruf @certik \n\nCurrently both SymPy and SymEngine have sympify functions that can convert each others expressions:\n```python\nIn [9]: import sympy\n\nIn [10]: import symengine\n\nIn [11]: e = symengine.cos(1)\n\nIn [12]: type(e)\nOut[12]: symengine.lib.symengine_wrapper.cos\n\nIn [13]: sympy.sympify(e)\nOut[13]: cos(1)\n\nIn [14]: type(sympy.sympify(e))\nOut[14]: cos\n\nIn [15]: type(sympy.sympify(e)).__module__\nOut[15]: 'sympy.functions.elementary.trigonometric'\n\nIn [16]: type(symengine.sympify(sympy.cos(1)))\nOut[16]: symengine.lib.symengine_wrapper.cos\n```\nOtherwise though I am not sure what conversion functions there exist to convert between SymPy and SymEngine.\n\nThe implicit sympification is useful because it means that you can pass SymEngine expressions into a SymPy function:\n```python\nIn [17]: x = symengine.symbols('x')\n\nIn [18]: sympy.solve(symengine.cos(x) - 1, x)\nOut[18]: [0, 2⋅π]\n```\nHowever the results are returned as SymPy expressions:\n```python\nIn [20]: type(_[0]).__module__\nOut[20]: 'sympy.core.numbers'\n```\nIt would be useful to be able to pass a SymEngine expression into a SymPy function and then get a SymEngine expression returned back. The problem is that the `sympify` mechanism only works in one direction.\n\nThere could be a decorator for handling this:\n```python\n@to_sympy\ndef solve(...):\n    # SymEngine expressions converted to SymPy on input\n    # and back to SymEngine on output\n    ...\n```\nThis would make it easier for someone to use SymPy functions while doing a calculation with SymEngine. Obviously there are lots of details that would need to be worked out to make the `to_sympy` decorator work. I envisage something like:\n```python\nconvert_back, expr_sympy = expr._expression_converter(format='sympy')\n\n# do calculations\n\nreturn convert_back(result)\n```\nIf we had a systematic way of performing conversions like this then it would also make it easier to use SymEngine in a localised way within SymPy itself because we could use the same mechanism for using SymEngine inside a particular function:\n```python\n@use_symengine\ndef diff(expr, x):\n    # If SymEngine is installed the inputs are now converted to SymEngine\n    # If the inputs were SymPy expressions they will be converted back\n    ...\n```\nOther projects like Sage might also use this conversion mechanism for calling SymPy functions."
+}

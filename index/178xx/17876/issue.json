@@ -1,0 +1,16 @@
+{
+  "number": 17876,
+  "title": "Substitution of non-commutative symbols with MatrixSymbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "matrices.expressions"
+  ],
+  "created_at": "2019-11-11T20:22:46Z",
+  "updated_at": "2021-01-21T05:48:19Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/17876",
+  "body": "I want to create MatrixSymbol expressions from existing non-commutative symbol expressions. I tried to substitute all the non-commutative symbols in the existing symbol expression with MatrixSymbol, but it failed. Thus, I had to adopt another approach based on parse tree and string matching, which was very complicated. Is there any easier way to do the substitution? Or within the sympy package, is it possible those kinds of substitution can happen with necessary updates? \n\nThe failed substitution and error message show as follows. \n\n<img width=\"538\" alt=\"Screenshot 2019-11-11 at 3 18 25 PM\" src=\"https://user-images.githubusercontent.com/44243908/68618301-05acb980-0497-11ea-8b4c-0404fe832038.png\">\n<img width=\"626\" alt=\"Screenshot 2019-11-11 at 3 18 34 PM\" src=\"https://user-images.githubusercontent.com/44243908/68618338-16f5c600-0497-11ea-93d5-93f33e469a5a.png\">\n\n"
+}

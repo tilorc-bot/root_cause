@@ -1,0 +1,15 @@
+{
+  "number": 14157,
+  "title": "Unnecessary complications with Sum((4*k + 1)*factorial(k)/factorial(2*k + 1), (k, 0, n))",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2018-02-11T10:58:19Z",
+  "updated_at": "2019-02-26T23:36:17Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14157",
+  "body": "```\n>>> pprint(Sum((4*k + 1)*factorial(k)/factorial(2*k + 1), (k, 0, n)).doit())\n                                                               ⎛ 2⋅n + 3      \n                                                               ⎜2       ⋅(-n -\n   2⋅n + 3            1/4                            4⋅(n + 1)⋅⎜──────────────\n  2       ⋅(n + 3/2)⋅ℯ   ⋅(n + 1)!⋅γ(n + 3/2, 1/4)             ⎝              \n- ──────────────────────────────────────────────── - ─────────────────────────\n                     (2⋅n + 3)!                                               \n\n       1/4                          ⎞              ⎛                     -1/4⎞\n 3/2)⋅ℯ   ⋅γ(n + 3/2, 1/4)   2⋅n + 3⎟              ⎜  3⋅√π⋅erf(1/2)   3⋅ℯ    ⎟\n────────────────────────── + ───────⎟⋅(n + 1)!   2⋅⎜- ───────────── + ───────⎟\n  4⋅n + 4                    2⋅n + 2⎠              ⎝        2            2   ⎠\n────────────────────────────────────────────── + ─────────────────────────────\n      (2⋅n + 3)!                                                 3            \n\n                            \n  1/4                       \n⋅ℯ                          \n                1/4         \n───── + 1 + √π⋅ℯ   ⋅erf(1/2)\n>>> pprint(simplify(Sum((4*k + 1)*factorial(k)/factorial(2*k + 1), (k, 0, n)).doit()))\n -2⋅n - 1 ⎛ 2⋅n + 1               2⋅n + 2                  ⎞\n2        ⋅⎝2       ⋅(n - 1/2)! + 2       ⋅n⋅(n - 1/2)! - √π⎠\n────────────────────────────────────────────────────────────\n                         (n + 1/2)!            \n```\nGospers algorithm (which is available) gives \n```\n      n!        \n- ────────── + 2\n  (2⋅n + 1)!    \n```\n\nI think it is pretty rare to use factorial notation when the argument is not a non-negative integer\n\nWould this also be considered to be a bug in `simplify`, or is that expecting too much from `simplify`\n                            \n\n"
+}

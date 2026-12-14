@@ -1,0 +1,17 @@
+{
+  "number": 4500,
+  "title": "'simplify' not idempotent?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2009-05-03T03:12:13Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/4500",
+  "body": "```\nFor certain symbolic matrices calling 'eigenvects' will return\neigenvalues, but no eigenvectors. Looking into this it turns\nout that the problem is in simplify(), as called from 'eigenvects' ->\n'nullspace' -> 'rref'. If I replace every occurrence of 'simplify()'\nin 'rref' with 'simplify(simplify())', eigenvectors are returned.\n\nThis raises the question of whether 'simplify' shouldn't be idempotent?\n\n---- testcase follows ----\n\nUA    = Symbol(\"UA\")\nK_i   = Symbol(\"K_i\")\nK_w   = Symbol(\"K_w\")\n\nA = Matrix([[-K_i - UA + K_i**2/(K_i + K_w),       K_i*K_w/(K_i + K_w)],\n            [           K_i*K_w/(K_i + K_w), -K_w + K_w**2/(K_i + K_w)]])\n\nA.eigenvects()\n```\n\nOriginal issue for #4500: http://code.google.com/p/sympy/issues/detail?id=1401\nOriginal author: https://code.google.com/u/104490253617518974981/\n"
+}

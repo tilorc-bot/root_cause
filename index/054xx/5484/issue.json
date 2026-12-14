@@ -1,0 +1,17 @@
+{
+  "number": 5484,
+  "title": "use sort_key instead of old comparison system",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "core",
+    "imported"
+  ],
+  "created_at": "2011-05-18T06:10:24Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/5484",
+  "body": "There are a number of things to improve with Basic.sorted_key():\n* first, it should be called 'sort_key'\n* it should be a method, not a classmethod, which would make as_tuple_tree() redundant\n* putting all the logic into what's effectively a global function makes it inflexible and very hard to extend\n* some of the code is more complicated than it needs to be\n* this should replace the old comparison system rather than coexist with it\n\nOriginal issue for #5484: http://code.google.com/p/sympy/issues/detail?id=2385\nOriginal author: https://code.google.com/u/101272611947379421629/\nOriginal owner: https://code.google.com/u/101272611947379421629/\n"
+}

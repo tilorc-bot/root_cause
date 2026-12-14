@@ -1,0 +1,16 @@
+{
+  "number": 11155,
+  "title": "can't expand derivative of sum of functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus",
+    "concrete"
+  ],
+  "created_at": "2016-05-24T15:39:11Z",
+  "updated_at": "2021-12-02T23:57:59Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11155",
+  "body": "In the code below the differentation should expand to  diff(U,y)  + diff(dU,y)\n\n``` python\nimport sympy\nprint sympy.__version__\nfrom sympy import *\ninit_printing(use_latex='mathjax')\n\ny, y_i, y_f, xi, Y = symbols('y y_i y_f xi Y')\n\n#\n#b = Function('b')(y)\nb = Symbol('b')\n\n#displacement\nu = Function('u')(y) \n\nU = Function('U')(y)\ndU = Function('\\delta U')(y)\n\n#dislocation energy per unit length\nE_d = Function('E_d')(y) \n#E_d = Symbol(\"E_d\") \n\n#dislocation per unit area\nrho = (1/b)*diff(u,y,y)\n\n#plastic strain\ne_d = integrate(b*rho.subs(y,xi),(xi,0,y)) \n\n#elastic strain\ne_e = diff(u,y) \n\ne_2 = e_e + e_d\ne_2 = e_2.expand()\nPi_e = Y*e_2**2\nPi_d = E_d*rho\n\n#total energy density\nPi = Pi_e + Pi_d\nPi = Pi.expand()\nPi\n\n\n#change of variable e_e == U\nPi = Pi.subs(e_e,U).subs(e_e.subs(y,xi).subs(xi,0),U.subs(y,0))\nPi\n\n\nPi_1 = Pi\nPi_2 = Pi.subs(U, U+dU).expand()\ndPi = Pi_2.expand() - Pi_1\ndPi.args[1].args[1].expand()\n\n```\n"
+}

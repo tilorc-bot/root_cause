@@ -1,0 +1,15 @@
+{
+  "number": 8057,
+  "title": "Relational: _eval_relation is documented as being for reals but used generally",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2014-09-18T11:11:05Z",
+  "updated_at": "2019-03-24T02:39:51Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/8057",
+  "body": "Notably, `Eq._eval_relation` uses `==` which is then wrong if used for general inputs.\n\nDoesn't matter much for the `_Inequality`, but the various `doit` code is a bit confused about this.\n\nBut most egregious abuse is my fault in `_Inequality.__new__`.\n\nI will refactor a bit but wanted an issue to keep track of it.\n"
+}

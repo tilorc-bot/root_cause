@@ -1,0 +1,15 @@
+{
+  "number": 9155,
+  "title": "An even prime is not known to be 2",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2015-03-16T09:47:42Z",
+  "updated_at": "2019-03-22T01:28:59Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/9155",
+  "body": "There's only one even prime, and it is 2. Therefore, the following assertion should hold:\n\n``` python\n>>> p = Symbol('p', prime=True, even=True)\n>>> assert p < 3\n```\n"
+}

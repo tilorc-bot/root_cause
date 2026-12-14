@@ -1,0 +1,16 @@
+{
+  "number": 10163,
+  "title": "DotProduct object needed for matrix expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "matrices"
+  ],
+  "created_at": "2015-11-20T21:21:46Z",
+  "updated_at": "2019-12-24T15:37:15Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/10163",
+  "body": "A dot product object for the matrix expressions would be useful. You can achieve the same thing with MatrixElement and MatMul, but a dot product would at least be able to print better, and it could have built-in type checking that the input matrices really are vectors. \n"
+}

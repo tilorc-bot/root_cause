@@ -1,0 +1,15 @@
+{
+  "number": 8319,
+  "title": "product(1/n, (n, 1, oo)) returns nan",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2014-10-26T12:49:17Z",
+  "updated_at": "2019-03-24T01:01:52Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/8319",
+  "body": "``` python\nIn [3]: n = Symbol('n', integer=True, positive=True)\n\nIn [4]: product(1/n, (n, 1, oo))\nOut[4]: nan\n```\n\nThe result should be 0.\n"
+}

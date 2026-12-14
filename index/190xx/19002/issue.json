@@ -1,0 +1,16 @@
+{
+  "number": 19002,
+  "title": "Smith Normal Form error, Gaussian Integers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "polys"
+  ],
+  "created_at": "2020-03-29T06:10:38Z",
+  "updated_at": "2021-04-29T23:37:53Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/19002",
+  "body": "It looks like the `smith_normal_form()` function is unable to recognize that the entries of a matrix do in fact come from a PID. In particular, \n``` python\n>>> from sympy import I\n>>> from sympy.matrices import eye\n>>> from sympy.matrices.normalforms import smith_normal_form\n>>> A = I*eye(3, 4)\n>>> smith_normal_form(A)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/Users/jackmorris/sympy/sympy/matrices/normalforms.py\", line 24, in smith_normal_form\n    invs = invariant_factors(m, domain=domain)\n  File \"/Users/jackmorris/sympy/sympy/matrices/normalforms.py\", line 48, in invariant_factors\n    \"The matrix entries must be over a principal ideal domain\")\nValueError: The matrix entries must be over a principal ideal domain\n```\nI realize that I could just set domain to be the Gaussian integers, but is there any way that we could recognize that the Gaussian integers are the \"smallest\" ring that the entries of this matrix come from and then set that to be the domain?\n"
+}

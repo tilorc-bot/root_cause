@@ -1,0 +1,13 @@
+{
+  "number": 25002,
+  "title": "doc: The \"Examples\" headers in documents are not bold with furo theme version later than 2022.12.7",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-04-01T11:34:15Z",
+  "updated_at": "2023-04-01T11:34:15Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25002",
+  "body": "However, furo-2022.6.21 still displays bold \"Examples\" headers."
+}

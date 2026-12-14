@@ -1,0 +1,15 @@
+{
+  "number": 18136,
+  "title": "fourier_transform possibly wrong result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.transforms"
+  ],
+  "created_at": "2019-12-26T18:50:07Z",
+  "updated_at": "2020-01-02T02:16:43Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/18136",
+  "body": "I'm trying to use Sympy for some school work and solving PDEs. I need to make the Fourier transform of function 1/(x^2+1). Sympy returns pi\\*exp(-2\\*pi\\*xi). This result however doesn't inverse transform to original function. Mathematica and Matlab transform it correctly to pi\\*exp(-2\\*pi\\*Abs(xi)). Is this a bug or am I doing something wrong? Here is the code which doesn't work for me:\n\n```\nimport sympy as sp\n\nx,xi = sp.symbols('x, xi', real=True)\n\nf = 1/(1+x**2)\nft = sp.fourier_transform(f,x,xi)\nfb = sp.inverse_fourier_transform(ft,xi,x)\ndisplay(fb)\n```\n\nWhen I set the ft manually as result from Mathematica, it's OK.\n\n```\nft = sp.pi*sp.exp(-2*sp.pi*sp.Abs(xi))\nfb = sp.inverse_fourier_transform(ft,xi,x)\ndisplay(fb)\n```"
+}

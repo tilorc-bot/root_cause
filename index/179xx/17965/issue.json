@@ -1,0 +1,15 @@
+{
+  "number": 17965,
+  "title": "Is it possible to sort items within FiniteSet?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2019-11-26T20:06:34Z",
+  "updated_at": "2019-11-27T23:39:25Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/17965",
+  "body": ""
+}

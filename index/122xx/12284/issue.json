@@ -1,0 +1,15 @@
+{
+  "number": 12284,
+  "title": "Pattern matching on UnevaluatedExpr",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2017-03-10T21:16:24Z",
+  "updated_at": "2019-03-12T01:25:45Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/12284",
+  "body": "Decide how and what should be matched in `UnevaluatedExpr`."
+}

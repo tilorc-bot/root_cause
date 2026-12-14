@@ -1,0 +1,17 @@
+{
+  "number": 12731,
+  "title": "Lambdify and Matrix  : considerable slowdown for large sizes ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "matrices",
+    "utilities.lambdify"
+  ],
+  "created_at": "2017-06-10T21:53:41Z",
+  "updated_at": "2019-03-07T00:57:52Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/12731",
+  "body": "I recently updated to 1.0.1dev and noticed that parts of my code ran much, much slower, for some configurations seemingly endless. (Ran fine with sympy 1.0).\n\nTrying to pin down the problem, it seems that using `lambdify` on larger matrices is surprisingly slow in 1.0.1:\n\n```\nimport sympy\nfrom time import time\nX = sympy.DeferredVector(\"X\")\n\nfor size in [30,50,100,150,300]:\n    tic = time()\n    A = np.random.random((size,size+1))\n    expr = sympy.Matrix(A*X[0])\n    lamb = sympy.lambdify(X,expr,modules=\"numpy\")\n    print(str(size) + \": \" + str(time()-tic))\n``` \nMy timings were\n``` \n30 - 1s\n50 - 5s\n100 - 150s\n150 - 1050s\n300 - (cancelled after 2h)\n``` \n\nInterestingly, the problem does not seem to appear when using `SparseMatrix` even when the matrix in question is completely dense:\n```\nfor size in [30,50,100,150,300]:\n    tic = time()\n    A = np.random.random((size,size+1))\n    expr = sympy.SparseMatrix(A*X[0])\n    lamb = sympy.lambdify(X,expr,modules=\"numpy\")\n    print(str(size) + \": \" + str(time()-tic))\n\n30: 1.1394383907318115\n50: 2.732539176940918\n100: 10.342264652252197\n150: 22.770662546157837\n300: 91.08614039421082\n```\n(Here, time is roughly quadratic in size, as I would expect.)"
+}

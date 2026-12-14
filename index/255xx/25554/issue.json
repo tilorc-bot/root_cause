@@ -1,0 +1,13 @@
+{
+  "number": 25554,
+  "title": "`expand()` does not expand matrix powers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-08-18T14:20:06Z",
+  "updated_at": "2023-08-20T08:34:01Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/25554",
+  "body": "When working with matrices I expect the `expand()` command to expand matrix powers (example use case: checking if two matrix expressions are equal).\n\nExample:\n```python\nimport sympy as sp\n\nn, m = sp.symbols('n m')\nA = sp.MatrixSymbol('A', n, m)\n\nresult = (A.T @ A) @ (A.T @ A) - A.T @ A @ A.T @ A\nprint(result)\n```\n\nI expect the result to be `0` based on matmul associativity, but it is giving me `(U.T*U)**2 - U.T*U*U.T*U`.\nAny combination of `expand()`, `doit()`, or `simplify()` does not change the output.\n\nFor some cases (although not this one), the following hack seems to do the trick:\n```python\nterms, (expr,) = sp.cse(result)\nresult = expr.subs(terms).doit().expand()\n```\nwith an arbitrary number and combination of `subs(terms)`, `expand()`, `doit()`, and `simplify()` for the result.\n\nI have not found any way to expand matrix powers. Anyone have an idea?\n\nPython 3.11.4\nSympy 1.12"
+}

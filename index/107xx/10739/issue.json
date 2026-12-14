@@ -1,0 +1,15 @@
+{
+  "number": 10739,
+  "title": "employ transformation simplification for trig expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2016-03-05T18:46:49Z",
+  "updated_at": "2019-03-19T23:50:44Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/10739",
+  "body": "It is perhaps worth looking into using transformations to accomplish simplification of trig expressions as they should be much faster:\n\n```\n>>> eq\n-8*sin(x)*cos(x)/sin(2*x)\n>>> eq.simplify()\n-4\n>>> eq.rewrite(exp).cancel()\n-4\n```\n"
+}

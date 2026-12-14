@@ -1,0 +1,15 @@
+{
+  "number": 24700,
+  "title": "Lambdify not respecting modules priority with Integrals (Bug?)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2023-02-10T19:39:29Z",
+  "updated_at": "2023-02-10T23:15:12Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/24700",
+  "body": "I just found that Lambdify ignores the order or priority of the modules. \n\nHere is a quick example:\n```python\n# Custom integral method\ndef alternativeIntegral(*args):\n    return 1\n\nf1 = sp.lambdify(k, sp.Integral(m**2, (m, 0, k)), \n                modules=[{'Integral': alternativeIntegral}, 'numpy'])\nf2 = sp.lambdify(k, sp.Integral(m**2, (m, 0, k)), \n                modules=[{'Integral': alternativeIntegral}, 'numpy', 'scipy'])\n\n(f1(1), f2(1))\n```\n\nThe result of this is: \n`> (1, 0.33333333333333337)`\n\nHowever, as I understand, `lambdify` should be using the custom method in both cases as it is given before the `scipy` module. \n\n"
+}

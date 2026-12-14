@@ -1,0 +1,15 @@
+{
+  "number": 29082,
+  "title": "`ask` fails to deduce properties of `n` from assumptions on `-n`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2026-02-03T04:06:30Z",
+  "updated_at": "2026-02-26T18:06:20Z",
+  "closed_at": null,
+  "comments": 17,
+  "url": "https://github.com/sympy/sympy/issues/29082",
+  "body": "`ask`  currently fails to handle some deductions from given assumptions on `-n`. For example\n\n```python\nfrom sympy import Q, Symbol, ask\n\nn = Symbol('n')\nprint(ask(Q.odd(n), Q.odd(-n))) # prints None, expected True\nprint(ask(Q.odd(-n), Q.odd(n))) # prints True\n\nprint(ask(Q.even(n), Q.even(-n))) # prints None, expected True\nprint(ask(Q.even(-n), Q.even(n))) # prints True\n\nprint(ask(Q.integer(n), Q.integer(-n))) # prints None, expected True\nprint(ask(Q.integer(-n), Q.integer(n))) # prints True\n\nprint(ask(Q.real(n), Q.real(-n))) # prints None, expected True\nprint(ask(Q.real(-n), Q.real(n))) # prints True\n```\n\nAn example where it correctly deduces this is:\n```python\nprint(ask(Q.zero(n), Q.zero(-n))) # prints True\nprint(ask(Q.zero(-n), Q.zero(n))) # prints True\n```\n\n\nCode Tested on:\nPy version: Python 3.13.5\nOS: Ubuntu 24.04.3\nVersion of sympy: Master branch of sympy (1.15.0.dev0)"
+}

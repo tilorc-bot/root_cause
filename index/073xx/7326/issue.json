@@ -1,0 +1,15 @@
+{
+  "number": 7326,
+  "title": "Computing jacobian with Deferred vector",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2014-03-22T18:20:56Z",
+  "updated_at": "2019-04-08T01:43:23Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7326",
+  "body": "Computing the jacobian with a DeferredVector like this :\n\nX = sy.DeferredVector('X')\nR = sy.Matrix(nvar,1, lambda i,j: get_residual(X, i, j))\nJ = R.jacobian(X)\n\nleads to an error : TypeError: Data type not understood\n\n( The complete error is here : https://gist.github.com/anonymous/9711535 )\n\nA working solution indicated on the irc chan is to use : \nJ = R.jacobian([X[i] for i in range(nvar)])\n\nHowever, this is not a natural solution, since X is already supposed to be a vector.\nWould it be possible to accept the first syntex ?\n\nThank you.\n"
+}

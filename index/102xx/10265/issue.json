@@ -1,0 +1,16 @@
+{
+  "number": 10265,
+  "title": "No way to set assumptions on matrix symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "matrices.expressions"
+  ],
+  "created_at": "2015-12-15T20:40:37Z",
+  "updated_at": "2026-01-26T02:02:42Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/10265",
+  "body": "Specifically, so that the MatrixElement objects have assumptions. Reported on the mailing list:\n\n```\n>>> M = MatrixSymbol('M', N, N)\n\n>>> diff(Abs(M[0,0]), M[0,0])\n\n(re(M[0, 0])*Subs(Derivative(re(_xi_2), _xi_2), (_xi_2,), (M[0, 0],)) + im(M[0, 0])*Subs(Derivative(im(_xi_2), _xi_2), (_xi_2,), (M[0, 0],)))/Abs(M[0, 0])\n\n>>> X = Symbol('X', real=True)\n\n>>> diff(Abs(X), X)\n\nsign(X)\n```\n"
+}

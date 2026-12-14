@@ -1,0 +1,17 @@
+{
+  "number": 27250,
+  "title": "GramSchmidt is really, really slow",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "Performance",
+    "domainmatrix",
+    "matrices"
+  ],
+  "created_at": "2024-11-12T14:10:26Z",
+  "updated_at": "2025-03-05T21:09:09Z",
+  "closed_at": null,
+  "comments": 21,
+  "url": "https://github.com/sympy/sympy/issues/27250",
+  "body": "I tried applying Gram-Schmidt to construct an orthonormal basis of the following four vectors:\n\n$$\n\\begin{bmatrix}  -1 + \\frac{\\sqrt{2}}{2} \\\\\\\\  \\frac{1}{2} + \\frac{\\sqrt{2}}{2} \\\\\\\\  - \\frac{\\sqrt{2}}{2} - \\frac{1}{2} \\\\\\\\  0 \\end{bmatrix},\n\\begin{bmatrix}  -1 - \\frac{\\sqrt{2}}{2} \\\\\\\\  0 \\\\\\\\  0 \\\\\\\\  0 \\end{bmatrix},\n\\begin{bmatrix}  \\frac{\\sqrt{2}}{2} \\\\\\\\  \\frac{1}{2} \\\\\\\\  -\\frac{1}{2} \\\\\\\\  \\frac{1}{2} \\end{bmatrix},\n\\begin{bmatrix}  - \\frac{\\sqrt{2}}{2} \\\\\\\\  \\frac{\\sqrt{2}}{2} \\\\\\\\  - \\frac{\\sqrt{2}}{2} \\\\\\\\  -\\frac{1}{2} \\end{bmatrix}\n$$\n\nI've been waiting for _hours_ for a result and don't know why it should take so long.  Here's my code:\n```Python\nfrom sympy import *\n\nvecs = [\n    Matrix([\n        -1 + sqrt(2)/2,\n        1/2 + sqrt(2)/2,\n        -sqrt(2)/2 - 1/2,\n        0,\n    ]),\n    Matrix([\n        -1 - sqrt(2)/2,\n        0,\n        0,\n        0,\n    ]),\n    Matrix([\n        sqrt(2)/2,\n        1/2,\n        -1/2,\n        1/2]),\n    Matrix([\n        -sqrt(2)/2,\n        sqrt(2)/2,\n        -sqrt(2)/2,\n        -1/2,\n    ]),\n]\ngs = GramSchmidt(vecs, True)\nprint(gs)\n```\nAm I doing something wrong, or is this slowness to be expected?  I'm running the SymPy 1.12 package that ships with Ubuntu Noble."
+}

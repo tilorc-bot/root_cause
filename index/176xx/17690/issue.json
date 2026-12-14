@@ -1,0 +1,15 @@
+{
+  "number": 17690,
+  "title": "Parsing exponential towers of obfuscated 2s fails depending on obfuscation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2019-10-03T00:55:44Z",
+  "updated_at": "2019-10-04T23:14:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17690",
+  "body": "The following succeeds:\n\n```\nfrom sympy.parsing.sympy_parser import parse_expr\nparse_expr('(i/i+i/i)**(i/i+i/i)**(i/i+i/i)**(i/i+i/i)', {'i': 1j})\n```\n\nAnd so does this:\n\n```\nfrom sympy.parsing.sympy_parser import parse_expr\nparse_expr('(i/i+i/i)**2**(i/i+i/i)**(i/i+i/i)**(i/i+i/i)', {'i': 1j})\n```\n\nBut this one raises a 'complex exponentiation error':\n\n```\nfrom sympy.parsing.sympy_parser import parse_expr\nparse_expr('(i/i+i/i)**(i/i+i/i)**(i/i+i/i)**(i/i+i/i)**(i/i+i/i)', {'i': 1j})\n```"
+}

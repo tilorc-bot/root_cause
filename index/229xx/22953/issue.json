@@ -1,0 +1,16 @@
+{
+  "number": 22953,
+  "title": "Deprecate \"useless\" methods in physics.units",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Deprecation Removal",
+    "physics.units"
+  ],
+  "created_at": "2022-01-29T16:52:17Z",
+  "updated_at": "2022-01-31T09:36:23Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/22953",
+  "body": "Edit: the following methods in `Dimension` was marked as \"useless\" and are deprecated\n\n    list_can_dims\n    inv_can_transf_matrix\n    can_transf_matrix\n    dim_can_vector\n    dim_vector\n    dim\n    is_consistent\n\n### Original issue ###\n\nThere are a number of methods in `physics.units` that are marked as useless, e.g. \nhttps://github.com/sympy/sympy/blob/68022011872a20c27abd047125e5feb8ce3289cc/sympy/physics/units/dimensions.py#L573-L578\n\nSome of these are deprecated, others are not. \n\nTo be able to remove these at some stage, all methods that are mentioned as useless should be deprecated."
+}

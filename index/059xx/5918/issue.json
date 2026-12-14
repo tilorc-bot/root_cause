@@ -1,0 +1,18 @@
+{
+  "number": 5918,
+  "title": "simplify(sqrt(x**2)) does not yield x",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "assumptions",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2011-11-02T19:12:09Z",
+  "updated_at": "2021-11-19T00:51:41Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/5918",
+  "body": "```\n>>> global_assumptions.add(Q.positive(x))\n>>> print simplify(sqrt(x**2))\n(x**2)**(1/2)\n```\n\nOriginal issue for #5918: http://code.google.com/p/sympy/issues/detail?id=2819\nOriginal author: https://code.google.com/u/103534813873957445758/\n"
+}

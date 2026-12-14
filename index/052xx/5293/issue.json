@@ -1,0 +1,17 @@
+{
+  "number": 5293,
+  "title": "generalized eigenvector method to Matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2011-02-20T12:57:44Z",
+  "updated_at": "2020-05-27T10:52:39Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/5293",
+  "body": "```\nImplement method to obtain generalized eigenvectors for defective matrix. http://en.wikipedia.org/wiki/Generalized_eigenvector Also, it is connected with Jordan form, for finding transformation http://code.google.com/p/sympy/issues/detail?id=2172\n```\n\nOriginal issue for #5293: http://code.google.com/p/sympy/issues/detail?id=2194\nOriginal author: https://code.google.com/u/109448925098397033296/\nOriginal owner: https://code.google.com/u/109448925098397033296/\n"
+}

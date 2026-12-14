@@ -1,0 +1,16 @@
+{
+  "number": 10613,
+  "title": "Solving a cubic, TypeError, can not determine truth value of...",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "polys"
+  ],
+  "created_at": "2016-02-17T06:01:01Z",
+  "updated_at": "2019-03-20T00:10:49Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/10613",
+  "body": "Greetings, \n\nI am running sympy (0.7.6.1) in Python 3.   When I ask sympy to solve for the roots of a single-variable cubic polynomial with complex coefficients, sympy crashes with a rather strange error:\n\n`TypeError: cannot determine truth value of 1/2 + 2*(-3*2**(2/3)/8 + 3*2**(2/3)*sqrt(3)*I/8)**3/27 < 0`\n\nI am calling sympy.solve( p, x ) \n\nwhere p is the polynomial:\n\n`2*x**3 - 3*z*x**2 + 1` \n\nand z is the sympy complex number\n\n`2**(2/3)/4 - 2**(2/3)*sqrt(3)*I/4`\n\nI have seen similar issues like this recorded here but they appear fairly old, and they are marked as if they are dealt with, such as Issue 8438.  \n\nIt appears as if the code for dealing with roots of cubics might sometimes assume the coefficients are real? \n"
+}

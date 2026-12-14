@@ -1,0 +1,15 @@
+{
+  "number": 16911,
+  "title": "[Discussion]NumPy-like behavior in Array module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2019-05-27T23:29:23Z",
+  "updated_at": "2019-05-31T13:27:21Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/16911",
+  "body": "The idea comes originally from this issue #15464.\nI have noticed that the initialization of an `Array`, in some case, accepts only a sequence of int, rather than a tuple like we do in NumPy.\n```\n>>> from sympy.tensor.array import MutableDenseNDimArray\n>>> MutableDenseNDimArray.zeros(2, 3)\n[[0, 0, 0], [0, 0, 0]]\n>>> MutableDenseNDimArray.zeros((2, 3))\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"D:\\CodeHouse\\Python\\sympy\\sympy\\tensor\\array\\dense_ndim_array.py\", line 62, in zeros\n    return cls._new(([0]*list_length,), shape)\nTypeError: can't multiply sequence by non-int of type 'tuple'\n```\n@Upabjojr has also noticed a difference of behavior between SymPy and NumPy. I would give the floor to him so that the problem can be illustrated clearly. (Thank you!)\n\nIn my opinion, it would be good if we follow the example of NumPy in syntax and behaviors of `Array`. Besides, as far as I know, `Array` module is recently created, so it could be eligible to some changes. \n\nBased on this topic, what do you think about it? "
+}

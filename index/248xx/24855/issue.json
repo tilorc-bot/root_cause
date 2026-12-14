@@ -1,0 +1,13 @@
+{
+  "number": 24855,
+  "title": "Issue on lambdify function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-03-05T17:46:31Z",
+  "updated_at": "2026-11-17T04:49:40Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/24855",
+  "body": "Hello,\n\nI have a function that I try to lambdify using numpy and for some reason, it doesn't work.\nI don't know if I'm doing something wrong, so I'll just post the code.\n\nOne thing to note is that the lambdified function works if I pass a single value as a parameter. But if I pass a numpy array, I get the following message:\n\n> ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()\n\nI can pass the lambdify function to numpy.vectorize and it works. That said, the performance is not great.\n\nThanks,\n\nNicolas\n\n## Versions:\npython version: 3.10.9\nsympy version: 1.11.1\nnumpy version: 1.22.4\n\n## Code to reproduce\n\n```python\nimport sympy as sp\nimport numpy as np\n\nt = sp.Symbol('t')\nx = sp.Symbol('x')\nP = sp.Function('P')\nPpanel = sp.Symbol('P_panel') # max power of panels\nPpanel_num = 60000 # 60kW per panel\n\nprod_power = sp.Eq(P(t),sp.Piecewise(\n    (t/5000*Ppanel,t <= 5000),\n    (Ppanel, t <= 17500),\n    ((22500-t)/5000 * Ppanel, t <= 22500),\n    (0,True)\n))\n\nprod_energy = prod_power.integrate((t,0,x))\nlambda_prod_energy = sp.lambdify(\n    x, prod_energy.rhs.subs(Ppanel, Ppanel_num), \n    'numpy',\n    cse=False\n)\n\n# This works\nlambda_prod_energy(42)\n\n# this doesn't work\ntick_range = np.arange(0,25000)\nlambda_prod_energy(tick_range)\n\n# that works but with poor performance\nnp.vectorize(lambda_prod_energy)(tick_range)\n```"
+}

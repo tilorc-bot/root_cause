@@ -1,0 +1,16 @@
+{
+  "number": 20745,
+  "title": "Undocumented Behavior of is_decreasing, is_increasing, is_strictly_decreasing, is_strictly_increasing, and is_subset",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus",
+    "sets"
+  ],
+  "created_at": "2021-01-05T13:49:25Z",
+  "updated_at": "2021-02-15T14:40:31Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/20745",
+  "body": "Hello.\nI have noticed some undocumented behavior of these functions:\n\n1. sympy.calculus.singularities.is_decreasing ([link to docs](https://docs.sympy.org/latest/modules/calculus/index.html#sympy.calculus.singularities.is_decreasing))\n2. sympy.calculus.singularities.is_increasing ([link to docs](https://docs.sympy.org/latest/modules/calculus/index.html#sympy.calculus.singularities.is_increasing)) \n3. sympy.calculus.singularities.is_strictly_decreasing ([link to docs](https://docs.sympy.org/latest/modules/calculus/index.html#sympy.calculus.singularities.is_strictly_decreasing))\n4. sympy.calculus.singularities.is_strictly_increasing ([link to docs](https://docs.sympy.org/latest/modules/calculus/index.html#sympy.calculus.singularities.is_strictly_increasing))\n5. sets.Set.is_subset ([link to docs](https://docs.sympy.org/latest/modules/sets.html#sympy.sets.sets.Set.is_subset))\n\nAll these methods declared to return either `True` or `False` as their result. However, these return `None` in some circumstances. \nMy example: \n```python\nx = sympy.Symbol('x')\nf = sympy.exp(sympy.sin(x))\nintervals = [Interval.open(0, Pi/2), Interval.open(Pi/2, 3*Pi/2), Interval.open(3*Pi/2, 2*Pi)]\nfor interval in intervals:\n    display(interval)\n    print(is_monotonic(f, interval=interval, symbol=x), \n            is_decreasing(f, interval=interval, symbol=x), is_increasing(f, interval=interval, symbol=x),\n            is_strictly_decreasing(f, interval=interval, symbol=x), is_strictly_increasing(f, interval=interval, symbol=x))\n```\nResult of the code execution are:\n![image](https://user-images.githubusercontent.com/64870515/103652746-9d5f4800-4f74-11eb-9558-79df5ad82ea8.png)\nThe function (red) and its derivative (purple) with the points of interest ([link to desmos for interactive view](https://www.desmos.com/calculator/taegfbqemn)):\n![image](https://user-images.githubusercontent.com/64870515/103652870-c7186f00-4f74-11eb-867c-66fb28b206f1.png)\n\nThe source of the functions can be found [here](https://github.com/sympy/sympy/blob/master/sympy/calculus/singularities.py).\nLet me reproduce the actual code that runs (for instance, in case of the interval (0, Pi/2) and when checking for increase):\n```python\nx = sympy.Symbol('x')\nf = sympy.exp(sympy.sin(x))\ndf = f.diff()\nsol = sympy.solveset((lambda x: x>=0)(df), x, S.Reals)\nprint(Interval.open(0, Pi/2).is_subset(sol))\n``` \nThis code prints None, so does the sympy.calculus.singularities.is_increasing. \nThe reasons is `is_subset`. Maybe it behaves in such a way because `sol` is a ConditionSet: \n![image](https://user-images.githubusercontent.com/64870515/103653512-ae5c8900-4f75-11eb-8a86-fc9f76e68613.png)\n\nI do not know if it is a bug or just undocumented behavior, but in my opinion functions should not return `None`. If the software cannot tell you the answer, it'd better raise an exception, not just return `None`."
+}

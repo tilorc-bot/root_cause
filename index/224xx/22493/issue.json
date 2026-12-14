@@ -1,0 +1,16 @@
+{
+  "number": 22493,
+  "title": "Series expansion introduces new variables",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "series"
+  ],
+  "created_at": "2021-11-14T16:32:23Z",
+  "updated_at": "2022-01-04T14:31:11Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/22493",
+  "body": "Hi all, I'm trying to automatically compute 2nd order accurate stencil values for a homework exercise (to set the context, doesn't matter). So just taylor expanding a function `u(x,y)` at various neighbouring points at spacing `h`.\n\nIf I run this:\n\n```python\nfrom sympy import *\nx, y, h = symbols('x y h')\nu = Function('u')\nu(x-h, y).series(h, x0=0, n=3).simplify()\n```\n\nI get a perfectly reasonable output:\n![image](https://user-images.githubusercontent.com/15674457/141689365-2587c681-0f5e-4dc6-9d95-d2117a4c29b3.png)\n\nHowever, if I expand one of the corner values of the stencil\n```python\nfrom sympy import *\nx, y, h = symbols('x y h')\nu = Function('u')\nu(x-h, y-h).series(h, x0=0, n=3).simplify()\n```\nI get this:\n\n![image](https://user-images.githubusercontent.com/15674457/141689575-205e2c9d-12fb-4434-a549-32c624c69232.png)\n\nwhich has gained some strange `xi` and `_x` variables, resulting from the original `Subs` object in the expression. This is more clear if we print as ascii:\n\n```\nu(x, y) - h*(Derivative(u(x, y), x) + Derivative(u(x, y), y)) + h**2*(Derivative(u(x, y), (x, 2)) + Derivative(u(x, y), (y, 2)) + 2*Derivative(u(_x - xi, y), _x - xi, y))/2 + O(h**3)\n```\n\n\nOf course this is not what is expected. For example if I query WolframAlpha for the same question `\"taylor expand u(x-h, y-h) up to 2rd order\"` I get\n\n![image](https://user-images.githubusercontent.com/15674457/141689502-f1810a8d-2fa8-4451-a213-a01450d40649.png)\n\nwhich is the right answer.\n\nIs this a bug or am I doing something wrong?\n\nKind regards,\nLennart"
+}

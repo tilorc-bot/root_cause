@@ -1,0 +1,15 @@
+{
+  "number": 16868,
+  "title": "arity of Lambda is None",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-05-21T14:27:41Z",
+  "updated_at": "2019-05-22T10:04:13Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/16868",
+  "body": "```python\n>>> arity(Lambda(x, x)) is None  --> expecting 1\nTrue\n\n>>> inspect.signature(Lambda(x, x))\n<Signature (*args)>  --> why is this *args?\n>>> inspect.signature(lambda x:x)\n<Signature (x)>\n```"
+}

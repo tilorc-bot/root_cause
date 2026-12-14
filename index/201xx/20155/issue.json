@@ -1,0 +1,16 @@
+{
+  "number": 20155,
+  "title": "SympifyError from risch integrate",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.risch"
+  ],
+  "created_at": "2020-09-27T01:03:10Z",
+  "updated_at": "2026-12-08T00:51:01Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/20155",
+  "body": "This integral leads to an exception:\n```python\n>>> from sympy import *\n>>> x = Symbol('x')\n>>> I = Integral(x**2*exp(x*(-x/2 + I)) + x**2*exp(-x*(x/2 + I)) - I*exp(x*(-x/2 + I))*sin(x) + I*exp(-x*(x/2 + I))*sin(x), x)/2\n>>> I.doit()\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/operations.py\", line 408, in doit\n    terms = [term.doit(**hints) for term in self.args]\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/operations.py\", line 408, in <listcomp>\n    terms = [term.doit(**hints) for term in self.args]\n  File \"/Users/enojb/current/sympy/sympy/sympy/integrals/integrals.py\", line 593, in doit\n    antideriv = self._eval_integral(\n  File \"/Users/enojb/current/sympy/sympy/sympy/integrals/integrals.py\", line 929, in _eval_integral\n    result, i = risch_integrate(f, x, separate_integral=True,\n  File \"/Users/enojb/current/sympy/sympy/sympy/integrals/risch.py\", line 1751, in risch_integrate\n    ans, i, b = integrate_hyperexponential(fa, fd, DE, conds=conds)\n  File \"/Users/enojb/current/sympy/sympy/sympy/integrals/risch.py\", line 1518, in integrate_hyperexponential\n    i = p - (qd*derivation(qa, DE) - qa*derivation(qd, DE)).as_expr()/\\\n  File \"/Users/enojb/current/sympy/sympy/sympy/integrals/risch.py\", line 893, in derivation\n    r += (d.as_expr()*pv.diff(v).as_expr()).as_poly(t)\n  File \"/Users/enojb/current/sympy/sympy/sympy/polys/polytools.py\", line 64, in wrapper\n    g = _sympify(g)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/sympify.py\", line 498, in _sympify\n    return sympify(a, strict=True)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/sympify.py\", line 357, in sympify\n    raise SympifyError(a)\nsympy.core.sympify.SympifyError: SympifyError: None\n```\nThe `None` comes from `as_poly` because the expression in question is not a valid polynomial:\n```\n> /Users/enojb/current/sympy/sympy/sympy/integrals/risch.py(893)derivation()\n    891             r += d.as_expr()*pv.diff(v)\n    892         else:\n--> 893             r += (d.as_expr()*pv.diff(v).as_expr()).as_poly(t)\n    894 \n    895     if basic:\n\nipdb> p (d.as_expr()*pv.diff(v).as_expr())                                                                                                     \n(-_t1**2*_t0 - _t0)/_t1\nipdb> p t                                                                                                                                      \n_t1\nipdb> p (d.as_expr()*pv.diff(v).as_expr()).as_poly(t)                                                                                          \nNone\n```\nI guess there is a bug leading up to this that results in a non-polynomial expression at this point."
+}

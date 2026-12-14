@@ -1,0 +1,15 @@
+{
+  "number": 17575,
+  "title": "BooleanFunction._to_nnf looses order of the original arguments",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "logic"
+  ],
+  "created_at": "2019-09-03T23:08:27Z",
+  "updated_at": "2019-09-07T21:31:00Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17575",
+  "body": "https://github.com/sympy/sympy/blob/ade4ebc63ecd9d3d08749b296a745c53b40d2743/sympy/logic/boolalg.py#L478-L496\n\nUsing `return cls(*argset) ` throws errors (stochastically), since placing the arguments in a `set` does not guarantee that unpacking the set returns the items in the insertion order."
+}

@@ -1,0 +1,16 @@
+{
+  "number": 12626,
+  "title": "sympy.integrate doesn't return piecewise result when it should (or makes undesired assumption)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "integrals"
+  ],
+  "created_at": "2017-05-09T12:01:42Z",
+  "updated_at": "2017-05-26T07:38:16Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/12626",
+  "body": "By comparing the outputs of \n\n`x,x0 = var('x,x0')`\n`integrate(exp(-(x-x0)**2)/sqrt(x), (x,0,oo))`\n\n`(sqrt(2)*sqrt(pi)*sqrt(x_0)*exp(x_0**2/2)*besseli(-1/4, x_0**2/2)*gamma(1/4)*gamma(3/4)/2 + 2*sqrt(2)*sqrt(pi)*sqrt(x_0)*exp(x_0**2/2)*besseli(1/4, x_0**2/2)*gamma(3/4)*gamma(5/4))*exp(-x_0**2)/(2*sqrt(pi))`\n\nand (note the change of sign before x0 in the integrand and the sign of the coefficient of the besseli function of positive order)\n\n`x,x0 = var('x,x0')`\n`integrate(exp(-(x+x0)**2)/sqrt(x), (x,0,oo))`\n\n`(sqrt(2)*sqrt(pi)*sqrt(x_0)*exp(x_0**2/2)*besseli(-1/4, x_0**2/2)*gamma(1/4)*gamma(3/4)/2 - 2*sqrt(2)*sqrt(pi)*sqrt(x_0)*exp(x_0**2/2)*besseli(1/4, x_0**2/2)*gamma(3/4)*gamma(5/4))*exp(-x_0**2)/(2*sqrt(pi))`\n\nI realized that sympy must be assuming that x0 is positive in both cases without telling me about it even though I did not implemented this assumption in its definition. Shouldn't it return a piecewise function along with an absolute value in the square root of x0 instead ?\n"
+}

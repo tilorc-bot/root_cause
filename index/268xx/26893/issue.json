@@ -1,0 +1,13 @@
+{
+  "number": 26893,
+  "title": "[DOC] conf.py uses old syntax for `source_suffix`, a dict value is now preferred by Sphinx",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-08-01T09:53:05Z",
+  "updated_at": "2024-08-01T21:30:46Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26893",
+  "body": "Probably not at all an issue, but documenting in case a problem arises in future.\n\nDuring build of docs via Sphinx 8 (localized to French).\n```\nConversion de  `source_suffix = '.rst'` en `source_suffix = {'.rst': 'restructuredtext'}`.\n```\n\nThe `source_suffix` Sphinx configuration expects a dict and accepts a string only for backward compatibility.\n\ncf https://github.com/sphinx-doc/sphinx/pull/12584.\n\nI don't know if this backward compatibility is here to stay, but maybe at some point consider using the newer syntax."
+}

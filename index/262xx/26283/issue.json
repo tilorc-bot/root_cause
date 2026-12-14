@@ -1,0 +1,16 @@
+{
+  "number": 26283,
+  "title": "Integration bug",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.definite"
+  ],
+  "created_at": "2024-02-27T15:05:06Z",
+  "updated_at": "2024-03-04T13:21:33Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/26283",
+  "body": "This is with sympy 1.12 (Python 3.9.9-64-bit)\n\n```\nIn [2]: A=symbols('A')\n\nIn [3]: simplify(integrate(cos(t)/(A-cos(t))/2/pi,(t,0,2*pi)))\nOut[3]: \n⎧-1  for A = -1\n⎪                \n⎨ ∞    for A = 1 \n⎪                \n⎩-1  otherwise \n```\n\nThe correct answer is   |A|/sqrt(A^2-1)-1 if |A| > 1, otherwise does not converge.\n"
+}

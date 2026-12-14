@@ -1,0 +1,16 @@
+{
+  "number": 29833,
+  "title": "The same integral is only sometimes evaluated by .evalf()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "integrals"
+  ],
+  "created_at": "2026-06-05T14:30:07Z",
+  "updated_at": "2026-06-06T12:34:05Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29833",
+  "body": "```py\nx = symbols('x')\n(x**x).integrate((x,2,5)).evalf() # returns an unevaluated integral\nIntegral(x**x,(x,2,5)).evalf() # correctly evaluates it\n```\n\nI might just be holding it wrong here but I see no reason why the first expression wouldn't work given it's the exact same integral.\n\nsympy version: 1.14.0"
+}

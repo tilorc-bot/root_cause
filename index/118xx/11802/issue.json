@@ -1,0 +1,15 @@
+{
+  "number": 11802,
+  "title": "N + Subs + Zeta + Derivative = maximum recursion depth exceeded",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2016-11-02T22:23:35Z",
+  "updated_at": "2020-03-24T04:56:39Z",
+  "closed_at": null,
+  "comments": 57,
+  "url": "https://github.com/sympy/sympy/issues/11802",
+  "body": "Hi, here the problem:\n```\n>>> x=symbols('x')\n>>> p=zeta(x)\n>>> p=p.diff(x, 3)\n>>> p=p.subs(x, 4)\n>>> N(p)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/usr/lib64/python3.4/site-packages/sympy/core/evalf.py\", line 1481, in N\n    return sympify(x).evalf(n, **options)\n#The next 2 lines x490 times\n  File \"/usr/lib64/python3.4/site-packages/sympy/core/function.py\", line 561, in _eval_derivative\n    l.append(df * da)\n  File \"/usr/lib64/python3.4/site-packages/sympy/core/decorators.py\", line 77, in __sympifyit_wrapper\n    return func(a, b)\n  File \"/usr/lib64/python3.4/site-packages/sympy/core/decorators.py\", line 118, in binary_op_wrapper\n    return func(self, other)\n  File \"/usr/lib64/python3.4/site-packages/sympy/core/expr.py\", line 141, in __mul__\n    return Mul(self, other)\n  File \"/usr/lib64/python3.4/site-packages/sympy/core/cache.py\", line 93, in wrapper\n    retval = cfunc(*args, **kwargs)\n  File \"/usr/lib64/python3.4/functools.py\", line 458, in wrapper\n    key = make_key(args, kwds, typed)\n  File \"/usr/lib64/python3.4/functools.py\", line 382, in _make_key\n    return _HashedSeq(key)\n  File \"/usr/lib64/python3.4/functools.py\", line 351, in __init__\n    self.hashvalue = hash(tup)\n  File \"/usr/lib64/python3.4/site-packages/sympy/core/basic.py\", line 110, in __hash__\n    h = hash((type(self).__name__,) + self._hashable_content())\nRuntimeError: maximum recursion depth exceeded\n```\n\nThx. Cya."
+}

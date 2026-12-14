@@ -1,0 +1,15 @@
+{
+  "number": 27743,
+  "title": "Shouldn't there be some undefined behaviour implemented in Interval Exponentiation to the power Infinity",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2025-03-12T19:27:34Z",
+  "updated_at": "2025-03-29T12:59:37Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27743",
+  "body": "In `sympy/sets/tests/test_setexpr.py`, we have the following tests for various intervals raised to the power Infinity\n```python\n    assert SetExpr(Interval(Rational(1, 3), S.Half))**oo == SetExpr(FiniteSet(0))\n    assert SetExpr(Interval(0, S.Half))**oo == SetExpr(FiniteSet(0))\n    assert SetExpr(Interval(S.Half, 1))**oo == SetExpr(Interval(0, oo))\n    assert SetExpr(Interval(0, 1))**oo == SetExpr(Interval(0, oo))\n    assert SetExpr(Interval(2, 3))**oo == SetExpr(FiniteSet(oo))\n    assert SetExpr(Interval(1, 2))**oo == SetExpr(Interval(0, oo))\n    assert SetExpr(Interval(S.Half, 3))**oo == SetExpr(Interval(0, oo))\n    assert SetExpr(Interval(Rational(-1, 3), Rational(-1, 4)))**oo == SetExpr(FiniteSet(0))\n    assert SetExpr(Interval(-1, Rational(-1, 2)))**oo == SetExpr(Interval(-oo, oo))\n    assert SetExpr(Interval(-3, -2))**oo == SetExpr(FiniteSet(-oo, oo))\n    assert SetExpr(Interval(-2, -1))**oo == SetExpr(Interval(-oo, oo))\n    assert SetExpr(Interval(-2, Rational(-1, 2)))**oo == SetExpr(Interval(-oo, oo))\n    assert SetExpr(Interval(Rational(-1, 2), S.Half))**oo == SetExpr(FiniteSet(0))\n    assert SetExpr(Interval(Rational(-1, 2), 1))**oo == SetExpr(Interval(0, oo))\n    assert SetExpr(Interval(Rational(-2, 3), 2))**oo == SetExpr(Interval(0, oo))\n    assert SetExpr(Interval(-1, 1))**oo == SetExpr(Interval(-oo, oo))\n    assert SetExpr(Interval(-1, S.Half))**oo == SetExpr(Interval(-oo, oo))\n    assert SetExpr(Interval(-1, 2))**oo == SetExpr(Interval(-oo, oo))\n    assert SetExpr(Interval(-2, S.Half))**oo == SetExpr(Interval(-oo, oo))\n``` \n\nShouldn't an interval which contains a range of numbers <= -1, have an undefined limit when raised to the power infinity?\nAlso an interval for example [0.5,1] ** oo should only have `FiniteSet(0,1)` as an output range, then why do the tests expect the output range to be [0,oo).\n\nSimilarly the interval [0.5,3] ** oo should give the output range as `FiniteSet(0,1,oo)`, unlike the expectations of the tests which say it should be [0,oo).\n\nAm I missing something here ?"
+}

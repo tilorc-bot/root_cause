@@ -1,0 +1,15 @@
+{
+  "number": 21300,
+  "title": "Plotting - Improve the custom labelling capability",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2021-04-12T08:34:08Z",
+  "updated_at": "2021-04-22T23:52:41Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21300",
+  "body": "Whenever two expressions are being plotted with the same plot command, a string representation of the expression is automatically generated:\n\n```\nexpr1 = (cos(x) + sin(x * pi / 4)) * exp(-x**2 / 20)\nexpr2 = cos(x)\np = plot(expr1, expr2, legend=True)\n```\n\nFor long expression, this is quite inconvenient as the legend will eventually cover the plot. At the moment, it is possible to change the label with the following:\n\n```\np._series[0].label = \"a\"\np._series[1].label = \"b\"\np.show()\n``` \n\nHowever, this is unnecessary complicated as it requires two steps/multiple commands to get a single plot. Ideally, something similar to the following would be much appreciated:\n\n```\nplot((expr1, \"a\"), (expr2, \"b\"), legend=True)\n```"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 9399,
+  "title": "Abs with assumptions is not simplified with refine.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "functions.elementary.piecewise"
+  ],
+  "created_at": "2015-05-12T16:34:12Z",
+  "updated_at": "2019-03-22T00:33:49Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9399",
+  "body": "Using assumptions `Q.is_true` is not being recognized. For example: \n\n```\n>>> from sympy import *\n>>> x,y=symbols('x y')\n>>> z=y-x\n>>> a1=Q.positive(z)\n>>> a2=Q.is_true(z>0)\n>>> print refine(abs(z), a1)\n-x+y\n>>> print refine(abs(z), a2)\nAbs(-x+y)\n```\n\nI want to use the `Q.is_true` because that would allow me the flexibility to write `Q.is_true(y>x)` which should result in `-x+y` instead of `Abs(-x+y)`\n\nIn Maxima I would do something like:\n\n```\nassume(y>x)\nabs(y-x)'''\ny-x\n```\n\nI looked at the issue tracker and wiki, but couldn't resolve this issue. Let me know if I can provide more information. Thanks!\n"
+}

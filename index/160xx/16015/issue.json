@@ -1,0 +1,15 @@
+{
+  "number": 16015,
+  "title": "Fix failing checkodesol examples",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2019-02-17T21:39:50Z",
+  "updated_at": "2020-03-05T11:22:37Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/16015",
+  "body": "We need to figure out the cases in the ODE tests where checkodesol doesn't work.\n\nThe tests in the ode module use `checkodesol` to check that the tested results are correct. So most tests there are of the form\n```python\neq = f(x).diff(x)-x\nsol = Eq(f(x), x**2/2 + C1)\nassert dsolve(eq, f(x)) == sol\nassert checkodesol(eq, sol) == (True, 0)\n```\n\nThe idea is that dsolve should give the solution of the ODE and checkodesol should verify that solution. So if everything is good then both those asserts will work. You can see examples here:\n[https://github.com/sympy/sympy/blob/c6726a1e221d437bb2f56a86df75b9b7fab2bf06/sympy/solvers/tests/test_ode.py#L3106](https://github.com/sympy/sympy/blob/c6726a1e221d437bb2f56a86df75b9b7fab2bf06/sympy/solvers/tests/test_ode.py#L3106)\n\nHowever checkodesol doesn't always work. In #15957 checkodesol was improved to work in more cases and added to most tests in test_ode.py. There are a number of cases where it still didn't work which are now marked as FIXME in the tests e.g.:\n[https://github.com/sympy/sympy/blob/c6726a1e221d437bb2f56a86df75b9b7fab2bf06/sympy/solvers/tests/test_ode.py#L1778](https://github.com/sympy/sympy/blob/c6726a1e221d437bb2f56a86df75b9b7fab2bf06/sympy/solvers/tests/test_ode.py#L1778)\nI listed a summary of these cases in this comment:\n[https://github.com/sympy/sympy/pull/15957#issuecomment-464242152](https://github.com/sympy/sympy/pull/15957#issuecomment-464242152)\n\nWhat is needed now is to go through each case and try to work out whether the tested solution is correct or not. If the solution is correct then the fact that checkodesol doesn't work is a bug in checkodesol. If the tested solution is incorrect then it is a bug in dsolve for returning an incorrect solution."
+}

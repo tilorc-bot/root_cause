@@ -1,0 +1,17 @@
+{
+  "number": 15580,
+  "title": "Issues with MatrixExpr.from_index_summation from KroneckerProduct",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "assumptions",
+    "matrices.expressions"
+  ],
+  "created_at": "2018-12-04T06:56:46Z",
+  "updated_at": "2019-03-05T19:41:40Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/15580",
+  "body": "From https://github.com/sympy/sympy/pull/15562#issuecomment-442641365.\n\n```py\n>>> i, j = symbols('i j', integer=True)\n>>> X = MatrixSymbol('X', 1, n*m)\n>>> A1 = MatrixSymbol(\"A1\", n, 1)\n>>> A2 = MatrixSymbol(\"A2\", m, 1)\n>>> expr = X*KroneckerProduct(A1, A2)\n>>> MatrixExpr.from_index_summation(expr._entry(i, j))\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"./sympy/matrices/expressions/matexpr.py\", line 587, in from_index_summation\n    return remove_matelement(retexpr, *ind0)\n  File \"./sympy/matrices/expressions/matexpr.py\", line 468, in remove_matelement\n    return rule(expr)\n  File \"./sympy/strategies/core.py\", line 44, in chain_rl\n    expr = rule(expr)\n  File \"./sympy/strategies/traverse.py\", line 15, in <lambda>\n    return chain(lambda expr: sall(bottom_up(rule, fns), fns)(expr), rule)\n  File \"./sympy/strategies/traverse.py\", line 37, in all_rl\n    return new(op(expr), *args)\n  File \"./sympy/strategies/core.py\", line 44, in chain_rl\n    expr = rule(expr)\n  File \"./sympy/strategies/traverse.py\", line 15, in <lambda>\n    return chain(lambda expr: sall(bottom_up(rule, fns), fns)(expr), rule)\n  File \"./sympy/strategies/traverse.py\", line 37, in all_rl\n    return new(op(expr), *args)\n  File \"./sympy/strategies/core.py\", line 44, in chain_rl\n    expr = rule(expr)\n  File \"./sympy/strategies/traverse.py\", line 15, in <lambda>\n    return chain(lambda expr: sall(bottom_up(rule, fns), fns)(expr), rule)\n  File \"./sympy/strategies/traverse.py\", line 37, in all_rl\n    return new(op(expr), *args)\n  File \"./sympy/strategies/core.py\", line 44, in chain_rl\n    expr = rule(expr)\n  File \"./sympy/strategies/traverse.py\", line 15, in <lambda>\n    return chain(lambda expr: sall(bottom_up(rule, fns), fns)(expr), rule)\n  File \"./sympy/strategies/traverse.py\", line 37, in all_rl\n    return new(op(expr), *args)\n  File \"./sympy/strategies/core.py\", line 44, in chain_rl\n    expr = rule(expr)\n  File \"./sympy/matrices/expressions/matexpr.py\", line 467, in <lambda>\n    rule = bottom_up(lambda x: reduce(lambda a, b: a*b, x.args) if isinstance(x, (Mul, MatMul)) else x)\n  File \"./sympy/matrices/expressions/matexpr.py\", line 467, in <lambda>\n    rule = bottom_up(lambda x: reduce(lambda a, b: a*b, x.args) if isinstance(x, (Mul, MatMul)) else x)\n  File \"./sympy/core/decorators.py\", line 91, in __sympifyit_wrapper\n    return func(a, b)\n  File \"./sympy/core/decorators.py\", line 132, in binary_op_wrapper\n    return func(self, other)\n  File \"./sympy/core/expr.py\", line 151, in __mul__\n    return Mul(self, other)\n  File \"./sympy/core/operations.py\", line 45, in __new__\n    c_part, nc_part, order_symbols = cls.flatten(args)\n  File \"./sympy/core/mul.py\", line 297, in flatten\n    elif o.is_commutative:\nAttributeError: is_commutative\n>>> MatrixExpr.from_index_summation(expr._entry(i, j))\nX[i, _i_1]*A1*A2.T\n```\n\nThere are two bugs: one is that it gives AttributeError on the first call but works on the second call, and the other is that the answer is wrong and has a dummy symbol in it."
+}

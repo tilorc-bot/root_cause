@@ -1,0 +1,16 @@
+{
+  "number": 20974,
+  "title": "Equations with conjugate symbols does not solve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve",
+    "solvers.solveset"
+  ],
+  "created_at": "2021-02-18T09:24:57Z",
+  "updated_at": "2021-02-18T09:24:57Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20974",
+  "body": "I have stumbled upon solving some exercises for equations with conjugate operations that sympy isn't able to solve.\nThe linear or polynomial equations with conjugate symbols need simple augmentation procedure (expanding x -> a + b*I where a, b are assumed to be real) and I neither find that these equations are solvable in any interface of sympy.\n\n```python3\nfrom sympy import *\n\nz1, z2 = symbols('z_1 z_2')\neqn1 = Eq(z1 + z2, S(7)/2 - 6*I) \neqn2 = Eq(2*conjugate(z1) + 3*I*z2, 22 + 7*I)\n\nsolve([eqn1, eqn2], [z1, z2])\n```\n```python3\nsolveset(z1**2 + conjugate(z1), z1)\n```"
+}

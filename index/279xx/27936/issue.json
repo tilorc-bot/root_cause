@@ -1,0 +1,13 @@
+{
+  "number": 27936,
+  "title": "Support for Heaviside function in Rust codegen",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-04-12T17:19:09Z",
+  "updated_at": "2025-04-12T17:20:34Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/27936",
+  "body": "Currently as  https://github.com/sympy/sympy/issues/26993 says, heaviside function is not supported in rust codegen.\n\nI have made my implementation on heaviside function rust codegen. I wonder this style of generated rust code is acceptable:\n\n```py\nimport sympy as sp\nfrom sympy.utilities.codegen import codegen\n\n\ndef gen_rust(fn_name, expr):\n    return codegen((fn_name, expr), language=\"Rust\", prefix=\"rust_code\")[0][1]\n\nprint(gen_rust(\"grad_orth_0\", sp.Heaviside(a11 + a12, 0.3 * a21 - a22)))\n```\n\n```rust\nfn grad_orth_0(a11: f64, a12: f64, a21: f64, a22: f64) -> f64 {\n\n    let out1 = {\n        let __cond = a11 + a12;\n        if __cond > 0.0 { 1.0 } else if __cond == 0.0 || __cond == -0.0 { 0.3*a21 - a22 } else { 0.0 }\n    };\n    out1\n\n}\n```\n\nOr you prefer this style:\n\n```rust\nfn grad_orth_0(a11: f64, a12: f64, a21: f64, a22: f64) -> f64 {\n\n    let out1 = if (a11 + a12) > 0.0 { 1.0 } else if (a11 + a12) == 0.0 || (a11 + a12) == -0.0 { 0.3*a21 - a22 } else { 0.0 };\n    out1\n\n}\n```\n\nI also want to know if this can be an acceptable implementation. If so, I am planning to support more currently unsupported functions in rust code generator."
+}

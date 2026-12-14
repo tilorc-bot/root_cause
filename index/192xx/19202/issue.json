@@ -1,0 +1,16 @@
+{
+  "number": 19202,
+  "title": "[Discussion]: Plotting functions for Beam3D",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.continuum_mechanics",
+    "plotting"
+  ],
+  "created_at": "2020-04-26T20:57:03Z",
+  "updated_at": "2021-06-07T17:55:23Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/19202",
+  "body": "We currently don't have any functions for plotting shear force, bending moment, slope, and deflection for 3D beams.\nI would like to add these functions as I have described in my GSoC Proposal [here](https://docs.google.com/document/d/1HHtsDoOfZ4ukBO4oXxYXWUZlN-Nc0GIjsnftTrHW_Cg/edit?usp=sharing)\n@moorepants @jashan498 @ishanaj \n"
+}

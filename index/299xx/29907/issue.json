@@ -1,0 +1,13 @@
+{
+  "number": 29907,
+  "title": "BUG/ENH: crv.py: compute_density domain is too restrictive",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-06-17T20:08:24Z",
+  "updated_at": "2026-06-17T20:08:24Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/29907",
+  "body": "https://github.com/sympy/sympy/blob/79da146e5ad8553c90669147e49dca7ad34861c6/sympy/stats/crv.py#L527-L542\n\nA slightest change in `gs` raises `ValueError`, which is not ideal. \nThis was discovered in https://github.com/sympy/sympy/pull/29677, in which there is a test failing  with `gs` as an `ImageSet`\n\n```Python\n# gh pr checkout 29677\nx = Normal('x', 0, 1)\ndensity(exp(x**2))\n```\n\nI think the way the transformations are handed should be changed, I don't have a clear change for this yet."
+}

@@ -1,0 +1,17 @@
+{
+  "number": 21649,
+  "title": "stats.std for error propegation does not return",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "integrals",
+    "integrals.heurisch"
+  ],
+  "created_at": "2021-06-22T15:19:04Z",
+  "updated_at": "2021-06-22T18:24:45Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21649",
+  "body": "The following code to implement error propegation does not work. Sympy hangs on the calculation of the standard deviation without returning error. Seems to be looping internally as can be seen with pdb. \n\nIs this a known issue? Any help would be appreciated.\n\n```import sympy as sp\nimport sympy.stats\nimport scipy\n\nv0 = 200\nx0 = 100\ny0 = 50\ng = 9.81\n\nV = sp.stats.Normal('v', v0, 1)\nT = sp.stats.Normal('t', sp.pi/4, sp.pi/180)\nxmax = V**2*sp.sin(T)*sp.cos(T)/g + x0\nSx = sp.stats.std(xmax)\nprint(Sx)"
+}

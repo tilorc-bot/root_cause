@@ -1,0 +1,13 @@
+{
+  "number": 29823,
+  "title": "Simplify using sympy.physics.units",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-06-02T12:53:56Z",
+  "updated_at": "2026-06-02T12:58:21Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29823",
+  "body": "I try to simplify an expression:\n```python\n(a+s.sqrt(a*(a*s.sqrt(1/a) * micrometer**0.5+micrometer-a))).subs([(a, micrometer)]).simplify()\n```\n\nError: This results in:\n``` um**1 + um```\n\nI would expect to simplify to:\n```2 * um```\n\nWhat is strange that somehow um**1 and um are seen as different."
+}

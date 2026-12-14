@@ -1,0 +1,15 @@
+{
+  "number": 17803,
+  "title": "Add a guard against people using * in LaTeX in the docs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2019-10-25T21:56:28Z",
+  "updated_at": "2019-10-26T18:49:21Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17803",
+  "body": "If a LaTeX expression in the docs contains `*`, it is almost certainly wrong, meaning the person is writing the LaTeX as SymPy/Python code instead of proper LaTeX. It doesn't help that single backticks currently produce math in the docs (https://github.com/sympy/sympy/issues/13519). \n\nWe should make the docs build fail if `*` is contained in a LaTeX expression. This will probably require using the Sphinx extension API.  For the very rare cases where a `*` is actually desired, we can allow `{*}` to pass without an error.\n\nCC @sympy/gsod "
+}

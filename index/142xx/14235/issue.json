@@ -1,0 +1,15 @@
+{
+  "number": 14235,
+  "title": "integrate(exp(-a*x)*exp(-b*y), (x, 0, oo), (y, 0, oo))  causes an maximum recursion depth error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2018-02-16T11:39:44Z",
+  "updated_at": "2018-04-05T23:29:50Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14235",
+  "body": "```\n>>> integrate(exp(-a*x)*exp(-b*y), (x, 0, oo), (y, 0, oo))\nRecursionError: maximum recursion depth exceeded in comparison\n>>> integrate(exp(-a*x), (x, 0, oo))\n⎧    1                                       π\n⎪    ─       for │periodic_argument(a, ∞)│ < ─\n⎪    a                                       2\n⎪                                             \n⎪∞                                            \n⎨⌠                                            \n⎪⎮  -a⋅x                                      \n⎪⎮ ℯ     dx              otherwise            \n⎪⌡                                            \n⎪0                                            \n⎩                                         \n```\nIn Latex printing, \"periodic_argument\" makes the word \"argument\" the subscript of the word \"periodic\"\nI don't know what \"periodic_argument(a, ∞)\" means, should it be printed\nI think that only the `1/a` should be returned, together with the condition on `a`, I don't think the \"otherwise\" thing should be returned\n\n```\n>>> Sum(a**n*b**m, (m, 0, oo), (n, 0, oo)).doit()\n⎛⎧   1                 ⎞ ⎛⎧   1                 ⎞\n⎜⎪ ──────   for │a│ < 1⎟ ⎜⎪ ──────   for │b│ < 1⎟\n⎜⎪ -a + 1              ⎟ ⎜⎪ -b + 1              ⎟\n⎜⎪                     ⎟ ⎜⎪                     ⎟\n⎜⎪  ∞                  ⎟ ⎜⎪  ∞                  ⎟\n⎜⎪ ___                 ⎟ ⎜⎪ ___                 ⎟\n⎜⎨ ╲                   ⎟⋅⎜⎨ ╲                   ⎟\n⎜⎪  ╲    n             ⎟ ⎜⎪  ╲    m             ⎟\n⎜⎪  ╱   a    otherwise ⎟ ⎜⎪  ╱   b    otherwise ⎟\n⎜⎪ ╱                   ⎟ ⎜⎪ ╱                   ⎟\n⎜⎪ ‾‾‾                 ⎟ ⎜⎪ ‾‾‾                 ⎟\n⎜⎪n = 0                ⎟ ⎜⎪m = 0                ⎟\n⎝⎩                     ⎠ ⎝⎩                     ⎠\n```\n\nI think it should return\n```\n        1        \n─────────────────        for |a| < 1 and |b| < 1\n(-a + 1)⋅(-b + 1)\n```\n\nI'm not sure it's worthwhile giving (or attempting to give) information other than this"
+}

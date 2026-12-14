@@ -1,0 +1,13 @@
+{
+  "number": 25408,
+  "title": "vector_integrate wrong result for volume integral",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-07-22T09:08:57Z",
+  "updated_at": "2023-07-24T16:43:48Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/25408",
+  "body": "I'm testing the capabilities of `vector_integrate` and I found a bug when computing a simple triple integral ([Example 2 from this webpage](https://tutorial.math.lamar.edu/classes/calciii/TripleIntegrals.aspx)):\n\n```py\nfrom sympy import *\nfrom sympy.vector import *\nC = CoordSys3D(\"C\")\ni, j, k = C.base_vectors()\nx, y, z = C.base_scalars()\n\nregion = ParametricRegion(\n    (x, y, z), (z, 0, 6 - 2*x - 3*y), (y, 0, -2*x/3 + 2), (x, 0, 3))\nr1 = vector_integrate(2*x, region)\nprint(r1)\n# out: -9\nr2 = integrate(2*x, (z, 0, 6 - 2*x - 3*y), (y, 0, -2*x/3 + 2), (x, 0, 3))\nprint(r2)\n# out: 9\n```\n\nAccording to the manual computation visible on that webpage, `integrate` gives the correct result. \n\nLooking at the tests of `sympy.vector.tests.test_integrals`, it is clear that this module has been tested over the examples of [Paul's Online Notes - Calculus III](https://tutorial.math.lamar.edu/classes/calciii/calciii.aspx). However, the following line of code is particularly troubling to me, because the above wrong result has been tested like it is a correct one:\n\nhttps://github.com/sympy/sympy/blob/12d7761b5033628cc12dc2f3b3df9546c2378086/sympy/vector/tests/test_integrals.py#L69"
+}

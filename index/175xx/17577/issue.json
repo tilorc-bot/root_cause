@@ -1,0 +1,15 @@
+{
+  "number": 17577,
+  "title": "simplify flag linsolve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2019-09-04T13:42:15Z",
+  "updated_at": "2021-02-14T01:15:34Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/17577",
+  "body": "Is there a reason why `linsolve` doesn't have a `simplify` flag as discussed under the link below? Monkey-patching this leads to massive speed improvements for my use case.\nMay I submit a PR?\n\nhttps://stackoverflow.com/questions/37954278/poor-sympy-linsolve-solve-performance"
+}

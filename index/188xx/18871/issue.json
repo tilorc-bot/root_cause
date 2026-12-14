@@ -1,0 +1,15 @@
+{
+  "number": 18871,
+  "title": "equation of tangent&Normal in parabola",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2020-03-15T06:58:22Z",
+  "updated_at": "2022-01-06T13:51:17Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/18871",
+  "body": "In the geometry module's parabola file , I would like to implement a function for equation of tangent and Normal  with a given point or given slope."
+}

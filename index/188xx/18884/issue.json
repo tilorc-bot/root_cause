@@ -1,0 +1,15 @@
+{
+  "number": 18884,
+  "title": "Update document related to environment creation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Workflow"
+  ],
+  "created_at": "2020-03-17T01:44:15Z",
+  "updated_at": "2020-03-17T14:14:50Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/18884",
+  "body": "In documentation (https://github.com/sympy/sympy/wiki/Development-workflow#create-your-environment), it is mentioned that to activate the `conda` environment `source activate env_name` command should be executed but actually `conda activate env_name` should be executed. Can I update this?"
+}

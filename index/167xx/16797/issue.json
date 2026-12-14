@@ -1,0 +1,15 @@
+{
+  "number": 16797,
+  "title": "Powers of rectangular and exponential form of complex numbers are not equivalent for simplify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2019-05-09T18:05:09Z",
+  "updated_at": "2019-05-10T04:21:26Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/16797",
+  "body": "Hi! This code\n\n```python\nimport sympy as sym\nsym.init_printing()\nn = sym.symbols('n', integer=True)\na = sym.I**n\nb = sym.E**(sym.I * sym.pi / 2 * n)\nsym.simplify(a - b)\n```\noutputs\n\n<img src=\"https://render.githubusercontent.com/render/math?math=\\displaystyle i^{n} - e^{\\frac{i \\pi n}{2}}\">.\n\nHowever, I would expect it to do the simplification and return <img src=\"https://render.githubusercontent.com/render/math?math=0\"> instead.\n\nNote that when <img src=\"https://render.githubusercontent.com/render/math?math=n\"> is a constant instead of a symbol, it works:\n\n```python\nimport sympy as sym\nsym.init_printing()\nn = 2\na = sym.I**n\nb = sym.E**(sym.I * sym.pi / 2 * n)\nsym.simplify(a - b)\n```\noutputs\n\n<img src=\"https://render.githubusercontent.com/render/math?math=0\">."
+}

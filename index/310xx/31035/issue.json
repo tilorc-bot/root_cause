@@ -1,0 +1,13 @@
+{
+  "number": 31035,
+  "title": "Cleaning up the SymPy license",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-11-10T19:23:15Z",
+  "updated_at": "2026-11-17T19:05:01Z",
+  "closed_at": null,
+  "comments": 21,
+  "url": "https://github.com/sympy/sympy/issues/31035",
+  "body": "There was some discussion at https://github.com/sympy/sympy/pull/30940 and https://github.com/sympy/sympy/pull/30362 from @moorepants about a concern that the SymPy license is now technically \"BSD AND MIT\" because some files in SymPy are licensed MIT. \n\nI'd like to do a cleanup of the files in SymPy so that we can simplify the license to just BSD. ClearlyDefined also indicates a lot of files in SymPy that have other kinds of BSD/MIT licenses from the main one https://clearlydefined.io/definitions/pypi/pypi/-/sympy/1.14.0\n\nI think it should be possible to clean this up, either by removing or rewriting the files that don't have the base SymPy BSD license."
+}

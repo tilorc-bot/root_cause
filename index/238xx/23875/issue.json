@@ -1,0 +1,15 @@
+{
+  "number": 23875,
+  "title": "bisect does not warn when no sign change is detected",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers"
+  ],
+  "created_at": "2022-08-03T14:02:47Z",
+  "updated_at": "2022-08-04T06:57:52Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/23875",
+  "body": "```python\n>>> nsolve(exp(x),(-22,-21), solver='bisect')\n-22.0000000000000\n>>> sign(exp(-22)*exp(-21))\n1\n>>> nsolve(x**2-1,x,(2,3),solver='bisect')\nTraceback (most recent call last):\n...\nValueError: Could not find root within given tolerance. (9.0000000000000000052 > 2.16840434497100886801e-19)\nTry another starting point or tweak arguments.\n```\nIn both cases the *first* test should be that the function has different signs. Strictly, however, the boundaries could occur at singularities so the routine should keep track of whether it has ever verified a sign change before reporting that the function does (falsely, as in the first case) or doesn't (as in the second case) have a root in the interval."
+}

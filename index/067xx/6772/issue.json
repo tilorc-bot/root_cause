@@ -1,0 +1,17 @@
+{
+  "number": 6772,
+  "title": "Matrices of matrices",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2013-02-28T09:12:19Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6772",
+  "body": "```\nThe null space is of dimension 2x5\nIt comes as a list\nConverting it to a matrix results a vector instead of a list....\n\n\nA_s = [[2,0,4,4,6],\n       [0,0,1,4,2],\n       [4,0,8,8,12],\n       [6,4,2,12,0]]\nA = Matrix(A_s)\nA_null = A.nullspace()\nAm_null = Matrix(A_null)\nprint 'Am_null', Am_null\n\nShould the result 'Am_null' not be a matrix?? Now it is a vector....?\n```\n\nOriginal issue for #6772: http://code.google.com/p/sympy/issues/detail?id=3673\nOriginal author: https://code.google.com/u/108450296109237697967/\n"
+}

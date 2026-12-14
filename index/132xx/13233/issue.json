@@ -1,0 +1,16 @@
+{
+  "number": 13233,
+  "title": "What should rewrite return when result depends on argument(s)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "functions"
+  ],
+  "created_at": "2017-09-01T00:34:37Z",
+  "updated_at": "2019-02-28T22:54:51Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/13233",
+  "body": "What should func.rewrite(other func) should return when expression in terms of 'other func' differs depending on argument(s)?\n\nFor example, FallingFactorial and RisingFactorial can be rewritten in terms of gamma function as gamma(x+1)/gamma(x-n+1) and gamma(x+n)/gamma(x), respectively.(hereinafter general case)\n\nHowever, as gamma function is not defined for non-positive integers, this is not valid if argument(s) of gamma functions are non-positive integers and it is defined by limit(analytical continuation), identities, or recurrence relations.(hereinafter special case)\n\n1.\n```python\nreturn general\n```\n\n2.\n```python\nif special conditions met:\n    return special\nelse:\n    return general\n```\n\n3.\n```python\nif special conditions met:\n    return special\nelif special conditions not met:\n    return general\nelse: # cannot determine\n    return None # or Piecewise if supported\n```"
+}

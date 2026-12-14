@@ -1,0 +1,16 @@
+{
+  "number": 7146,
+  "title": "Matrix.rank and .rref do not properly support symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "matrices"
+  ],
+  "created_at": "2013-10-09T03:27:02Z",
+  "updated_at": "2025-08-07T11:55:32Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/7146",
+  "body": "```\nIn [1]: a, b, c = symbols('a b c')\nIn [2]: Matrix( ((a,b),(a,c)) ).rank()\nOut[2]: 2\n```\nThis result is correct iff a!=0 and b!=c.  In the case of b==c, the rank is actually 1.  And if a==b==c==0, rank is 0.  No information is known about the values of a, b, and c, so a definitive result is incorrect.\n\nTo some extent, the issue lies with the default iszerofunc (which simply checks .is_zero).  It returns None for any possibly-zero value, but .rref treats it the same as False, assuming it to be definitely not zero, thereby giving the highest possible rank for the given values.  Swapping iszerofunc for a function that treats possibly-zero values as True instead gives the lowest possible rank.  So with a little effort, the range of possible ranks can be found, but the conditions for each are still unknown.\n\nI would like to see .rref and .rank return conditional values, like Piecewise or ITE, to properly capture the possibilities in a symbolic matrix.  What do you think of that?"
+}

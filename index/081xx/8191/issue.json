@@ -1,0 +1,16 @@
+{
+  "number": 8191,
+  "title": "I'd really love .diff() [and .jacobian()] to be fast",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "calculus"
+  ],
+  "created_at": "2014-10-03T20:52:06Z",
+  "updated_at": "2025-04-25T17:29:30Z",
+  "closed_at": null,
+  "comments": 45,
+  "url": "https://github.com/sympy/sympy/issues/8191",
+  "body": "I have a problem that I'm working on. I have an 18 x 1 matrix of long expressions. I'd like to take the Jacobian of it with respect to 42 variables. I've let this operation run on my machine for 15 to 20 minutes with no sign of completion. If I can get it to work once, I can save to disk, but it'd be nice if a big Jacobian like this ran in a minute or less.\n\nHere is the matrix which can be loaded with sympify: http://moorepants.info/misc/dis_eom.txt\n\nAnd the tuple of 42 variables: http://moorepants.info/misc/partials.txt\n\n@certik \n"
+}

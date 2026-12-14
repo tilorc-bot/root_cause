@@ -1,0 +1,17 @@
+{
+  "number": 21405,
+  "title": "The RawMatrix class is deprecated",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Deprecation Removal",
+    "matrices",
+    "polys"
+  ],
+  "created_at": "2021-04-30T12:18:36Z",
+  "updated_at": "2021-05-16T23:09:13Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21405",
+  "body": "Since #21402 the RawMatrix class is deprecated. The RawMatrix class was a subclass of Matrix that used domain elements instead of Expr as the elements of the matrix. This breaks a key internal invariant of Matrix and this kind of subclassing limits improvements to the Matrix class so this is deprecated and will likely not work soon in a new release of sympy.\n\nThe only part of sympy that documented the use of the RawMatrix class was the Smith normal form code and that has now been changed to use DomainMatrix instead. It is recommended that anyone using RawMatrix with the previous Smith Normal Form code should switch to using DomainMatrix as shown in #21402. A better API for the Smith normal form will be added later."
+}

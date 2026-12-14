@@ -1,0 +1,16 @@
+{
+  "number": 15795,
+  "title": "Legendre functions for non-integer arguments",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "Easy to Fix",
+    "functions"
+  ],
+  "created_at": "2019-01-17T10:57:24Z",
+  "updated_at": "2026-09-18T12:17:13Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/15795",
+  "body": "In module `mpmath`, Legendre functions of first and second kind are provided with `legenp` and `legenq`, they are callable with non-integer argument:\n```\n>>> legenp(2.2,1.1,0.1)\n0.316775546015185\n```\nIn Sympy, only the first kind seems to be available with `legendre` and `assoc_legendre`. Moreover, they seem to be callable with integer only argument:\n```\n>>> assoc_legendre(2.2,1.1,0.1)\nassoc_legendre(2.2, 1.1, 0.1)\n```\nWould it be possible to add support for first and second kind Legendre functions and associated Legendre functions with non-integer arguments ?"
+}

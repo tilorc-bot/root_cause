@@ -1,0 +1,16 @@
+{
+  "number": 21374,
+  "title": "Look into using cachegrind so we can run benchmarks on CI",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GitHub Actions",
+    "Performance"
+  ],
+  "created_at": "2021-04-24T06:46:32Z",
+  "updated_at": "2026-02-27T17:16:51Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/21374",
+  "body": "I came across this blog post, which claims that one can use tools like cachegrind to run benchmarks on noisy CI and still get consistent results. https://pythonspeed.com/articles/consistent-benchmarking-in-ci/\n\nWe should see if it is hard to do, and works for the SymPy benchmarks."
+}

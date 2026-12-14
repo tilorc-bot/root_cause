@@ -1,0 +1,15 @@
+{
+  "number": 11179,
+  "title": "solve_poly_system problem(?)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2016-05-31T15:34:41Z",
+  "updated_at": "2019-03-09T00:42:58Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/11179",
+  "body": "I have sympy 1.0 installed and\n\n```\nsolve_poly_system([3 * x**3 * y + 5 * x * y**6 + 2, x**5 + y**5 - 1], x, y)\n```\nreturns \n\n```\n[ ]\n```\nI know it has a solution `[-0.367..., 1.001...]`\n"
+}

@@ -1,0 +1,13 @@
+{
+  "number": 26167,
+  "title": "Issue of conflict between simplify() and tensor_product_simp() in【physics.quantum】.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-02-02T15:18:06Z",
+  "updated_at": "2024-02-04T17:48:29Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/26167",
+  "body": "It seems 'simplify(tensor_product_simp(expval_n_sqr_q_tot)) == tensor_product_simp(expval_n_sqr_q_tot)' gives FALSE,\nwhile 'nsimplify(tensor_product_simp(expval_n_sqr_q_tot)) == tensor_product_simp(expval_n_sqr_q_tot)' gives TRUE!\nThis essentially means \n![image](https://github.com/sympy/sympy/assets/158588356/11dbf79f-4581-48ea-8ef8-d9f0064d2ab9)\nand\n![image](https://github.com/sympy/sympy/assets/158588356/9830d6a6-f7df-4ef2-9033-d3524650bb48)\nare not treated interchangeably, in terms of calling subs() for substitution.\nWorking example below.\n\n# Header\nfrom sympy import symbols\nfrom sympy import Symbol\nfrom sympy import simplify, nsimplify\t\nfrom sympy.physics.quantum import State, Bra, Ket, TensorProduct, qapply, \\\ntensor_product_simp\nfrom sympy.physics.quantum.boson import BosonOp, BosonFockKet, BosonFockBra\nfrom sympy.physics.quantum.dagger import Dagger\nfrom sympy.physics.quantum.boson import BosonOp\n\n# Symbols\na0, a1, b = symbols(r'a_0,a_1,b')\nn0 = Symbol(r'n_0', negative = False, integer = True)\nn1 = Symbol(r'n_1', negative = False, integer = True)\nnb = Symbol(r'n_b', negative = False, integer = True)\n\n# Annihilation operators for mode 0, 1 and b\na0 = BosonOp(a0)\na1 = BosonOp(a1)\nb = BosonOp(b)\n\n# State kets\nxi = Symbol(r'\\xi', complex = True)\nket_n0 = BosonFockKet(n0)\nket_n1 = BosonFockKet(n1)\nket_nb = BosonFockKet(nb)\nsqv_ket = Ket(xi) # Standing for a squeezed state\npsiq = TensorProduct(ket_n0,sqv_ket,ket_nb) \npsiq = psiq.subs({n0:0, nb:0})\n\n# Some operators\nn1 = qapply(Dagger(a1)*a1, dagger = True)\nn1_sqr = qapply(n1**2, dagger = True)\n\n# Expectation values\nexpval_n_sqr_q = qapply(Dagger(sqv_ket)*n1_sqr*sqv_ket, dagger = True)\nexpval_n_sqr_q_tot = TensorProduct(1,expval_n_sqr_q,1)\n\n# The conflict\nresult = simplify(tensor_product_simp(expval_n_sqr_q_tot)) == \\\n    tensor_product_simp(expval_n_sqr_q_tot)\nfrom sympy import * \ndisplay(result) # [Out]: False\n"
+}

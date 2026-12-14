@@ -1,0 +1,16 @@
+{
+  "number": 28068,
+  "title": "List of Units is Difficult to Find",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "physics.units"
+  ],
+  "created_at": "2025-05-14T22:33:15Z",
+  "updated_at": "2026-08-26T03:50:22Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/28068",
+  "body": "Some available units are shown to be available in the code snippets in the Quantities section of the documentation. In order to find a full list, however, a user has to dig into the source code. It would be helpful if there was a doc page that included a list of units as well as an explanation of how the prefixes can be used to extend them."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 16520,
+  "title": "Adding basic calculus functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus"
+  ],
+  "created_at": "2019-03-31T16:04:10Z",
+  "updated_at": "2019-10-04T19:47:25Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/16520",
+  "body": "See https://github.com/sympy/sympy/pull/16473\nA few functions were introduced in this PR. The work here will be to include more functions which are quite basic yet useful in calculus.\nThe work can be listed as:\n* [ ] Implement a function, maybe `stationary_values` which returns a list of stationary points and corresponding values.\n* [ ] Implement a function, `critical_points`( and maybe `critical_values` as well) which returns set of critical points.\n* [ ] Implement a function, `argmin` which returns argmin of an expression in the given domain.\n* [ ] Implement a function, `argmax` which returns argmax of an expression in the given domain.\n* [ ] Implement a function, `inflection_points` which returns the inflection points of an expression in the given domain.\n* [ ] Similarly adding `inflection_values` for list of points and corresponding function values."
+}

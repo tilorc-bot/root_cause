@@ -1,0 +1,15 @@
+{
+  "number": 8367,
+  "title": "sympy.tensor.tensor does not respect index order when adding tensors",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2014-11-02T05:38:44Z",
+  "updated_at": "2016-04-07T20:14:01Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/8367",
+  "body": "Currently, sympy.tensor.tensor has pseudo-support for einstein index notation with data components. One major place where this fails is when adding two tensors. `A(i0, i1)` and `A(i1, i0)` should be transposes of each other, and `A_symm = A(i0, i1) + A(i1, i0)` should be a symmetric matrix. The minimal example below demonstrates that even when the tensor `A` is properly defined to be asymmetric, and even though the symbolic representation of `A(i0, i1) + A(i1, i0)` is correct, the data are still added incorrectly.\n\n``` python\nIn [1]: from sympy import *\n\nIn [2]: from sympy.tensor.tensor import TensorIndexType, tensorsymmetry, TensorType\n\nIn [3]: from sympy.tensor.tensor import tensor_indices\n\nIn [4]: Lorentz = TensorIndexType('Lorentz', dummy_fmt='L')\n\nIn [5]: sym2 = tensorsymmetry([1],[1])\n\nIn [6]: S2 = TensorType([Lorentz]*2, sym2)\n\nIn [7]: A = S2('A')\n\nIn [8]: A\nOut[8]: A(Lorentz,Lorentz)\n\nIn [9]: Lorentz.data = [1, -1, -1, -1]\n\nIn [10]: i0, i1 = tensor_indices('i0:2', Lorentz)\n\nIn [11]: A.data = [[j+2*i for j in range(2)] for i in range(2)]\n\nIn [12]: A.data\nOut[12]: \narray([[0, 1],\n       [2, 3]], dtype=object)\n\nIn [13]: A_symm = A(i0, i1) + A(i1, i0)\n\nIn [14]: A_symm\nOut[14]: A(i0, i1) + A(i1, i0)\n\nIn [15]: A_symm.data\nOut[15]: \narray([[0, 2],\n       [4, 6]], dtype=object)\n```\n\nNote that `A_symm.data` is just `2*A.data`\n\nI belive that since the TensAdd class stores its base TensMul components without modifying them (thus precluding doing the re-ordering when you create the TensAdd) there is only one place to fix this bug: the data getter function _get in the _TensorDataLazyEvaluator class. When `A_symm.data` is called, the `_get` function needs to correctly determine the intended index order, and then re-order data from the components before summing them. \n"
+}

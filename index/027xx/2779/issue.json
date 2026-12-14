@@ -1,0 +1,16 @@
+{
+  "number": 2779,
+  "title": "solve() hangs on equation with square roots",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "solvers.solve"
+  ],
+  "created_at": "2014-01-16T09:44:05Z",
+  "updated_at": "2022-02-04T21:54:31Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/2779",
+  "body": "Here is simple demonstration code:\n\n```\nimport sympy\nfrom sympy import Symbol,solve,ImmutableMatrix\n\nr1x=Symbol('r1x')\nr1y=Symbol('r1y')\nr2x=Symbol('r2x')\nr2y=Symbol('r2y')\n\nux=Symbol('ux')\nuy=Symbol('uy')\n\nangle=Symbol('angle')\n\nr1=ImmutableMatrix([r1x,r1y])\nr2=ImmutableMatrix([r2x,r2y])\nu=ImmutableMatrix([ux,uy])\n\neq_a = (u-r1).dot(r2-r1) - sympy.cos(angle)*(u-r1).norm()*(r2-r1).norm()\n\nprint eq_a\n\nprint 'solving eq_a for x...'\nsol_x = solve(eq_a,ux)   # <--- hangs here\nprint sol_x\n```\n\nIt looks like pretty simple equation (for ux):\n\n```\n(-r1x + r2x)*(-r1x + ux) + (-r1y + r2y)*(-r1y + uy) - sqrt(Abs(-r1x + r2x)**2 + Abs(-r1y + r2y)**2)*sqrt(Abs(-r1x + ux)**2 + Abs(-r1y + uy)**2)*cos(angle)\n```\n\nI tried to add flag real=True in all Symbol's and got the same result - process hangs on solve() and slowly consumes more and more memory. The eq_a with real Symbols looks this way:\n\n```\n(-r1x + r2x)*(-r1x + ux) + (-r1y + r2y)*(-r1y + uy) - sqrt((-r1x + r2x)**2 + (-r1y + r2y)**2)*sqrt((-r1x + ux)**2 + (-r1y + uy)**2)*cos(angle)\n```\n"
+}

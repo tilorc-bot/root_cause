@@ -1,0 +1,15 @@
+{
+  "number": 23202,
+  "title": "Dropping \"all\" `__ne__` methods?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Code quality"
+  ],
+  "created_at": "2022-03-02T23:17:24Z",
+  "updated_at": "2023-01-02T13:52:28Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/23202",
+  "body": "Quite a few of the `__ne__` methods look like:\nhttps://github.com/sympy/sympy/blob/0bc2587aef09ab150bd408b7cd9e08baf7b5fd9c/sympy/polys/polytools.py#L4251-L4252\n\nIn Python 3 one get an inverted `__eq__` for free, so no need to implement it if it just looks like that.\n\nAre there any arguments against just deleting all methods that looks like that (and maybe some more that are effectively the inversion of the `__eq__` method)? (As long as the tests pass etc.)\n\nSee, e.g.\n* https://stackoverflow.com/questions/4352244/should-ne-be-implemented-as-the-negation-of-eq\n* https://bugs.python.org/issue4395\n"
+}

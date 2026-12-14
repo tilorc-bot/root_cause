@@ -1,0 +1,13 @@
+{
+  "number": 24980,
+  "title": "factor() error for symbolic matrices",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-03-26T22:59:39Z",
+  "updated_at": "2023-05-04T09:48:04Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/24980",
+  "body": "An example would be:\n\n```python\nimport sympy as sy\n\nN = sy.Symbol(\"N\", integer=True, positive=True)\nP = sy.Symbol(\"P\", integer=True, positive=True)\nX = sy.MatrixSymbol(\"X\", N, P)\nY = sy.MatrixSymbol(\"Y\", N, P)\n\nexample =  X * X.T + Y * X.T\n\nexample.factor()     # Expect something like: (X + Y) * X.T\n```\n\nThis fails with a message\n\n```\n[...]/sympy/matrices/expressions/matmul.py in as_coeff_matrices(self)\n    132         coeff = Mul(*scalars)\n    133         if coeff.is_commutative is False:\n--> 134             raise NotImplementedError(\"noncommutative scalars in MatMul are not supported.\")\n    135 \n    136         return coeff, matrices\n\nNotImplementedError: noncommutative scalars in MatMul are not supported.\n```"
+}

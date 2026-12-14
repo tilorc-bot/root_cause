@@ -1,0 +1,15 @@
+{
+  "number": 17820,
+  "title": "sstr() fails on custom objects",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2019-10-29T06:13:13Z",
+  "updated_at": "2020-06-23T07:38:32Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17820",
+  "body": "I'm trying to make a custom symbol. `sstr()`  to guess that it's a `sympy.stats.Normal` based on the class name and tries to look up the attribute. Is this the intended  behavior?\n\n\n```py\n\nIn [16]: class Normal(sympy.Symbol):pass                                                                                                                                                                                                                                                               \n\nIn [17]: sympy.printing.sstr(Normal('N'))                                                                                                                                                                                                                                                              \n---------------------------------------------------------------------------\nAttributeError                            Traceback (most recent call last)\n<ipython-input-17-86c871c6a321> in <module>\n----> 1 sympy.printing.sstr(Normal('N'))\n\n~/.pyenv/versions/3.7.3/lib/python3.7/site-packages/sympy/printing/str.py in sstr(expr, **settings)\n    838 \n    839     p = StrPrinter(settings)\n--> 840     s = p.doprint(expr)\n    841 \n    842     return s\n\n~/.pyenv/versions/3.7.3/lib/python3.7/site-packages/sympy/printing/printer.py in doprint(self, expr)\n    247     def doprint(self, expr):\n    248         \"\"\"Returns printer's representation for expr (as a string)\"\"\"\n--> 249         return self._str(self._print(expr))\n    250 \n    251     def _print(self, expr, **kwargs):\n\n~/.pyenv/versions/3.7.3/lib/python3.7/site-packages/sympy/printing/printer.py in _print(self, expr, **kwargs)\n    285                 printmethod = '_print_' + cls.__name__\n    286                 if hasattr(self, printmethod):\n--> 287                     return getattr(self, printmethod)(expr, **kwargs)\n    288             # Unknown object, fall back to the emptyPrinter.\n    289             return self.emptyPrinter(expr)\n\n~/.pyenv/versions/3.7.3/lib/python3.7/site-packages/sympy/printing/str.py in _print_Normal(self, expr)\n    344 \n    345     def _print_Normal(self, expr):\n--> 346         return \"Normal(%s, %s)\" % (self._print(expr.mu), self._print(expr.sigma))\n    347 \n    348     def _print_Order(self, expr):\n\nAttributeError: 'Normal' object has no attribute 'mu'\n\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14390,
+  "title": "suppress warning from dispatch in tests",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing"
+  ],
+  "created_at": "2018-03-05T15:55:54Z",
+  "updated_at": "2019-02-26T02:26:49Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/14390",
+  "body": "```\nsympy/multipledispatch/tests/test_core.py[10] ..../home/travis/virtualenv/python2.7.14/lib/python2.7/site-packages/sympy-1.1.2.dev0-py2.7.egg/sympy/multipledispatch/dispatcher.py:26: AmbiguityWarning: \nAmbiguities exist in dispatched function f\nThe following signatures may result in ambiguous behavior:\n\t[A, C], [C, A]\nConsider making the following additions:\n@dispatch(C, C)\ndef f(...)\n  warn(warning_text(dispatcher.name, ambiguities), AmbiguityWarning)\n......                    [OK]\n\n```"
+}

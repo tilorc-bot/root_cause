@@ -1,0 +1,15 @@
+{
+  "number": 9213,
+  "title": "Dirichlet L-functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2015-03-29T14:49:01Z",
+  "updated_at": "2019-03-22T01:17:30Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/9213",
+  "body": "mpmath has numerics:\nhttps://github.com/fredrik-johansson/mpmath/blob/master/mpmath/functions/zeta.py#L794\nbut symbolics would be nice.\n"
+}

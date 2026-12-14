@@ -1,0 +1,16 @@
+{
+  "number": 19028,
+  "title": "common subexpression elimination (cse) gives different results between python 3.5 and 3.6 using sympy 1.5",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen",
+    "simplify"
+  ],
+  "created_at": "2020-03-30T16:42:59Z",
+  "updated_at": "2020-09-05T09:55:22Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/19028",
+  "body": "I'm working on generating some C++ code for [chaste](https://chaste.cs.ox.ac.uk/trac) and have the equations in sympy. For a part of it I've created a jacobian which generally works as expected.\nWith this jacobian I'm doing a common term straction. My automatic tests are testing on python 3.5 and 3.6 with sympy 1.5 and in some cases there is a small difference between python 3.5 and 3.6. Which makes my test (comparing generated code against an expected static reference) fail. I tried sympy 1.5 and 1.5.1 both windows an linux and with settings `none` and `canonical`.\n\nIs there a way I can prevent, or at least predict this difference in behaviour?\n\nmy code:\n```\nstate_var_matrix = sp.Matrix(self._state_vars)\nderivative_eq_matrix = sp.Matrix(derivative_eqs)\njacobian_matrix = derivative_eq_matrix.jacobian(state_var_matrix)\njacobian_equations, jacobian_matrix = sp.cse(jacobian_matrix, order='canonical')\n```\n\ngenerated C++ code looks like this:\n```\nconst double var_x0 = exp(0.03743720055088938 * var_chaste_interface__COMPUTE_CONCENTRATION_AND_VOLTAGE_DERIVATIVES__V);\nconst double var_x1 = var_x0 * var_chaste_interface__COMPUTE_CONCENTRATION_AND_VOLTAGE_DERIVATIVES__Ki;\n....\n        // Matrix entries\niJth(rJacobian, 0, 0) = mSetVoltageDerivativeToZero ? 0.0 : (((var_x64) ? (var_x12 + var_x61 - var_x16 - var_x8) : (var_x61 - 1.3022579767677208e-6 * var_x66 + var_x12 * var_x65 - var_x16 * var_x65 - var_x65 * var_x8)));\n....\n```\nIn one of the 2 test cases where there is a difference the difference is:\n`const double var_x369 = 1.7628212752661065e-7 * var_x368;`\nwhich is a term extracted using python 3.6 but when using python 3.5 this term is left in the original equations.\n\n\n\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 18584,
+  "title": "UnevaluatedExpr and commutative property",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-02-06T09:31:58Z",
+  "updated_at": "2020-02-07T22:58:32Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/18584",
+  "body": "I was suggested to open this bug in a question at [stackoverflow](https://stackoverflow.com/questions/60062134/sympy-unevaluatedexpr-and-commutative-property-keep-a-float-number-unevaluat).\n\nI need to wrap a float number into an `UnevaluatedExpr` so that it will not be evaluated during expression manipulations. The problem is that expressions containing UnevaluatedExpr are non-commutative, thus I cannot use methods like `solve(), factor(), collect(), ...` otherwise they throw errors complaining about the non-commutative nature of the expression.\n\nThe following code shows that the expression is non-commutative because I used `UnevaluatedExpr`.\n\n```\nimport sympy as sp\nR, H = sp.symbols(\"R, H\", real=True, positive=True)\n\nBg = (sp.pi / H)**2 + (sp.UnevaluatedExpr(2.405) / R)**2\nprint(Bg)\nprint(Bg.is_commutative)\n\n>>> 2.405**2/R**2 + pi**2/H**2\n>>> False\n```\nwhereas the following code shows that the expression is commutative, though the float number was evaluated:\n\n```\nBg = (sp.pi / H)**2 + (2.405 / R)**2\nprint(Bg)\nprint(Bg.is_commutative)\n\n>>> 5.784025/R**2 + pi**2/H**2\n>>> True\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14049,
+  "title": "codegen C output of MatrixSymbol writes undefined behavior",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2018-01-30T22:20:05Z",
+  "updated_at": "2018-01-31T14:16:32Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/14049",
+  "body": "```python\nfrom sympy import MatrixSymbol\nfrom sympy.utilities.codegen import codegen\n\nM = MatrixSymbol('M',2,1)\nF = 2*M\ncodegen( ('example', F), \"C\", \"bad_function\", to_files=True )\n```\n\ngenerates\n\n```c\ndouble example(double *M) {\n\n   double example_result;\n   example_result[0] = 2*M[0];\n   example_result[1] = 2*M[1];\n   return example_result;\n\n}\n```\n\nwhich is not ok in c as far as I know...I would expect something more like\n\n```c\nvoid example(double * example_result, double *M) {\n\n   example_result[0] = 2*M[0];\n   example_result[1] = 2*M[1];\n\n}\n```"
+}

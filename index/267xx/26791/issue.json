@@ -1,0 +1,17 @@
+{
+  "number": 26791,
+  "title": "GF comparison broken with flint",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "flint",
+    "polys"
+  ],
+  "created_at": "2024-07-10T17:18:34Z",
+  "updated_at": "2025-04-14T19:36:46Z",
+  "closed_at": null,
+  "comments": 26,
+  "url": "https://github.com/sympy/sympy/issues/26791",
+  "body": "https://github.com/sympy/sympy/pull/25663 also broke the following code:\n\n```python\n> from sympy import FF, Integer\n> K = FF(11)\n> a = K(3)\n> a == 3\n  True\n> a == -8\n  True\n\n# Currently (flint)\n> a == Integer(3)\n  True\n> a == Integer(-8)\n  False\n\n# Before\n> a == Integer(3)\n  True\n> a == Integer(-8)\n  True\n```\n\nA simple wrapping of `Integer` around a pure int breaks comparisons. This is a significant regressionin a rather basic feature."
+}

@@ -1,0 +1,17 @@
+{
+  "number": 26620,
+  "title": "sympy.Float(0.0).is_integer is True, but sympy.Float(1.0).is_integer is None",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "core",
+    "core.numbers"
+  ],
+  "created_at": "2024-05-22T19:58:54Z",
+  "updated_at": "2025-03-05T12:24:15Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/26620",
+  "body": "```\n>>> import sympy\n>>> sympy.Float(0.0).is_integer\nTrue\n>>> sympy.Float(1.0).is_integer\n>>> sympy.__version__\n'1.13.dev\n```\n\nSeems inconsistent to me. Personally, for my use case I'd prefer it if none of these were treated as integers, but I understand this is counter to what most users of Sympy want. Related https://github.com/sympy/sympy/issues/16918"
+}

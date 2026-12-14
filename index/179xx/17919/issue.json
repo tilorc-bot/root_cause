@@ -1,0 +1,17 @@
+{
+  "number": 17919,
+  "title": "Piecewise_fold with Sum should check for Dummy variables",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "functions.elementary.piecewise",
+    "simplify"
+  ],
+  "created_at": "2019-11-18T20:54:33Z",
+  "updated_at": "2020-04-28T23:26:12Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17919",
+  "body": "```julia\nIn [18]: Sum(E**-abs(m-n), (n, 1, oo))                                                                                 \nOut[18]: \n  ∞            \n ___           \n ╲             \n  ╲    -│m - n│\n  ╱   ℯ        \n ╱             \n ‾‾‾           \nn = 1          \n\nIn [19]: _.rewrite(Piecewise)                                                                                          \nOut[19]: \n  ∞                          \n_____                        \n╲                            \n ╲                           \n  ╲   ⎧ -m + n               \n   ╲  ⎪ℯ        for m - n ≥ 0\n   ╱  ⎨                      \n  ╱   ⎪ m - n                \n ╱    ⎩ℯ          otherwise  \n╱                            \n‾‾‾‾‾                        \nn = 1                        \n\nIn [20]: piecewise_fold(_)                                                                                             \nOut[20]: \n⎧  ∞                         \n⎪ ___                        \n⎪ ╲                          \n⎪  ╲    -m + n               \n⎪  ╱   ℯ        for m - n ≥ 0\n⎪ ╱                          \n⎪ ‾‾‾                        \n⎪n = 1                       \n⎨                            \n⎪  ∞                         \n⎪ ___                        \n⎪ ╲                          \n⎪  ╲    m - n                \n⎪  ╱   ℯ          otherwise  \n⎪ ╱                          \n⎪ ‾‾‾                        \n⎩n = 1  \n```\nThe last result pulls the n which is a dummy variable out of the sum. We then get\n```julia\nIn [21]: _.doit()                                                                                                      \nOut[21]: \n⎧   ∞     for m - n ≥ 0\n⎪                      \n⎪  -1  m               \n⎨ ℯ  ⋅ℯ                \n⎪───────    otherwise  \n⎪     -1               \n⎩1 - ℯ  \n```\nwhich is clearly invalid since the result can not depend on `n`."
+}

@@ -1,0 +1,17 @@
+{
+  "number": 23688,
+  "title": "Limits of RootSums are not implemented",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "polys",
+    "series"
+  ],
+  "created_at": "2022-06-26T19:27:10Z",
+  "updated_at": "2022-06-26T19:27:24Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/23688",
+  "body": "It isn't possible to take limits involving rootsums although clearly it can be well defined in some cases:\n```python\nIn [81]: r = RootSum(x**2 + 1, Lambda(x, x*log(x + y)))\n\nIn [90]: r\nOut[90]: \n       ⎛ 2                      ⎞\nRootSum⎝x  + 1, x ↦ x⋅log(x + y)⎠\n\nIn [82]: r.doit()\nOut[82]: -ⅈ⋅log(y - ⅈ) + ⅈ⋅log(y + ⅈ)\n\nIn [83]: r.doit().limit(y, oo)\nOut[83]: 0\n\nIn [84]: r.limit(y, oo)\n---------------------------------------------------------------------------\nNotImplementedError: \nThe _eval_nseries method should be added to <class\n'sympy.polys.rootoftools.RootSum'> to give terms up to O(x**n) at x=0\nfrom the positive direction so it is available when nseries calls it. \n```\nI believe this is the cause of failing to compute this definite inrtegral:\n```python\nIn [91]: phi, w = symbols('phi, w')\n\nIn [92]: i = 4 * sin(2*phi) / ( (w - 1/w)**2 + 4*sin(phi)**2 )\n\nIn [93]: i\nOut[93]: \n     4⋅sin(2⋅φ)     \n────────────────────\n       2            \n⎛    1⎞         2   \n⎜w - ─⎟  + 4⋅sin (φ)\n⎝    w⎠             \n\nIn [94]: i.integrate(w)\nOut[94]: \n                  ⎛ 4 ⎛        8              6              4   ⎞    2 ⎛       6             4    \n4⋅sin(2⋅φ)⋅RootSum⎝t ⋅⎝4096⋅sin (φ) - 8192⋅sin (φ) + 4096⋅sin (φ)⎠ + t ⋅⎝256⋅sin (φ) - 384⋅sin (φ) \n\n         2   ⎞               ⎛       3    4           3    2             2             ⎞⎞\n+ 128⋅sin (φ)⎠ + 1, t ↦ t⋅log⎝- 256⋅t ⋅sin (φ) + 256⋅t ⋅sin (φ) - 8⋅t⋅sin (φ) + 4⋅t + w⎠⎠\n\nIn [95]: i.integrate((w, -oo, oo))\nOut[95]: \n           ∞                                 \n           ⌠                                 \n           ⎮                2                \n           ⎮               w                 \n4⋅sin(2⋅φ)⋅⎮  ──────────────────────────── dw\n           ⎮   4      2    2         2       \n           ⎮  w  + 4⋅w ⋅sin (φ) - 2⋅w  + 1   \n           ⌡                                 \n           -∞  \n```\nI'm not sure how exactly a limit of a RootSum expression could be computed though..."
+}

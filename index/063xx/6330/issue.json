@@ -1,0 +1,17 @@
+{
+  "number": 6330,
+  "title": "Intersections of ImageSets with monotonic expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "sets"
+  ],
+  "created_at": "2012-04-20T01:14:35Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/6330",
+  "body": "Being able to intersect two sets is a fundamental and well used operation with the sets module. \n\nTransformation sets look like the following\n```\nts = TransformationSet(Lambda(x, x**2), S.Naturals)\n```\nWe don't yet have a good way to intersect transformation sets with other sets\n```\nts.intersect(Interval(0, 10))\n```\nBecause in general the Lambda could be quite ill behaved. \n\nHowever if the expression is relatively simple it may be that we can find solutions. For example it is obvious that in the above case the expression \n```\nts.intersect(Interval(0, 10)) == FiniteSet(1, 4, 9)\n```\nWe know this because, over the range of the Naturals the expression is monotonic. This allows us to iterate over the Naturals until we are outside the bounds of the base intersected set and then stop. \n\nIt would be nice to implement an _intersect method for TransformationSets that returned something non-trivial for some simple cases.\n\nOriginal issue for #6330: http://code.google.com/p/sympy/issues/detail?id=3231\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

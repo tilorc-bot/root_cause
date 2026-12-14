@@ -1,0 +1,16 @@
+{
+  "number": 17354,
+  "title": "Error when simplifying Max-relation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "simplify"
+  ],
+  "created_at": "2019-08-06T12:27:30Z",
+  "updated_at": "2019-10-26T12:02:13Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/17354",
+  "body": "When investigating #13552 I found the following (maybe not related to the original issue, but this is a minimal example of failing simplification of the generated `Piecewise`).\n```\nIn [27]: Max(y/(x - 1), y/(x + 1)) >= 0\n\nIn [28]: _.simplify()\nTraceback (most recent call last):\n\n  File \"<ipython-input-28-20cad44b6496>\", line 1, in <module>\n    _.simplify()\n\n  File \"/nobackup/data/sympy/sympy/core/expr.py\", line 3546, in simplify\n    return simplify(self, **kwargs)\n\n  File \"/nobackup/data/sympy/sympy/simplify/simplify.py\", line 552, in simplify\n    return _eval_simplify(**kwargs)\n\n  File \"/nobackup/data/sympy/sympy/core/relational.py\", line 292, in _eval_simplify\n    elif dif.equals(0):  # XXX this is expensive\n\n  File \"/nobackup/data/sympy/sympy/core/expr.py\", line 759, in equals\n    constant = diff.is_constant(simplify=False, failing_number=True)\n\n  File \"/nobackup/data/sympy/sympy/core/expr.py\", line 683, in is_constant\n    simultaneous=True)\n\n  File \"/nobackup/data/sympy/sympy/core/basic.py\", line 998, in subs\n    return rv.xreplace(reps)\n\n  File \"/nobackup/data/sympy/sympy/core/basic.py\", line 1192, in xreplace\n    value, _ = self._xreplace(rule)\n\n  File \"/nobackup/data/sympy/sympy/core/basic.py\", line 1214, in _xreplace\n    return self.func(*args), True\n\n  File \"/nobackup/data/sympy/sympy/functions/elementary/miscellaneous.py\", line 349, in __new__\n    args = frozenset(cls._new_args_filter(args))\n\n  File \"/nobackup/data/sympy/sympy/functions/elementary/miscellaneous.py\", line 522, in _new_args_filter\n    raise ValueError(\"The argument '%s' is not comparable.\" % arg)\n\nValueError: The argument 'zoo' is not comparable.\n```"
+}

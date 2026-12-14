@@ -1,0 +1,15 @@
+{
+  "number": 10771,
+  "title": "Rename TensorProduct to Kronecker product?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2016-03-09T12:17:33Z",
+  "updated_at": "2019-03-19T23:45:37Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/10771",
+  "body": "A tensor product of two matrices is supposed to create a rank-4 tensor.\n\nThe operation that mixes two matrices to a matrix isomorphic to the rank-4 tensor is usually called a _Kronecker product_.\n\nIn Wolfram Mathematica:\n- https://reference.wolfram.com/language/ref/KroneckerProduct.html\n- https://reference.wolfram.com/language/ref/TensorProduct.html\n\nIn numpy:\n- http://docs.scipy.org/doc/numpy-1.10.1/reference/generated/numpy.kron.html\n\nThere are various imprementations of _tensor product_ operations in SymPy:\n- `sympy.diffgeom.TensorProduct`\n- `sympy.tensor.array.tensorproduct`\n- `sympy.physics.quantum.TensorProduct`\n\nThe last one has the same name as the module in _sympy.diffgeom_ (possible conflict). Furthermore, it is the operaion usually known as the Kronecker product in other libraries, not the tensor product.\n\nShall `sympy.physics.quantum.TensorProduct` be renamed _KroneckerProduct_ ?\nShall it be moved to the matrix module? Or to the tensor module?\n"
+}

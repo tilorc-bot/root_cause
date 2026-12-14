@@ -1,0 +1,17 @@
+{
+  "number": 26956,
+  "title": "integrate values with non-suitable parameters",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "integrals",
+    "integrals.meijerg"
+  ],
+  "created_at": "2024-08-13T10:12:29Z",
+  "updated_at": "2024-11-20T09:43:06Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26956",
+  "body": "For some reason integrate crashes with floats here:\n```python\nIn [21]: from sympy import integrate, symbols\n    ...: x = symbols('x')\n    ...: I = Integral(x**(3/2) * (x-1/2), (x,0,1))\n\nIn [22]: I\nOut[22]: \n1                  \n⌠                  \n⎮  1.5             \n⎮ x   ⋅(x - 0.5) dx\n⌡                  \n0                  \n\nIn [23]: I.doit()\n---------------------------------------------------------------------------\nValueError: Non-suitable parameters. \n```"
+}

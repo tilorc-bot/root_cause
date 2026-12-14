@@ -1,0 +1,17 @@
+{
+  "number": 17111,
+  "title": "[Feature request]: add bpython as supported console",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Alternate Python",
+    "Enhancement",
+    "interactive"
+  ],
+  "created_at": "2019-06-27T07:39:11Z",
+  "updated_at": "2024-12-16T07:01:53Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17111",
+  "body": "[bpython](https://bpython-interpreter.org/) is a powerful python interactive environment. It have a lot of advantage that ipython doesn't have. If it can be added as the supported console, it could be awesome \n\nexample\n\n```bash\nisympy -c bpython\n```\n"
+}

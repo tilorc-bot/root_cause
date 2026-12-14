@@ -1,0 +1,16 @@
+{
+  "number": 28485,
+  "title": "integrate error for assuming negative=True",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.definite",
+    "integrals.meijerg"
+  ],
+  "created_at": "2025-10-19T04:51:02Z",
+  "updated_at": "2025-11-06T19:37:46Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/28485",
+  "body": "import sympy as sp\nx=sp.symbols('x')\na=sp.symbols('a',negative=True)\nsp.integrate( sp.exp(a*(x**2+2*x)) ,(x, -sp.oo, sp.oo))\n\ngives the error result  $$ \\frac{i \\sqrt{\\pi} e^{- a} \\operatorname{erfc}{\\left(i \\sqrt{a} \\right)}}{\\sqrt{a}} $$\n\na=sp.symbols('a',positive=True)\nsp.integrate( sp.exp(-a*(x**2+2*x)) ,(x, -sp.oo, sp.oo))\ngives the right result $$ \\frac{\\sqrt{\\pi} e^{a}}{\\sqrt{a}} $$"
+}

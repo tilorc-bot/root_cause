@@ -1,0 +1,16 @@
+{
+  "number": 12527,
+  "title": "solveset mishandles domain",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "solvers.solveset"
+  ],
+  "created_at": "2017-04-11T10:08:21Z",
+  "updated_at": "2023-12-11T19:22:03Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/12527",
+  "body": "Giving an explicit domain gives no solution:\n```\n>>> solveset(1/tan(x),x,Interval(1,10))\nEmptySet()\n```\n\nwhereas giving no domain and intersecting the result gives solutions\n\n```\n>>> solveset(1/tan(x),x).intersect(Interval(1,10))\n{pi/2, 3*pi/2, 5*pi/2}\n```\n"
+}

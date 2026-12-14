@@ -1,0 +1,19 @@
+{
+  "number": 17186,
+  "title": "Solving already solved equations takes a long time",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "polys",
+    "simplify",
+    "solvers",
+    "solvers.solve"
+  ],
+  "created_at": "2019-07-13T16:07:33Z",
+  "updated_at": "2020-05-02T18:15:40Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/17186",
+  "body": "When solving a system of nonlinear equations, if the equations are already solved for all unknowns, then it should be very fast to return the solution. However, this is not the case. For example, this script:\n\n```python\nimport time\nfrom sympy import *\n\nvar('kn v ah ldkd_1 ldkd_2 eh_1 lc_1 lc_2 rec_1 rec_2')\nvar('lf_1 lf_2 rh_1 rh_2 sc_1 sc_2 sh_1 sh_2 lrkd_1 lrkd_2')\nvar('dv_1 dv_2 d m')\n\ndependent_vars = (var('ka kl_D1 kn2_T1 kf_D1T1 kf_L1R1 kl_R1 kl_L1R1 kl_L1 kl_S1 t_R1')\n+ var('L1_0 t_S1 L1_R1_0 R1_0 L1_S1_0 S1_0 kS_1 ky_L1 ky_R1 a_1_0')\n+ var('kn2_T2 kf_D1T2 kf_L2R2 kl_R2 kl_L2R2 kl_L2 kl_S2 t_R2')\n+ var('L2_0 t_S2 L2_R2_0 R2_0 L2_S2_0 S2_0 kS_2 ky_L2 ky_R2 a_2_0'))\n\n\neqs = [\n    Eq(ka, log(2) / (ah * d)),\n    Eq(kl_D1, log(2) / (eh_1 * d)),\n    Eq(kn2_T1, floor(dv_1 / 2) * kn),\n    Eq(kf_D1T1, ldkd_1 * kn),\n    Eq(kf_L1R1, lrkd_1 * kn),\n    Eq(kl_R1, log(2) / (rh_1 * m)),\n    Eq(kl_L1R1, kl_R1),\n    Eq(kl_L1, log(2) / (lf_1 * m)),\n    Eq(kl_S1, log(2) / (sh_1 * m)),\n    Eq(t_R1, rec_1 * v),\n    Eq(L1_0, lc_1 * v),\n    Eq(t_S1, sc_1 * v),\n    Eq(L1_R1_0, (kn * L1_0 * t_R1) / (v * (kf_L1R1 + kl_L1R1 + kn * L1_0 / v))),\n    Eq(R1_0, t_R1 - L1_R1_0),\n    Eq(L1_S1_0, (kn * L1_0 * t_S1) / (v * (kf_L1R1 + kl_L1 + kn * L1_0 / v))),\n    Eq(S1_0, t_S1 - L1_S1_0),\n    Eq(kS_1, (kl_S1 * S1_0 + kn * L1_0 * S1_0 / v - kf_L1R1 * L1_S1_0) / R1_0),\n    Eq(ky_L1, kn * L1_0 * R1_0 / v - kf_L1R1 * L1_R1_0 + kn * L1_0 * S1_0 / v - kf_L1R1 * L1_S1_0 + kl_L1 * L1_0),\n    Eq(ky_R1, kn * L1_0 * R1_0 / v - kf_L1R1 * L1_R1_0 + kl_R1 * R1_0 + kS_1 * R1_0),\n    Eq(a_1_0, L1_R1_0),\n    Eq(kn2_T2, floor(dv_2 / 2) * kn),\n    Eq(kf_D1T2, ldkd_2 * kn),\n    Eq(kf_L2R2, lrkd_2 * kn),\n    Eq(kl_R2, log(2) / (rh_2 * m)),\n    Eq(kl_L2R2, kl_R2),\n    Eq(kl_L2, log(2) / (lf_2 * m)),\n    Eq(kl_S2, log(2) / (sh_2 * m)),\n    Eq(t_R2, rec_2 * v),\n    Eq(L2_0, lc_2 * v),\n    Eq(t_S2, sc_2 * v),\n    Eq(L2_R2_0, (kn * L2_0 * t_R2) / (v * (kf_L2R2 + kl_L2R2 + kn * L2_0 / v))),\n    Eq(R2_0, t_R2 - L2_R2_0),\n    Eq(L2_S2_0, (kn * L2_0 * t_S2) / (v * (kf_L2R2 + kl_L2 + kn * L2_0 / v))),\n    Eq(S2_0, t_S2 - L2_S2_0),\n    Eq(kS_2, (kl_S2 * S2_0 + kn * L2_0 * S2_0 / v - kf_L2R2 * L2_S2_0) / R2_0),\n    Eq(ky_L2, kn * L2_0 * R2_0 / v - kf_L2R2 * L2_R2_0 + kn * L2_0 * S2_0 / v - kf_L2R2 * L2_S2_0 + kl_L2 * L2_0),\n    Eq(ky_R2, kn * L2_0 * R2_0 / v - kf_L2R2 * L2_R2_0 + kl_R2 * R2_0 + kS_2 * R2_0),\n    Eq(a_2_0, L2_R2_0),\n]\n\nstart_time = time.time()\nprint(solve(eqs, dependent_vars, rational=False, manual=True, dict=True))\nprint(\"--- {} seconds ---\".format((time.time() - start_time)))\n```\n\nThis script has many equations, but they are already solved for all unknowns. All that is needed should be a little substitution. However, it take 17 seconds to run on my machine, which seems excessive."
+}

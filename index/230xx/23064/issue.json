@@ -1,0 +1,15 @@
+{
+  "number": 23064,
+  "title": "plot_implicit is using the deprecated sympify() string fallback",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2022-02-11T23:07:59Z",
+  "updated_at": "2023-08-18T21:58:14Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/23064",
+  "body": "plot_implicit uses the deprecated string fallback in sympify(). Consider the following (this is run in https://github.com/sympy/sympy/pull/22900. The same warnings exist in master, just not as nice to read)\n\n```\n>>> plot_implicit(Eq(y, re(cos(x) + I*sin(x))))\n/Users/aaronmeurer/Documents/Python/sympy/sympy/./sympy/core/function.py:279: SymPyDeprecationWarning:\n\nThe string fallback in sympify() is deprecated.\n\nTo explicitly convert the string form of an object, use\nsympify(str(obj)). To add define sympify behavior on custom\nobjects, use sympy.core.sympify.converter or define obj._sympy_\n(see the sympify() docstring).\n\nsympify() performed the string fallback resulting in the following string:\n\n'[-5.000000, 5.000000]'\n\nSee https://docs.sympy.org/latest/explanation/active-deprecations.html#deprecated-sympify-string-fallback\nfor details.\n\nThis has been deprecated since SymPy version 1.6. It\nwill be removed in a future version of SymPy.\n\n  args = list(map(sympify, args))\n<stdin>:1: UserWarning: Adaptive meshing could not be applied to the expression. Using uniform meshing.\n  plot_implicit(Eq(y, re(cos(x) + I*sin(x))))\n<sympy.plotting.plot.Plot object at 0x1090bf3d0>\n```\n\nWhat happens is that plot implicit passes its interval math through experimental_lambdify(). When this fails, it is because some function tries to sympify the intervalmath function, resulting in sympify doing the string fallback. sympify thinks the string is a list (which it obviously isn't; another good reason why the string fallback is a bad idea IMO). plot_implicit then checks for this by looking for the inevitable AttributeError that comes from trying to use a list in an expression, and does a fallback https://github.com/sympy/sympy/blob/2c9c12dfbb708fa27d95165415b05a23e5d4d0e8/sympy/plotting/plot_implicit.py#L81-L100\n\nThis whole thing was masked by a test up until https://github.com/sympy/sympy/pull/22900 because the only code that triggered it was in a `warns` decorator, which up until that PR masked unrelated warnings. In https://github.com/sympy/sympy/pull/22900 I have moved the test to an XFAIL test. \n\nI'm not sure how to fix this. This seems to be pretty heavily tied to the poor design of interval math and experimental_lambdify.\n\nCC @Davide-sd @ThePauliPrinciple "
+}

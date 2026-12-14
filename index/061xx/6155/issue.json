@@ -1,0 +1,17 @@
+{
+  "number": 6155,
+  "title": "Closed-form results of sums of meijerg functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2012-02-12T07:03:07Z",
+  "updated_at": "2021-11-19T00:51:41Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/6155",
+  "body": "```\nSometimes the sum of two or more meijerg functions should simplify.\nThe functions usually differ only in the argument. Simplification\ndoes not happen as long as we do/can not combine the functions.\n\nThe following examples come from various integral transforms:\n\nfourier_transform(1/(2*a)*exp(-a*Abs(t)), t, w)\n\nThe sum should simplify:\nmeijerg(((1/2,), ()), ((1/2, 0, 1/2), ()), a**2*t**2*exp_polar(-I*pi)/4) + meijerg(((1/2,), ()), ((1/2, 0, 1/2), ()), a**2*t**2*exp_polar(I*pi)/4)\n\nAnother one:\n\nfourier_transform(1/(t**2+a**2), t, w)\n\nwhere\n\nmeijerg(((1/2,), ()), ((1/2, 0, 1/2), ()), pi**2*a**2*w**2*exp_polar(-I*pi)) + meijerg(((1/2,), ()), ((1/2, 0, 1/2), ()), pi**2*a**2*w**2*exp_polar(I*pi))\n\nshould simplify. (Each of those transformations has a very simple closed form result.)\n\nThere are even more examples of the very same kind in the sine/cosine/Fourier transform notebooks.\n```\n\nOriginal issue for #6155: http://code.google.com/p/sympy/issues/detail?id=3056\nOriginal author: https://code.google.com/u/107490137238222069432/\nReferenced issues: #5812\n"
+}

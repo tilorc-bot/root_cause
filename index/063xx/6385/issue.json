@@ -1,0 +1,17 @@
+{
+  "number": 6385,
+  "title": "Analytic Sums for MatMul._entry",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2012-06-11T05:41:56Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6385",
+  "body": "```\nCurrently MatMul[i,j] creates an Add with a bunch of arguments. \n\nOnce PR https://github.com/sympy/sympy/pull/1337/ gets in we should consider shifting MatMul[i,j] to use analytic Sums rather than explicit Adds. \n\nI.e. if our matrix looks like \n\n    X = FunctionMatrix(1000, 1000, Lambda((i,j), i+j)\n\nThen \n\n    (X*X)[100,100] \n\nCan be solved analytically. Actually, (X*X) might be completely analytically solvable.\n```\n\nOriginal issue for #6385: http://code.google.com/p/sympy/issues/detail?id=3286\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

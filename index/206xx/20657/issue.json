@@ -1,0 +1,15 @@
+{
+  "number": 20657,
+  "title": "Support finding maximum of diff(diff(sin(exp(x))))",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus"
+  ],
+  "created_at": "2020-12-24T19:46:28Z",
+  "updated_at": "2021-01-01T05:52:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20657",
+  "body": "Currently, SymPy can't find the critical points, and therefore the maximum, of `diff(diff(sin(exp(x))))` via the `maximum` method, even though a relatively trivial maximum exists for this function as shown by plotting the function.  This should be supported.\n\n```\nIn [89]: d=diff(diff(sin(exp(x))))\n\nIn [90]: maximum(d,x,Interval(0,1))\n---------------------------------------------------------------------------\nNotImplementedError                       Traceback (most recent call last)\n<ipython-input-90-b78748d3924e> in <module>()\n----> 1 maximum(d,x,Interval(0,1))\n\n/home/peter/sympy/sympy/calculus/util.py in maximum(f, symbol, domain)\n    793             raise ValueError(\"Maximum value not defined for empty domain.\")\n    794 \n--> 795         return function_range(f, symbol, domain).sup\n    796     else:\n    797         raise ValueError(\"%s is not a valid symbol.\" % symbol)\n\n/home/peter/sympy/sympy/calculus/util.py in function_range(f, symbol, domain)\n    196             if not iterable(solution):\n    197                 raise NotImplementedError(\n--> 198                         'Unable to find critical points for {}'.format(f))\n    199             if isinstance(solution, ImageSet):\n    200                 raise NotImplementedError(\n\nNotImplementedError: Unable to find critical points for -exp(2*x)*sin(exp(x)) + exp(x)*cos(exp(x))\n\n# Show numerical optima\nIn [92]: d.subs(x,nsolve(diff(d),0.5))\nOut[92]: -5.74679154389890\n\nIn [95]: (-d).subs(x,nsolve(diff(-d),0.5))\nOut[95]: 5.74679154389890\n```\n"
+}

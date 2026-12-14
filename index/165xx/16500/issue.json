@@ -1,0 +1,15 @@
+{
+  "number": 16500,
+  "title": "Assumptions: (cot(x)*cot(conjugate(x) should be real",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2019-03-30T11:06:56Z",
+  "updated_at": "2020-02-01T09:33:01Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/16500",
+  "body": "```julia\nIn [43]: expr = cot(x)*cot(conjugate(x))                                                                                                       \n\nIn [47]: expr                                                                                                                                  \nOut[47]: \n          ⎛_⎞\ncot(x)⋅cot⎝x⎠\n\nIn [48]: print(expr.is_real)                                                                                                                   \nNone\n```\nHowever I think that `cot(conjugate(x))` is the same as `conjugate(cot(x))`\n```julia\nIn [57]: cot(conjugate(x)) - conjugate(cot(x))                                                                                                 \nOut[57]: 0\n```\nSo `cot(x)*cot(conjugate(x)) = cot(x)*conjugate(cot(x)) = abs(cot(x))**2` and should be real."
+}

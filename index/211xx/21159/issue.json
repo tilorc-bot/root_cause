@@ -1,0 +1,16 @@
+{
+  "number": 21159,
+  "title": "Incorrect latex with Float and Pow",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing.latex",
+    "unevaluated"
+  ],
+  "created_at": "2021-03-24T15:03:57Z",
+  "updated_at": "2024-11-20T01:04:47Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/21159",
+  "body": "`latex(Pow(Float(0.00000000000005), 2, evaluate=False))` outputs `5.0 \\cdot 10^{-14}^{2}`, which is incorrect: `Double exponent: use braces to clarify`."
+}

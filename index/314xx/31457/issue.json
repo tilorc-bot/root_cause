@@ -1,0 +1,13 @@
+{
+  "number": 31457,
+  "title": "ordinals: Bugs on OmegaPower comparison operators",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-12-01T14:45:09Z",
+  "updated_at": "2026-12-02T00:33:35Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/31457",
+  "body": "`>` and `<` and `==` are supported on `Omega`, but the other comparison operators are not.\n```Python\n>>> from sympy.sets.ordinals import *\n>>> a = OmegaPower(1,1)\n>>> b = OmegaPower(0,5)\n>>> a >= b\nTraceback (most recent call last):\n  File \"<python-input-7>\", line 1, in <module>\n    a >= b\nTypeError: '>=' not supported between instances of 'OmegaPower' and 'OmegaPower'.\n```\n\nRelated\n```Python\nIn [1]: from sympy.sets.ordinals import *\n\nIn [2]: OmegaPower(0,1) < 0\n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\nCell In[2], line 1\n----> 1 OmegaPower(0,1) < 0\n\nTypeError: '<' not supported between instances of 'OmegaPower' and 'int'\n```"
+}

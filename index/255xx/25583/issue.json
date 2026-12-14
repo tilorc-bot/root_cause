@@ -1,0 +1,15 @@
+{
+  "number": 25583,
+  "title": "ambiguity in SingularityFunction.rewrite(Heaviside)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2023-08-23T22:03:13Z",
+  "updated_at": "2023-08-24T13:24:52Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25583",
+  "body": "In the `SingularityFunction(x,a,n).rewrite(Heaviside)` for n in (-1,-2), there is not a test for whether or not the `x` is univariate or not: an arbitrary symbol of `x`'s free symbols is selected as the variable of differentiation. There could also be free symbols in `a`. \n\n```python\n        if n == -2:\n            return diff(Heaviside(x - a), x.free_symbols.pop(), 2)\n        if n == -1:\n            return diff(Heaviside(x - a), x.free_symbols.pop(), 1)\n```\n\nSo there might be more than one answer returned in something like:\n```python\n>>> SingularityFunction(b + 2*c, a, -2).rewrite(Heaviside)\n(1 or 4)*DiracDelta(d + 2*c - a, 1) # depends on whether the `b` or `c` is selected\n```"
+}

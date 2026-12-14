@@ -1,0 +1,16 @@
+{
+  "number": 11345,
+  "title": "Add Support for ellipsis in slicing matrices.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Easy to Fix",
+    "matrices"
+  ],
+  "created_at": "2016-07-04T20:07:12Z",
+  "updated_at": "2026-05-03T17:33:13Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/11345",
+  "body": "We can add support for ellipsis in slicing matrices. Opinions?\n\nLink - http://docs.scipy.org/doc/numpy/reference/arrays.indexing.html\n"
+}

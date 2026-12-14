@@ -1,0 +1,13 @@
+{
+  "number": 26069,
+  "title": "Simpler results are possible from reduce_inequalities when the variable is an integer",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-01-13T00:11:19Z",
+  "updated_at": "2024-01-13T16:41:43Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/26069",
+  "body": "Something like\n\n```\n>>> x = symbols('x', integer=True)\n>>> reduce_inequalities(4*x**3 - 4*x**2 + x - 2147483647 > 0)\nCRootOf(4*x**3 - 4*x**2 + x - 2147483647, 0) < x\n```\n\ncould be simplified to \n\n```\n>>> x > int(CRootOf(4*x**3 - 4*x**2 + x - 2147483647, 0))\nx > 813\n```\n\nand in general, when the variable is an integer, simplifications like this that replace complex numeric expressions with the floor or ceiling can be done. \n\nI don't know if it makes more sense to do this in reduce_inequalities or to have a separate function that does this simplification (e.g., it could be done in `refine`). "
+}

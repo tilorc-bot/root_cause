@@ -1,0 +1,15 @@
+{
+  "number": 22128,
+  "title": "pylint checking",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Code quality"
+  ],
+  "created_at": "2021-09-20T07:33:23Z",
+  "updated_at": "2023-03-02T00:05:56Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/22128",
+  "body": "As discussed in https://github.com/sympy/sympy/pull/22114#discussion_r711605651 there are some things that the current code quality check doesn't check. For example, redundant imports, which flake8 doesn't detect, but e.g pylint does.\n\nNow, the question is, given that we add a pylint checker, which codes should we check for, and, hence, require, are not present in the code base? There is a long history of not enforcing a well-defined code style, like black, as sometimes having 81 characters in a line is better than the option and manual formatting can make things more readable, so probably the focus should be on actual code related things, not so much on formatting. Also, it is worth noting that pylint cannot always check everything, so there are quite a few \"errors\" found that actually are no errors. Hence, a careful selection should be done.\n\nA list of all features that can be detected are at:\nhttps://docs.pylint.org/en/latest/technical_reference/features.html\n\nMy suggestions:\n* bad-indentation (W0311) (goes against what I said above, but actually not really a readability thing, sometimes there are 9 spaces instead of 8 at that is not really a benefit)\n* unnecessary-semicolon (W0301)\n* reimported (W0404)\n\nChecked elsewhere, and, hence, not needed:\n* missing-final-newline (C0304)\n* trailing-newlines (C0305)\n* trailing-whitespace (C0303)\n\nIt is of course easy to add checks later, but there will be quite some work to get rid of some of them in the first place."
+}

@@ -1,0 +1,17 @@
+{
+  "number": 5111,
+  "title": "rewrite should also be a function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "core",
+    "imported"
+  ],
+  "created_at": "2010-08-08T11:15:55Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/5111",
+  "body": "```\nBasically, I think [2] should also work.\n\nIn [1]: sin(x).rewrite(tan)\n       ⎛x⎞ \n  2⋅tan⎜─⎟ \n       ⎝2⎠ \n───────────\n       2   \n        ⎛x⎞\n1 + tan ⎜─⎟\n        ⎝2⎠\n\nIn [2]: rewrite(sin(x), tan)\n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\n\n/Users/aaronmeurer/Documents/python/sympy/sympy/<ipython console> in <module>()\n\nTypeError: 'module' object is not callable\n```\n\nOriginal issue for #5111: http://code.google.com/p/sympy/issues/detail?id=2012\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #5232\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

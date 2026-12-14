@@ -1,0 +1,15 @@
+{
+  "number": 21868,
+  "title": "possible error in matching an expression with wild parameter",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2021-08-13T12:31:05Z",
+  "updated_at": "2021-08-14T13:08:30Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21868",
+  "body": "I want to check if an expression has a specific structure und find the parameters within the structure. \n\nExample:\n\n    import sympy as sym\n\n    v = sym.Symbol('v',integer=True)\n    \n    p0 = sym.Wild('p0', exclude=[v, 0] ) \n    p1 = sym.Wild('p1', exclude=[v, 0] ) \n    p2 = sym.Wild('p2', exclude=[v, 0] ) \n    p3 = sym.Wild('p3', exclude=[v] ) \n    p4 = sym.Wild('p4',properties=[lambda pp: pp==-1 or pp==1])\n\n    x=(1 - sym.exp(21*sym.I))/(1*(1 - sym.exp(3*sym.I)*sym.exp(-2*sym.I*sym.pi*v/7)))/2\n\n    s=x.match( p0 / ( p1 - p2 * sym.exp( p4 * sym.I * 2 * sym.pi * v / 7 + p3 ) )  ) \n    print(\"Match \",s)\n    print(\"Number of args\",len(x.args))\n\nSo there is no match, although the structure is right. Moving the last /2 at a different place \n\n    x=(1 - sym.exp(21*sym.I))/(2*(1 - sym.exp(3*sym.I)*sym.exp(-2*sym.I*sym.pi*v/7)))\n\nwill give a match. \n\nI was looking at x.args each time and the very first x had 3 arguments, the latter only 2, but putting an additional /2 at the end of x, leading to 3 arguments again is working. \n\n    x=(1 - sym.exp(21*sym.I))/(2*(1 - sym.exp(3*sym.I)*sym.exp(-2*sym.I*sym.pi*v/7)))/2\n\nAny ideas whats going on here, or how to find out why the matching is sometimes not recognized?\nthanks\n"
+}

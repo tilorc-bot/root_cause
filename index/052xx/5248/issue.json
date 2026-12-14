@@ -1,0 +1,17 @@
+{
+  "number": 5248,
+  "title": "\"elementary\" functions are not all mathematically elementary",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "functions",
+    "imported"
+  ],
+  "created_at": "2011-01-11T10:49:11Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/5248",
+  "body": "There are a lot of functions defined in sympy/functions/elementary that are not elementary in the mathematical sense.  See http://en.wikipedia.org/wiki/Elementary_function .\n\nThe following are not elementary (mathematically):\n\n- Everything in complexes.py\n- Everything in piecewise.py\n- max_ and min_ (from miscellaneous.py)\n- Everything in integers.py\n- MrvLog and LambertW in exponential.py\n\nMaybe it isn't too big of a deal, but it has bothered me for some time that these functions are in a directory named \"elementary\" when they are not in fact so.\n\nOriginal issue for #5248: http://code.google.com/p/sympy/issues/detail?id=2149\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

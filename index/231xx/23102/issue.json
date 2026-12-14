@@ -1,0 +1,17 @@
+{
+  "number": 23102,
+  "title": "sympy.Sum yields wrong value for geometric series",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "core.evalf",
+    "floats"
+  ],
+  "created_at": "2022-02-18T19:07:37Z",
+  "updated_at": "2022-02-18T20:25:27Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/23102",
+  "body": "Calling .evalf() on a Sum for the geometric series yields 1, even though the correct value would be 1/(1-r). Curiously, summation yields the correct result.\n\nExample for r = 0.1:\n\n```\nfrom sympy import Sum, symbols, oo\n\nn = symbols('n')\nprint(Sum(0.1**n, (n, 0, oo)).evalf())  # yields 1.0 (not correct)\nprint(summation(0.1**n, (n, 0, oo))) # yields 10/9 (correct)\n```\n\nsympy 1.9\nPython 3.8"
+}

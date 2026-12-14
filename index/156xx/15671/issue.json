@@ -1,0 +1,16 @@
+{
+  "number": 15671,
+  "title": "Compilation tools in sympy.utilities do not handle nonstandard libgfortran location",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen",
+    "utilities.codegen"
+  ],
+  "created_at": "2018-12-19T19:48:23Z",
+  "updated_at": "2018-12-19T21:39:21Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/15671",
+  "body": "See https://github.com/sympy/sympy/issues/15385#issuecomment-448715970. The failures in Azure pipelines are like \n\n```\n2018-12-12T21:47:31.7271950Z ________________ sympy/codegen/tests/test_fnodes.py:test_bind_C ________________\n2018-12-12T21:47:31.7271999Z Traceback (most recent call last):\n2018-12-12T21:47:31.7272272Z   File \"/usr/envs/optional-dependencies/lib/python2.7/site-packages/sympy-1.4.dev0-py2.7.egg/sympy/codegen/tests/test_fnodes.py\", line 185, in test_bind_C\n2018-12-12T21:47:31.7272319Z     if not has_fortran():\n2018-12-12T21:47:31.7272578Z   File \"/usr/envs/optional-dependencies/lib/python2.7/site-packages/sympy-1.4.dev0-py2.7.egg/sympy/utilities/_compilation/availability.py\", line 24, in has_fortran\n2018-12-12T21:47:31.7272647Z     raise ValueError(\"Failed to compile test program:\\n%s\\n%s\\n\" % (stdout, stderr))\n2018-12-12T21:47:31.7272686Z ValueError: Failed to compile test program:\n```\n\n"
+}

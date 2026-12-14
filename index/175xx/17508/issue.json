@@ -1,0 +1,15 @@
+{
+  "number": 17508,
+  "title": "Rename TensExpr, TensAdd and TensMul",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2019-08-25T09:27:04Z",
+  "updated_at": "2019-08-26T19:26:58Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17508",
+  "body": "A very simple issue that for naming consistency `TensExpr` should be `TensorExpr`, `TensAdd` should be `TensorAdd` and `TensMul` should be `TensorMul`."
+}

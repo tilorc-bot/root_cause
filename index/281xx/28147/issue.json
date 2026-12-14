@@ -1,0 +1,16 @@
+{
+  "number": 28147,
+  "title": "Combine lra_satask and satask",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "assumptions.satask"
+  ],
+  "created_at": "2025-06-13T20:55:54Z",
+  "updated_at": "2025-09-23T04:52:27Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/28147",
+  "body": "As part of my GSoC work two years ago, I created [`lra_satask`](https://github.com/sympy/sympy/blob/master/sympy/assumptions/lra_satask.py#L13), an alternative to `satask` that uses an [SMT theory solver](https://en.wikipedia.org/wiki/Satisfiability_modulo_theories) to handle inequalities. Ideally, we would have just added this functionality to the existing `satask` function. However, `satask` sort of already has a \"theory\" of its own — defined in [facts.py](https://github.com/sympy/sympy/blob/master/sympy/assumptions/facts.py) and [sathandlers.py](https://github.com/sympy/sympy/blob/master/sympy/assumptions/sathandlers.py).\n\nThe intersection between the symbolic logic used by `satask` and the SMT-based theory in `lra_satask` is problematic. For instance, consider assuming a variable is prime and also between 8 and 10. These assumptions are contradictory, but without proper theory integration, the system may fail to detect the inconsistency, leading to incorrect results. This makes naive combination of the two approaches unsafe.\n\nI'm not sure what the best way to safely combine these approaches is yet, but I think there should be a way to do it.\n\nBecause these two approaches are not combined, some queries that should would ideally give None give True/False instead. For example: \n\n```python\nfrom sympy.abc import x, y\nfrom sympy import ask, Q\n\nask(Q.prime(x), Q.prime(x) & (x > 8) & (x < 10)) # gives True\n```"
+}

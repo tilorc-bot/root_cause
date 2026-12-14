@@ -1,0 +1,15 @@
+{
+  "number": 11829,
+  "title": "Substitution of Indexed into Sum",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2016-11-09T14:57:00Z",
+  "updated_at": "2019-03-13T19:23:11Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11829",
+  "body": "Consider the following example:\n\n```\nfrom sympy import *\n\ni, j, l = symbols('i j', cls=Idx)\na, b, c = symbols(a b c', cls=IndexedBase)\n\nprint Sum(a[i] * b[i], (i, 1, 10)).subs(a[i] * b[i], c[i])\n```\n\nCurrently, this substitution is ignored, resulting in `Sum(a[i]*b[i], (i, 1, 10))` due to the intersection of the old value's free symbols `set([i, b, a])` with the summation variable `i`, however I think this is a legitimate substitution pattern.\n\nI have found one way to fix this problem, by simply uncommenting `Indexed.free_symbols`\n\n```\n    @property\n    def free_symbols(self):\n        return {self}\n```\n\nHowever, doing so results in several test failures, and I am not sure that it is the best way to accomplish the above given that the ExprWithLimit's `_eval_subs` seems to be designed to not allow substitutions of  variables that depend on the Summation index.\n\nWith that in mind:\n\n1)  Is this a change that would be supported for implementation?  My use of Sympy relies quite a bit on it, but I could always derive my own Sum class and use that.\n\n2)  If so, what would be the best way of implementing this change?  One thought I had (as opposed to the above) would be to modify the `_eval_subs` such that sub_into_function is allowed if the ExprWithLimit's `function` contains the `old` parameter exactly, e.g. on line 314 in r9ce7495:\n\n```\nif len(xab[0].free_symbols.intersection(old.free_symbols)) != 0:\n    if not func.has(old):\n        sub_into_func = False\n        break\n```\n\nHowever, this again breaks many tests and the underlying architecture of the ExprWithLimit's _eval_subs.  Perhaps in conjunction with a flag passed into the original subs call?  Or with the stipulation that the summation variable must not be \"directly\" in `old` (e.g. `c[i]`) and the `new` must also indirectly contain the same summation variable? \n\nLooking for feedback here,\n\nThanks,\n\narghdos"
+}

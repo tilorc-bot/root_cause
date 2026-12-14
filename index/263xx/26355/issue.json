@@ -1,0 +1,13 @@
+{
+  "number": 26355,
+  "title": "Adding NotImplemented to standard operators in Quaternion",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-03-13T10:17:59Z",
+  "updated_at": "2024-03-19T16:21:18Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/26355",
+  "body": "I think it's possible to change `Quaternion.__add__(self,other)` in class `sympy.Quaternion` (and other operators like `add`) without changing the actual code of `sympy.Quaternion` in any essential way by introducing a Blacklist with\n`Blacklist = []`\nin class definion of Quaternion and then to replace f.i.\n```\ndef __add__(self,other):\n    return add.self(other)\n```\nby\n```\n def __add__(self,other):\n    if type(other) in Blacklist:\n        return NotImplemented\n    else:\n        return self.add(other)\n```\nSimilarly for the other operators. This would allow constructs like `a+b` with Quaternion `a` and `b` of a type unknown to Quaternion. With a construct like above actually `a+b` would be resolved as `self.__radd__(a)` with `self = b`. `__radd__ then can handle internally `a+b`. Without replacement the interpreter does not know what to do. See also my [issue](https://github.com/sympy/sympy/issues/26350)\n"
+}

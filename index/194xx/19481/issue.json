@@ -1,0 +1,15 @@
+{
+  "number": 19481,
+  "title": "Indicator function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2020-06-03T00:37:30Z",
+  "updated_at": "2026-01-28T18:48:44Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/19481",
+  "body": "Since SymPy tries to keep numeric expression and set types distinct, it would be useful to have an indicator function object to represent 1_A(x) = {1 if x is in A, 0 if x is not in A (see https://en.wikipedia.org/wiki/Indicator_function).\n\nIt would also be useful to have a similar concept for booleans, as a shorthand for `Piecewise((1, boolean), (0, True))`. I don't know if we should reuse the same function or if there is a better name for this for booleans. "
+}

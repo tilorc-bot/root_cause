@@ -1,0 +1,17 @@
+{
+  "number": 5626,
+  "title": "Refactor discussion from mailing list into a \"How does it work?\" document",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "Enhancement",
+    "imported"
+  ],
+  "created_at": "2011-06-28T18:10:17Z",
+  "updated_at": "2021-11-19T00:51:40Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/5626",
+  "body": "```\nThe stuff from https://groups.google.com/d/topic/sympy/4Pt1V322RHw/discussion should be refactored into some kind of \"How does it work?\" document in the docs.\n```\n\nOriginal issue for #5626: http://code.google.com/p/sympy/issues/detail?id=2527\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

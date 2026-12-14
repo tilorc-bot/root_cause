@@ -1,0 +1,15 @@
+{
+  "number": 21358,
+  "title": "Sympy series skips fractional powers if an undefined function is used",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2021-04-20T14:30:53Z",
+  "updated_at": "2022-01-10T12:58:53Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/21358",
+  "body": "Python 3.9.0\nSympy 1.7.1\n\n```\nimport sympy as sp\nfrom sympy import exp, pi\nw = sp.Symbol('w')\nF = sp.Function('F')\nsp.series(F(exp(w**(1/pi))), w, 0, n=1)\n```\n\nIt returns\nF(1) + O(w)\nskipping the intermediate powers of `w`.\n\nMoreover, with two terms it returns NotImplementedError and without the outer function F it returns a correct result (but these are just details).\n\nCheers\n"
+}

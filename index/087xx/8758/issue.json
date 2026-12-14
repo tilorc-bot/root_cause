@@ -1,0 +1,16 @@
+{
+  "number": 8758,
+  "title": "better trig simplification of cos/sin sum",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "simplify"
+  ],
+  "created_at": "2015-01-07T06:51:18Z",
+  "updated_at": "2017-10-15T01:09:47Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/8758",
+  "body": "```\n>>> t = [cos(n*2*pi/7) + I*sin(n*2*pi/7) for n in (1,2)]\n>>> d = [[i, simplify(i), simplify(i).rewrite(exp).expand(), i.rewrite(exp).expand()] for i in t]\n>>> TableForm(d, alignments=\"^\")\ncos(2*pi/7) + I*sin(2*pi/7)        exp(2*I*pi/7)        exp(2*I*pi/7)   exp(2*I*pi/7)\n-cos(3*pi/7) + I*sin(3*pi/7) -sin(pi/14) + I*cos(pi/14) I*exp(I*pi/14) -exp(-3*I*pi/7)\n```\n\nPerhaps the 2nd line should give results more similar to the first line in the Table.\n"
+}

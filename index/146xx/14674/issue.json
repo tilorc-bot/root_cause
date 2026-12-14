@@ -1,0 +1,17 @@
+{
+  "number": 14674,
+  "title": "Performance regression in LagrangesMethod",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "calculus",
+    "physics.mechanics"
+  ],
+  "created_at": "2018-04-29T14:48:15Z",
+  "updated_at": "2019-10-27T17:18:43Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/14674",
+  "body": "Offending PRs:\n\n- https://github.com/sympy/sympy/pull/13892\n- https://github.com/sympy/sympy/pull/13751\n- https://github.com/sympy/sympy/pull/13641\n\nBenchmark:\n\nhttp://www.moorepants.info/misc/sympy-asv/#physics.mechanics.lagrange.LagrangesMethodMassSpringDamper.time_lagrangesmethod_mass_spring_damper"
+}

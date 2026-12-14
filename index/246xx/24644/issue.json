@@ -1,0 +1,13 @@
+{
+  "number": 24644,
+  "title": "Plot implicit 2d with linear equation for 3rd",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-02-01T18:01:24Z",
+  "updated_at": "2023-02-06T11:46:11Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/24644",
+  "body": "Hello,\n\nfirst I want to appreciate your work on sympy! Its a great and robust tool and a pleasure to use.\n\nI was wondering if its possible (as of now, i don't think so out of the box) or how hard would be to plot a 3rd dimension in regard to the first two ones linearly where the ranges gotten implicity.\nI think this UseCase is different from a generic 3d implicity plotting, thats not implemented yet (and I think harder to do so).\n\nI had a first look in the code where a starting point could be and I found in plotting/plot.py the following for e.g. matplotlib (which I am using): (line 1410ff.)\n\n```\n            elif s.is_implicit:\n                points = s.get_raster()\n                if len(points) == 2:\n                    # interval math plotting\n                    x, y = _matplotlib_list(points[0])\n                    ax.fill(x, y, facecolor=s.line_color, edgecolor='None')\n```\nCould one simply get the x, y, calc z(x,y)=func(a*x+b*y+c) (e.g.) and somehow plot it with filling in 3D?\n\nThank you for your answers!\n\nRegards"
+}

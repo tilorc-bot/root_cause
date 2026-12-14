@@ -1,0 +1,15 @@
+{
+  "number": 19855,
+  "title": "parsing function from Latex to Sympy",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2020-07-29T13:56:45Z",
+  "updated_at": "2020-07-31T23:21:08Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19855",
+  "body": "I am interested in parsing functions written in Latex into a Sympy representation. For simple examples, this currently works:\n\n    >>> import sympy\n    >>> sympy.__version__\n    '1.5.1'\n    >>> from sympy.parsing.latex import parse_latex\n    >>> sympy.srepr(parse_latex('f(x)'))\n    \"Function('f')(Symbol('x'))\"\n\nThat's good. Sympy also supports expressions like\n\n    >>> sympy.srepr(parse_latex('x=0'))\n    \"Equality(Symbol('x'), Integer(0))\"\n\nHowever, a function with a constraint written in Latex is not parsed correctly:\n\n    >>> sympy.srepr(parse_latex('f(x = 0)'))\n    \"Symbol('f')\"\n\nThe opposite direction does work (from Sympy to Latex)\n\n    >>> sympy.latex(sympy.Function('f')(sympy.Equality(sympy.Symbol('x'), sympy.Integer(0))))\n    'f{\\\\left(x = 0 \\\\right)}'\n\nSimilarly, we can get more complicated expressions from Sympy to Latex\n\n    >>> sympy.latex(sympy.Equality(sympy.Function('f')(sympy.Equality(sympy.Symbol('x'), sympy.Integer(0))),sympy.Symbol('a')))\n    'f{\\\\left(x = 0 \\\\right)} = a'\n\nbut the opposite (Latex to Sympy) is not working:\n\n    >>> sympy.srepr(parse_latex('f{\\\\left(x = 0 \\\\right)} = a'))\n    \"Symbol('f')\"\n\n"
+}

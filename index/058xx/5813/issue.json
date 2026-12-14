@@ -1,0 +1,17 @@
+{
+  "number": 5813,
+  "title": "Use general rules in integral transforms code",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2011-10-01T02:38:21Z",
+  "updated_at": "2021-12-08T23:49:17Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/5813",
+  "body": "```\nfor example, laplace_transform(f(t).diff(t), t, x) should give LaplaceTransform(f(t), t, x) - f(0)\n\nThis should actually be fairly easy: there is a \"TODO\" comment in integrals/transforms/transforms.py function IntegralTransform.doit where calls to methods that are overridden in the derived classes can be inserted.\n```\n\nOriginal issue for #5813: http://code.google.com/p/sympy/issues/detail?id=2714\nOriginal author: https://code.google.com/u/104531927090589914088/\nOriginal owner: https://code.google.com/u/104531927090589914088/\n"
+}

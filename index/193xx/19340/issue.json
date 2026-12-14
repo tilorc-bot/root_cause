@@ -1,0 +1,15 @@
+{
+  "number": 19340,
+  "title": "Correctly handle boolean expression composed of Or, And, etc.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-05-17T07:35:29Z",
+  "updated_at": "2020-05-17T07:35:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19340",
+  "body": "@czgdp1807 \nThe following code will trigger the problem:\n```\nimport sympy as sp\nx,y = sp.symbols('x y')\npiecewise = sp.Piecewise((1, sp.And(x < 1, y < 1)), (0, True))\npiecewise_nfloat = sp.nfloat(piecewise)\nprint(piecewise)\nprint(piecewise_nfloat)\n```\n\n_Originally posted by @molysgaard in https://github.com/sympy/sympy/pull/17790#issuecomment-546692345_"
+}

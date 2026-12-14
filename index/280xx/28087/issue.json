@@ -1,0 +1,16 @@
+{
+  "number": 28087,
+  "title": "Issue with lambdify and Array expressions involving Sum",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor",
+    "utilities.lambdify"
+  ],
+  "created_at": "2025-05-24T12:01:05Z",
+  "updated_at": "2026-11-28T15:59:40Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/28087",
+  "body": "Hello everyone,\n\nI’m having an issue lambdifying an array expression in SymPy when it involves a Sum, and I can’t figure out why. I tried using Sympy 1.13.3 and 1.14.0 and it happens in both. \n\nThis works correctly:\n```\nimport sympy \ni,j,k,J = sympy.symbols('i j k J', integer=True, positive=True)\nM = sympy.IndexedBase('M', shape=(J,J))\nx = sympy.IndexedBase('x', shape=(J))\n\nexpr = sympy.Sum(M[j,k] * x[j], (j, 0, J-1))\narray_expr = convert_indexed_to_array(expr, [j])\nlambda_expr = sympy.lambdify((M, x), array_expr, modules='numpy')\n```\n\nThis generates:\n```\ndef _lambdifygenerated(M, x):\n    return einsum(\"a,ab->b\", x,M)\n```\n\n\nHowever, when I modify the expression to multiply by something that shares an index with the sum, like\n\n```\nexpr = x[k]*sympy.Sum(M[j,k] * x[j], (j, 0, J-1))\narray_expr = convert_indexed_to_array(expr, [j])\nlambda_expr = sympy.lambdify((M, x), array_expr, modules='numpy')\n```\n\nThe generated function becomes:\n```\ndef _lambdifygenerated(M, x):\n    return einsum(\"a,a,bc->bca\", einsum(\"a,b,ac->bc\", x,x,M))\n```\n\nBut this fails at runtime, because the first einsum expects two inputs but receives only one.\n\nI tried using different indexes and that seems to help, but then I adds a new dimension to my Array. I could use an ArrayDiagonal and get my expected result, but this is inside a more complicated expression and I don't know  how to insert ArrayDiagonal in an Indexed expression. \n\nUsing different index names helps avoid this issue, but then the resulting array expression gains an extra dimension, which I do not want. Using ArrayDiagonal would help to keep the dimensions aligned and achieve the expected result, but since this expression is part of a much larger and more complex expression, I don’t know how to manually insert an ArrayDiagonal when starting from Indexed expressions.\n\nTherefore, my questions are: \n- Why does this happen?\n- Any easy fix for this?\n- If not, how can I force an `ArrayDiagonal` instruction in an Indexed expression?\n\nMany thanks for your help. "
+}

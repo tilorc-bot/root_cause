@@ -1,0 +1,16 @@
+{
+  "number": 16955,
+  "title": "Incorrect printing of non-evaluated multiplication with negative number",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing",
+    "printing.latex"
+  ],
+  "created_at": "2019-06-03T18:17:43Z",
+  "updated_at": "2021-01-22T17:45:15Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/16955",
+  "body": "This expression:\n```python\nMul(a, b, evaluate=False)\n```\nwill be incorrectly represented by repr(), srepr() and latex() when `a` is a negative number (either integer or float).\n\nExamples:\n```python\n>>> expr = Mul(-2, 5, evaluate=False)\n>>> \n>>> repr(expr) # expecting '-2*5'\n'-10'\n>>> srepr(expr) # expecting 'Mul(Integer(-2), Integer(5))'\n'Mul(Integer(-1), Integer(2), Integer(5))'\n>>> # this is definitely wrong because:\n... expr.args\n(-2, 5)\n>>> \n>>> latex(expr)\n'- 10'\n>>> \n>>> # but... on my plain console (ie no IPython):\n... init_printing()\n>>> expr\n-2⋅5\n```\n\nTested under SymPy 1.4 with Python 3.8.0a2."
+}

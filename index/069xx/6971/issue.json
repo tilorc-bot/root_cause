@@ -1,0 +1,17 @@
+{
+  "number": 6971,
+  "title": "Wrong printing in SymPy Live",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "SymPy Live",
+    "imported"
+  ],
+  "created_at": "2013-06-08T17:27:00Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/6971",
+  "body": "```\nTry playing with the example at http://docs.sympy.org/tutorial/tutorial/simplification.html#example-continued-fractions , particularly the part at the very bottom.  The frac object prints as one thing in LaTeX, but if you do \"print frac\", you get what it actually is, which is different.  I've uploaded a screenshot. Notice how the printed expression is different from the LaTeX one (the apart expression is different, which you can verify is not the same as the first one).\n\nMy guess is that this has something to do with pickling, similar to issue 5686 .\n```\n\nOriginal issue for #6971: http://code.google.com/p/sympy/issues/detail?id=3872\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #5686\n"
+}

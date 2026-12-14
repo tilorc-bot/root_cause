@@ -1,0 +1,15 @@
+{
+  "number": 23692,
+  "title": "Trying to lambdify a physics vector kills the jupyter kernel",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2022-06-27T18:07:57Z",
+  "updated_at": "2022-06-27T18:07:57Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/23692",
+  "body": "I had many students try to lambdify a physics vector during their exam. This caused the Jupyter kernel to die in the Jupyter notebook version they were using. The code to reproduce would be something like:\n\n```\nIn [6]: import sympy as sm; import sympy.physics.mechanics as me\n\nIn [7]: a = sm.symbols('a')\n\nIn [8]: r = me.ReferenceFrame('r')\n\nIn [9]: v = a*r.x\n\nIn [10]: sm.lambdify(a, v)\n---------------------------------------------------------------------------\nRecursionError                            Traceback (most recent call last)\n<ipython-input-10-926096cc4e6e> in <cell line: 1>()\n----> 1 sm.lambdify(a, v)\n\n~/miniconda/lib/python3.8/site-packages/sympy/utilities/lambdify.py in lambdify(args, expr, modules, printer, use_imps, dummify, cse)\n    781     # First find any function implementations\n    782     if use_imps:\n--> 783         namespaces.append(_imp_namespace(expr))\n    784     # Check for dict before iterating\n    785     if isinstance(modules, (dict, str)) or not hasattr(modules, '__iter__'):\n\n~/miniconda/lib/python3.8/site-packages/sympy/utilities/lambdify.py in _imp_namespace(expr, namespace)\n   1343     if hasattr(expr, 'args'):\n   1344         for arg in expr.args:\n-> 1345             _imp_namespace(arg, namespace)\n   1346     return namespace\n   1347 \n\n~/miniconda/lib/python3.8/site-packages/sympy/utilities/lambdify.py in _imp_namespace(expr, namespace)\n   1321     if is_sequence(expr):\n   1322         for arg in expr:\n-> 1323             _imp_namespace(arg, namespace)\n   1324         return namespace\n   1325     elif isinstance(expr, dict):\n\n~/miniconda/lib/python3.8/site-packages/sympy/utilities/lambdify.py in _imp_namespace(expr, namespace)\n   1321     if is_sequence(expr):\n   1322         for arg in expr:\n-> 1323             _imp_namespace(arg, namespace)\n   1324         return namespace\n   1325     elif isinstance(expr, dict):\n\n... last 3 frames repeated, from the frame below ...\n\n~/miniconda/lib/python3.8/site-packages/sympy/utilities/lambdify.py in _imp_namespace(expr, namespace)\n   1343     if hasattr(expr, 'args'):\n   1344         for arg in expr.args:\n-> 1345             _imp_namespace(arg, namespace)\n   1346     return namespace\n   1347 \n\nRecursionError: maximum recursion depth exceeded in comparison\n```\n\nIn IPython it gives a recursion error and I couldn't reproduce on my computer with the latest jupyter notebook. The computers the students were using had Anconda 21.05 installed and they were using Jupyter notebook.\n\nRegardless, I guess lambdify should reject and give a TypeError for expression types it doesn't support."
+}

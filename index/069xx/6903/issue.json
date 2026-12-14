@@ -1,0 +1,17 @@
+{
+  "number": 6903,
+  "title": "live.sympy.org \"Make a URL for session\" is broken in Firefox",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "SymPy Live",
+    "imported"
+  ],
+  "created_at": "2013-05-05T14:54:37Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/6903",
+  "body": "```\nentering \n\n>>> 2+2 \n\ngave me the editor of \n\n2+2\n#--\n\nbut produced the broken link: http://live.sympy.org/undefined/?evaluate=2%2B2%0A%23--%0A (under Firefox 20.0)\n\nThe expected output is http://live.sympy.org/?evaluate=2%2B2%0A%23--%0A what could be introducing the undefined/ ?\n```\n\nOriginal issue for #6903: http://code.google.com/p/sympy/issues/detail?id=3804\nOriginal author: https://code.google.com/u/100551026499692330524/\n"
+}

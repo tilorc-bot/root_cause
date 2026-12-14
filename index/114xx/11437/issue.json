@@ -1,0 +1,15 @@
+{
+  "number": 11437,
+  "title": "Stuck in loop while printing complicated `Sum`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2016-07-26T21:47:22Z",
+  "updated_at": "2019-03-13T23:35:57Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11437",
+  "body": "The following code executes in a timely manner:\n\n``` [Python]\nfrom sympy import *\nm,r = symbols('m r', integer=True, positive=True)\nxxx = Add(Sum(2*factorial(m + 1/2)/(m*(m + 1)*factorial(m - 1/2)), (m, 2, r)),\n Sum(2*factorial(m + 1/2)/(m*(m + 1)*factorial(m - 1/2)), (m, 2, oo)))\n```\n\nHowever, calling `xxx.__repr__()` seems to get stuck in some kind of loop.\n"
+}

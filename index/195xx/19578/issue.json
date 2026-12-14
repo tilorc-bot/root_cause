@@ -1,0 +1,15 @@
+{
+  "number": 19578,
+  "title": "make ConditionSet signature like Lamda",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2020-06-17T17:16:40Z",
+  "updated_at": "2020-06-19T00:04:34Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/19578",
+  "body": "from #19512 comment by @oscarbenjamin \n```\nMaybe [ConditionSet] should do the same as Lambda and convert a single symbol to a 1-tuple:\n\nIn [25]: Lambda(x, y).signature                                                                                                                \nOut[25]: (x,)\n\nIn [26]: Lambda((x,), y).signature                                                                                                             \nOut[26]: (x,)\n\nIn [27]: Lambda((x, y), y).signature                                                                                                           \nOut[27]: (x, y)\n```\nNote that ConditionSet does not have a `signature` attribute: it uses `sym`:\n\n```\n>>> ConditionSet(x,x>0,Integers).sym\nx\n>>> ConditionSet((x,y),x>0,Integers**2).sym\n(x, y)\n```"
+}

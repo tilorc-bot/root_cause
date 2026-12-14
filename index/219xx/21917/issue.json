@@ -1,0 +1,16 @@
+{
+  "number": 21917,
+  "title": "Wrong result with `unify`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "unify"
+  ],
+  "created_at": "2021-08-20T22:34:06Z",
+  "updated_at": "2021-08-21T01:39:40Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21917",
+  "body": "SymPy's unify has some correctness problems for the following solutions\n\n```python\nfrom sympy.unify.core import Compound, Variable, unify\n\nx = Variable('x')\ny = Variable('y')\na = Compound('a', ())\n\ngen = unify(Compound('f', (x, y)), Compound('f', (Compound('h', (a,)), x)))\nmgu = next(gen)\n# {x: h[a[]], y : x}\n\ngen = unify(Compound('f', (x, y)), Compound('f', (y, x)))\nmgu = next(gen)\n# {x: y, y: x}\n\ngen = unify(Compound('f', (x, y)), Compound('f', (Compound('f', (y,)), Compound('f', (x,)))))\nmgu = next(gen)\n# {x: f(y), y: f(x)}\n```"
+}

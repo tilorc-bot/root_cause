@@ -1,0 +1,15 @@
+{
+  "number": 22186,
+  "title": "solveset with Ne and fraction is buggy",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2021-09-30T01:30:41Z",
+  "updated_at": "2021-10-04T22:45:46Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/22186",
+  "body": "```py\nx=Symbol('x')\nsolveset(Ne(1/x, 0), domain=S.Reals)\nsolveset(Ne(sqrt(1/x), 0), domain=S.Reals)\n```\nBoth output `Reals`, but they should be `Union(Interval.open(-oo, 0), Interval.open(0, oo))` and `Interval.open(0, oo)` respectively."
+}

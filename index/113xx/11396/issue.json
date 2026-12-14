@@ -1,0 +1,15 @@
+{
+  "number": 11396,
+  "title": "Default colormap in plot3d",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2016-07-15T15:33:05Z",
+  "updated_at": "2019-03-14T23:42:51Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11396",
+  "body": "By default, `plot3d` uses jet as a colormap. I think that SymPy should adhere to Matplotlib and use [Viridis](https://youtu.be/xAoljeRJ3lU) as a default colormap.\n\nEven if there is not a consensus about this, `plot3d` should have an option (as an optional argument or keyword argument maybe) to change the colormap. Right now, the change can be done with the [code provided below](http://stackoverflow.com/a/38399266/3358223). But it should be easier than that.\n\n```\nfrom sympy import symbols\nfrom sympy.plotting import plot3d\nfrom sympy.plotting.plot import unset_show\n\nunset_show()\n\nx, y = symbols('x y')\nmonkey_saddle = x**3 - 3*x*y**2\np = plot3d(monkey_saddle)\n\np._backend.ax.collections[0].set_cmap(\"RdYlBu_r\")\n```\n"
+}

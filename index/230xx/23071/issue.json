@@ -1,0 +1,15 @@
+{
+  "number": 23071,
+  "title": "`init_printing()` kwarg `wrap_line` should wrap long latex expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "IPython"
+  ],
+  "created_at": "2022-02-13T15:23:23Z",
+  "updated_at": "2022-02-27T14:31:15Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/23071",
+  "body": "Using `init_printing(use_latex='mathjax') here is an example output in Sphinx from a jupyter-sphinx page:\n![image](https://user-images.githubusercontent.com/276007/153759931-aa2214bd-4788-484f-9e4e-0d985894fecd.png)\n\nIn a regular jupyter notebook here is the output:\n\n![image](https://user-images.githubusercontent.com/276007/153760038-7ca74584-7d48-47d9-84dd-707c802784ba.png)\n\nSo the equation sort of wraps in jupyter notebook but once converted to an rst file by jupyter-sphinx and then rendered with sphinx, there is no wrapping at all.\n\nThis could be a bug in jupyter-sphinx, but also the kwarg `wrap_line` should maybe make use of this `multiline_latex()` function introduced in https://github.com/sympy/sympy/pull/15944.\n\nBut maybe there is a setting from sympy's side that could get this to work that I don't know about.\n"
+}

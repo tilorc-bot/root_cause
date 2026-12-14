@@ -1,0 +1,15 @@
+{
+  "number": 17648,
+  "title": "Add a Decimal object ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-09-24T19:50:42Z",
+  "updated_at": "2021-06-21T21:27:11Z",
+  "closed_at": null,
+  "comments": 27,
+  "url": "https://github.com/sympy/sympy/issues/17648",
+  "body": "It would be useful to have a Decimal object that works similar to Float but works with base-10 arithmetic. It can use the standard library `decimal` library as a backend, to do all the hard work, similar to how Float uses mpmath. You can already use `decimal` if you only want to do basic arithmetic, but there's no easy way to combine that with symbolic expressions without converting the decimal numbers to another representation (either Float or Rational). \n\nA problem would be how to handle evaluation outside of basic arithmetic. I think we can use the Float evaluation, making sure to return enough digits. I'm curious if @fredrik-johansson has any thoughts on this. "
+}

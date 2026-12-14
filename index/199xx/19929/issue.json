@@ -1,0 +1,15 @@
+{
+  "number": 19929,
+  "title": "`replace()` over agressive with functions, but not symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-08-09T11:54:25Z",
+  "updated_at": "2020-08-09T23:13:30Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19929",
+  "body": "When trying to put a pair of ratios under a common denominator, my `replace()` also transformed the sum `f(t) + g(t)`, by first multiplying top and bottom by the denominator, then combining:\n \n```\n  >>> x = Function('x')(t)\n  >>> f = Function('f')(t)\n  >>> g = Function('g')(t)\n  >>> a,b = Wild('a'), Wild('b')\n  >>> f + g\n\n  f(t) + g(t)\n\n  >>> (f + g).replace(a/x + b/x, (a + b)/x)\n\n  f(t)⋅x(t) + g(t)⋅x(t)\n  ─────────────────────\n           x(t)\n```\n\nOddly, this doesn't happen when we use symbols for either `f` & `g`, or `x`, or both:\n```\n  >>> var('x f g')\n  >>> (f + g).replace(a/x + b/x, (a + b)/x)\n  f + g\n```"
+}

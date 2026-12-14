@@ -1,0 +1,16 @@
+{
+  "number": 11033,
+  "title": "codegen from IndexedBase: Range is not defined for all indices in: u[k]",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen",
+    "utilities.codegen"
+  ],
+  "created_at": "2016-04-19T22:04:36Z",
+  "updated_at": "2020-12-16T20:40:22Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11033",
+  "body": "(From https://groups.google.com/forum/#!msg/sympy/VtxujWe5Fkc/EZp8aU6DBQAJ.)\n\nFrom an object like `sin(u[k]) + u0[k]` I would like to get the corresponding C code as a string. Since `k` is a variable, I cannot use `MatrixSymbol`, but there's always `IndexedBase` of course. With\n\n``` python\nu = IndexedBase('u')\nu0 = IndexedBase('u0')\nk = Symbol('k')\ny = sin(u[k]) + u0[k]\n```\n\nthings are looking good, but then\n\n``` python\nfrom sympy.utilities.codegen import codegen\n[(c_name, c_code), (h_name, c_header)] = codegen((\"f\", y), \"C\")\n```\n\ntells you\n\n```\nsympy.tensor.indexed.IndexException: \nRange is not defined for all indices in: u[k]\n```\n\nI could perhaps go through all `IndexedBase` instances in `y` and `.subs`titute them with a variable with the string `u[k]`, but that feels hackish.\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 24407,
+  "title": "Unrelated problem in physics.units",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.units"
+  ],
+  "created_at": "2022-12-20T20:01:45Z",
+  "updated_at": "2024-02-08T07:44:33Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/24407",
+  "body": "``` python \nfrom sympy.physics.units import convert_to\nfrom sympy.physics.units.systems.cgs import cgs_gauss\nfrom sympy.physics.units.definitions.unit_definitions import  coulomb,  erg, volt, joule, meter, newton, statvolt\nfrom sympy.physics.units.definitions.unit_definitions import statcoulomb as esu\n\nprint(convert_to(volt, joule/coulomb)) \n# it gives joule/coulomb\n\nprint(convert_to(volt/meter, newton/coulomb)) \n# it gives newton/coulomb\n\nprint(convert_to(statvolt, erg/esu)) \n# but it gives statvolt\n\n"
+}

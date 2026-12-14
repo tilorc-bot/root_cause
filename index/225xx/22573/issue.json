@@ -1,0 +1,16 @@
+{
+  "number": 22573,
+  "title": "warning shows through during testing in geometry",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "Uncategorised"
+  ],
+  "created_at": "2021-11-30T16:44:37Z",
+  "updated_at": "2021-12-01T22:45:34Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/22573",
+  "body": "`test_point()` emits a warning even though it is in a `with warns(UserWarning);` block. Is this right?\n```\nsympy\\geometry\\tests\\test_point.py[12] \\sympy\\geometry\\point.py:148: UserWarning: Dimension of (0, 0) needs to be changed from 2 to 3.\n  warnings.warn(message)\n............                        [OK]\n```\nthe test line is\n```python\n    with warns(UserWarning):\n        assert Point.is_collinear(p3, Point(p3, dim=4))\n```"
+}

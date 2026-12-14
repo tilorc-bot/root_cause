@@ -1,0 +1,15 @@
+{
+  "number": 17787,
+  "title": "Update documents with examples for initialization of multiple ReferenceFrames and Points",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics"
+  ],
+  "created_at": "2019-10-24T06:08:53Z",
+  "updated_at": "2019-10-24T21:37:13Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17787",
+  "body": "#17773 adds examples for initialization of multiple instances of `ReferenceFrame` and `Point` in their respective docstrings.\nIt would be helpful if these examples are also added to the documentation in `doc/`."
+}

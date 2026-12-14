@@ -1,0 +1,15 @@
+{
+  "number": 17900,
+  "title": "BlockMatrix multiplication result simplification",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2019-11-14T03:27:55Z",
+  "updated_at": "2019-11-17T00:36:13Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17900",
+  "body": "When I was doing BlockMatrix multiplication, I found that the result could not be simplified.\nExample shows as follows.\nThe result of the multiplication should be Identity.\n<img width=\"489\" alt=\"Screenshot 2019-11-13 at 10 27 00 PM\" src=\"https://user-images.githubusercontent.com/44243908/68824397-bd42f680-0664-11ea-9288-53b20d28ef7a.png\">\n"
+}

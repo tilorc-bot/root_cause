@@ -1,0 +1,15 @@
+{
+  "number": 25876,
+  "title": "`return mathml(str,printer=\"presentation\")` returns a `RecursionError`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing.mathml"
+  ],
+  "created_at": "2023-11-05T09:49:38Z",
+  "updated_at": "2024-01-01T17:13:25Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25876",
+  "body": "OS version:MacOS14\nPython version:3.11.5\nPython environment:`python3 -m venv /UserPath/math-sympy`\nDescribe:\n- the code:\n```\nfrom sympy import *\n\n#import vector modual from sympy\nfrom sympy.vector import *\n\n#import for generate mathml fomat result\nfrom sympy.printing.mathml import print_mathml\n\n'''\n#first way to define the function\n#the funciton to convert expr to mathml format\ndef mconvert(str):\n   return mathml(str,printer=\"presentation\")\n'''\n\n#second way to define to function\nmconvert = lambda str:mathml(str,printer=\"presentation\")\n\n#vector module \ncoor_N = CoordSys3D('N')\nv1 = coor_N.i\nv2 = coor_N.j\n\n#this line will return an error\nv4 = mconvert(v1|v2)\n\n#or like this,it will return an error\n#v4=mconvert(v1.outer(v2))\n\n#this line works well\nv4 = mathml(v1|v2,printer=\"presentation\")\nprint(v4)\n\n#this line works well,too\nprint_mathml(v1|v2,printer=\"presentation\")\n```\n- bug returned\n```\n  File \"/Users/zzp/workspace/app/math-sympy/lib/python3.11/site-packages/sympy/printing/str.py\", line 998, in sstr\n    s = p.doprint(expr)\n        ^^^^^^^^^^^^^^^\n  File \"/Users/zzp/workspace/app/math-sympy/lib/python3.11/site-packages/sympy/printing/printer.py\", line 292, in doprint\n    return self._str(self._print(expr))\n                     ^^^^^^^^^^^^^^^^^\n  File \"/Users/zzp/workspace/app/math-sympy/lib/python3.11/site-packages/sympy/printing/printer.py\", line 309, in _print\n    return getattr(expr, self.printmethod)(self, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/zzp/workspace/app/math-sympy/lib/python3.11/site-packages/sympy/vector/dyadic.py\", line 226, in _sympystr\n    printer._print(self.args[0]), printer._print(self.args[1]))\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/zzp/workspace/app/math-sympy/lib/python3.11/site-packages/sympy/printing/printer.py\", line 309, in _print\n    return getattr(expr, self.printmethod)(self, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRecursionError: maximum recursion depth exceeded\n```\n- after debug,i found the key of the problem is the function `mconvert` which is defined like the first way or the second way.and when i convert the result of two vectors' outer product,like `v1|v2`or`v1.outer(v2)`,i will get error information above.i dnnot know why python cannot return the result of mathml.by the way, the function `mconvert` can work by using args like `v1` or `v1&v2` or `v1^v2`.\n\n> i am not sure if it's a bug or a mistake i made,and do not know if it is the right place to report the *bug*,sorry~"
+}

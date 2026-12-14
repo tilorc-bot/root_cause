@@ -1,0 +1,15 @@
+{
+  "number": 21815,
+  "title": "codegen export to C | superfluous \"1.0\" as in x*1.0/y for x/y",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2021-08-03T02:57:26Z",
+  "updated_at": "2021-08-18T21:23:25Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/21815",
+  "body": "Hello, \n\nI have been using sympy codegen to export sympy code to C. \nIn a new project, I've encountered the following issue of the form\n\n`rhs_expr = x*(r*r*r)**(-1) `\n\nis exported by codegen as \n\n`y6 = x*1.0/(r*r*r);`\n\nThe \"1.0\" in the above expression has two issues for me:\n\n1. It is superfluous\n\n2.  In C I am using an extended precision library that requires a specialized data type.\n\nRe the SymPy mailing list discussion:\n\nhttps://groups.google.com/g/sympy/c/wzz4DVWMRF8\n\n\"The 1.0 is currently hard-coded in the C code printer\nhttps://github.com/sympy/sympy/blob/aa538a209d66b45eb73d9579fa0d088fe0adf220/sympy/printing/c.py#L284\n\n"
+}

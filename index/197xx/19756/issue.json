@@ -1,0 +1,15 @@
+{
+  "number": 19756,
+  "title": "Division changes a structure of Pow",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-07-13T06:02:23Z",
+  "updated_at": "2020-07-13T10:38:07Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/19756",
+  "body": "`a=Pow(1/Integer(3), x)` is `(1/3)**x`, but `a/2` is `-(3)**(-x)/2`. Why division changes the power?"
+}

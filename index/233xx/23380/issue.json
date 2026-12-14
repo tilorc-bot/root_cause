@@ -1,0 +1,16 @@
+{
+  "number": 23380,
+  "title": "Wrong Answer in the sympy.dsolve for ode",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "solvers.dsolve"
+  ],
+  "created_at": "2022-04-18T07:19:20Z",
+  "updated_at": "2022-04-21T23:49:03Z",
+  "closed_at": null,
+  "comments": 27,
+  "url": "https://github.com/sympy/sympy/issues/23380",
+  "body": "The solver for the ode B'  - a(t)B(t) + 1 = 0 is wrong. And there should not be any B(t) in the solution.\n\n```python\nimport sympy as sp\nt = sp.Symbol(\"t\")  \na = sp.Function(\"a\")(t)\nB = sp.Function(\"B\")(t)\n\nexpr = sp.Eq(B.diff(t)-a * B+1,0)\nsp.dsolve(expr)\n\nsp.dsolve(expr)\nsp.dsolve(expr, hint='1st_linear')\n\n# check the solution\nsp.checkodesol(expr, sp.dsolve(expr))\nsp.checkodesol(expr, sp.dsolve(expr, hint='1st_linear'))\n```\nThe output is : \n\n(False, (-B(t)*a(t) + 1)*exp(Integral(a(t), t))*Integral(a(t)*exp(-Integral(a(t), t)), t))\n\n(True, 0)\n\n---\nFor the sp.dsolve(expr), the default given hint is the 1st_exact, rather than 1st_linear.\n\nAs given by Oscar in the [mailing list](https://groups.google.com/g/sympy/c/JFEfn_ECzqs): \n\nTwo possible problems:\n1. 1st_exact shouldn't match equation \n2. There's a bug in the1st_exact solver.\n\nHere is the source code for [sympy_dsolve](https://github.com/KangOxford/temp/blob/master/sympy_dsolver.py)."
+}

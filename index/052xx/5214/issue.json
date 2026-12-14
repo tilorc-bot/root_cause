@@ -1,0 +1,18 @@
+{
+  "number": 5214,
+  "title": "Move stuff from the Google Code SVN to git",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Documentation",
+    "Needs Review",
+    "imported"
+  ],
+  "created_at": "2010-12-10T04:13:33Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 20,
+  "url": "https://github.com/sympy/sympy/issues/5214",
+  "body": "```\nEverything from here http://code.google.com/p/sympy/source/browse/ needs to be moved either to the GitHub wiki or the main repo.  Details on how to checkout the files on your computer are here: http://code.google.com/p/sympy/source/checkout .  Does anyone know how to transfer svn to git without losing the history?\n\nBy the way, this includes the Google Code wiki pages in it.\n```\n\nOriginal issue for #5214: http://code.google.com/p/sympy/issues/detail?id=2115\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

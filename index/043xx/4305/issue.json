@@ -1,0 +1,17 @@
+{
+  "number": 4305,
+  "title": "Integer and Rational do not implement .args",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "core",
+    "imported"
+  ],
+  "created_at": "2008-11-18T10:16:08Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/4305",
+  "body": "bc.. I think for consistency we should implement Integer.args and Rational.args.\nCurrently they are not implemented and they do not return an exception neither\n\nIn [1]: Integer(1).args\nOut[1]: ()\n\nIn [2]: Rational(1,2).args\nOut[2]: ()\n\np. Original issue for \"#4305\":https://github.com/sympy/sympy/issues/4305: \"http://code.google.com/p/sympy/issues/detail?id=1206\":http://code.google.com/p/sympy/issues/detail?id=1206\n\np. Original author: \"https://code.google.com/u/103948515893177094863/\":https://code.google.com/u/103948515893177094863/\n"
+}

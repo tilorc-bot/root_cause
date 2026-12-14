@@ -1,0 +1,16 @@
+{
+  "number": 8760,
+  "title": "Proposition: assumptions for functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "assumptions"
+  ],
+  "created_at": "2015-01-07T07:36:23Z",
+  "updated_at": "2015-03-17T14:37:38Z",
+  "closed_at": null,
+  "comments": 16,
+  "url": "https://github.com/sympy/sympy/issues/8760",
+  "body": "Continuing my line of thought from #8205, #8759, and with relation to the discussion at #2671, I propose here a list of \"assumptions\" of functions, that can be incorporated into the (old) assumption mechanism, or lie next to it.\n\n```\nadditive\n    preserves the addition operation\nalgebraic\n    a function that can be defined as the root of a polynomial equation\nanalytic\n    can be defined locally by a convergent power series\narithmetic\n    a function from the positive integers into the complex numbers\nbijective\n    ...\nbounded\n    the set of its values is bounded\nconcave\n    ...\nconstant\n    a function whose (output) value is the same for every input value\ncontinuous\n    ...\nconvex\n    ...\ndecreasing\n    ...\ndifferentiable\n    a function whose derivative exists at each point in its domain\nentire\n    ...\neven\n    is symmetric with respect to the Y-axis\nexponential\n    ...\nholomorphic\n    ...\nhomeomorphism\n    ...\nhyperbolic\n    ...\nidentity\n    ...\nincreasing\n    ...\nindicator\n    a function defined on a set X that indicates membership of an element in a subset A of X, having the value 1 for all elements of A and the value 0 for all elements of X not in A\ninjective\n    a function that preserves distinctness: it never maps distinct elements of its domain to the same element of its codomain\nintegrable\n    ...\nlinear\n    a polynomial function of degree zero or one, or is the zero polynomial\nlogarithmic\n    ...\nmeromorphic\n    ...\nmonotone\n    ...\nmultiplicative\n    preserves the multiplication operation\nnowhere_continuous\n    ...\nodd\n    is symmetric with respect to the origin\nperiodic\n    a function that repeats its values in regular intervals or periods\npolynomial\n    an expression consisting of variables (or indeterminates) and coefficients, that involves only the operations of addition, subtraction, multiplication, and non-negative integer exponents\nquadratic\n    a polynomial of degree 2\nrational\n    a function which can be defined by a rational fraction such that both the numerator and the denominator are polynomials\nsmooth\n    has derivatives of all orders\nstep\n    that can be written as a finite linear combination of indicator functions of intervals\nstrictly_concave\n    ...\nstrictly_convex\n    ...\nstrictly_decreasing\n    ...\nstrictly_increasing\n    ...\nstrictly_monotone\n    ...\nsubadditive\n    for which the value of f(x+y) is less than or equal to f(x)+f(y)\nsuperadditive\n    for which the value of f(x+y) is greater than or equal to f(x)+f(y)\nsurjective\n    ...\ntranscendental\n    a function that is not algebraic\ntrigonometric\n    ...\nunbounded\n    ...\n```\n\nThen, just like in `core/assumptions.py`, `FactRules` can be defined and applied. What do you think?\n"
+}

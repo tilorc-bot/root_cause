@@ -1,0 +1,15 @@
+{
+  "number": 12060,
+  "title": "``_clash`` influance ``1j`` in ``sympy.sympify`` input",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.sympify"
+  ],
+  "created_at": "2017-01-19T11:50:27Z",
+  "updated_at": "2017-01-23T21:01:11Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/12060",
+  "body": "In following code:\n```\n>>> import sympy\n>> from sympy.abc import _clash\n\n>> s = sympy.sympify('1j')\n>> s, type(s)\n\n>>> s = sympy.sympify('1j', locals=_clash)\n>>> s, type(s)\n\nI <class 'sympy.core.numbers.ImaginaryUnit'>\nI <class 'sympy.core.symbol.Symbol'>\n```\n\nI believe that in second case a result should still be equivalent to ``sympy.I``.\n``1j`` is not defined in ``_clash``."
+}

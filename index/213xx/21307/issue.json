@@ -1,0 +1,13 @@
+{
+  "number": 21307,
+  "title": "Could not parse inequality chain in `parse_latex`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2021-04-13T03:58:24Z",
+  "updated_at": "2021-04-13T03:58:24Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21307",
+  "body": "Hi,\nI tried to use \"`parse_latex`\" to parse an inequality chain (`-1 \\\\leq x < 1`), but it raised an SympifyError(NotImplemented).\n\nI think we should use recursion when dealing with chained expressions in `convert_relation`. Other parsing func may also have this problem, but I didn't verify them one by one. Do you think I have the right solution?\n\n```Python\ndef convert_relation(rel):\n    if rel.expr():\n        return convert_expr(rel.expr())\n\n    lh = convert_relation(rel.relation(0))\n    rh = convert_relation(rel.relation(1))\n    if rel.LT():\n        return sympy.StrictLessThan(lh, rh)\n    elif rel.LTE():\n        return sympy.LessThan(lh, rh)\n    elif rel.GT():\n        return sympy.StrictGreaterThan(lh, rh)\n    elif rel.GTE():\n        return sympy.GreaterThan(lh, rh)\n    elif rel.EQUAL():\n        return sympy.Eq(lh, rh)\n    elif rel.NEQ():\n        return sympy.Ne(lh, rh)\n```\n\nref: https://github.com/sympy/sympy/blob/master/sympy/parsing/latex/_parse_latex_antlr.py#L90"
+}

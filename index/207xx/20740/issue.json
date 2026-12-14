@@ -1,0 +1,15 @@
+{
+  "number": 20740,
+  "title": "Integrals of x**n * log(x)**-m",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2021-01-05T07:26:05Z",
+  "updated_at": "2022-06-12T01:51:17Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20740",
+  "body": "```python3\n>>> Integral(x**n * log(x)**-1, x).doit()\nEi((n + 1)*log(x))\n>>> Integral(x**n * log(x)**-2, x).doit()\nIntegral(x**n/log(x)**2, x)\n>>> Integral(x**n * log(x)**-3, x).doit()\nIntegral(x**n/log(x)**3, x)\n```\nSymPy is not able to compute the integrals in the form of `x**n * log(x)**-m` even though there is a reduction formula\n![Screen Shot 2021-01-05 at 16 24 41](https://user-images.githubusercontent.com/34944973/103618003-8c153c00-4f72-11eb-9e18-f7c46159b3ac.png)\n\nIt can also make sense to change the first result to give piecewise result since `Ei((n + 1)*log(x))` is wrong for `n = -1` and it should have an elementary integral."
+}

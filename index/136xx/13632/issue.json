@@ -1,0 +1,15 @@
+{
+  "number": 13632,
+  "title": "Live example fails to import sympy.vector.CoordSys3D",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "vector"
+  ],
+  "created_at": "2017-11-21T16:10:28Z",
+  "updated_at": "2019-02-27T01:40:54Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/13632",
+  "body": "I have been unable to import this on my own system, and the live examples [here](http://docs.sympy.org/latest/modules/vector/api/classes.html#coordsys3d) also fail with\n\n`>>> from sympy.vector import CoordSys3D, gradient`\n> Traceback (most recent call last):\n>   File \"<string>\", line 1, in <module>\n> ImportError: cannot import name CoordSys3D\n\nI have also locally tried\n\n`from sympy.vector.coordsysrect import CoordSys3D`\n\nbecause the class documentation on the same web page indeed says that CoordSys3D is in the module sympy.vector.coordsysrect, not sympy.vector; but this also fails.\n"
+}

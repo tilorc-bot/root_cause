@@ -1,0 +1,16 @@
+{
+  "number": 21838,
+  "title": "Deprecation of `calculate_series` of `gruntz`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Deprecation Removal",
+    "series"
+  ],
+  "created_at": "2021-08-07T13:04:15Z",
+  "updated_at": "2021-08-09T23:13:11Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21838",
+  "body": "The `calculate_series` method of `gruntz.py` is being deprecated in #21837. Simply calling `series()` with `n=1` suffices instead, and the method was fragile and used to fail often, so it is being removed.\n\nAlternatively, if only the first term of the series expansion is desired, `as_leading_term` may also be used.\n\nThis is also the deprecation removal tracking issue."
+}

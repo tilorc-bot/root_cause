@@ -1,0 +1,13 @@
+{
+  "number": 30839,
+  "title": "Open PRs for closed issues",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-24T18:45:37Z",
+  "updated_at": "2026-11-24T22:43:53Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/30839",
+  "body": "Per https://github.com/sympy/sympy/issues/30802#issuecomment-6386676432, I ran a script to find a list of open PRs that reference closed issues:\n\n```\ngh pr list --repo sympy/sympy --state open --limit 2000 --json number --jq '.[] | .number' | while read pr; do\n\n  states=$(gh api graphql -F pr=$pr -f query='\n    query($pr: Int!) {\n      repository(owner: \"sympy\", name: \"sympy\") {\n        pullRequest(number: $pr) {\n          closingIssuesReferences(first: 50) {\n            nodes { state }\n          }\n        }\n      }\n    }' --jq '.data.repository.pullRequest.closingIssuesReferences.nodes[].state' 2>/dev/null)\n\n  # Debug print to see what states are returned\n  # echo \"Checking PR #$pr... States found:\"\n  # echo \"$states\"\n  # echo \"----------------------\"\n\n  if [ -n \"$states\" ] && ! echo \"$states\" | grep -q \"OPEN\"; then\n    echo \"#$pr\"\n  fi\ndone\n```\n\nEdit:\n---\nMost have been closed; the following require manual review.\n- #10550: also targets still-open #10534.\n- #27413: linked issue was closed by a merge into a fork.\n- #17771: its reported example remains unresolved.\n- #18174, #17097: equation manipulation was not addressed by the linked fix.\n- #30213: maintainers describe the nsimplify behavior as intentional.\n- #28800: documentation work differs from the linked runtime bug, closed as a duplicate.\n- #23498: issue closed as a duplicate involving competing binomial conventions.\n- #10733: broad solver rewrite with work beyond the closed issues."
+}

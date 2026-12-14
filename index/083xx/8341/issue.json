@@ -1,0 +1,16 @@
+{
+  "number": 8341,
+  "title": "Calculus cheatsheet is misleading regarding limit directions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "cheatsheet"
+  ],
+  "created_at": "2014-10-28T16:12:01Z",
+  "updated_at": "2022-03-01T12:20:15Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/8341",
+  "body": "Related: #8165 and #8175.\n\nIn the cheatsheet, `limit(f, x, a)` refers to `\\lim_{x->a}f(x)`, as opposed to `limit(f, x, a, dir='+')`, which refers to `\\lim_{x->a^+}f(x)`. This is misleading, as one (like me) may think that these are two different calls, and the first calculated the biderectional limit (which is not true).\n"
+}

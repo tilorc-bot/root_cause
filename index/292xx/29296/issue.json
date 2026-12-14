@@ -1,0 +1,13 @@
+{
+  "number": 29296,
+  "title": "diff(nan, x) returns 0 instead of nan",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-03-02T00:38:12Z",
+  "updated_at": "2026-03-14T18:44:37Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29296",
+  "body": "`diff(nan, x)` incorrectly returns `0`. The derivative of `nan` with respect to any variable should be `nan` (NaN should propagate). This can be subtle data corruption issue on symbolic pipelines. r example,\n\n``` python\n   from sympy import Symbol, nan, diff, S\n\n   x = Symbol('x')\n   print(diff(nan, x))  # Returns: 0  (expected: nan)\n```\n  In `sympy/core/function.py`, `Derivative.__new__()` has a \"quick exit\" optimization (around line 1390–1413) that checks whether the differentiation variable appears in `expr.free_symbols`. This will return true for `nan`. \n\n  Suggested Fix: Add a NaN guard before the zero-check block\n\n\n"
+}

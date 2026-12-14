@@ -1,0 +1,16 @@
+{
+  "number": 12979,
+  "title": "Function.is_commutative should default to True",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "functions"
+  ],
+  "created_at": "2017-07-16T20:56:11Z",
+  "updated_at": "2019-03-06T01:32:11Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/12979",
+  "body": "As discussed [here](https://github.com/sympy/sympy/pull/12945#issuecomment-315569262) the commutativity of Functions should probably not depend on the commutativity of the arguments. Perhaps it should just be True unless the function is declared to be non-commutative."
+}

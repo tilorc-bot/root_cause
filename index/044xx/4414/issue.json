@@ -1,0 +1,17 @@
+{
+  "number": 4414,
+  "title": "Implement Lienard ODEs to solve Lane-Emden equation.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "solvers.dsolve"
+  ],
+  "created_at": "2009-03-06T01:17:20Z",
+  "updated_at": "2024-01-27T21:12:36Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/4414",
+  "body": "bc.. for n=1 :\nIn [14]: dsolve(f(x).diff(x, x)+2/x*f(x).diff(x)+f(x),f(x))\n\n> Out[14]:\n> C₁⋅sin(x sqrt(3)) + C₂⋅cos(x⋅sqrt(3) ) \n\nsin(x)/x (at least for the usual bc) is the solution\n\np. Original issue for \"#4414\":https://github.com/sympy/sympy/issues/4414: \"http://code.google.com/p/sympy/issues/detail?id=1315\":http://code.google.com/p/sympy/issues/detail?id=1315\n\np. Original author: \"https://code.google.com/u/103943415108140063177/\":https://code.google.com/u/103943415108140063177/\n"
+}

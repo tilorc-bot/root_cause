@@ -1,0 +1,15 @@
+{
+  "number": 23295,
+  "title": "ITE evaluates all args at the same time",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2022-03-27T07:38:18Z",
+  "updated_at": "2022-04-15T08:27:36Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/23295",
+  "body": "In the [API documentation](https://docs.sympy.org/latest/modules/logic.html#sympy.logic.boolalg.ITE) it says\n> ITE(A, B, C) evaluates and returns the result of B if A is true else it returns the result of C.\n\nhowever it likely evaluates `B` even if `A` is false.\n```python\nimport sympy as sym\nbeta = sym.Symbol(\"beta\")\nexpr = sym.ITE(sym.Abs(beta) > 0, 1/beta > 1, False)\nexpr.subs(beta, 0)\n```\nThis yields `TypeError: Invalid comparison of non-real zoo`. We can manually evaluate each `args` but it means we cannot safely lambdify this expression. Seems like these lines are causing the problem.\nhttps://github.com/sympy/sympy/blob/66d7aef9dc1b26055af22e27ba42004c40b95d7c/sympy/core/basic.py#L1076-L1082"
+}

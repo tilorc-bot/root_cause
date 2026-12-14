@@ -1,0 +1,17 @@
+{
+  "number": 7049,
+  "title": "Speed of our prime algorithms",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "imported",
+    "ntheory"
+  ],
+  "created_at": "2013-07-20T11:58:38Z",
+  "updated_at": "2022-09-21T20:25:41Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/7049",
+  "body": "Look at http://stackoverflow.com/q/2068372/161801 . Let's see how our algorithm compares, and if any of those are faster, let's use it.\n\nOriginal issue for #7049: http://code.google.com/p/sympy/issues/detail?id=3950\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

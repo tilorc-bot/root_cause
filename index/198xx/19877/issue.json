@@ -1,0 +1,15 @@
+{
+  "number": 19877,
+  "title": "Ubuntu 18.04 symbolic package problem",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised"
+  ],
+  "created_at": "2020-08-01T14:58:12Z",
+  "updated_at": "2020-08-03T23:40:30Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19877",
+  "body": "` syms x\nSymbolic pkg v2.9.0: /usr/local/lib/python3.6/dist-packages/sympy/__init__.py:676: SymPyDeprecationWarning:\n\nimporting sympy.core.compatibility with 'from sympy import *' has been\ndeprecated since SymPy 1.6. Use import sympy.core.compatibility\ninstead. See https://github.com/sympy/sympy/issues/18245 for more\ninfo.\n\n  deprecated_since_version=\"1.6\").warn()\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"<stdin>\", line 12, in octoutput_drv\n  File \"<stdin>\", line 54, in octoutput\n  File \"<stdin>\", line 55, in octoutput\n  File \"/usr/local/lib/python3.6/dist-packages/sympy/__init__.py\", line 677, in __getattr__\n    return getattr(self.mod, name)\nAttributeError: module 'sympy.core.compatibility' has no attribute 'integer_types'\nWaiting...............warning: readblock: timeout of 30 exceeded, breaking out\nwarning: called from\n    readblock at line 101 column 7\n    python_ipc_popen2 at line 99 column 14\n    python_ipc_driver at line 62 column 13\n    pycall_sympy__ at line 163 column 9\n    valid_sym_assumptions at line 38 column 10\n    assumptions at line 82 column 7\n    syms at line 97 column 13\nno output so far\n\nerror: ipc_popen2: something wrong? timed out starting python\nerror: called from\n    python_ipc_popen2 at line 101 column 7\n    python_ipc_driver at line 62 column 13\n    pycall_sympy__ at line 163 column 9\n    valid_sym_assumptions at line 38 column 10\n    assumptions at line 82 column 7\n    syms at line 97 column 13`"
+}

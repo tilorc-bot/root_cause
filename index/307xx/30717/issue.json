@@ -1,0 +1,15 @@
+{
+  "number": 30717,
+  "title": "PID controller stabilization",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.control"
+  ],
+  "created_at": "2026-10-10T17:43:51Z",
+  "updated_at": "2026-10-12T20:16:05Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/30717",
+  "body": "The `hurwitz_conditions` (https://docs.sympy.org/dev/modules/polys/reference.html#sympy.polys.polytools.Poly.hurwitz_conditions) method has been implemented in SymPy for some time now.\nIt works well, but is sometimes quite slow and returns nonlinear conditions, so I tried to find something better.\n\nIn this repo (https://github.com/leomanga/SymPID), using an algorithm from a paper (https://ieeexplore.ieee.org/abstract/document/609624), I found a way to generate linear conditions on the parameters $k_i$ and $k_d$ of a plant controlled by a PID.\n\nClearly, the possibility to have linear conditions is really useful, even if it will be needed to sample along the $k_p$ parameter.\nThe only downside of this algorithm is that, at one step, it is required to find the roots of a generated polynomial, and that could cause some approximation error, but I think it could be acceptable.\n\nHere is an example of usage of the method compared to `hurwitz_conditions`:\n```python\nIn [1]: from pid_stabilizer import *\nIn [2]: from sympy import *\nIn [3]: N = Poly(s**3 - 4*s**2 + s + 2, s)\n    ...: D = Poly(s**5 + 8*s**4 + 32*s**3 + 46*s**2 + 46*s + 17, s)\nIn [4]: calculate_pid_stability_conditions_backtracking(N, D, kp_val=1)\nOut[12]:\n[[4*k_i,\n  9.79986272952077*k_d - 17.7851537202749*k_i + 67.8805686424856,\n  -957.746415737996*k_d + 275.08906821953*k_i + 3353.83837253886,\n  18499402.4848295*k_d - 297010.148840218*k_i + 137824179.711319]]\n\nIn [5]: pp = build_closed_loop_characteristic_poly(N, D, kp=1)[0]\nIn [6]: pp\nOut[6]: Poly(s**6 + (kd + 8)*s**5 + (33 - 4*kd)*s**4 + (kd + ki + 42)*s**3 + (2*kd - 4*ki + 47)*s**2 + (ki + 19)*s + 2*ki, s, domain='ZZ[kd,ki]')\n\nIn [7]: pp.hurwitz_conditions()\nOut[18]:\n[kd + 8,\n -4*kd**2 - ki + 222,\n -6*kd**3 - 247*kd**2 + 64*kd*ki - 639*kd - ki**2 + 444*ki + 6468,\n -12*kd**4 - 1080*kd**3 + 1186*kd**2*ki - 10341*kd**2 - 268*kd*ki**2 + 7695*kd*ki + 972*kd + 4*ki**3 - 1839*ki**2 - 8421*ki + 171585,\n -228*kd**4 - 234*kd**3*ki - 20520*kd**3 + 1392*kd**2*ki**2 + 33003*kd**2*ki - 196479*kd**2 - 396*kd*ki**3 - 2745*kd*ki**2 + 196353*kd*ki + 18468*kd + 6*ki**4 - 2583*ki**3 - 92394*ki**2 - 464238*ki + 3260115,\n 2*ki]\n```\n\nI think it would be beneficial to add this method to the `physics.control` module. I would be happy to hear some thoughts."
+}

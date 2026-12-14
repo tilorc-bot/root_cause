@@ -1,0 +1,16 @@
+{
+  "number": 24328,
+  "title": "use trigsimp on solutions when trig function are involved",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers",
+    "solvers.solve"
+  ],
+  "created_at": "2022-11-30T03:29:56Z",
+  "updated_at": "2022-11-30T20:39:36Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/24328",
+  "body": "```python\n>>> solve([cos(x)-Rational(8,17),cos(y)-Rational(4,5),cos(x+y)-z])\n[{x: -acos(8/17) + 2*pi, y: -acos(4/5) + 2*pi, z: cos(acos(4/5) + acos(8/17))},\n{x: -acos(8/17) + 2*pi, y: acos(4/5), z: cos(-acos(4/5) + acos(8/17))},\n{x: acos(8/17), y: -acos(4/5) + 2*pi, z: cos(-acos(4/5) + acos(8/17))},\n{x: acos(8/17), y: acos(4/5), z: cos(acos(4/5) + acos(8/17))}]\n>>> [d[z] for d in _]\n[cos(acos(4/5) + acos(8/17)), cos(-acos(4/5) + acos(8/17)), cos(-acos(4/5) + acos(8/17)), cos(acos(4/5) + acos(8/17))]\n>>> [trigsimp(i) for i in _]\n[-13/85, 77/85, 77/85, -13/85]\n```\nIt seems like a call to `trigsimp` would be worthwhile when solving equations involving trig functions.\n\n(I also wonder if a `quadrant` function that would return 1, 2, 3, 4 given an angle would be a useful \"battery\": `quadrant = lambda x: int(x*2/pi) + 1`.)"
+}

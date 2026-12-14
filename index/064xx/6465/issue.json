@@ -1,0 +1,17 @@
+{
+  "number": 6465,
+  "title": "DummyFunction class is needed",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "core",
+    "imported"
+  ],
+  "created_at": "2012-08-19T11:48:04Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6465",
+  "body": "We have Dummy to represent dummy symbols, but we don't have any way to represent a dummy function.  So clearly we need a DummyFunction class, which will be to Function as Dummy is to Symbol.\n\nOriginal issue for #6465: http://code.google.com/p/sympy/issues/detail?id=3366\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

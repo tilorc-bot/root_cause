@@ -1,0 +1,16 @@
+{
+  "number": 24156,
+  "title": "euler no longer evaluates complex Floats correctly.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "combinatorics",
+    "functions"
+  ],
+  "created_at": "2022-10-22T03:27:14Z",
+  "updated_at": "2025-03-13T12:09:38Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/24156",
+  "body": "@Parcly-Taxel I bisected to this commit 6cdecdc1f454afb854c0b546034a012433dafba7\n\nBefore:\n```\n>>> z = Float(0.1) + Float(0.2)*I\n>>> euler(13,z)\n-3126.54721663773 + 565.736261497056*I\n```\n\nAfter:\n```\n>>> z = Float(0.1) + Float(0.2)*I\n>>> euler(13,z)\n-5461/2 - 1287*(0.1 + 0.2*I)**8/2 + 143*(0.1 + 0.2*I)**10/2 - 13*(0.1 + 0.2*I)**12/2 + (0.1 + 0.2*I)**13 + 7293*(0.1 + 0.2*I)**6/2 - 22165*(0.1 + 0.2*I)**4/2 + 26949*(0.1 + 0.2*I)**2/2\n```\n\nI haven't looked at the merge request yet, but the commit message doesn't explain why this change was made."
+}

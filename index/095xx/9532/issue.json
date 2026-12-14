@@ -1,0 +1,16 @@
+{
+  "number": 9532,
+  "title": "`zoo/n` no way to simplify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "simplify"
+  ],
+  "created_at": "2015-06-16T08:53:40Z",
+  "updated_at": "2019-03-25T03:00:54Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/9532",
+  "body": "```\n>>> n = Symbol('n', finite=True, real=True)\n>>> zoo/n                   # as asmeurer mentioned to me automatic simplification \nzoo/n                          # should not be there, `as that make core slow`\n>>> simplify( zoo/n )\nzoo/n\n>>> ( zoo/n ).doit()\nzoo/n\n>>> ( zoo/n ).is_finite\nFalse                            # this make sure that atleast output should not be finite\n```\n\nThere seems to be no way to simplify the expression.\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 27770,
+  "title": "Different behaviour of 'parse_expr' for different types",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2025-03-15T16:42:08Z",
+  "updated_at": "2025-03-15T17:00:29Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27770",
+  "body": "'parse_expr' with 'evaluate=False' works incorrectly for some types and functions.\n\nExample of usual result:\n```\nexpr_str = \"2 + 2\"\nparsed_expr = parse_expr(expr_str, evaluate=False)\n#output: 2 + 2\n```\n\n```\nexpr_str = \"log(1) + log(1)\"\nparsed_expr = parse_expr(expr_str, evaluate=False)\n#output: log(1)+log(1)\n```\n\nExample of incorrect result:\n```\nexpr_str = \"Matrix([1, 2]) + Matrix([1, 2])\"\nparsed_expr = parse_expr(expr_str, evaluate=False)\n#output: Matrix([2, 4])\n```\n\n```\nexpr_str = \"factorial(5) + factorial(5)\"\nparsed_expr = parse_expr(expr_str, evaluate=False)\n#output: 120 + 120\n```\n\nNot clear why it simplify expression automatically and how to control this behavior."
+}

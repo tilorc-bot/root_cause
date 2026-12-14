@@ -1,0 +1,17 @@
+{
+  "number": 5557,
+  "title": "Rewrite the printers to be non-recursive",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "printing"
+  ],
+  "created_at": "2011-06-08T06:24:36Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/5557",
+  "body": "```\nIn [47]: a = x\n\nIn [48]: f = Function('f')\n\nIn [49]: for i in range(1000):\n    a = f(a)\n   ....:     \n   ....:     \n\nIn [51]: str(a)\nRuntimeError: maximum recursion depth exceeded\n\nI have included the entire traceback as an attachment if anyone is interested.  The pretty printer also has the same problem.\n```\n\nOriginal issue for #5557: http://code.google.com/p/sympy/issues/detail?id=2458\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

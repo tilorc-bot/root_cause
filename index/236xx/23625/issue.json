@@ -1,0 +1,16 @@
+{
+  "number": 23625,
+  "title": "Documentation for customizing series expansion",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "series"
+  ],
+  "created_at": "2022-06-14T02:34:50Z",
+  "updated_at": "2022-07-14T13:11:14Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/23625",
+  "body": "In https://github.com/sympy/sympy/pull/23488, I have a guide for writing custom functions. However, I have omitted the part about how to define series expansions. This is quite complicated as there are several functions that can be implemented related to series expansion, including\n\n- `taylor_term`\n- `_eval_nseries`\n- `_eval_lseries`\n- `_eval_aseries`\n- `_eval_as_leading_term`\n\n(I don't know if I missed any)\n\nI'm not as familiar with the series expansion so I'm not sure what all these methods do, which are the most important to implement, or what sorts of important constraints they should follow (e.g., there is a comment at the top of sympy/functions/elementary/exponential.py that suggests that `_eval_nseries` must follow some constraints to work properly with gruntz). \n\nSo it would be helpful if someone more familiar with the series module could clear these things up, or even write the guide themselves. If I do it, I will need to spend some time studying the module to understand everything. \n\nIf the guide is sufficiently large, it can be a separate guide. Otherwise, it can be included in the custom functions guide. \n\nCC @jksuom @anutosh491 @0sidharth "
+}

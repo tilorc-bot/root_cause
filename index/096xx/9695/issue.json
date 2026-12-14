@@ -1,0 +1,16 @@
+{
+  "number": 9695,
+  "title": "Indexed cannot be used as integration variable",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "tensor"
+  ],
+  "created_at": "2015-07-19T20:15:25Z",
+  "updated_at": "2019-03-21T00:22:22Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/9695",
+  "body": "`Indexed` has the potential for many applications in physics as an integration variable.\n\n```\nIn [1]: from sympy.tensor import *\n\nIn [2]: i = symbols('i', cls=Idx)\n\nIn [3]: r = Indexed('r', i)\n\nIn [4]: r\nOut[4]: r[i]\n\nIn [5]: Integral(r, r)\n---------------------------------------------------------------------------\nValueError: Invalid limits given: (r[i],)\n```\n\nHow should it work:\n\n```\n>>> integrate(r[i], r[i])\n1/2*r[i]**2\n\n>>> integrate(r[i], r[k])\nr[i]*r[k]\n\n>>> integrate(x, r[i])\nx*r[i]\n\n>>> integrate(sin(r[i]), r[i])\n-cos(r[i])\n```\n"
+}

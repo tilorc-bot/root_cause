@@ -1,0 +1,15 @@
+{
+  "number": 21107,
+  "title": "S.Infinity.is_nonzero returns False",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2021-03-17T10:50:42Z",
+  "updated_at": "2021-03-27T19:30:17Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/21107",
+  "body": "```\n>>> sympy.__version__\n'1.8.dev'\n>>> S.Infinity.is_nonzero\nFalse\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 22260,
+  "title": "Simplify should simplify argument of Sum and Product",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2021-10-12T15:07:41Z",
+  "updated_at": "2021-10-12T15:13:23Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/22260",
+  "body": "```\nIn [20]: from sympy import *\n\nIn [21]: n = Symbol('n', integer=True)\n\nIn [22]: Sum(sin(n)**2 + cos(n)**2 - 1, (n, 1, oo)).simplify()\nOut[22]: \n    ∞         ∞                      \n   ___       ___                     \n   ╲         ╲                       \n    ╲         ╲   ⎛   2         2   ⎞\n-   ╱   1 +   ╱   ⎝sin (n) + cos (n)⎠\n   ╱         ╱                       \n   ‾‾‾       ‾‾‾                     \n  n = 1     n = 1                    \n```\n\nHence, it would make sense to apply `simplify` on the argument first like `Integral` seems to do:\n```\nIn [26]: Integral(sin(x)**2 + cos(x)**2 - 1, (x, 1, oo)).simplify()\nOut[26]: 0\n```"
+}

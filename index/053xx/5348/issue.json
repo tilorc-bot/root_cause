@@ -1,0 +1,17 @@
+{
+  "number": 5348,
+  "title": "Solver for Integrable series of special Riccati equation.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "solvers.dsolve"
+  ],
+  "created_at": "2011-03-30T20:46:15Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/5348",
+  "body": "The solver for special Riccati equation integrable series will be added to sympy.\n\nOriginal issue for #5348: http://code.google.com/p/sympy/issues/detail?id=2249\nOriginal author: https://code.google.com/u/110328265044803872166/\n"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 6531,
+  "title": "powsimp with Assumptions does not work.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2012-10-11T03:26:24Z",
+  "updated_at": "2019-04-19T00:40:00Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6531",
+  "body": "```\n(tested in sympy0.7.2-RC1)\n\n>>> powsimp((sqrt(Symbol('x', real=True))*sqrt(Symbol('y', real=True))), force=True)\nsqrt(x*y)\n// This is ok\n\n>>> powsimp((sqrt(Symbol('x', real=True, positive=True))*sqrt(Symbol('y', real=True, positive=True))))\nsqrt(x)*sqrt(y)\n// This should also return 'sqrt(x*y)' since x and y are both positive\n\n>>> powsimp((sqrt(Symbol('x', real=True, positive=True))*sqrt(Symbol('y', real=True, positive=True))), force=True)\nsqrt(x)*sqrt(y)\n// This should defenitly return sqrt(x*y), because force is True and x and y are positive\n```\n\nOriginal issue for #6531: http://code.google.com/p/sympy/issues/detail?id=3432\nOriginal author: https://code.google.com/u/103368556974859032297/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 21210,
+  "title": "gotcha: int(int1/int2) not always int1//int2 -- Python int vs SymPy Integer",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ntheory"
+  ],
+  "created_at": "2021-03-31T17:35:48Z",
+  "updated_at": "2021-10-01T21:43:03Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/21210",
+  "body": "It seems that the Chinese Remainder Theorem is buggy when using large numbers. I used it for a simple implementation of Rabin's Cryptosystem: \n```Python\nfrom sympy.ntheory.modular import crt\n\ndef rabin_encrypt(m, N):\n    c = pow(m, 2, N)\n    return c\n\ndef rabin_decrypt(c, p, q):\n    mp = pow(c, int((p+1)/4), p)\n    mq = pow(c, int((q+1)/4), q)\n\n    m1 = crt([p, q], [mp, mq])[0]\n    m2 = crt([p, q], [-mp, mq])[0]\n    m3 = crt([p, q], [-mp, -mq])[0]\n    m4 = crt([p, q], [mp, -mq])[0]\n    lst = (m1, m2, m3, m4)\n    print(lst)\n```\n\nIf I set the following example from [wikipedia](https://en.wikipedia.org/wiki/Rabin_cryptosystem#Example), i works fine:\n```Python\np = 11\nq = 7\nN = p*q\nm = 20\nc = rabin_encrypt(m, N)\nrabin_decrypt(c, p, q)\n````\nThis gives (64, 57, 13, 20), which is correct.\n\nBut when i use for example\n```Python\n# here p and q are primes with ~60 bits length\np = 815091171961002187\nq = 667563880096881863\nN = p*q\nm = 20\n```\nThe decrypted values are (419020107013806394404449947960025724, 278384378059303126384458403344442938, 125105318373194985492190867263608657, 265741047327698253512182411879191443). One of the solutions should be the original message m = 20."
+}

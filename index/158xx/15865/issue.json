@@ -1,0 +1,15 @@
+{
+  "number": 15865,
+  "title": "Equation solver unable to handle summations",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2019-01-27T19:53:30Z",
+  "updated_at": "2023-12-11T22:53:55Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/15865",
+  "body": "Equation solvers cannot handle expressions with summations, for example:\n```\n  N                   \n ____                 \n ╲                    \n  ╲   -(2⋅μ - 2⋅x[i]) \n   ╲  ────────────────\n   ╱           2      \n  ╱         2⋅σ       \n ╱                    \n ‾‾‾‾                 \ni = 0                 \n```\nthat is,\n```\n>>> expr = Sum(-(2*mu - 2*x[i])/(2*sigma**2), (i, 0, N))\n>>> solve(expr, mu)\n[]\n>>> solveset(expr, mu)\n⎧              N                    ⎫\n⎪             ____                  ⎪\n⎪             ╲                     ⎪\n⎪              ╲   -2⋅μ + 2⋅x[i]    ⎪\n⎪               ╲  ─────────────    ⎪\n⎨μ | μ ∊ ℂ ∧    ╱          2     = 0⎬\n⎪              ╱        2⋅σ         ⎪\n⎪             ╱                     ⎪\n⎪             ‾‾‾‾                  ⎪\n⎪            i = 0                  ⎪\n⎩                                   ⎭\n```"
+}

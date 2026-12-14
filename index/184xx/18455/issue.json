@@ -1,0 +1,15 @@
+{
+  "number": 18455,
+  "title": "Improve singularity handling for plots",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2020-01-25T08:42:20Z",
+  "updated_at": "2021-06-03T15:24:15Z",
+  "closed_at": null,
+  "comments": 16,
+  "url": "https://github.com/sympy/sympy/issues/18455",
+  "body": "```python3\nx = Symbol('x')\nplot(tan(x))\n```\n![image](https://user-images.githubusercontent.com/34944973/73118503-5f058e80-3f98-11ea-81e7-b4152cd3d8d6.png)\n\n```python3\nx = Symbol('x')\nplot(tan(x), ylim=(-10, 10))\n```\n\n![image](https://user-images.githubusercontent.com/34944973/73118512-7fcde400-3f98-11ea-8c40-fdc835b3d0d9.png)\n\nAnd both are not a good output.\n\nI don't think that `matplotlib` or `numpy` are responsible for these sort of problems, but I'd expect sympy to plot something meaningful because it can have educational usage for exploring functions that people are not familiar with.\n\nPlotting any arbitrary math expression into something meaningful can be a very difficult problem. But I'd expect that this problem can be divided, to use some information about symbolic derivatives or numeric roots (If they can be cheaply computed), and use statistical information from the numeric data if computing symbolic things are expensive. But let's see if there are some reasonable methods studied to use"
+}

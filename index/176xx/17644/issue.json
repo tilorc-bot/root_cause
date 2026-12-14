@@ -1,0 +1,16 @@
+{
+  "number": 17644,
+  "title": "Returns should be a subheader under parameters in the docstring format",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "GSoD"
+  ],
+  "created_at": "2019-09-23T22:24:33Z",
+  "updated_at": "2022-03-13T06:24:49Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17644",
+  "body": "Right now `Returns` is a separate header in the docstring. But we want to make it so that it can be written as a subheader of `Parameters`, since it gets put there in the final HTML.\n\nThis depends on https://github.com/sympy/sympy/issues/17618.\n\n@sympy/gsod "
+}

@@ -1,0 +1,15 @@
+{
+  "number": 20262,
+  "title": "Converting Boolean formulas to Boolean polynomials (Zhegalkin polynomials)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "logic"
+  ],
+  "created_at": "2020-10-14T22:02:14Z",
+  "updated_at": "2025-06-03T13:25:34Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/20262",
+  "body": "Does [sympy.logic](https://docs.sympy.org/latest/modules/logic.html) have a method to convert Boolean expressions to Boolean polynomials?\n\nIf sympy.logic doesn't have this feature yet, then it could easily be implemented using [these substitution rules](https://math.stackexchange.com/a/3293627/32826).\n\nFor instance, `¬a ∧ ¬b` would be equivalent to `(1-a)*(1-b)`."
+}

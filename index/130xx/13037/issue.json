@@ -1,0 +1,16 @@
+{
+  "number": 13037,
+  "title": "Travis should first do tests on files that were changed",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "Travis"
+  ],
+  "created_at": "2017-07-25T01:16:21Z",
+  "updated_at": "2019-01-31T15:56:42Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/13037",
+  "body": "And if the tests for those files fail, it shouldn't bother with the others. It could save a lot of time, since a lot of pull requests will ultimately fail the tests.\n\nAnother way to save time could be to quit once one of the python versions fails, rather than going on to test every single one."
+}

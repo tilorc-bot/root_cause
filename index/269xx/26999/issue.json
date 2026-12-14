@@ -1,0 +1,16 @@
+{
+  "number": 26999,
+  "title": "InverseLaplaceTransform not defined",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.transforms",
+    "utilities.lambdify"
+  ],
+  "created_at": "2024-08-26T08:11:36Z",
+  "updated_at": "2024-10-01T13:49:14Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/26999",
+  "body": "I am attempting to lambdaify a inverse laplace transform. Is this not possible?\n\n```\nFile <lambdifygenerated-1>:2, in _lambdifygenerated(time, white_noise)\n      1 def _lambdifygenerated(time, white_noise):\n----> 2     return 120.0*time*select([less(time, 0),equal(time, 0),True], [0,1/2,1], default=nan) - 2.0*InverseLaplaceTransform(300*pi*LaplaceTransform(floor(60*time + 0.5), time, laplace_var_s)/(laplace_var_s + 300*pi), laplace_var_s, time, None_1508566) - 0.4*select([less(time, 0),equal(time, 0),True], [0,1/2,1], default=nan)/pi + 0.4*exp(-300*pi*time)*select([less(time, 0),equal(time, 0),True], [0,1/2,1], default=nan)/pi\n\nNameError: name 'InverseLaplaceTransform' is not defined\n```"
+}

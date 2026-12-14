@@ -1,0 +1,13 @@
+{
+  "number": 27836,
+  "title": "`as_set()` should require a target symbol",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-03-27T21:56:21Z",
+  "updated_at": "2025-03-28T06:33:05Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/27836",
+  "body": "Currently `as_set()` does not support multivariate expressions. However, we should change the API so that this could be possible to add in the future."
+}

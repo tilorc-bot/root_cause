@@ -1,0 +1,13 @@
+{
+  "number": 28799,
+  "title": "Derivative of a function of matrix: strange behavior",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-12-20T10:25:53Z",
+  "updated_at": "2026-01-13T12:59:37Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/28799",
+  "body": "```python\nIn [1]: from sympy import *\n\nIn [2]: L = Function(\"L\")\n\nIn [3]: X = MatrixSymbol(\"X\", 3, 3)\n\nIn [4]: L.diff(X)\nOut[4]: PermuteDims(ArrayTensorProduct(I, I), (3)(1 2))\n\nIn [5]: L(X).diff(X)\n---------------------------------------------------------------------------\nNotImplementedError  \n```\n\nOutput 4 is strange, as the function has not been called.\n\nOutput 5 raises an exception.\n\n**WARNING**: no AI, otherwise I will block you."
+}

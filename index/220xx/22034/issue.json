@@ -1,0 +1,16 @@
+{
+  "number": 22034,
+  "title": "Bug in sum between BlockMatrix and Matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "matrices.expressions"
+  ],
+  "created_at": "2021-09-06T10:28:13Z",
+  "updated_at": "2021-09-10T21:34:20Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/22034",
+  "body": "The following simple operations provide unexpected results. Let us define\n```python\nimport sympy as sym\nn = 10\nI = sym.Identity(n)\nO = sym.ZeroMatrix(n, n)\nI2_block = sym.BlockMatrix([[I, O], [O, I]])\nI2 = sym.Identity(2*n)\n```\n\nThen, the line\n```python\nprint(sym.block_collapse(I2_block - I2))\n```\nproduces the following (clearly incorrect) result\n```\nMatrix([\n[2*I,   0],\n[  0, 2*I]]) - I\n```\n\nOn the other hand, the line\n```python\nprint(sym.block_collapse(I2_block + I2))\n```\nnever terminates. In particular, in enters in an infinite loop at\nhttps://github.com/sympy/sympy/blob/6ef14a954288079cde3d1bf304189f6b8f9296dc/sympy/strategies/core.py#L9"
+}

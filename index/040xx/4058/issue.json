@@ -1,0 +1,17 @@
+{
+  "number": 4058,
+  "title": "make sympy do vector manipulations",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2008-07-24T07:15:40Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/4058",
+  "body": "bc.. Justin in sage-devel:\n\nHere, I use the single quote for\na transpose.\n\ng(v) = (A'v + w)' exp(B'v + u - 1)\n\nso, v and u are vectors, and A and B are matrices.  Now the gradient\nof g is (if I worked this out correctly):\n\ndg(v)/dv = exp(B'v + u - 1) 1'  . B' + exp(B'v + u - 1) 1' . B' . (B'v\n- u - 1) 1'\n\nHere, I use \" . \" for the element-wise product, and \" 1' \" to\nrepresent a row vector of ones.  I don't believe it is possible to\nrepresent the output with out both of these tricks.\n\nI hope this helps to get a feeling for what would need to be done in\norder to do these things automatically.  It seems very challenging to\nme.  I actually checked out Mathematica on the recommendation of Tim\nLahey above, and while it can handle simple cases like x' A x, so far\nas I can tell, it can't handle things like the above.\n\np. Original issue for \"#4058\":https://github.com/sympy/sympy/issues/4058: \"http://code.google.com/p/sympy/issues/detail?id=959\":http://code.google.com/p/sympy/issues/detail?id=959\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n"
+}

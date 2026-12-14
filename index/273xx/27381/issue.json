@@ -1,0 +1,15 @@
+{
+  "number": 27381,
+  "title": "wrong solution to algebraic equation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2024-12-18T11:57:19Z",
+  "updated_at": "2024-12-20T13:47:51Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27381",
+  "body": "Code:\n```python\nimport sympy\na, b = sympy.symbols('a b', real=True)\neqn = a*(2*sympy.sqrt(1-b**2)+1)-b*(2*sympy.sqrt(1-a**2)+1)\nsolutions = sympy.solve(eqn, b)\nsympy.pprint(solutions)\n``` \nresult:\n```python\n⎡         -3⋅a       ⎤\n⎢a, ─────────────────⎥\n⎢        ________    ⎥\n⎢       ╱      2     ⎥\n⎣   4⋅╲╱  1 - a   + 5⎦\n```\nexpected result:\n```python\n[a]\n```\nIt can be easily verified by substitution that the second solution does not satisfy the equation.\n\nsympy version: 1.13.3"
+}

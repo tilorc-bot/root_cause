@@ -1,0 +1,16 @@
+{
+  "number": 24290,
+  "title": "Greek letters with indices are not considered on parsing latex.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing.latex",
+    "printing.latex"
+  ],
+  "created_at": "2022-11-21T00:08:28Z",
+  "updated_at": "2026-11-25T17:25:06Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/24290",
+  "body": "As shown in the screenshot is the alpha spelled out after giving it an indice.\nThis happens with all greek letters.\n\n![image](https://user-images.githubusercontent.com/25408738/202934236-478ca9b7-c69d-49c6-b0ad-a25f36c42e1b.png)\n"
+}

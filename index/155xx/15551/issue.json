@@ -1,0 +1,15 @@
+{
+  "number": 15551,
+  "title": "Simplification of noncommutative and symbolic matrix exponentials",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2018-11-27T18:58:46Z",
+  "updated_at": "2019-01-25T01:24:52Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/15551",
+  "body": "Attempting to simplify some straightforward expressions involving exponentials of noncommutative or matrix symbols produces wrong results or TypeErrors in the following sample code:\n```\nfrom sympy import symbols, exp, exptrigsimp, MatrixSymbol\n\na,b = symbols('a b', commutative=False)\nc = exp(a)*exp(b) - exp(b)*exp(a)\nprint(c) #Works as expected\nprint(c.simplify()) #Wrongly prints zero\nprint(exptrigsimp(c))\nprint(exptrigsimp(exp(a)*exp(b))) #Wrongly prints exp(a+b)\n\n\nA = MatrixSymbol('A', 2, 2)\nB = MatrixSymbol('B', 2, 2)\nC = exp(A)*exp(B) - exp(B)*exp(A)\nprint(C)\nprint(C.simplify()) #This throws a TypeError.\nprint()\n```\n\nI have already coded up a (hackish) fix for the noncommutative symbol test case. (Pull request to follow...)\n\nI have yet to closely look at the MatrixSymbol simplification TypeError, but it seems to come from attempting to add the scalar S.Pi/2 to the MatrixSymbol argument of some exponential function. This problem would likely be pervasive throughout the simplification code, and directly tackling it is likely to make the code significantly uglier. The task of simplifying expressions involving matrix exponentials is certainly very legitimate, but I'm wondering if it should best happen by other means."
+}

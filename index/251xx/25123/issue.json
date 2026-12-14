@@ -1,0 +1,15 @@
+{
+  "number": 25123,
+  "title": "Assumption of negative causes incorrect sign of hyperexpand with meijerg.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.meijerg"
+  ],
+  "created_at": "2023-05-10T02:38:59Z",
+  "updated_at": "2026-09-05T18:20:57Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/25123",
+  "body": "This was found by diving into issue #25052 ([this comment](https://github.com/sympy/sympy/issues/25052#issuecomment-1540886537)) where a positive integral gave negative results.  Here, assuming `x` is negative as opposed to real for `y` yields a different sign after calling `hyperexpand`.\n\n```\nimport sympy as sp\nx = sp.symbols('x', negative=True)\ny = sp.symbols('y', real=True)\nX, Y = [sp.meijerg(((-sp.S('1/2'),), (0, 0,sp. S('1/2'), 1)), ((-S('1/2'), 0, 0), ()), _x**(-2))\n    for _x in (x, y)]\nprint(sp.hyperexpand(X))  # Incorrect?  (-2*x + sin(2*x))/sqrt(pi)\nprint(sp.hyperexpand(Y))  # Correct?  (2*y - sin(2*y))/sqrt(pi)\n```\n\nThe second expression ultimately gives the correct result in the integral, so I assume it is correct, but don't know enough about `meijerg` to say for sure."
+}

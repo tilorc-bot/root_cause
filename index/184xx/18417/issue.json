@@ -1,0 +1,15 @@
+{
+  "number": 18417,
+  "title": "Add modules to implement Machine Learning in symbolic way with Sympy for education and learning purpose.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement"
+  ],
+  "created_at": "2020-01-21T06:45:03Z",
+  "updated_at": "2020-06-19T18:46:52Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/18417",
+  "body": "The popular machine learning framework is usually aimed at efficiency and practical aspect.\n\nHowever, if for learning and research in very fundamental level (about principle). Symbolic stuff would be better than numerical and automatic differentiating. \n\nJust like the usage of sympy in Physics. If there is common structure and utils for machine learning defined in the submodule in Sympy. Sympy would become popular to more people.\n\nIf this is regard as nice feature, It would be noted that practical performance is not important."
+}

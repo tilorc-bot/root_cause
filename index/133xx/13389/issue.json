@@ -1,0 +1,16 @@
+{
+  "number": 13389,
+  "title": "And and Or in sympy.plotting.experimental_lambdify don't work correctly with sympy.plotting.intervalmath.interval",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting",
+    "utilities.lambdify"
+  ],
+  "created_at": "2017-10-03T11:32:24Z",
+  "updated_at": "2019-02-28T01:03:29Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/13389",
+  "body": "Hey so this is the cause for #13252. Basically, the issue is that the standard python operators `and` and `or` are used on the boolean tuples returned from comparing intervals. So you get something like\n\n```\n>>> (False, True) and (True, True)\n(True, True)\n```\n\nwhen the result we want should be\n```\n>>>(False, True) and (True, True)\n(False, True)\n```"
+}

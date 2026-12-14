@@ -1,0 +1,15 @@
+{
+  "number": 10666,
+  "title": "resultant misses the sign",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2016-02-23T16:29:16Z",
+  "updated_at": "2026-08-24T12:18:05Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/10666",
+  "body": "Take for example the case f = x*_3 - 7_x + 7 and g = x.\n\nIn sympy \n\nresultant(f, g, x) = resultant(g, f, x) = -7, \n\nthe _last_ element of the polynomial remainder sequence computed by the function subresultants(f, g, x),\n\ninstead of \n\nresultant(g, f, x) = (-1)*_(deg(f)_deg(g)) \\* resultant(f, g, x)  = 7\n\nI do not understand the core code to fix the bug.\n"
+}

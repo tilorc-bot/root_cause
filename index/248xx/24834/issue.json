@@ -1,0 +1,16 @@
+{
+  "number": 24834,
+  "title": "Preferring negative exponents",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "RFC",
+    "strategies"
+  ],
+  "created_at": "2023-03-03T12:05:05Z",
+  "updated_at": "2023-04-27T23:48:24Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/24834",
+  "body": "There are several fields where negative exponents are preferrable. Fort example,\n\n```(s**2*exp(2*s) + 4*exp(s) - 4)*exp(-2*s)/(s*(s**2 + 1))```\n\nis the Laplace transform from the Wester tests Y5 and Y6; the expression \n\n```(s**2 + 4*exp(-s) - 4*exp(-2*s))/(s*(s**2 + 1))```\n\nwould be much simpler to read.  Under the z transform, the delayed integrator would be easy to read as\n\n```z**(-1)/(1-z**(-1))```\n\nbut will immediately be written as\n\n```1/(z*(1 - 1/z))```\n\nI suggest that we make it somehow possible that sympy can be told \"please prefer negative exponents\". Where is the proper place to do this? And how could it be done?"
+}

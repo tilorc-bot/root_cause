@@ -1,0 +1,15 @@
+{
+  "number": 27172,
+  "title": "Update LaTeX ANTLR Grammar",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing.latex"
+  ],
+  "created_at": "2024-10-17T21:08:14Z",
+  "updated_at": "2024-10-20T11:53:33Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/27172",
+  "body": "It's been two years since the last modification of the LaTeX ANTLR grammar used to parse LaTeX formulas. Currently, it doesn't support multiple equations on the same line, such as `surface = r - r_1 - r_2 = 6.82 - 0.3 - 0.9`, nor does it handle the `\\approx` keyword and several other common LaTeX math functions. Do you think it should be updated?"
+}

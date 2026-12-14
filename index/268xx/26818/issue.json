@@ -1,0 +1,13 @@
+{
+  "number": 26818,
+  "title": "ArraySymbol with Addition (+) behaves unexpectedly when not indexed",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-07-15T17:03:09Z",
+  "updated_at": "2024-07-15T17:07:59Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26818",
+  "body": "Addition involving unindexed Symbols produces unexpected results, e.g one can not add an ArraySymbol with a concrete Array and one can add Arrays of different shapes\n\n```python\n\nIn [1]: from sympy import Array\n\nIn [2]: from sympy.abc import i\n\nIn [3]: from sympy.tensor.array.expressions import ArraySymbol\n\nIn [4]: A = ArraySymbol('A', (3, ))\n\nIn [5]: A + Array([1,2,3])\n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\nCell In[5], line 1\n----> 1 A + Array([1,2,3])\n\nTypeError: unsupported operand type(s) for +: 'ArraySymbol' and 'ImmutableDenseNDimArray'\n\nIn [6]: C = ArraySymbol('C', (3,3))\n\nIn [7]: A + C. # Should fail because A and C have different shapes\nOut[7]: A + C\n\nIn [8]: A[i] + Array([1,2,3])[i]\nOut[8]: A[i] + [1, 2, 3][I]\n```\n\nEven when indexing the behavior seems unexpected - adding ```A``` and ```B``` with an index produces an ```Add``` object as opposed to an ```ArrayAdd``` and therefore doesn't provide an ```.as_explicit()``` method.  Utilizing ```convert_indexed_to_array``` produces the expected behavior.\n\n```python\nIn [9]: from sympy.tensor.array.expressions import convert_indexed_to_array\n\nIn [10]: B = ArraySymbol('B', (3, ))\n\nIn [11]: A[i] + B[i]\nOut[11]: A[i] + B[i]\n\nIn [12]: type(A[i] + B[i])\nOut[12]: sympy.core.add.Add\n\nIn [13]: convert_indexed_to_array(A[i] + B[i]).as_explicit()\nOut[13]: [A[0] + B[0], A[1] + B[1], A[2] + B[2]]\n```\n\n"
+}

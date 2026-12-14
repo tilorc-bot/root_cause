@@ -1,0 +1,17 @@
+{
+  "number": 6461,
+  "title": "Integration of sin(x^n)/x^n and sinh(x^n)/x^n",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2012-08-17T11:08:57Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/6461",
+  "body": "```\nIntegration of sin(x^n)/x^n and sinh(x^n)/x^n works in principle however\nthe resulting pFq function should be simplified further to incomplete gamma functions.\n\n\nIn [9]: integrate(sin(x**n)/x**n, x, meijerg=True)\nOut[9]: x*gamma(1/(2*n))*hyper((1/(2*n),), (3/2, 1 + 1/(2*n)), -x**(2*n)/4)/(2*n*gamma(1 + 1/(2*n)))\n\nIn [10]: combsimp(_)\nOut[10]: x*hyper((1/(2*n),), (3/2, 1 + 1/(2*n)), -x**(2*n)/4)\n\nIn case n=1 we get the well known Si(x) function:\n\nIn [12]: _.subs(n,1)\nOut[12]: x*hyper((1/2,), (3/2, 3/2), -x**2/4)\n\nIn [14]: hyperexpand(_)\nOut[14]: Si(x)\n\n\n\n> In [27]: integrate(sinh(x**n)/x**n, x, meijerg=True)\n> Out[27]: x*gamma(1/(2*n))*hyper((1/(2*n),), (3/2, 1 + 1/(2*n)), x**(2*n)/4)/(2*n*gamma(1 + 1/(2*n)))\n>\n> In [28]: combsimp(_)\n> Out[28]: x*hyper((1/(2*n),), (3/2, 1 + 1/(2*n)), x**(2*n)/4)\n>\n> In [29]: hyperexpand(_)\n> Out[29]: x*hyper((1/(2*n),), (3/2, 1 + 1/(2*n)), x**(2*n)/4)\n>\n> In [30]: _.subs(n,1)\n> Out[30]: x*hyper((1/2,), (3/2, 3/2), x**2/4)\n>\n> In [31]: hyperexpand(_)\n> Out[31]: Shi(x)\n```\n\nOriginal issue for #6461: http://code.google.com/p/sympy/issues/detail?id=3362\nOriginal author: https://code.google.com/u/107490137238222069432/\n"
+}

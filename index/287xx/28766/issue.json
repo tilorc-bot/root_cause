@@ -1,0 +1,15 @@
+{
+  "number": 28766,
+  "title": "Hadamard product: \\circ or \\odot ?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2025-12-14T16:54:42Z",
+  "updated_at": "2025-12-20T13:11:45Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/28766",
+  "body": "We currently use $\\circ$ (`\\circ`) to represent Hadamard products, both in the docs and in the printers.\n\n[Wikipedia](https://en.wikipedia.org/wiki/Hadamard_product_(matrices)) uses $\\odot$ (`\\odot`) instead.\n\nSame question with Hadamard power.\n\n`\\odot` appears to be more frequent. Shall we switch notation in SymPy?"
+}

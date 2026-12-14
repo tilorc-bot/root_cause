@@ -1,0 +1,15 @@
+{
+  "number": 18637,
+  "title": "matrix slicing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-02-11T15:57:01Z",
+  "updated_at": "2020-02-12T03:49:14Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/18637",
+  "body": "While solving #18459 i came to know that sympy matrix slice is quite different from numpy slice. For example:\n```\nA =   Matrix([[1, 2, 3, 4], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15]])\nA[1::-1] = [2, 1]\nA[1::-1,:] = Matrix([[4, 5, 6, 7], [1, 2, 3, 4]])\nA[:-1] = [1, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]\n```\n\nWhile in numpy:\n```\nA[1::1] = array([[4, 5, 6, 7], [1, 2, 3, 4]]) = A[1::-1,:]\nA[:-1] = array([[ 1,  2,  3,  4],\n       [ 4,  5,  6,  7],\n       [ 8,  9, 10, 11]])\n```\nIs this expected or a bug?"
+}

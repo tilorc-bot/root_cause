@@ -1,0 +1,16 @@
+{
+  "number": 25304,
+  "title": "Refactoring Control Plots: Replace Numerical methods with Algebraic methods as much as possible",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "physics.control"
+  ],
+  "created_at": "2023-06-30T03:51:11Z",
+  "updated_at": "2025-10-07T05:06:48Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25304",
+  "body": "I am opening this issue to address this [comment](https://github.com/sympy/sympy/pull/25251#issuecomment-1611894147). Right now all plots in the control module use numerical methods from `Numpy`.\nI would be sending in small but frequent pull requests to replace the current methods with algebraic methods from `SymPy` under `GSOC 1.4` work. \n\nPlots - \n\n- [ ] Pole Zero : https://github.com/sympy/sympy/pull/25305\n- [ ] Step Response\n- [ ] Impulse Response\n- [ ] Ramp Response\n- [ ] Bode Magnitude\n- [ ] Bode Phase \n- [ ] Nyquist Plot : https://github.com/sympy/sympy/issues/25471\n\n\nOthers are welcome to work on this too. Thanks !"
+}

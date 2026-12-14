@@ -1,0 +1,16 @@
+{
+  "number": 19034,
+  "title": "solve MatrixSymbol equations",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions",
+    "solvers.solve"
+  ],
+  "created_at": "2020-03-31T03:17:58Z",
+  "updated_at": "2025-10-31T20:46:28Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19034",
+  "body": "Could `solve()` function in sympy solve MatrixSymbol equations with Transpose?\nI have tried,\n```\na = MatrixSymbol('a',3,3)\nb = MatrixSymbol('b',3,3)\neq = Eq(a.T*a, b.T)\nsolve(eq, b)\n```\nand returns Type error, `TypeError: Mix of Matrix and Scalar symbols`.\nThe solution should be obvious that `b = a.T*a`.\nHowever, for the simplest case, where \n```\neq = Eq(2*a,b)\nsolve(eq, b)\n```\n,\n`solve()` function returns the solution b = 2*a. \nI'm wondering if there are any approaches to fix it.\n"
+}

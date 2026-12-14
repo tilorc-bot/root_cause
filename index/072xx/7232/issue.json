@@ -1,0 +1,16 @@
+{
+  "number": 7232,
+  "title": "Suggestion: implement classical orthogonal polynomials",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "imported",
+    "polys"
+  ],
+  "created_at": "2013-12-18T04:05:25Z",
+  "updated_at": "2019-04-14T23:45:44Z",
+  "closed_at": null,
+  "comments": 17,
+  "url": "https://github.com/sympy/sympy/issues/7232",
+  "body": "\nThe numpy library polynomial contains modules for Legendre, Chebyshev, Jacobi, Laguerre, and Hermite polynomials. In Maple these can be treated symbolically, so that, for example evaluating 2*x*ChebyshevT(n,x) returns ChebyshevT(n+1,x)+ChebyshevT(n-1,x). Similarly it is possible to perform derivatives and integration, evaluate products, etc.\n\nHaving this sort of capability in sympy would be a nice extension.\n\nOriginal issue for #7232: http://code.google.com/p/sympy/issues/detail?id=4133\nOriginal author: https://code.google.com/u/103073311122698598373/\n"
+}

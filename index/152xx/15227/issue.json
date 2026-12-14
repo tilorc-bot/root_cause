@@ -1,0 +1,15 @@
+{
+  "number": 15227,
+  "title": "too long to calculate integrate(ln(1-x)*ln((1+x)**2)/x, (x, 0, 1))",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2018-09-13T07:01:30Z",
+  "updated_at": "2019-06-20T08:18:25Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/15227",
+  "body": "latest cloned sympy with py 3 on Win7 64 bits\n\n[wolframalpha](https://www.wolframalpha.com/input/?source=nav&i=integrate(ln(1-x)*ln((1%2Bx)**2)%2Fx,+(x,+0,+1))) calculated it quickly and the gave the answer `-1.50257`\n\nscipy did it quickly too\n```\nimport numpy as np\nimport scipy.integrate\n\ndef f(x):\n    return np.log(1-x)*np.log((1+x)**2)/x\n\nprint(scipy.integrate.quad(f, 0, 1)[0])\n```\n\nbut even after 3 minutes, sympy still can not finish the calculation. So I killed python\n```\nfrom sympy import *\nx = symbols('x', real=True)\n\nimport time\n\nst = time.time()\nprint('start at %s' % time.asctime())\nres = integrate(ln(1-x)*ln((1+x)**2)/x, (x, 0, 1))\net = time.time()\nprint(et-st)\n\nprint(res)\n\n```\n\nso, what is the matter?"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 14242,
+  "title": "Max(x, y).is_Function but isinstance(Max(x, y), Function) is False",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "functions"
+  ],
+  "created_at": "2018-02-16T23:16:34Z",
+  "updated_at": "2019-02-26T23:18:43Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/14242",
+  "body": "Is there a reason for these functions to not appear as Function? (They are Application type.)"
+}

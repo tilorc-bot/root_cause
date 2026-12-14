@@ -1,0 +1,16 @@
+{
+  "number": 11304,
+  "title": "dsolve() constants not created as symbols in Jupyter session",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve",
+    "solvers.dsolve.constantsimp"
+  ],
+  "created_at": "2016-06-27T14:16:59Z",
+  "updated_at": "2020-03-06T00:51:55Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/11304",
+  "body": "```\nfrom sympy import *\nequationToSolve = Eq(f(x).diff(x, x) + 9*f(x), 1)\nsolutionToEquation = dsolve(equationToSolve, f(x))\nsolutionToEquation.free_symbols\nsolutionToEquation.subs([(C1,0),(C2,0)])\n```\n\nfails with:\n\n```\nNameError: name 'C1' is not defined\n```\n\nhowever if I add:\n\n```\nC1, C2 = symbols('C1 C2')\n```\n\nbefore the substitution, the code works.  \n\nShould `dsolve()` add constants as symbols to the session?\n"
+}

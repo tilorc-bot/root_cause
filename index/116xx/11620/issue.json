@@ -1,0 +1,15 @@
+{
+  "number": 11620,
+  "title": "points are reordered on Segment's constructor",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "diffgeom"
+  ],
+  "created_at": "2016-09-16T04:46:14Z",
+  "updated_at": "2019-03-13T22:04:41Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11620",
+  "body": "In the source code for Segment's constructor: \n\n```\n # Reorder the two points under the following ordering:\n #   if p1.x != p2.x then p1.x < p2.x\n #   if p1.x == p2.x then p1.y < p2.y\n```\n\nMaybe this makes some internal calculations easier, but I can't think of ANY reason why this would be desirable default behavior. If I construct a segment as `s = Segment(p1,p2)` I'm expecting to access  `p1` when I do `s.p1`.\n\nEvery single application I've written with sympy I have to rewrite the Segment class just so I can get this basic consistency. It seems like extra work for no added value and makes usage less intuitive. \n\nIf some internal calculation expects the listed conditions to be true, maybe there should be a private method which grooms the data as needed. \n"
+}

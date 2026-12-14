@@ -1,0 +1,15 @@
+{
+  "number": 12787,
+  "title": "cancel should recognize non-Symbol generators",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2017-06-22T20:49:55Z",
+  "updated_at": "2024-09-19T03:29:38Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/12787",
+  "body": "This is being opened as a sub-issue of #11506 in which this issue is raised."
+}

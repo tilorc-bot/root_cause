@@ -1,0 +1,15 @@
+{
+  "number": 12131,
+  "title": "Trivial integral gives complicated RootSum answer",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2017-02-05T23:14:33Z",
+  "updated_at": "2019-03-12T23:38:41Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/12131",
+  "body": "This:\n`integrate(exp(x) / (1 + exp(2*x)), x)`\n\n... should result in `atan(exp(x))`, and manual integration indeed gives this result (substitute `u=exp(x)` to get `1/(u^2+1)`). However, the \"normal\" integration method gives a very complicated answer involving `RootSum`.\n\n(Tested in Sympy Gamma and the Live Shell)"
+}

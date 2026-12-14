@@ -1,0 +1,16 @@
+{
+  "number": 25587,
+  "title": "revisit Piecewise auto-simplification",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.relational",
+    "functions.elementary.piecewise"
+  ],
+  "created_at": "2023-08-24T11:59:05Z",
+  "updated_at": "2023-08-24T11:59:05Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25587",
+  "body": "Consider the following two Piecewise expresions: one with mostly nonstrict relationships:\n```python\np1 = Piecewise(\n(nan, x <= 0), \n(20*x - 3*(x - 6)**2/2 - 176, (x >= 0) & (x >= 2) & (x>= 4) & (x >= 6) & (x < 10)), \n(100 - 26*x, (x >= 0) & (x >= 2) & (x >= 4) & (x < 10)), \n    (16*x - 3*(x - 6)**2/2 - 176, (x >= 2) & (x >= 4) & (x >= 6) & (x < 10)), \n    (100 - 30*x, (x >= 2) & (x >= 4) & (x < 10)), \n(30*x - 3*(x - 6)**2/2 - 196, (x>= 0) & (x >= 4) & (x >= 6) & (x < 10)), \n(80 - 16*x, (x >= 0) & (x >= 4) & (x <10)), \n    (26*x - 3*(x - 6)**2/2 - 196, (x >= 4) & (x >= 6) & (x < 10)), \n    (80 - 20*x, (x >= 4) & (x < 10)), \n(40*x - 3*(x - 6)**2/2 - 256, (x >= 0) & (x >= 2) & (x >= 6) & (x < 10)), \n(20 - 6*x, (x >= 0) & (x >= 2) & (x < 10)), \n    (36*x - 3*(x - 6)**2/2 - 256, (x >= 2) & (x >= 6) & (x < 10)), \n    (20 - 10*x, (x >= 2) & (x < 10)), \n(50*x - 3*(x - 6)**2/2 - 276, (x >= 0) & (x >= 6) & (x < 10)), \n(4*x, (x >= 0) & (x < 10)), \n    (46*x - 3*(x - 6)**2/2 - 276, (x >= 6) & (x < 10)), \n    (0, x < 10), \n(nan,True))\n\np2 = Piecewise(\n(nan, x <= 0), \n(20*x - 3*(x - 6)**2/2 - 176, (x > 0) & (x > 2) & (x> 4) & (x > 6) & (x < 10)), \n(100 - 26*x, (x > 0) & (x > 2) & (x > 4) & (x < 10)), \n    (16*x - 3*(x - 6)**2/2 - 176, (x > 2) & (x > 4) & (x > 6) & (x < 10)), \n    (100 - 30*x, (x > 2) & (x > 4) & (x < 10)), \n(30*x - 3*(x - 6)**2/2 - 196, (x> 0) & (x > 4) & (x > 6) & (x < 10)), \n(80 - 16*x, (x > 0) & (x > 4) & (x <10)), \n    (26*x - 3*(x - 6)**2/2 - 196, (x > 4) & (x > 6) & (x < 10)), \n    (80 - 20*x, (x > 4) & (x < 10)), \n(40*x - 3*(x - 6)**2/2 - 256, (x > 0) & (x > 2) & (x > 6) & (x < 10)), \n(20 - 6*x, (x > 0) & (x > 2) & (x < 10)), \n    (36*x - 3*(x - 6)**2/2 - 256, (x > 2) & (x > 6) & (x < 10)), \n    (20 - 10*x, (x > 2) & (x < 10)), \n(50*x - 3*(x - 6)**2/2 - 276, (x > 0) & (x > 6) & (x < 10)), \n(4*x, (x > 0) & (x < 10)), \n    (46*x - 3*(x - 6)**2/2 - 276, (x > 6) & (x < 10)), \n    (0, x < 10), \n(nan,True))\n\n>>> [len(i.args) for i in (p1,p2)]\n[18, 10]\n```\nNotice that in p1 there is no collapsing of redundant args (the ones that are indented). This leads to a spurious \"0 expression\" near the end that prevents solve from solving this expression for `x = 10/3`.\n\nIf simple univariate clauses like `(x > 0) & (x > 6) & (x < 10)` would auto-simplify to `(x > 6) & (x < 10)` this would help. Is that too much automatic evaluation, however?\n\nAlso, I see that boolalg.simplify_univariate and piecewise.piecewise_simplify_arguments have some overlap and one can perhaps use the other."
+}

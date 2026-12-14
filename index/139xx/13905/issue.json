@@ -1,0 +1,15 @@
+{
+  "number": 13905,
+  "title": "Improvement of inequalities in solveset",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2018-01-12T17:03:34Z",
+  "updated_at": "2021-08-21T21:05:57Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/13905",
+  "body": "For time being, solveset gives following error if we try it for inequalities without passing its domain as `S.Reals` (for example: on `solveset(x<2,x)`) : \n### inequalities in the complex domain are not supported. Try the real domain by setting domain=S.Reals\nThis gives `open(-oo,2)` if we explicitly make `domain=S.Reals`\nBut as all real numbers are a proper subset of complex numbers, therefore it should give the above result even for a complex domain.\n"
+}

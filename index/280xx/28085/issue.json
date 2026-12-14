@@ -1,0 +1,15 @@
+{
+  "number": 28085,
+  "title": "normal_ordered_form gives incorrect result when not expanded",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.quantum"
+  ],
+  "created_at": "2025-05-23T09:40:37Z",
+  "updated_at": "2026-01-05T14:44:10Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/28085",
+  "body": "These two calls should give the same output\n```\nfrom sympy.physics.quantum.operatorordering import normal_ordered_form\nfrom sympy.physics.quantum import Dagger\nfrom sympy.physics.quantum.boson import BosonOp\n\na_expr = BosonOp(\"a\")\na_dagger_expr = cast(\"sp.Expr\", Dagger(a_expr))\n\nprint(normal_ordered_form(a_expr * a_dagger_expr + a_expr * a_expr))\nprint(normal_ordered_form(a_expr * (a_dagger_expr + a_expr)))\n```\n"
+}

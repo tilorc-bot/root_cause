@@ -1,0 +1,16 @@
+{
+  "number": 5004,
+  "title": "Differentiation and Geometric Algebra",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported"
+  ],
+  "created_at": "2010-04-20T01:25:15Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/5004",
+  "body": "```\nTwo different ways to do the same thing don't give the same result.\n\nHere is the code sample in order to reproduce the issue. (Full details in attachment)\n\nprint '####### RIGHT #######'\ntheRightDiff=(x*gamma_x).diff(x)\nprint theRightDiff\nprint type(theRightDiff)\nprint gamma_x*theRightDiff\nprint '####### WRONG #######'\ntheWrongDiff=diff(x*gamma_x,x)\nprint theWrongDiff\nprint type(theWrongDiff)\nprint gamma_x*theWrongDiff\n```\n\nOriginal issue for #5004: http://code.google.com/p/sympy/issues/detail?id=1905\nOriginal author: https://code.google.com/u/111956095810919425372/\n"
+}

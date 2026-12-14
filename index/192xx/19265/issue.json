@@ -1,0 +1,15 @@
+{
+  "number": 19265,
+  "title": "[Feature Request] Define Matrix Symbol as Function of Another Symbol",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2020-05-07T16:14:26Z",
+  "updated_at": "2023-10-20T11:52:13Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/19265",
+  "body": "I've seen that its efficient to declare a MatrixSymbol of desired dimension (the dimension may be initially symbolic as well) and then get the explicit representation of that Matrix to perform operations on and then lambdify. \n\nThis becomes difficult when the elements of the matrix depend on another symbolic variable. An example of a work around is listed below. For higher dimensional entities this obviously becomes tiresome and breaks down the general procedural elegance of sympy. \n\n```\nt = sym.symbols('t')\nx0 = sym.Function('x_0')(t)\nx1 = sym.Function('x_1')(t)\nx = sym.Matrix([x0, x1])\n```\n\nI am imagining something of the syntax: `sym.MatrixSymbol('x', 2, 1)(t)`.\n\nIf there is already a way to do this, I apologize for my oversight!"
+}

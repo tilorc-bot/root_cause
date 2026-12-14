@@ -1,0 +1,15 @@
+{
+  "number": 21788,
+  "title": "evalf issue",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2021-07-27T11:13:36Z",
+  "updated_at": "2021-07-31T11:07:04Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/21788",
+  "body": "I don't understand how evalf is working.\n`sqrt(10101).evalf(n=4)` gives 100.5. How to make it output the result precisely to 4 digits after the dot?"
+}

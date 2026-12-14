@@ -1,0 +1,15 @@
+{
+  "number": 9650,
+  "title": "Inconsistent 'order' setting in StrPrinter _default_settings",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2015-07-11T17:08:52Z",
+  "updated_at": "2019-03-21T00:24:19Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9650",
+  "body": "`StrPrinter` uses `None` as a default for the 'order' kwarg for some member functions but then checks for `'none'` (the string).\n\nYou can see it here: https://github.com/sympy/sympy/blob/00308454b0ebcf48a6400d9e4314087ce2478eca/sympy/printing/str.py#L47-L48\n\nThe naive fix seems to be to add a check for `self.order is None` but I'm concerned that this will alter default behavior and perhaps break code in unpredictable ways. @jcrist?\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 17942,
+  "title": "KeyError in Series",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2019-11-21T20:12:28Z",
+  "updated_at": "2019-11-22T17:11:49Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17942",
+  "body": "`Sum((-1)**n*((1/n)+1),(n, 1, oo)).doit()`"
+}

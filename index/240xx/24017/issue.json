@@ -1,0 +1,16 @@
+{
+  "number": 24017,
+  "title": "canonical way to know if you are dealing with SymPy object",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "matrices"
+  ],
+  "created_at": "2022-09-05T17:36:13Z",
+  "updated_at": "2022-09-23T18:29:34Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/24017",
+  "body": "I was surprised to (re)learn that Matrix does not derive from Basic. What is the most canonical way to know you are dealing with a SymPy object?\n```python\n>>> isinstance(eye(2), Basic)\nFalse\n```\nI need such a definition for work in #23974 "
+}

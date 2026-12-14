@@ -1,0 +1,17 @@
+{
+  "number": 6415,
+  "title": "Expr.expand: the result depends on the order in which hints are traversed.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "core",
+    "imported"
+  ],
+  "created_at": "2012-07-01T22:28:24Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/6415",
+  "body": "Expr.expand invokes the corresponding `_eval_expand_*` methods consecutively.  This yields different results depending on the order in which `_eval_expand_*` are invoked.  For an example, consider the following tests from test_complex.py:\n```\nexp(I*x+y).expand(complex=True) == exp(y)*cos(x)+I*sin(x)*exp(y)\n```\nexpand would produce either `exp(y)*(cos(x) + I*sin(x)) or exp(y)*cos(x)+I*sin(x)*exp(y)` depending on the order the hints are traversed.  Obviously, the two results are the same in sense that they simplify to the same expression; however, they are different as expressions.\n\nThe current workaround is to sort the hints in Expr.expand, which fixes the order in which the `_eval_expand_*` methods are invoked.  I believe this solution may safely live in SymPy for quite some time.  However, a better approach should eventually be adopted.\n\nOriginal issue for #6415: http://code.google.com/p/sympy/issues/detail?id=3316\nOriginal author: https://code.google.com/u/113563971733801156517/\n"
+}

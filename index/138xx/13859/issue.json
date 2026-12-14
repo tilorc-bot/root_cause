@@ -1,0 +1,15 @@
+{
+  "number": 13859,
+  "title": "inv(matrix) should exist just like matrix.inv() does",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2018-01-08T05:43:00Z",
+  "updated_at": "2019-02-27T00:57:35Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/13859",
+  "body": "The inverse of a matrix M can be computed as  M.inv(). It should also be able to be computed using inv(M) which is more intuitive for people using Matlab or Scilab. \ndet(Matrix) exists to compute the determinant of a matrix, similarly inv(Matrix) can also be added."
+}

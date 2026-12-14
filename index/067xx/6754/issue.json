@@ -1,0 +1,17 @@
+{
+  "number": 6754,
+  "title": "nan in compute_innermost",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2013-02-19T13:39:44Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6754",
+  "body": "```\nI ran this script\n\n\nfrom sympy.stats import *\nfrom sympy import Tuple, Eq, simplify, Symbol, pprint\nX = Normal('x', 3, 4)\nY = Normal('y', 5, 6)\nZ = Normal('z', 0, 1)\n\n# X, Y, and Z given that Z+Y == X\nXX, YY, ZZ = given(Tuple(X, Y, Z), Eq(Z+Y, X))\n\nw = Symbol('w')\n\npprint(simplify(density(XX**2)(w)))\n\n\nAnd received this error\n\n    return bool(self.p*other.q < self.q*other.p)\nAttributeError: 'NaN' object has no attribute 'q'\n\n\nI was able to correct the result with this hack https://github.com/mrocklin/sympy/commit/b49e839c4ea9ceaa89952742966780bb1a730702 But presumably there is some deeper issue\n```\n\nOriginal issue for #6754: http://code.google.com/p/sympy/issues/detail?id=3655\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

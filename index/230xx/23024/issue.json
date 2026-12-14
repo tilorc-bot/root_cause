@@ -1,0 +1,16 @@
+{
+  "number": 23024,
+  "title": "TypeError: cannot add <class 'sympy.matrices.immutable.ImmutableDenseMatrix'> and <class 'sympy.core.numbers.Zero'>",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions",
+    "series"
+  ],
+  "created_at": "2022-02-05T19:34:07Z",
+  "updated_at": "2023-08-24T15:34:11Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/23024",
+  "body": "When attempting to evaluate and simplify a symbolic limit using Sympy it raises a **TypeError : cannot add <class 'sympy.matrices.immutable.ImmutableDenseMatrix'>\nand <class 'sympy.core.numbers.Zero'>**\n```\nfrom sympy import *\na = symbols('a')\nm = Matrix([[0, -a],[a,0]])\nI = Matrix([[1,0],[0,1]])\nn = symbols('n', integer=True)\nlimit = Limit(MatPow(I + m/n, n), n, oo)\n\nlimit.doit() # The error can be triggered either by .doit()\nsimplify(limit) # or by running simplify() on the limit\n```\n\n\n\n*It was originally asked on StackOverflow which looked like a bug.\nhttps://stackoverflow.com/questions/70993755/sympy-limit-simplification-error-typeerror-cannot-add-immutabledensematrix-a*"
+}

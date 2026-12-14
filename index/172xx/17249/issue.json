@@ -1,0 +1,15 @@
+{
+  "number": 17249,
+  "title": "Immutable matrix performance",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2019-07-24T01:05:08Z",
+  "updated_at": "2019-07-24T01:15:32Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17249",
+  "body": "I see immutable matrices takes about 150% time compared with mutable matrices for accessing elements.\n```\nfrom sympy import *\nfrom pyinstrument import Profiler\n\nm = ImmutableMatrix(200, 200, lambda i, j: i + j)\n\nprofiler = Profiler()\nprofiler.start()\n\nfor i in range(m.rows):\n    for j in range(m.cols):\n        m[1, 1]\n\nprofiler.stop()\n\nprint(profiler.output_text(unicode=True, color=True))\n```\n\nI think that the slowdown is from accessing the basic attributes `rows`, `cols` and `_mat`\n\n```\n  _     ._   __/__   _ _  _  _ _/_   Recorded: 09:47:53  Samples:  292\n /_//_/// /_\\ / //_// / //_'/ //     Duration: 0.292     CPU time: 0.297\n/   _/                      v3.0.3\n```\n\nSo with the diff below, I was able to make it as fast as mutable matrix\n\n```\n  _     ._   __/__   _ _  _  _ _/_   Recorded: 09:46:42  Samples:  182\n /_//_/// /_\\ / //_// / //_'/ //     Duration: 0.182     CPU time: 0.188\n/   _/                      v3.0.3\n```\n\n```\ndiff --git a/sympy/matrices/immutable.py b/sympy/matrices/immutable.py\nindex b13c6871ae..5a9ae74931 100644\n--- a/sympy/matrices/immutable.py\n+++ b/sympy/matrices/immutable.py\n@@ -59,14 +59,11 @@ def _new(cls, *args, **kwargs):\n         if not isinstance(flat_list, Tuple):\n             flat_list = Tuple(*flat_list)\n\n-        return Basic.__new__(cls, rows, cols, flat_list)\n-\n-    @property\n-    def _mat(self):\n-        # self.args[2] is a Tuple.  Access to the elements\n-        # of a tuple are significantly faster than Tuple,\n-        # so return the internal tuple.\n-        return self.args[2].args\n+        obj = Basic.__new__(cls, rows, cols, flat_list)\n+        obj.rows = int(rows)\n+        obj.cols = int(cols)\n+        obj._mat = flat_list.args\n+        return obj\n\n     def _entry(self, i, j, **kwargs):\n         return DenseMatrix.__getitem__(self, (i, j))\n@@ -101,18 +98,6 @@ def _eval_extract(self, rowsList, colsList):\n         return self._new(len(rowsList), len(colsList),\n                          Tuple(*(mat[i] for i in indices), sympify=False), copy=False)\n\n-    @property\n-    def cols(self):\n-        return int(self.args[1])\n-\n-    @property\n-    def rows(self):\n-        return int(self.args[0])\n-\n-    @property\n-    def shape(self):\n-        return tuple(int(i) for i in self.args[:2])\n-\n     def is_diagonalizable(self, reals_only=False, **kwargs):\n         return super(ImmutableDenseMatrix, self).is_diagonalizable(\n             reals_only=reals_only, **kwargs)\n(END)\n```\n\nSo if `@property` comes with some slow down, would it be a viable change? And for general array-like containers for SymPy?"
+}

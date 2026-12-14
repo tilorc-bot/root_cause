@@ -1,0 +1,16 @@
+{
+  "number": 22921,
+  "title": " Integration of a function of a function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Could Close",
+    "integrals"
+  ],
+  "created_at": "2022-01-25T18:26:38Z",
+  "updated_at": "2022-01-25T20:36:43Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/22921",
+  "body": "Hi,\nI report some results obtained by integrating a function of a function.\nIn this case the result is correct, \n```\nimport sympy as sy\nt,x=sy.symbols('t x',real=True)\na=sy.Function('a', real=True)(t)\nI=sy.Integral(a**2,a)\ndisplay(sy.Eq(I,I.doit()))\nI=sy.Integral(x**2,x)\nsy.Eq(I,I.doit())\n```\n<img src=\"https://render.githubusercontent.com/render/math?math=\\displaystyle \\int a^{2}{\\left(t \\right)}\\, da{\\left(t \\right)} = \\frac{a^{3}{\\left(t \\right)}}{3} \" />\n<img src=\"https://render.githubusercontent.com/render/math?math=\\displaystyle \\int x^{2}\\, dx = \\frac{x^{3}}{3} \" />\n\nin these others the results are wrong.\n\n```\nI=sy.Integral(sy.cos(a),a)              \ndisplay(sy.Eq(I,I.doit()))                \nI=sy.Integral(sy.cos(x),x)              \nsy.Eq(I,I.doit())              \n```\n<img src=\"https://render.githubusercontent.com/render/math?math=\\displaystyle \\int \\cos{\\left(a{\\left(t \\right)} \\right)}\\, da{\\left(t \\right)} = a{\\left(t \\right)} \\cos{\\left(a{\\left(t \\right)} \\right)} \" />\n<img src=\"https://render.githubusercontent.com/render/math?math=\\displaystyle \\int \\cos{\\left(x \\right)}\\, dx = \\sin{\\left(x \\right)} \" />\n\n```\nI=sy.Integral(1/a,a)\ndisplay(sy.Eq(I,I.doit()))                \nI=sy.Integral(1/x,x)              \nsy.Eq(I,I.doit())              \n```\n<img src=\"https://render.githubusercontent.com/render/math?math=\\displaystyle \\int \\frac{1}{a{\\left(t \\right)}}\\, da{\\left(t \\right)} = 1 \" />\n\n<img src=\"https://render.githubusercontent.com/render/math?math=\\displaystyle \\int \\frac{1}{x}\\, dx = \\log{\\left(x \\right)}\" />\n\n```\nI=sy.Integral(sy.ln(a),a)\ndisplay(sy.Eq(I,I.doit()))                \nI=sy.Integral(sy.ln(x),x)              \nsy.Eq(I,I.doit())           \n```\n\n<img src=\"https://render.githubusercontent.com/render/math?math=\\displaystyle \\int \\log{\\left(a{\\left(t \\right)} \\right)}\\, da{\\left(t \\right)} = a{\\left(t \\right)} \\log{\\left(a{\\left(t \\right)} \\right)} \" />\n\n<img src=\"https://render.githubusercontent.com/render/math?math=\\displaystyle \\int \\log{\\left(x \\right)}\\, dx = x \\log{\\left(x \\right)} - x\" />\n"
+}

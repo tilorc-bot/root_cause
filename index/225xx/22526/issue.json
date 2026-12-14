@@ -1,0 +1,18 @@
+{
+  "number": 22526,
+  "title": "run `bare_expr` tests in test_code_quality tests last",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "CI",
+    "Code quality",
+    "Testing",
+    "Uncategorised"
+  ],
+  "created_at": "2021-11-19T00:41:03Z",
+  "updated_at": "2021-11-19T18:10:14Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/22526",
+  "body": "`ast` work when there are no problems with the code. If there are errors in the code, the offending line is displayed by \"unknown\" is shown for the filename -- it would be better to run these tests after the others which (maybe) can show where syntax errors are first."
+}

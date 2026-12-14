@@ -1,0 +1,13 @@
+{
+  "number": 26070,
+  "title": "solving system of equations",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-01-13T01:52:43Z",
+  "updated_at": "2024-01-16T16:06:17Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/26070",
+  "body": "Hi,\n\nI have these equations:\n```\nx**2 + y**2 + 2*x*y*sin(a) ==  5**2\n\ny**2 + 2*x**2 - 2*x*y*cos(a) + 2*x*y*sin(a) == 5**2\n\n4*x**2 + y**2 - 4*x*y*cos(a)  ==  5**2\n```\nThese can be easily solved by hand \n\nx = sqrt(10), y =sqrt(5), a = pi/4\n\nBut sympy just runs forever\n\nThese are the codes\n\n```\nfrom sympy import *\n\nx, y, a = symbols('x, y, a', real=True)\n\neq1 = x**2 + y**2 + 2*x*y*sin(a) - 5**2\n\neq2 = y**2 + 2*x**2 - 2*x*y*cos(a) + 2*x*y*sin(a) - 5**2\n\neq3 = 4*x**2 + y**2 - 4*x*y*cos(a) - 5**2\n\nsolve([eq1, eq2, eq3], x, y, a, dict = True)\n\n```\n\nsympy 1.12, python3.10.9. OS is Ubuntu 22.04, also tried sympy 1.13-dev, python3.10.12\n\n"
+}

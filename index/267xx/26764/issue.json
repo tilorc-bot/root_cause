@@ -1,0 +1,15 @@
+{
+  "number": 26764,
+  "title": "Implement custom macros in the Lark LaTeX parser",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing.latex"
+  ],
+  "created_at": "2024-07-03T18:38:37Z",
+  "updated_at": "2026-01-24T19:30:43Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/26764",
+  "body": "We should allow for some mechanism for users to use custom macros in the LaTeX parser, like, say, `\\Tr` for trace, and so on.\n\ncc: @sylee957 and @8vasu to carry over our discussion from #26098. "
+}

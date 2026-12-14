@@ -1,0 +1,15 @@
+{
+  "number": 26280,
+  "title": "Add option to print physics Dyadic without the \\otimes symbol",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.vector"
+  ],
+  "created_at": "2024-02-27T04:52:46Z",
+  "updated_at": "2024-02-27T10:35:57Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/26280",
+  "body": "The `\\otimes` symbol makes the Dyadics longer than they need be. We print a dyad like this:\n\n$$\na \\hat{\\mathbf{n}}_x \\otimes \\hat{\\mathbf{b}}_y\n$$\n\nThis is shorter and perfectly fine:\n\n$$\na \\hat{\\mathbf{n}}_x  \\hat{\\mathbf{b}}_y\n$$\n\nIt would be nice if there was an optional flag to disable the `\\otimes`"
+}

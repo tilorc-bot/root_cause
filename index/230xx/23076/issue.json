@@ -1,0 +1,15 @@
+{
+  "number": 23076,
+  "title": "The \"forcelist\" in LagrangesMethod",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics"
+  ],
+  "created_at": "2022-02-15T13:43:12Z",
+  "updated_at": "2022-04-14T15:20:37Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/23076",
+  "body": "Hello, I have a problem when using class `LagrangesMethod`.\n\n\nFrom this [link](https://docs.sympy.org/latest/modules/physics/mechanics/lagrange.html?highlight=non%20conservative), I find these:\n> If there are any **non-conservative forces or moments** acting on the system, they must also be supplied as keyword arguments in a list of 2-tuples of the form (Point, Vector) or (ReferenceFrame, Vector) where the Vector represents the non-conservative forces and torques. \n\nAnd from this [link](https://docs.sympy.org/latest/modules/physics/mechanics/examples/lin_pend_nonmin_example.html?highlight=lagrangesmethod), I find these codes:\n> //The force on the system is just gravity, at point P.\n> **R = m * g * N.x**\n> Lag = Lagrangian(N, pP)\n> LM = LagrangesMethod(Lag, [q1, q2], hol_coneqs=f_c, **forcelist=[(P, R)]**, frame=N)\n\nAnd my problem is: \n In the first link, we know that only the non-conservative force would be supplied to `LagrangesMethod`. But gravity is conservative force, isn't it?\n"
+}

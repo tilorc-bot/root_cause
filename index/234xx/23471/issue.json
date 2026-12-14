@@ -1,0 +1,15 @@
+{
+  "number": 23471,
+  "title": "Disabling branch creation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Workflow"
+  ],
+  "created_at": "2022-05-06T21:02:06Z",
+  "updated_at": "2022-05-13T22:37:24Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/23471",
+  "body": "It looks like GitHub has finally implemented a feature that I've wanted forever, which is the ability to block the creation of branches. https://github.blog/changelog/2022-05-05-block-creation-of-branches-that-have-matching-names/\n\nAre there any objections to enabling this feature on SymPy? It would mean that you would no longer be able to push up branches. I'm hoping it wouldn't mess with the release process (I don't know if more specific rules override less specific ones). \n\nOccasionally it is necessary to push up a branch to the main repo for technical reasons, such as when testing CI, but we can make special exceptions for this when they happen. In general, the branches on sympy/sympy are things that people either pushed up accidentally, or got created automatically by a PR revert (I don't know how that works if you enable this feature). https://github.com/sympy/sympy/branches"
+}

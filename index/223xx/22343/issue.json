@@ -1,0 +1,15 @@
+{
+  "number": 22343,
+  "title": "Sympy cannot find the result of `Integral(sec(x)**2/(-3*tan(x) + sec(x)**2 + 1), x)` without help",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2021-10-21T20:28:26Z",
+  "updated_at": "2021-10-21T21:52:36Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/22343",
+  "body": "Hi,\n\nI've read original SAINT (symbolic automatic integrator) paper by James R. Slage from 1963 and he mentioned the following integral, which, to my surprise isn't straightforwardly integrated by SymPy:\n\n```\nIn [1]: from sympy.abc import x, u\n\nIn [2]: from sympy import Integral, sec, tan\n\nIn [3]: i = Integral(sec(x)**2/(-3*tan(x) + sec(x)**2 + 1), x)\n\nIn [4]: i.doit()\nOut[4]: Integral(sec(x)**2/(-3*tan(x) + sec(x)**2 + 1), x)\n```\n\n\nafter either simple substitution \n\n```\nIn [5]: i.transform(tan(x), u).doit()\nOut[5]: log(u - 2) - log(u - 1)\n```\n\nor (not so simple) trigonometric simplification\n```\nIn [6]: i.trigsimp().doit()\nOut[6]: log(tan(x) - 2) - log(tan(x) - 1)\n```\n\nSubstitution is both faster and returns easier integrand that is even possible to \n\n```\nIn [7]: %timeit i.trigsimp().doit()\n225 ms ± 2.96 ms per loop (mean ± std. dev. of 7 runs, 1 loop each)\n\nIn [8]: %timeit i.simplify().doit()\n213 ms ± 2.57 ms per loop (mean ± std. dev. of 7 runs, 1 loop each)\n\nIn [9]: %timeit i.transform(tan(x), u).doit()\n67.8 ms ± 1 ms per loop (mean ± std. dev. of 7 runs, 10 loops each)\n\nIn [10]: i.transform(tan(x), u)\nOut[10]: Integral(1/(u**2 - 3*u + 2), u)\n\nIn [11]: i.transform(tan(x), u).doit(manual=True)\nOut[11]: log(2*u - 4) - log(2*u - 2)\n```\n\nI think it probably misses some simple heuristic since after substitution it works immediately and returns easier formula."
+}

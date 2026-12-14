@@ -1,0 +1,18 @@
+{
+  "number": 2760,
+  "title": "Tensor - LaTeX and UTF8 nice output of tensors",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "printing.latex",
+    "printing.pretty",
+    "tensor"
+  ],
+  "created_at": "2014-01-11T23:20:41Z",
+  "updated_at": "2024-07-15T05:13:25Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/2760",
+  "body": "Make tensors appear as they are displayed in math and physics books.\n"
+}

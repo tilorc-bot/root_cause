@@ -1,0 +1,15 @@
+{
+  "number": 15916,
+  "title": "Dsolve shouldn't return series solutions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2019-02-04T01:07:09Z",
+  "updated_at": "2019-03-06T14:05:56Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/15916",
+  "body": "For most ODE inputs `dsolve` returns an exact solution or raises NotImpementedError. Occasionally though it returns a series solution e.g.:\n```julia\nIn [32]: dsolve(f(x).diff(x) + sin(x*f(x)**2))                                                                                                 \nOut[32]: \n              2  2     3  4 ⎛  3    ⎞        \n            C₁ ⋅x    C₁ ⋅x ⋅⎝C₁  + 6⎠    ⎛ 6⎞\nf(x) = C₁ - ────── + ──────────────── + O⎝x ⎠\n              2             24               \n```\nSpeaking just for myself I never want this solution when calling `dsolve`. It takes a long time to compute these solutions and there isn't any way of knowing in advance that this will happen.\n\nI think it would be better if obtaining power series solutions was handled by a separate API."
+}

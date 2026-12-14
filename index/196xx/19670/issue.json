@@ -1,0 +1,16 @@
+{
+  "number": 19670,
+  "title": "Poly(E**100000000) is slow to create",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys",
+    "simplify"
+  ],
+  "created_at": "2020-06-29T18:20:25Z",
+  "updated_at": "2020-06-29T19:28:21Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19670",
+  "body": "On master:\n\n```\nIn [1]: %time Poly(E**100000000)\nWall time: 22 s\n\nOut[1]: Poly(E**100000000, E, domain='ZZ')\n\nIn [1]: %time Poly(E**1000000000)\nTakes too much time\n```\n\nTherefore, `Poly(E**100000000)` is slow to create."
+}

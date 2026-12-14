@@ -1,0 +1,15 @@
+{
+  "number": 9284,
+  "title": "Force implicit summation of Indexed objects to require encapsulation in EinsteinSum function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2015-04-12T06:29:14Z",
+  "updated_at": "2019-03-22T00:55:40Z",
+  "closed_at": null,
+  "comments": 20,
+  "url": "https://github.com/sympy/sympy/issues/9284",
+  "body": "IMO the automatic summation of repeated indices in expressions involving Indexed objects (from tensor/indexed.py), i.e. the Einstein summation convention, should require some sort of encapsulating object in order to take effect. To be concrete, I imagine something like this:\n\n``` python\nfrom sympy import symbols, IndexedBase, EinsteinSum\nA, x = symbols('A x', cls=IndexedBase)\ni, j = symbols('i j')\nein_sum = EinsteinSum(A[i, j] * x[j])\n```\n\nThe advantages would be:\n- User has to know they want summation in order to get it.\n- Right now Indexed objects are our only way (correct me if I'm wrong!) of supporting multidimensional arrays, so hardcoding in implicit summation seems limiting.\n- We could in the future support arbitrary sums (not just of repeated indices) by e.g. passing extra keyword arguments to EinsteinSum. In my research, I've definitely encountered weird expressions involving repeated indices not intended to be summed, or a sum with > 2 repetitions of an index (although this is rare).\n- The functions in tensor/indexed_methods.py could simply be methods of the EinsteinSum function, which is cleaner IMO.\n- Allows other custom handling, e.g. custom derivatives, custom lambdify(), etc. Right now we rely on detecting if there are any Indexed objects in an expression which is awkward.\n\nDisadvantages:\n- Bunch of code to write. (I've already done a lot of it.)\n- Breaks existing client code?\n- Have to write EinsteinSum each time.\n\nOpen questions:\n- Name = EinsteinSum? Or something else?\n"
+}

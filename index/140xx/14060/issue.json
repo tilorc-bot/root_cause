@@ -1,0 +1,16 @@
+{
+  "number": 14060,
+  "title": "Sympy requires includes runtests but is not packaged",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised",
+    "utilities"
+  ],
+  "created_at": "2018-02-01T01:09:31Z",
+  "updated_at": "2019-03-11T11:59:06Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14060",
+  "body": "When importing sympy for deployment on AWS using pip, the sympy.utilities.runtests gets included but is not available resulting in a runtime error.\n\nEg. \nfrom sympy.matrices import Matrix\n\nstack trace:\n`\nTraceback (most recent call last):\n....\n    from sympy.matrices import Matrix\n  File \".../virtualenv/dedupe/sympy/__init__.py\", line 57, in <module>\n    from .core import *\n  File \".../virtualenv/dedupe/sympy/core/__init__.py\", line 8, in <module>\n    from .expr import Expr, AtomicExpr, UnevaluatedExpr\n  File \".../virtualenv/dedupe/sympy/core/expr.py\", line 6, in <module>\n    from .evalf import EvalfMixin, pure_complex\n  File \".../virtualenv/dedupe/sympy/core/evalf.py\", line 28, in <module>\n    from sympy.utilities.iterables import is_sequence\n  File \".../virtualenv/dedupe/sympy/utilities/__init__.py\", line 18, in <module>\n    from .runtests import test, doctest\nImportError: No module named runtests\n`"
+}

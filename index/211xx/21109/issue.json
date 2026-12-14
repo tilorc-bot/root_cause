@@ -1,0 +1,15 @@
+{
+  "number": 21109,
+  "title": "is_subset returns None",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2021-03-17T16:26:52Z",
+  "updated_at": "2021-03-27T19:30:34Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21109",
+  "body": "```\n>>> a = Interval.open(-oo, oo)\n>>> b = Union(Interval.open(-oo, 2),Interval.open(3,oo))\n>>> print(a.is_subset(b))\nNone\n```"
+}

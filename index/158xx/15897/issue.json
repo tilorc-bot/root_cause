@@ -1,0 +1,16 @@
+{
+  "number": 15897,
+  "title": "Evalf of piecewise doesn't fully eval",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "functions.elementary.piecewise"
+  ],
+  "created_at": "2019-01-31T23:54:44Z",
+  "updated_at": "2019-04-03T00:25:44Z",
+  "closed_at": null,
+  "comments": 13,
+  "url": "https://github.com/sympy/sympy/issues/15897",
+  "body": "Calling evalf on a piecewise doesn't evalf the subexpressions properly:\n```julia\nIn [99]: (I**I)                                                                                                                                \nOut[99]: \n ⅈ\nⅈ \n\nIn [100]: (I**I).evalf()                                                                                                                       \nOut[100]: 0.207879576350762\n\nIn [101]: Piecewise((I**I, x>1), (1, True))                                                                                                    \nOut[101]: \n⎧ ⅈ           \n⎪ⅈ   for x > 1\n⎨             \n⎪1   otherwise\n⎩             \n\nIn [102]: Piecewise((I**I, x>1), (1, True)).evalf()                                                                                            \nOut[102]: \n⎧ ⅈ            \n⎪ⅈ    for x > 1\n⎨              \n⎪1.0  otherwise\n⎩           "
+}

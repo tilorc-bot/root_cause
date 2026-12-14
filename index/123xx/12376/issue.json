@@ -1,0 +1,16 @@
+{
+  "number": 12376,
+  "title": "Ellipse.normal_lines gives wrong result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "geometry"
+  ],
+  "created_at": "2017-03-21T02:39:33Z",
+  "updated_at": "2017-03-22T14:21:15Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/12376",
+  "body": "{I am just adding this to make sure this doesn't get lost.}\n\nThe solution in the doctest for `Ellipse.normal_lines` should read:\n\n```\n        >>> e.normal_lines((3, 3), prec=2)\n        [Line2D(Point2D(-0.81, -2.7), Point2D(0.19, -1.2)),\n        Line2D(Point2D(1.5, 2.0), Point2D(2.5, 2.7))]\n```\n\nI started to address this in #12350 but that's overkill for this issue in itself."
+}

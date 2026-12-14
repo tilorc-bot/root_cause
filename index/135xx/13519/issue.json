@@ -1,0 +1,17 @@
+{
+  "number": 13519,
+  "title": "Change single backticks in Sphinx to render as code",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Code quality",
+    "Documentation",
+    "GSoD"
+  ],
+  "created_at": "2017-10-23T06:33:57Z",
+  "updated_at": "2023-02-25T13:44:17Z",
+  "closed_at": null,
+  "comments": 48,
+  "url": "https://github.com/sympy/sympy/issues/13519",
+  "body": "Right now single backticks, like \\`this\\` in a docstring render as math. You need double backticks like \\`\\`this\\`\\` to render as code. \n\nThis confuses just about everyone because it's different from markdown, which is what GitHub uses for comments and so on. \n\n[Apparently](https://stackoverflow.com/questions/22256995/restructuredtext-in-sphinx-and-docstrings-single-vs-double-back-quotes-or-back) you can set the single backticks to anything. I think the mathjax extension just sets it to math by default. \n\nWe do have a decent amount of math in our docstrings, but you can also use :math:\\`math\\`. I wonder if it would also be possible to make it use dollar signs. I suspect for every docstring currently using single backquotes for math there are two using it incorrectly for code. "
+}

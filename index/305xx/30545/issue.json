@@ -1,0 +1,15 @@
+{
+  "number": 30545,
+  "title": "error when trying to obtain the limit x-> 0 for the sinc function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2026-09-20T11:19:09Z",
+  "updated_at": "2026-10-23T13:05:51Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/30545",
+  "body": "I have the follwing code:\n\n````\nimport sympy as sp\n\nx = sp.symbols('x', real=True)\n\nsp.limit(sp.sin(x) / x, x, 0)  # evaluates to one as expected\n\nsp.limit(sp.sinc(x), x, 0)      # produces an error\n````\n\nThe first command `sp.limit(sp.sin(x) / x, x, 0)` results in 1 as expected but for the *mathematically equivalent* `\nsp.limit(sp.sinc(x), x, 0)`, I obtain a *NotImplementedError: sinc has no _eval_as_leading_term routine* error.\n\nMy SymPy version is 1.14.0"
+}

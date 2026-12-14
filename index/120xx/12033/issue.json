@@ -1,0 +1,15 @@
+{
+  "number": 12033,
+  "title": "Deadly slow algorithm of integrate() for \"x^n * cos(x)\" type of integrals",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2017-01-09T17:44:25Z",
+  "updated_at": "2017-01-12T19:30:18Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/12033",
+  "body": "The calculation of the following integral did not converge after several minutes: \nintegrate( x**10 * cos(x) )\n\nWhereas the equivalent integral written in complex formalism succeed:\nx = Symbol(\"x\", real=True)\n( integrate( x**10 * (exp(I*x)+exp(-I*x))/2 ) ).expand(complex=True)\n\nThe similar issue holds for sin(x)."
+}

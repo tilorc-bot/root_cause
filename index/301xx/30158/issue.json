@@ -1,0 +1,15 @@
+{
+  "number": 30158,
+  "title": "Poly.invert incorrectly raises NotInvertible over a fraction field whose constants are an AlgebraicField",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2026-07-28T00:35:16Z",
+  "updated_at": "2026-07-29T19:21:58Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/30158",
+  "body": "Consider:\n```python\nfrom sympy import Poly, invert, sqrt, symbols\nfrom sympy.polys.domains import QQ\n\nx, t = symbols(\"x t\")\n\nC = QQ.algebraic_field(sqrt(2))\nK = C.frac_field(x)\n\nf = Poly(sqrt(2) * t, t, domain=K)\ng = Poly(t + 1, t, domain=K)\n\nprint(\"gcd:\", f.gcd(g))\nprint(\"gcdex:\", f.gcdex(g))\nprint(\"inverse:\", invert(f, g))\n```\n\nThis will fail with an erroneous `NotInvertible: zero divisor` for `invert(f, g)` despite there being an inverse; `f` and `g` are easily inspected to be coprime.\n\nThe problem is due to the insertion of `K`. If you remove that, it'll work.\n\nFrom some basic debugging it seems that FracElement doesn't reduce `sqrt(2)/sqrt(2)` to `1/1` so the equality comparison to `K.one` will fail. Perhaps this is due to some sort of missing normalization when there's a fraction field in the way.\n\n"
+}

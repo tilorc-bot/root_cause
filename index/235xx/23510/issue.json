@@ -1,0 +1,16 @@
+{
+  "number": 23510,
+  "title": "solveset incorrectly returns EmptySet, should return ConditionSet",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "solvers.solveset"
+  ],
+  "created_at": "2022-05-17T01:59:43Z",
+  "updated_at": "2025-03-14T23:09:05Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/23510",
+  "body": "While converting some nuclear physics code from Maple to SymPy, I ran into a situation where solveset returned EmptySet when there was in fact a solution. The expression depended on a parameter B. The behaviour of solveset changed for B=14 versus B=15. \n\nI confirmed that solutions exist in both cases using nsolve. \n\nsolveset found the solution for B=14 but not for B=15 in which case it returned EmptySet. According to the docs for solveset, it should return ConditionSet when it can't find a solution. \n\nI also used simplify on the expression, but this actually made matters worse. solveset returned EmptySet in both cases.\n\nI've attached a script (debug_rwc_alam.py.txt ) to reproduce the bug. Here is the output it generated:\n```\nPython 3.10.0 (default, Oct 13 2021, 06:44:31) [Clang 12.0.0 (clang-1200.0.32.29)]\nType 'copyright', 'credits' or 'license' for more information\nIPython 8.0.1 -- An enhanced Interactive Python. Type '?' for help.\nPyDev console: using IPython 8.0.1\nPython 3.10.0 (default, Oct 13 2021, 06:44:31) [Clang 12.0.0 (clang-1200.0.32.29)] on darwin\nrunfile('/Users/arthurryman/Documents/repositories/agryman/acmpy/src/acmpy/debug/debug_rwc_alam.py', wdir='/Users/arthurryman/Documents/repositories/agryman/acmpy/src/acmpy/debug')\n==========Solving equation for B = 14 ==========\nSuccess: nsolve solution = 19.676355436230185\nSuccess: first solveset solution = 19.676355436230185\nError: solveset returns EmptySet after simplification\n==========Solving equation for B = 15 ==========\nSuccess: nsolve solution = 20.911495067823516\nError: solveset returns EmptySet\nError: solveset returns EmptySet after simplification\n```\n\nI'm using the latest SymPy from Pip. I've attached my requirements.txt file\n[debug_rwc_alam.py.txt](https://github.com/sympy/sympy/files/8704513/debug_rwc_alam.py.txt)\n[requirements.txt](https://github.com/sympy/sympy/files/8704516/requirements.txt)\n."
+}

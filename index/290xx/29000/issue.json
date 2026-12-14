@@ -1,0 +1,16 @@
+{
+  "number": 29000,
+  "title": "sqrt(x).as_real_imag() is wrong when x is potentially 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "functions"
+  ],
+  "created_at": "2026-01-24T16:57:27Z",
+  "updated_at": "2026-02-01T13:04:04Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/29000",
+  "body": "```python\n>>> x = symbols('x')\n>>> re(sqrt(x)).subs(x, 0)\nnan\n>>> im(sqrt(x)).subs(x, 0)\nnan\n>>> sqrt(x).as_real_imag()[0].subs(x, 0)\nnan\n```\n\nThe problem is that `sqrt(x).as_real_imag()` gets evaluated to an expression containing `atan2(im(x), re(x))`, which is nan when x=0."
+}

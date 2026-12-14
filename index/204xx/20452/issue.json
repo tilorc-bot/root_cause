@@ -1,0 +1,15 @@
+{
+  "number": 20452,
+  "title": "Hidden Markov Model",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2020-11-19T12:01:09Z",
+  "updated_at": "2023-02-28T21:10:46Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/20452",
+  "body": "We could add hidden markov model to the stats module. However, I'm not sure if this would really fit in as a stochastic process. [HMM](https://www.statisticshowto.com/hidden-markov-model/)"
+}

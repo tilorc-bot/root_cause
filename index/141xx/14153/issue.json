@@ -1,0 +1,15 @@
+{
+  "number": 14153,
+  "title": "Problems with integrating gamma(x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.definite"
+  ],
+  "created_at": "2018-02-11T00:39:03Z",
+  "updated_at": "2019-02-26T23:38:57Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14153",
+  "body": "```\n>>> integrate(gamma(x), (x, 0, 1)).evalf()\n0.e+2\n>>> integrate(gamma(x), (x, 1, oo)).evalf()\n0.e+47570068656697136160215737110550609047185288636820248581862562247234450952919801593844455688557052626179293\n>>> integrate(gamma(x), (x, -1, 1))\nIntegral(gamma(x), (x, -1, 1))\n>>> integrate(gamma(x), (x, -1, 1)).evalf()\nIntegral(gamma(x), (x, -1, 1))\n```\nDoes `0.e+2` mean 10**2\n"
+}

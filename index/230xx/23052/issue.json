@@ -1,0 +1,16 @@
+{
+  "number": 23052,
+  "title": "limitations with overloaded round function - throws TypeError with Symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "functions"
+  ],
+  "created_at": "2022-02-09T13:33:35Z",
+  "updated_at": "2024-09-26T03:36:50Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/23052",
+  "body": "It appears that rather than a native SymPy round() function, SymPy overloads the native Python round() function so that it accepts and returns Sympy number types.  In the 1.9 documentation I find this:\n\n> Notes\n> \n> The Python round function uses the SymPy round method so it will always return a SymPy number (not a Python float or int):\n> \n> Run code block in SymPy Live\n> isinstance(round(S(123), -2), Number)\n> True\n\nThis seems to work as advertised, but with significant limitations.  Round will not accept Symbols, unlike floor() and ceiling():\n```\n>>> x = Symbol('x')\n>>> round(x)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/Users/tkm/Library/Python/3.8/lib/python/site-packages/sympy/core/expr.py\", line 3763, in round\n    raise TypeError(\"can't round symbolic expression\")\nTypeError: can't round symbolic expression\n>>> floor(x)\nfloor(x)\n>>> \n```\n\nAs a result of the above, round can't be used in processing expressions when given symbolic arguments:\n```\n>>> simplify(floor(x+x) - floor(2*x))\n0\n>>> simplify(round(x+x) - round(2*x))\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/Users/tkm/Library/Python/3.8/lib/python/site-packages/sympy/core/expr.py\", line 3763, in round\n    raise TypeError(\"can't round symbolic expression\")\nTypeError: can't round symbolic expression\n```\n\nIt would seem easy enough to derive a SymPy-native round function from the RoundFunction base class, similar to floor and ceiling.  I wrote one that will probably work for my purposes, but I'm not well-versed in the SymPy internals enough to write a complete function."
+}

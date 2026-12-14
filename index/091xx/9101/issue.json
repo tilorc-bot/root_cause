@@ -1,0 +1,15 @@
+{
+  "number": 9101,
+  "title": "integrate(log(x+sqrt(x**2+y**2+z**2)), z) failed. Mathematica calculates this integral. How can I calculate it by SymPy?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2015-03-06T10:27:02Z",
+  "updated_at": "2019-06-20T16:33:26Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/9101",
+  "body": "Below I put the results given by Mathematica\n-y + Z ArcTan[y/Z] - Z ArcTan[(x y)/(Z Sqrt[x^2 + y^2 + Z^2])] + \n y Log[x + Sqrt[x^2 + y^2 + Z^2]] + x Log[y + Sqrt[x^2 + y^2 + Z^2]]\n"
+}

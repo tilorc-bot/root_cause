@@ -1,0 +1,17 @@
+{
+  "number": 4689,
+  "title": "Reduce powers of sin's and cos's to multi-argument functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2009-08-10T13:53:52Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/4689",
+  "body": "```\nI don't know what the name of such a function would be, but we need a way to apply the identities:\nsin(x)**2 => 1/2 - cos(2*x)/2\ncos(x)**2 => 1/2 + cos(2*x)/2\n\nThere are also rules for combination of sins and cos, and higher powers.  See http://en.wikipedia.org/wiki/Trig_identities#Power-reduction_formulas .\n\nProbably we should also have a way to go the other way too.\n```\n\nOriginal issue for #4689: http://code.google.com/p/sympy/issues/detail?id=1590\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

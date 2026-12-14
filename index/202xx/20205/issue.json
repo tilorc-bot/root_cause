@@ -1,0 +1,15 @@
+{
+  "number": 20205,
+  "title": "solveset can't solve equations in the form of (x - 1)**x = 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2020-10-05T03:21:15Z",
+  "updated_at": "2020-11-05T14:05:33Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/20205",
+  "body": "Generally, equations of ![image](https://user-images.githubusercontent.com/34944973/95037099-e0571880-0704-11eb-9698-3d1e0c487c2c.png) have the solution ![image](https://user-images.githubusercontent.com/34944973/95037143-fc5aba00-0704-11eb-8645-02df24caea5e.png)\n\nI see solve is able to handle this, but solveset is not able to solve this type of equation\n```\n>>> solve((x - 1) ** x, x)\n[1]\n>>> solveset((x - 1) ** x, x)\nConditionSet(x, Eq((x - 1)**x, 0), Complexes)\n```"
+}

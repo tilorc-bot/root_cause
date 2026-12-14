@@ -1,0 +1,15 @@
+{
+  "number": 23835,
+  "title": "Gruntz sign function, imaginary number",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2022-07-26T18:49:25Z",
+  "updated_at": "2024-07-11T12:25:32Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/23835",
+  "body": "`G = (-2*sqrt(5)*(-1 + sqrt(5))*(1/2 - sqrt(5)/2)**k/5 - 2*sqrt(5)*(1/2 + sqrt(5)/2)**k*(1 + sqrt(5))/5)/(-2*sqrt(5)*(-1 + sqrt(5))*(1/2 - sqrt(5)/2)**k/5 + (-1 + sqrt(5))*(1/2 - sqrt(5)/2)**k*(sqrt(5)/5 + 1) - 2*sqrt(5)*(1/2 + sqrt(5)/2)**k*(1 + sqrt(5))/5 + (-1 + sqrt(5)/5)*(1/2 + sqrt(5)/2)**k*(1 + sqrt(5)))`\n\nI'm trying to compute gruntz(G, sympify(\"k\"), oo)---error + trace below. The result should be 1/GoldenRatio. What would need to change for this limit to go through? Is the issue that _log(-1/2 + sqrt(5)/2) + I*pi_ is a complex number? I noticed a comment in the code:\n\n```\n    # For limits of complex functions, the algorithm would have to be\n    # improved, or just find limits of Re and Im components separately.\n```\n\nWould finding these limits separately make the limit go through and how much work would it be to treat these components separately? Thanks!\n\n```\nTraceback (most recent call last):\n  File \"file.py\", line 23, in <module>\n    gruntz(sympify(Gexpr), sympify(\"k\"), sympify(oo))\n  File \"/home/user/mambaforge/envs/sage/lib/python3.9/site-packages/sympy/series/gruntz.py\", line 709, in gruntz\n    r = limitinf(e0, z)\n  File \"/home/user/mambaforge/envs/sage/lib/python3.9/site-packages/sympy/core/cache.py\", line 70, in wrapper\n    retval = cfunc(*args, **kwargs)\n  File \"/home/user/mambaforge/envs/sage/lib/python3.9/site-packages/sympy/series/gruntz.py\", line 452, in limitinf\n    c0, e0 = mrv_leadterm(e, x)\n  File \"/home/user/mambaforge/envs/sage/lib/python3.9/site-packages/sympy/core/cache.py\", line 70, in wrapper\n    retval = cfunc(*args, **kwargs)\n  File \"/home/user/mambaforge/envs/sage/lib/python3.9/site-packages/sympy/series/gruntz.py\", line 545, in mrv_leadterm\n    f, logw = rewrite(exps, Omega, x, w)\n  File \"/home/user/mambaforge/envs/sage/lib/python3.9/site-packages/sympy/series/gruntz.py\", line 630, in rewrite\n    raise NotImplementedError('Result depends on the sign of %s' % sig)\nNotImplementedError: Result depends on the sign of sign(log(-1/2 + sqrt(5)/2) + I*pi)\n```"
+}

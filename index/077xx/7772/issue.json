@@ -1,0 +1,17 @@
+{
+  "number": 7772,
+  "title": "solve takes forever to solve a quadratic with complicated coefficients",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys",
+    "simplify",
+    "solvers.solve"
+  ],
+  "created_at": "2014-07-23T04:51:54Z",
+  "updated_at": "2025-03-07T17:54:01Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/7772",
+  "body": "See http://stackoverflow.com/q/24882720/161801. I think the problem is that Poly is really slow with highly multivariate polynomials. \n"
+}

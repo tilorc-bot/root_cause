@@ -1,0 +1,16 @@
+{
+  "number": 27359,
+  "title": "Wrong result when simplifying summation with Kronecker delta and Piecewise",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "simplify"
+  ],
+  "created_at": "2024-12-10T16:11:56Z",
+  "updated_at": "2024-12-12T17:44:46Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/27359",
+  "body": "```python\nfrom sympy.abc import i, j, n\nfrom sympy import *\n\nx = IndexedBase('x')\nU = -Sum(Piecewise((KroneckerDelta(i, j, (1, n)), x[i] > 0), (0, True)), (i, 1, n))\nprint(simplify(U))\n# Output: Piecewise((-1, x[i] > 0), (0, True))\n# Which is wrong because i should not be a free variable here\n# because it wasn't a free variable in the input.\n# answer should be Piecewise((-1, x[j] > 0), (0, True))\n\n# Another example without the minus sign in front of the Sum\n# need to invoke piecewise_fold and doit in this case\nU1 = Sum(Piecewise((KroneckerDelta(i, j, (1, n)), x[i] > 0), (0, True)), (i, 1, n))\nprint(simplify(piecewise_fold(U1)).doit())\n# Output: Piecewise((1, x[i] > 0), (0, True))\n# (wrong for the same reason as before)\n```\nThe problem seems to be related to piecewise_fold because `piecewise_fold(U1)` already gives wrong output: `Piecewise((Sum(KroneckerDelta(i, j, (1, n)), (i, 1, n)), x[i] > 0), (Sum(0, (i, 1, n)), True))`.\n\nI think piecewise_fold shouldn't do anything at all in this case. There's no way for piecewise_fold to \"know\" that the condition should really be `x[j] > 0` - replacing i with j should be the result of interaction between the KroneckerDelta and the Sum and should only  happen when the Sum gets eliminated. And `x[i] > 0` is wrong. So there's nothing correct for piecewise_fold to do but leave it alone."
+}

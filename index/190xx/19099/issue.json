@@ -1,0 +1,15 @@
+{
+  "number": 19099,
+  "title": "Nested sum of binomials gives nan",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2020-04-10T18:02:40Z",
+  "updated_at": "2020-04-11T13:36:00Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19099",
+  "body": "From stackoverflow:\nhttps://stackoverflow.com/questions/61142239/nested-sums-in-sympy\n```\nt=Symbol('t')\ns=Symbol('s')\na=Symbol('a')\nk=Symbol('k')\nk=2\nSum(binomial(k-t+s,a), (a,s+1,k-1), (s,0,k-2), (t,0,k-1) ).doit()\n```\nThe Sum evaluates to nan."
+}

@@ -1,0 +1,19 @@
+{
+  "number": 4706,
+  "title": "evaluating functions with singularity should not return a number",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Wrong Result",
+    "core.evalf",
+    "imported",
+    "integrals.meijerg"
+  ],
+  "created_at": "2009-08-19T08:30:51Z",
+  "updated_at": "2026-09-05T18:19:47Z",
+  "closed_at": null,
+  "comments": 13,
+  "url": "https://github.com/sympy/sympy/issues/4706",
+  "body": "```\nIn [71]: e = Integral(sin(x)/x, (x, -1, 1))\n\nIn [72]: e.evalf()\nOut[72]: 1.9\n```\n\nOriginal issue for #4706: http://code.google.com/p/sympy/issues/detail?id=1607\nOriginal author: https://code.google.com/u/104039945248245758823/\nOriginal owner: https://code.google.com/u/104039945248245758823/\n\nNote, too, that `integrate(sin(x)/x, (x, -1, 0) -> -Si(1)` instead of `Si(1)`\n"
+}

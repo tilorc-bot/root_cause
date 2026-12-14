@@ -1,0 +1,15 @@
+{
+  "number": 29335,
+  "title": "Concrete and symbolic versions don't match with negative roots",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2026-03-05T23:37:11Z",
+  "updated_at": "2026-03-07T22:28:36Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/29335",
+  "body": "Consider this concrete example:\n```py\n>>> import sympy as sp\n>>> expr1 = sp.S(-8)**sp.Rational(1, 3)\n>>> sp.ask(sp.Q.real(expr1))\nFalse\n```\nIf I make a symbolic equivalent:\n```py\n>>> n = sp.Symbol('n', negative=True)\n>>> q = sp.Symbol('q', rational=True, integer=False)\n>>> sp.ask(sp.Q.real(n**q))\nNone\n```\n\nSee https://github.com/sympy/sympy/issues/26545, it mentions a similar gap in `_eval_is_extended_real` for non-real bases."
+}

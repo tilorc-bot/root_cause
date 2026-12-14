@@ -1,0 +1,15 @@
+{
+  "number": 18799,
+  "title": "Automatic simplification fails",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-03-08T09:44:15Z",
+  "updated_at": "2020-03-08T11:43:53Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/18799",
+  "body": "``` python\n>>> from sympy import *\n>>> a = 1 + sqrt(2)\n>>> -a/a\n(-sqrt(2) - 1)/(1 + sqrt(2))\n>>> b = 2\n>>> -b/b\n-1.0\n>>> c = sqrt(3)\n>>> -c/c\n-1\n\n```\nIf the expression contains both numbers and radicals, it is not simplified automatically.\nIs this normal, or should it be simplified? If it should, then how can I fix it?\n"
+}

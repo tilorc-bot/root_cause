@@ -1,0 +1,16 @@
+{
+  "number": 16619,
+  "title": "convenience methods for matrices",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "matrices"
+  ],
+  "created_at": "2019-04-10T04:53:56Z",
+  "updated_at": "2020-01-25T12:19:09Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/16619",
+  "body": "Here are some functions that might be useful to have for working with matrices:\n```python\ndef randMatrixBigDiag(rows, cols=None, lo=0, hi=100, symmetric=False):\n    \"\"\"Return a matrix filled with random values such that no\n    value is greater than the values on the diagonals in the same\n    row or column containing the value.\n\n    Examples\n    ========\n\n    >>> randMatrixBigDiag(4)\n    Matrix([\n    [20,  6,  7, 12],\n    [ 0, 36, 19, 23],\n    [17, 15, 43, 20],\n    [10,  5,  3, 45]])\n    >>> randMatrixBigDiag(4, symmetric=True)\n    Matrix([\n    [56, 54, 17, 30],\n    [54, 87,  5, 17],\n    [17,  5, 35, 16],\n    [30, 17, 16, 34]])\n    >>> randMatrixBigDiag(4, 5)\n    Matrix([\n    [55, 28, 31, 23],\n    [29, 32,  3,  6],\n    [12, 16, 75, 42],\n    [30,  1, 14, 56]])\n    >>> randMatrixBigDiag(4, hi=10, symmetric=True)\n    Matrix([\n    [6, 5, 1, 2],\n    [5, 7, 2, 2],\n    [1, 2, 9, 1],\n    [2, 2, 1, 5]])\n    \"\"\"\n    from random import randint\n    cols = rows if cols is None else cols\n    d = [randint(lo, hi) for i in range(min(rows, cols))]\n    A = diag(*d)\n    if symmetric:\n        if not len(set(A.shape)) == 1:\n            raise ValueError('only a square matrix can be symmetric')\n        for i in range(A.rows):\n            for j in range(i + 1, A.cols):\n                A[j,i] = A[i,j] = randint(0, min(d[i], d[j]) - 1)\n    else:\n        for i in range(A.rows):\n            for j in range(A.cols):\n                if i != j:\n                    A[i,j] = randint(0, min(d[i], d[j]) - 1)\n    return A\n\ndef upper(a, diag=0):\n    \"\"\"\n    Examples\n    ========\n\n    >>> upper(ones(4,2))\n    Matrix([\n    [1, 1],\n    [0, 1],\n    [0, 0],\n    [0, 0]])\n    >>> upper(ones(2,4))\n    Matrix([\n    [1, 1, 1, 1],\n    [0, 1, 1, 1]])\n    >>> upper(ones(3), diag=1)\n    Matrix([\n    [0, 1, 1],\n    [0, 0, 1],\n    [0, 0, 0]])\n    \"\"\"\n    b = Matrix(a)\n    d = min(a.rows, a.cols)\n    for i in range(d):\n        for j in range(i + diag):\n            b[i, j] = 0\n    for i in range(d, a.rows):\n        for j in range(a.cols):\n            b[i, j] = 0\n    return b\n\ndef lower(a, diag=0):\n    \"\"\"\n    Examples\n    ========\n\n    >>> lower(ones(4), -1)\n    Matrix([\n    [0, 0, 0, 0],\n    [1, 0, 0, 0],\n    [1, 1, 0, 0],\n    [1, 1, 1, 0]])\n    >>> lower(ones(2, 4))\n    Matrix([\n    [1, 0, 0, 0],\n    [1, 1, 0, 0]])\n    >>> lower(ones(4, 2))\n    Matrix([\n    [1, 0],\n    [1, 1],\n    [1, 1],\n    [1, 1]])\n    \"\"\"\n    b = Matrix(a)\n    i0 = diag + 1\n    for i in range(a.rows):\n        for j in range(i + i0, a.cols):\n            b[i, j] = 0\n    return b\n```"
+}

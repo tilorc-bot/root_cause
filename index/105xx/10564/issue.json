@@ -1,0 +1,15 @@
+{
+  "number": 10564,
+  "title": "solveset(exp(x)*(1-x), x, S.Reals) does not give {0}",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2016-02-11T02:06:31Z",
+  "updated_at": "2019-03-20T20:33:08Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/10564",
+  "body": "Curious that a solution is obtained for one case but not the other:\n\n``` python\n>>> var('x')\nx\n>>> eq = exp(x)*(1 - x)\n>>> solveset(eq - 1, x, S.Reals)\nConditionSet(x, Eq((-x + 1)*exp(x) - 1, 0), (-oo, oo))\n>>> solveset(eq, x, S.Reals)\n{1}\n```\n"
+}

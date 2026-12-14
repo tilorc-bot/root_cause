@@ -1,0 +1,15 @@
+{
+  "number": 22662,
+  "title": "Seems like the optional dependencies test is failing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "CI"
+  ],
+  "created_at": "2021-12-13T11:35:52Z",
+  "updated_at": "2021-12-14T14:14:56Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/22662",
+  "body": "For a bunch of recent PRs, it seems an optional dependency is currently failing.\n\nThis is the error:\n```\n ________________________________________________________________________________\n_____________ sympy/polys/tests/test_ring_series.py:test_nth_root ______________\nTraceback (most recent call last):\n  File \"/home/runner/work/sympy/sympy/sympy/polys/tests/test_ring_series.py\", line 232, in test_nth_root\n    print(rs_nth_root(8*x, 3, x, 3))\n  File \"/home/runner/work/sympy/sympy/sympy/polys/ring_series.py\", line 989, in rs_nth_root\n    const = R(c**Rational(1, n))  # exponentiation with mpq object\nTypeError: unsupported operand type(s) for ** or pow()\n```"
+}

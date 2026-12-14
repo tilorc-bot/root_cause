@@ -1,0 +1,15 @@
+{
+  "number": 22073,
+  "title": "Interval with oo",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2021-09-11T09:33:47Z",
+  "updated_at": "2021-09-30T23:39:37Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/22073",
+  "body": "Hi:\nwhen use Interval with oo, can not get Lopen or Ropen interval.\n```\nInterval.Lopen(-oo, 5)\nOut[1]: Interval(-oo, 5)\nInterval.Ropen(5, +oo)\nOut[2]: Interval(5, oo)\n```\nhow to solve this？\nThanks"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 18569,
+  "title": "Should lambdify check if the expression has variables not included in the args?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2020-02-04T22:33:04Z",
+  "updated_at": "2020-02-07T23:00:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/18569",
+  "body": "See the discussion at _Originally posted by @asmeurer in https://github.com/sympy/sympy/issues/15037#issuecomment-582147459_\n\nRight now things like `lambdify([m[0, 0], m[0, 1]], m)` and `lambdify(x, y)` are allowed. lambdify doesn't have any checks if the expression is meaningful. Things are a bit muddled here as well because lambdify currently allows retuning SymPy expressions and `sympy` as a module is actually supported. So I think we would need to remove that before we could really change this in any way. Perhaps such a check if the modules list explicitly doesn't include sympy might be useful. Right now we have\n\n```py\n>>> x, y = symbols('x y')\n>>> func = lambdify(x, y, 'numpy')\n>>> func(0)\ny\n```\n\n"
+}

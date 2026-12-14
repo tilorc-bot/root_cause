@@ -1,0 +1,15 @@
+{
+  "number": 17597,
+  "title": "Have a bot that builds the docstrings on pull requests",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2019-09-09T20:38:43Z",
+  "updated_at": "2020-05-03T03:29:22Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/17597",
+  "body": "For example @sylee957 has done this manually in some PRs, like https://github.com/sympy/sympy/pull/17581. \n\nIt would be great if a bot could detect if a docstring was added or changed in a pull request and build the docs then post a screenshot of it. \n\nI'm not sure technically how to do it. It might not be easy. \n\nI signed SymPy up for the GitHub actions beta. We haven't gotten in yet, but I think this would be a good thing to put on there, since it should make it easier to do the comment posting, but also be easier to do the building than in the Heroku bot. \n\nIn the meantime, does anyone have any thoughts on how we might do this? I'm not really sure how to \n\n1. Detect which docstrings are changed/added\n2. Extract a screenshot from the rendered docs for a specific docstring\n\nCC @sympy/gsod "
+}

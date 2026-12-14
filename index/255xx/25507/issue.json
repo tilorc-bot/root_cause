@@ -1,0 +1,15 @@
+{
+  "number": 25507,
+  "title": "the solver doesn't work if some equations are multiplied by -1",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2023-08-14T11:00:45Z",
+  "updated_at": "2023-08-14T11:53:52Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/25507",
+  "body": "[Someone on HN](https://news.ycombinator.com/item?id=37106560) drew my attention to this.\nIf one multiplies some equations by -1, the solver doesn't work anymore.\nThis happens if `e = P[i]-P[j]` is rewritten as `e = P[j]-P[i]`.\n\nAccording to Wikipedia this is a [Type 2 elementary row operation](https://en.wikipedia.org/wiki/System_of_linear_equations#Row_reduction) and shouldn't affect the result.\n\nThe system of equations is built by the following program.\nIt should have a unique solution with `yh=9`.\nBut after the change mentioned above it finds `yh=-3`.\n\nTested this on the SymPy 1.12 release.\n\n```py\n# o,y,p,b,g\nfrom sympy import *\now,oh,yw,yh,pw,ph,bw,bh,gw,gh = symbols('o_w o_h y_w y_h p_w p_h b_w b_h g_w g_h')\nu1 = ow+bw\nu2 = yw+pw+bw\nu3 = oh+yh\nu4 = bh\nu5 = oh+gh+ph\nu6 = yw+gw+bw\nP = [ow*oh,yw*yh,pw*ph,bw*bh,gw*gh]\nU=[u1,u2,u3,u4,u5,u6]\nl=len(U)\nE=[]\nE.append(Eq(oh,3))\nfor i in range(l):\n    for j in range(i):\n        e = U[i]-U[j]\n        E.append(Eq(e,0))\nl=len(P)\nfor i in range(l):\n    for j in range(i):\n        e = P[i]-P[j]\n        E.append(Eq(e,0))\nS = solve(E)\nprint(S)\nL = 3 + S[0][yh]\nprint(\"L=\",L)\n```"
+}

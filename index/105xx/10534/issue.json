@@ -1,0 +1,16 @@
+{
+  "number": 10534,
+  "title": "solveset issue when solving Piecewise with conditions not involving the symbol of interest",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Easy to Revive",
+    "solvers.solveset"
+  ],
+  "created_at": "2016-02-05T19:36:32Z",
+  "updated_at": "2026-11-04T17:39:36Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/10534",
+  "body": "```\n>>> solveset_real(Piecewise((x, y<0), (x + 1, True)), x)\nEmptySet()\n```\n\nI think the solution should be `Piecewise((0, y < 0), (-1, True))`.\n"
+}

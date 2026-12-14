@@ -1,0 +1,15 @@
+{
+  "number": 24310,
+  "title": "RFC: exclude tests and rubi from wheel",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "RFC"
+  ],
+  "created_at": "2022-11-26T02:57:10Z",
+  "updated_at": "2022-11-26T11:04:58Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/24310",
+  "body": "As we are planning to move to pytest, it may make sense to exclude `sympy.test` and all test files from binary wheel, as they provide no value to end users and contributes to wheel size.\nAlso, since rubi is broken, it shouldn't be included either."
+}

@@ -1,0 +1,13 @@
+{
+  "number": 27227,
+  "title": "should pass `s.rendering_kw` here",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-11-06T13:47:16Z",
+  "updated_at": "2026-10-07T20:24:24Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/27227",
+  "body": "The call to `matplotlib.axes.Axes.plot` should be passed the series `rendering_kw` , e.g.,\n\n```\n          rendering_kw = s.rendering_kw\n           if s.is_2Dline:\n                if s.is_parametric:\n                    x, y, param = s.get_data()\n                else:\n                    x, y = s.get_data()\n                if (isinstance(s.line_color, (int, float)) or\n                        callable(s.line_color)):\n                    segments = self.get_segments(x, y)\n                    collection = self.LineCollection(segments,**rendering_kw)\n                    collection.set_array(s.get_color_array())\n                    ax.add_collection(collection)\n                else:\n                    lbl = _str_or_latex(s.label)\n                    line, = ax.plot(x, y, label=lbl, color=s.line_color,**rendering_kw)\n```\n\nin `sympy.plotting.backends.matplotlibbackend.MatplotlibBackend._process_series` .\n\nThis will allows users to modify the plotting style of SymPy plots to their hearts content 😄 \n\nYours,\n_Christian_ "
+}

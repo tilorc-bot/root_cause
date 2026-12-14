@@ -1,0 +1,15 @@
+{
+  "number": 23300,
+  "title": "Improve SEO by adding meta description to pages",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2022-03-31T02:23:38Z",
+  "updated_at": "2022-04-03T21:43:13Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/23300",
+  "body": "_This will likely be a long-term improvement because the meta description (1-2 sentences) for each page probably needs to be written manually. Perhaps we could use a machine learning algorithm to generate a suggested summary for each page. Then, as people have time, they could tweak each auto-generated summary to read more naturally._\n\nIn terms of search engine optimization (SEO), one thing that Lighthouse notes that the pages are missing is a meta description: \"Meta descriptions may be included in search results to concisely summarize page content.\" I learned that [Sphinx can support meta descriptions](https://docs.readthedocs.io/en/stable/guides/technical-docs-seo-guide.html) using reStructuredText like\n\n```\n.. meta::\n    :description lang=en:\n```\n\n[Read The Docs states](https://docs.readthedocs.io/en/stable/guides/technical-docs-seo-guide.html#use-meta-tags):\n>Typically search engines will use the first few sentences of a page if no meta description is provided.\n\nSo if we don't supply anything, search engines will extract some text from the page. As these Google search results for \"sympy solve\" demonstrate, that may not be the most helpful text for a searcher to decide if the page is relevant:\n<img width=\"686\" alt=\"Screen Shot 2022-03-28 at 5 46 59 PM\" src=\"https://user-images.githubusercontent.com/1335522/160492848-9cf9fdff-435c-4969-b69a-3e7cc005810c.png\">\n\nHere's the guidance for a meta description:\n> - Your meta description should have the most relevant content of the page. A searcher should know whether they’ve found the right page from the description.\n> - The meta description should be between 150-300 characters and it may be truncated down to around 150 characters in some situations.\n> - Meta descriptions are used for display but not for ranking.\n\nSo to improve on what's automatically extracted, I think the descriptions would need to be generated manually. Having said that, arguably the meta description should also be the first (or nearly) text that the visitor encounters, at the top of the page. For example, on our [Matrices page](https://docs.sympy.org/dev/modules/matrices/matrices.html), the first text the visitor encounters is:\n\n> ## Matrices (linear algebra)\n> ### Creating Matrices\n> The linear algebra module is designed to be as simple as possible. First, we import and declare our first Matrix object:\n\nIt would definitely benefit from a better overview of the topic, which could be the same as the meta description.\n\nSo perhaps we should update the documentation style guide to include a 1-2 sentence overview for each page, which would also be used as the meta description. I haven't investigated whether there's some way to automate tagging that overview as the meta description."
+}

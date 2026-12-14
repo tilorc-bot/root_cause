@@ -1,0 +1,13 @@
+{
+  "number": 31470,
+  "title": "vector_integrate: flux orientation ignores the order of the parameters when bounds depend on each other",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-12-01T21:17:37Z",
+  "updated_at": "2026-12-06T19:41:41Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/31470",
+  "body": "For a flux integral over a `ParametricRegion`, `vector_integrate` normally takes the orientation from the order of the parameters. For a square, `(x, y)` gives the normal `+k` and `(y, x)` gives `-k`:\n\n```python\n>>> from sympy.vector import CoordSys3D, ParametricRegion, vector_integrate\n>>> from sympy.abc import x, y\n>>> C = CoordSys3D('C')\n>>> vector_integrate(C.k, ParametricRegion((x, y), (x, 0, 1), (y, 0, 1)))\n1\n>>> vector_integrate(C.k, ParametricRegion((x, y), (y, 0, 1), (x, 0, 1)))\n-1\n```\n\nWhen the bounds of one parameter depend on the other, the order of the parameters makes no difference. The orientation is set by which bounds depend on which:\n\n```python\n>>> vector_integrate(C.k, ParametricRegion((x, y), (x, 0, 1), (y, 0, 1 - x)))\n-1/2\n>>> vector_integrate(C.k, ParametricRegion((x, y), (y, 0, 1 - x), (x, 0, 1)))\n-1/2\n>>> vector_integrate(C.k, ParametricRegion((x, y), (x, 0, 1 - y), (y, 0, 1)))\n1/2\n```\n\nSo a triangle with the parameters `(x, y)` gets the normal `-k`, while a square with the same parameters gets `+k`.\n\nThe surface branch of `ParametricIntegral.__new__` takes `u, v` for `r_u.cross(r_v)` from `_bounds_case`, which returns the order of integration. Without dependent bounds that is the order of the parameters, but with dependent bounds it comes from a topological sort.\n\nThis was raised on the mailing list in 2021 (https://www.mail-archive.com/sympy@googlegroups.com/msg36199.html), where the conclusion was that the order of the parameters should decide the orientation. One way to do that is to compute the normal from `parametricregion.parameters` and use `_bounds_case` only for the order of integration. That would change `test_parametric_surfaceintegrals`, which asserts that `triangle1` and `triangle2` give the same flux, so I'd like to check first that this is the behavior we want.\n\nI used Claude Code (Claude Opus 5.5) to find the cause and to draft this issue.\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 19089,
+  "title": "Incorrect quadric spline ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "functions"
+  ],
+  "created_at": "2020-04-08T05:42:39Z",
+  "updated_at": "2022-12-11T00:17:33Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19089",
+  "body": "``` python\nfrom sympy import *\nDataPointsDomain = [1.,2.,2.5,3.,4.]\nDataPointsRange =  [1.,5.,7.,8.,2.]\nx = symbols('x')\ns = interpolating_spline(2, x, DataPointsDomain, DataPointsRange)\nprint(s.subs(x, 3.4))\ns\n```\nAnalytically the result is 7.04 but spline 6.95818181818186"
+}

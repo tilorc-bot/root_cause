@@ -1,0 +1,17 @@
+{
+  "number": 4248,
+  "title": "implement quantum commutation relations example",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "physics.quantum"
+  ],
+  "created_at": "2008-10-11T20:45:11Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/4248",
+  "body": "bc.. The code in Mathematica is here: http://www.commeare.net/2008/05/03/commutator-relations-in-mathematica/ follow the \"Article: Calculation of commutator relations of quantum\nmechanics in Mathematica\".\n\np. Original issue for \"#4248\":https://github.com/sympy/sympy/issues/4248: \"http://code.google.com/p/sympy/issues/detail?id=1149\":http://code.google.com/p/sympy/issues/detail?id=1149\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n"
+}

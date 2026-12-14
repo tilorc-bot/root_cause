@@ -1,0 +1,17 @@
+{
+  "number": 21907,
+  "title": "nonlinsolve in real domain",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "solvers",
+    "solvers.solveset"
+  ],
+  "created_at": "2021-08-20T11:33:51Z",
+  "updated_at": "2021-08-22T11:02:50Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/21907",
+  "body": "I want to solve this system in real domain: `6*x*(4*x**2 + y**6)=0,18*y**2*(x**2*y**3 - 1)=0`\n\n`nonlinsolve([6*x*(4*x**2 + y**6),18*y**2*(x**2*y**3 - 1)], x, y)` just hangs."
+}

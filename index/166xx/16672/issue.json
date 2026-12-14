@@ -1,0 +1,17 @@
+{
+  "number": 16672,
+  "title": "Missing float points in printed equations",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "core.evalf",
+    "gotcha"
+  ],
+  "created_at": "2019-04-17T12:58:38Z",
+  "updated_at": "2019-04-18T14:10:22Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/16672",
+  "body": "Hi,\nwe just used sympy for the first time and stumbled accross a very annoying bug. When printing a sympy equation, it does not put a dot behind numbers when it is important. Below is an example code:\n\n```\nfrom sympy import *\nx = symbols('x')\nd = diff(1.0/sqrt(x))\nprint('function: ' + str(d))\nr = d.subs(x, 2.0)\nprint('result (sympy), x=2.0: ' + str(r))\nprint('result (py),    x=2.0: ' + str(-0.5/2.0**(3/2)))\n```\n\nWhen putting the printed equation back in python it will calculate 3/2 to 0 as it is an integer expression. Sympy should add (at least in this case) a dot behind the 3.\nI know this is only a problem with python2, which is running out of support (or already is?) but some people might still want to use it."
+}

@@ -1,0 +1,16 @@
+{
+  "number": 22448,
+  "title": "move core/mod.py routines to functions/elementary/integers.py",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "functions"
+  ],
+  "created_at": "2021-11-09T06:19:08Z",
+  "updated_at": "2021-11-10T00:09:43Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/22448",
+  "body": "We should delete the mod.py module and just move all the functions to integers.py (as mentioned in #22347)."
+}

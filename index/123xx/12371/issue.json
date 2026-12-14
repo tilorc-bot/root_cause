@@ -1,0 +1,15 @@
+{
+  "number": 12371,
+  "title": "pde_separate fails for the hydrogen atom equation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2017-03-20T21:15:47Z",
+  "updated_at": "2019-03-11T00:55:36Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/12371",
+  "body": "Trying to solve the Hydrogen atom equation using separation of variables for the radial and angular part (as it is commonly done) it returns ``None``, see code below.\n\n    from sympy import symbols, S, diff, sin, pde_separate, Function, Eq\n    psi = symbols(\"psi\", cls=Function)\n    r, theta, phi, E = symbols(\"r theta phi E\")\n    R, T, ang = symbols(\"R T ang\", cls=Function)\n    u = psi(r, theta,phi)\n    eq = Eq(-S(1)/2*(1/r**2*diff(r**2*diff(u, r), r) +\n            1/(r**2*sin(theta))*diff(sin(theta)*diff(u, theta), theta) +\n            1/(r**2*sin(theta)**2)*diff(u, phi, 2)) - u/r, E*u)\n    sep = pde_separate(eq, u, [R(r), ang(theta, phi)], strategy='mul')\n\nIf one tries a separation that involves the azimut angle alone, it works, though\n\n    from sympy import symbols, S, diff, sin, pde_separate, Function, Eq\n    psi = symbols(\"psi\", cls=Function)\n    r, theta, phi, E = symbols(\"r theta phi E\")\n    Phi, RT = symbols(\"Phi RT\", cls=Function)\n    u = psi(r, theta,phi)\n    eq = Eq(-S(1)/2*(1/r**2*diff(r**2*diff(u, r), r) +\n            1/(r**2*sin(theta))*diff(sin(theta)*diff(u, theta), theta) +\n            1/(r**2*sin(theta)**2)*diff(u, phi, 2)) - u/r, E*u)\n    sep = pde_separate(eq, u, [Phi(phi), RT(r, theta)], strategy='mul')\n\nreturning\n    \n    [Derivative(Phi(phi), phi, phi)/Phi(phi),\n     -2*E*r**2*sin(theta)**2 - r**2*sin(theta)**2*Derivative(RT(r, theta), r, r)/RT(r, theta) - 2*r*sin(theta)**2 - 2*r*sin(theta)**2*Derivative(RT(r, theta), r)/RT(r, theta) - sin(2*theta)*Derivative(RT(r, theta), theta)/(2*RT(r, theta)) + cos(2*theta)*Derivative(RT(r, theta), theta, theta)/(2*RT(r, theta)) - Derivative(RT(r, theta), theta, theta)/(2*RT(r, theta))]"
+}

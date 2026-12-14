@@ -1,0 +1,15 @@
+{
+  "number": 20126,
+  "title": "Add a type check for `_sympify`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.sympify"
+  ],
+  "created_at": "2020-09-21T21:55:41Z",
+  "updated_at": "2020-10-04T10:36:47Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/20126",
+  "body": "It is quite common in sympy library code to use `_sympify` as a way to prepare and validate arguments that should be of type `Basic`. However in may cases the argument should be more precise than just `Basic` e.g. it should be a `Boolean`, `Set`, `Expr`, `MatrixExpr` etc. and that is known at the time `_sympify` is called.\n\nMaybe `_sympify` could have an optional second argument that can be used to specify the expected type so that an error can be raised when the result is not of the expected type. It could be something like:\n```\n>>> _sympify({1}, Set)\n{1}\n>>> _sympify(1, Set)\nSympifyTypeError: Argument was expected to be of type Set but found Integer: 1\n```\nPerhaps the error message could be better than that but the general gist would be that it could be routine to check for the expected types when using `_sympify` but without any boilerplate."
+}

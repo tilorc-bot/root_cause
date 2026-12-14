@@ -1,0 +1,15 @@
+{
+  "number": 10218,
+  "title": "AttributeError when solving Eq(1/x, 2) > 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2015-12-09T03:29:55Z",
+  "updated_at": "2019-08-05T18:19:07Z",
+  "closed_at": null,
+  "comments": 30,
+  "url": "https://github.com/sympy/sympy/issues/10218",
+  "body": "The expression is kind of odd and I'm not sure right now what should be done with it, but I am just documenting the issue:\n\n``` python\n>>> solve(Eq(1/x, 2)>0)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"sympy\\solvers\\solvers.py\", line 814, in solve\n    return reduce_inequalities(f, symbols=symbols)\n  File \"sympy\\solvers\\inequalities.py\", line 608, in reduce_inequalities\n    rv = _reduce_inequalities(inequalities, symbols)\n  File \"sympy\\solvers\\inequalities.py\", line 540, in _reduce_inequalities\n    other.append(_solve_inequality(Relational(expr, 0, rel), gen))\n  File \"sympy\\solvers\\inequalities.py\", line 493, in _solve_inequality\n    return solve_univariate_inequality(ie, s)\n  File \"sympy\\solvers\\inequalities.py\", line 457, in solve_univariate_inequality\n\n    if valid((start + end)/2 if start != S.NegativeInfinity else end - 1):\n  File \"sympy\\solvers\\inequalities.py\", line 430, in valid\n    r = expr.func(v, 0)\n  File \"sympy\\core\\relational.py\", line 407, in __new__\n    r = cls._eval_relation(lhs, rhs)\n  File \"sympy\\core\\relational.py\", line 728, in _eval_relation\n    return _sympify(lhs.__gt__(rhs))\nAttributeError: 'BooleanFalse' object has no attribute '__gt__'\n```\n"
+}

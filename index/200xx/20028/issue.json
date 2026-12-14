@@ -1,0 +1,15 @@
+{
+  "number": 20028,
+  "title": "Provide a way to establish Newton's Law of Universal Gravitation among particles and rigid bodies",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics"
+  ],
+  "created_at": "2020-09-01T05:40:37Z",
+  "updated_at": "2022-04-13T18:06:11Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/20028",
+  "body": "ref issue #20020\n\n@moorepants, I had this in mind\n\nI was thinking that mechanics\\particle.py should have a function to calculate gravitational force of a particle w.r.t to another particle so that if user wishes to calculate for just 2 particle system he could do it directly (scalar value).\nAnd have a similar function in class particle to calculate gravitational potential of the particle at a specified distance."
+}

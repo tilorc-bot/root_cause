@@ -1,0 +1,15 @@
+{
+  "number": 20022,
+  "title": "Wrong answer for   (0/x).subs(x,0)    and   (x/y).subs(x,0).subs(y,0)   ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-08-30T22:52:34Z",
+  "updated_at": "2020-09-09T09:43:03Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/20022",
+  "body": "These should be nan.\n\nThis is correctly set to nan substituting y before x:\n`(x/y).subs(y,0).subs(x,0) `\n\nProbably because   `(x/y).subs(x,0)`    is set to 0 although we do not know the value of y, while `(x/y).subs(y,0)`  is set to `zoo*x`"
+}

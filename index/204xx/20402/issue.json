@@ -1,0 +1,15 @@
+{
+  "number": 20402,
+  "title": "simplify does not simplify Abs(cos(x))*sign(cos(x)) to cos(x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-11-09T09:34:34Z",
+  "updated_at": "2021-01-15T19:58:47Z",
+  "closed_at": null,
+  "comments": 19,
+  "url": "https://github.com/sympy/sympy/issues/20402",
+  "body": "`simplify(Abs(x)*sign(x))`  # Returns: **x**. Successful!\n`simplify(Abs(cos(x))*sign(cos(x)))`  # Does not return: **cos(x)**. Unsuccessful!"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 19870,
+  "title": "check for holomorphic for complex number",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "functions"
+  ],
+  "created_at": "2020-07-31T23:03:31Z",
+  "updated_at": "2020-07-31T23:29:32Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19870",
+  "body": "should there be a check for holomorphic when we do complex differentiability?\n![Screenshot (644)](https://user-images.githubusercontent.com/43755000/89086961-7b620800-d3cd-11ea-9575-149552153057.png)\n"
+}

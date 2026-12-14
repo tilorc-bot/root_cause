@@ -1,0 +1,15 @@
+{
+  "number": 9506,
+  "title": "The documentation for the mechanics linearizer needs to warn users about using Python floats for the op_point.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics"
+  ],
+  "created_at": "2015-06-11T03:09:22Z",
+  "updated_at": "2015-06-11T08:21:00Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9506",
+  "body": "If you pass in a dictionary of floats for the operating point in the linearizer you'll likely get udots left in your linear matrices that do not cancel out due to the floating point error. This needs to be a warning to the user that you should only substitute in SymPy types.\n"
+}

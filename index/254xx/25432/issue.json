@@ -1,0 +1,13 @@
+{
+  "number": 25432,
+  "title": "SymPy numbers and NumPy interoperability",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [],
+  "created_at": "2023-07-27T08:42:07Z",
+  "updated_at": "2023-07-30T03:47:55Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/25432",
+  "body": "\nIs there a way I could configure NumPy or SymPy so that NumPy functions would accept SymPy numbers (e.g. sympy.Rational)?\n\nFor example:\n```python\n>>> import numpy as np\n>>> import sympy\n>>> np.linspace(0, sympy.Rational(1,2), 2)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"<__array_function__ internals>\", line 180, in linspace\n  File \"C:\\Users\\idank\\mambaforge\\lib\\site-packages\\numpy\\core\\function_base.py\", line 130, in linspace\n    dt = result_type(start, stop, float(num))\n  File \"<__array_function__ internals>\", line 180, in result_type\nTypeError: Cannot interpret '0.500000000000000' as a data type\n\n>>> np.isnan(sympy.Rational(1,2))\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nTypeError: ufunc 'isnan' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''\n```\n\nBackground:\nI'm using IPython+SymPy+NumPy as a calculator ([details](https://github.com/idanpa/calcpy)).\nFor convenience, I automatically convert all divisions and floats to sympy.Rational\n(and display results both as fractions and as decimals)\nAfter such conversions stuff like np.log(2.33) fails.\n\n(SymPy version 1.12, NumPy version 1.25.1)\n\nFrom the discussion: https://groups.google.com/g/sympy/c/dNyL-zvmA1I"
+}

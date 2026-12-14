@@ -1,0 +1,15 @@
+{
+  "number": 3880,
+  "title": "integrate(exp(x)*cos(2*x)*sin(2*x) * (x**3+x**2)/(2*(x**2+x+1)) , x) doesn't finish",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2008-04-12T01:33:27Z",
+  "updated_at": "2021-04-23T22:51:59Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/3880",
+  "body": "bc.. Here is an example of a difficult integral:\n```\nintegrate(exp(x)*cos(2*x)*sin(2*x) * (x**3+x**2)/(2*(x**2+x+1)) , x)\n```\np. Original issue for \"#3880\":https://github.com/sympy/sympy/issues/3880: \"http://code.google.com/p/sympy/issues/detail?id=781\":http://code.google.com/p/sympy/issues/detail?id=781\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n"
+}

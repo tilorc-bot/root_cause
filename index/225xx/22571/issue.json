@@ -1,0 +1,15 @@
+{
+  "number": 22571,
+  "title": "Converting Range to FiniteSet?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2021-11-30T15:33:32Z",
+  "updated_at": "2021-12-01T23:07:09Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/22571",
+  "body": "Is it possible to convert a `Range` to a `FiniteSet`? If not, what would a suitable way be to do that, i.e., how should it be done?\n\nFor example, an `ImageSet` will evaluate for a `FiniteSet`, but not for a (finite) `Range`.\n\n```\nIn [26]: imageset(Lambda(x, x**2), Range(2))\nOut[26]: \n⎧ 2 │           ⎫\n⎨x  │ x ∊ {0, 1}⎬\n⎩   │           ⎭\n\nIn [27]: imageset(Lambda(x, x**2), FiniteSet(0, 1))\nOut[27]: {0, 1}\n```\n\nSwapping these two if-statements (and making Range identify itself as a FiniteSet if it is iterable) works, but will also lead to that any Set operations with `Range` will result in a `FiniteSet` and these do not compare identically (although there may be a better way to do comparisons, but it is also quite convenient to keep a `Range` as a `Range` in some situations).\nhttps://github.com/sympy/sympy/blob/c551272cdda6220c9fa237fa8b74dc56fd71875a/sympy/sets/fancysets.py#L497-L501"
+}

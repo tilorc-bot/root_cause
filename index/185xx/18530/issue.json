@@ -1,0 +1,15 @@
+{
+  "number": 18530,
+  "title": "Add new property for normal matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-02-01T13:44:39Z",
+  "updated_at": "2020-02-02T18:32:15Z",
+  "closed_at": null,
+  "comments": 23,
+  "url": "https://github.com/sympy/sympy/issues/18530",
+  "body": "```python\ndef is_normal_matrix(self):\n    \"\"\"Checks if the matrix is a normal matrix.\n\n    Examples\n    ========\n\n    >>> from sympy.matrices import Matrix\n    >>> A = Matrix([[1, 1, 0], [0, 1, 1], [1, 0, 1]])\n    >>> A.is_normal_matrix\n    True\n\n    Notes\n    =====\n\n    A matrix $A$ is a normal matrix if and only if $A A^H = A^H A$\n\n    This is also equivalent that $A$ is diagonalizable by a\n    unitary matrix.\n\n    References\n    ==========\n\n    .. [1] https://en.wikipedia.org/wiki/Normal_matrix\n    \"\"\"\n    from sympy.core.logic import fuzzy_bool\n    \n    if not self.is_square:\n        return False\n\n    A = self\n    AH = A.H\n    return fuzzy_bool(Eq(A*AH, AH*A))\n```\n\nI've found an additional lemma that can be useful for finding matrix diagonalizability, without computing the eigenvectors.\nI'm thinking of adding this as a separate property, and make use of this inside `is_diagonalizable` as well."
+}

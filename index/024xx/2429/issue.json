@@ -1,0 +1,16 @@
+{
+  "number": 2429,
+  "title": "solving square root with non-negative result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "solvers.solve"
+  ],
+  "created_at": "2013-09-02T00:08:43Z",
+  "updated_at": "2020-03-07T00:31:51Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/2429",
+  "body": "I think this should return one result rather than two:\n\n```\nfrom sympy import *\na,b=symbols(\"a,b\",real=True,negative=False)\ntest=Eq(a**2,b)\ntest\n-->  a**2 == b\nsolve(test,a)\n--> [-sqrt(b), sqrt(b)]\n\n```\nI'm guessing there's a test for is_positive rather than testing not is_negative.\n"
+}

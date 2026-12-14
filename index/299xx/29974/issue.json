@@ -1,0 +1,16 @@
+{
+  "number": 29974,
+  "title": "Ensure that blacklisted doctests are run elswhere (or run when optional dependencies are installed)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "physics.biomechanics"
+  ],
+  "created_at": "2026-06-28T05:50:35Z",
+  "updated_at": "2026-11-12T00:56:29Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/29974",
+  "body": "There are several rst files blacklisted in bin/doctest. It seems it is because they have optional dependencies to run: https://github.com/sympy/sympy/pull/25525/changes but in #29934 there is evidence that those doctests have errors, so maybe they are not being run in CI. I believe I remember another instance of this being mentioned before. We need to check these and make sure CI does run them and that they will run if the optional dependencies are present."
+}

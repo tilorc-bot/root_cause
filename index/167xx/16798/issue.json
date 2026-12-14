@@ -1,0 +1,17 @@
+{
+  "number": 16798,
+  "title": "Simple inverse operation fails to simplify for MatrixSymbol",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "matrices.expressions",
+    "simplify"
+  ],
+  "created_at": "2019-05-09T18:09:19Z",
+  "updated_at": "2019-05-13T05:43:53Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/16798",
+  "body": "```python\nfrom sympy import *\nfrom sympy.abc import N\nX = MatrixSymbol('X', N, 1)\nsimplify((X.T * X).inverse()*X.T * X)\n# Fails\n#> (X.T*X)^-1*X.T*X\n# Works\nsimplify((X.T * X).inverse()*(X.T * X))\n#> I\n```\n\n<sup>Created on 2019-05-09 by the [reprexpy package](https://github.com/crew102/reprexpy)</sup>\n\nMaybe related: https://github.com/sympy/sympy/issues/9564, https://github.com/sympy/sympy/issues/6249"
+}

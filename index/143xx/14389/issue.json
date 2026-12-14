@@ -1,0 +1,15 @@
+{
+  "number": 14389,
+  "title": "AlgebraicNumber should be a domain element?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2018-03-05T07:44:29Z",
+  "updated_at": "2019-02-26T02:27:05Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/14389",
+  "body": "I think, this was a mistake to make it an Expr.  The last class - represents very rough idea of mathematical expression, but AlgebraicNumber - much more structure-rich representation for elements of some *special* algebraic number field.  This also can't be a canonical way to represent algebraic numbers, because such a representation will not be unique (e.g. sqrt(2) is an element of Q(sqrt(2)) and Q(sqrt(2) + sqrt(3))).\n\nProbably, this should be a subclass of the DomainElement (ANP will be deprecated), much like ModularInteger or PolyElement.  And it shouldn't be in a hierarchy, derived from Basic."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 20535,
+  "title": "Error thrown by `integrate`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2020-12-03T07:10:10Z",
+  "updated_at": "2020-12-03T13:41:06Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/20535",
+  "body": "```python\nfrom sympy import *\n_z = Dummy('z')\na = symbols('a', positive=True)\nx = Integral(exp(-_z), (_z, Intersection(Interval(0, oo), Interval(a, oo))))\nprint(x.doit())\n```\n\n_Originally posted by @Maelstrom6 in https://github.com/sympy/sympy/issues/20529#issuecomment-737711255_"
+}

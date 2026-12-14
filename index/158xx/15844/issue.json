@@ -1,0 +1,15 @@
+{
+  "number": 15844,
+  "title": "Implicitly converting floats to Rational in SymPy APIs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-01-25T12:54:51Z",
+  "updated_at": "2019-05-29T21:45:49Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/15844",
+  "body": "Does SymPy have any policy on implicit conversion of `float` to `Rational` at API entry points?\n\nIt seems to me like there are many functions that work a lot better if you pass in Rationals even for simple numbers like 0.1. I would consider that important advice to users: pass in exact inputs where possible.\n\nOn the other hand there are lots of users who really want to be able to write `0.1` instead of `S(1)/10` etc and have SymPy treat it the same. I see this come up often in issues/questions so I think the current behaviour breaks common user expectations.\n\nOTOH I might prefer `0.1` to be treated as exactly `S('0.1000000000000000055511151231257827021181583404541015625')` but I suspect I would be in the minority among users.\n\nI'm asking this because `Point` auto-converts float to Rational (inexactly using `nsimplify`). `Circle` passes some arguments to `Point` but keeps the radius itself so\n```\nIn [38]: Circle([0.1,0.1],0.1)                                                                                                                 \nOut[38]: Circle(Point2D(1/10, 1/10), 0.100000000000000)\n```\n\nThe fix proposed in #15816 is to convert the radius as well but actually I wonder if the mistake is the fact that `Point` does auto-conversion.\n\nThis then leads on to questions like what should `is_tangent` do in the presence of floats. Normally a floating point routine for a question like that would be based on some tolerance `return abs(dist) < tol`. Maybe the answer should be put back to users: don't use floats or don't use functions like is_tangent with floats etc.\n\nSee also #11484."
+}

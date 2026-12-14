@@ -1,0 +1,15 @@
+{
+  "number": 23043,
+  "title": "nonlinsolve loses solutions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nonlinsolve"
+  ],
+  "created_at": "2022-02-08T10:29:01Z",
+  "updated_at": "2022-02-08T21:56:18Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/23043",
+  "body": "`nonlinsolve([lamda*y**2 + 16*mu*x + 16*x, 2*y*(lamda*x + mu + 1), x*y**2, 8*x**2 + y**2 - 24], x,y,lamda,mu)` gives `FiniteSet((-sqrt(3), 0, lamda, -1), (sqrt(3), 0, lamda, -1))`.\n\nBut `(0, -2*sqrt(6), 0, -1)` and `(0, 2*sqrt(6), 0, -1)` are also solutions."
+}

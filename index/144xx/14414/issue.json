@@ -1,0 +1,15 @@
+{
+  "number": 14414,
+  "title": "Should QQ[x, y, ...] syntax be removed?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2018-03-07T10:19:54Z",
+  "updated_at": "2019-02-26T02:22:56Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/14414",
+  "body": "That's a syntactic sugar for ``QQ.poly_ring(x, y, ...)``.  Clearly, it's coming from standard mathematical notation, but I doubt that this syntax is pythonic.\n\nFor more fun, ``__call__`` overridden to create elements of the domain, not construct field of fractions (with ``.frac_field()``), as you might guess from the above example with rings.\n"
+}

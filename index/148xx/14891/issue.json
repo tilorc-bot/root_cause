@@ -1,0 +1,16 @@
+{
+  "number": 14891,
+  "title": "And expression from sympify appears out of order",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen",
+    "logic"
+  ],
+  "created_at": "2018-07-10T19:40:30Z",
+  "updated_at": "2021-08-11T11:30:13Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14891",
+  "body": "Is there any reason the print  of the And expression become out of order?\n\n```\nIn [1]: import sympy\nIn [2]: sympy.sympify('And(C > foo(1, 2, 3), b <= bar(2, 3, 4))')\n(b <= bar(2, 3, 4)) & (C > foo(1, 2, 3))\n```\nI understand for & it's equivalent, but if for && context during say a element-wise evaluation, won't it be undesirable if the order actually matter where the short-cutting behavior is not the same as the original input?\n\nThis is on 1.1.1 on Linux.\n"
+}

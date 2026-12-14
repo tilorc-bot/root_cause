@@ -1,0 +1,15 @@
+{
+  "number": 10822,
+  "title": "simplify expressions containing cmplx nums and im()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2016-03-14T08:34:43Z",
+  "updated_at": "2019-03-19T23:17:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/10822",
+  "body": "``` py\nk = symbols('k')\nsimplify(exp(I*(k-k.conjugate())) - \n         exp(-2*im(k))))\n\n# returns (instead of 0)\nexp(I*k)*exp(-I*conjugate(k)) - exp(-2*im(k))\n```\n\nalso see #5395 and its fix in #1923\n\nIf the expression gets expanded (`complex=True`) then `simplify` returns the desired result. Is it really intended to manually expand the above expression in order to simplify it to 0?\n"
+}

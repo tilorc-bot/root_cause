@@ -1,0 +1,15 @@
+{
+  "number": 7759,
+  "title": "Eigenvals() and berkowitz_eigenvals() with a matrix 6x6 filled with symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2014-07-20T00:01:46Z",
+  "updated_at": "2014-08-04T15:57:15Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/7759",
+  "body": "I am working with matrixes 6x6 (filled with symbols) and I use eigenvalues() or berkowitz_eigenvals() to find the eigenvalues. I run the method and it takes hours and I do not get any result, apparently it is always computing something. Is there any possibility to improve the method? I mean, by doing an assumption, or a simplify. \n"
+}

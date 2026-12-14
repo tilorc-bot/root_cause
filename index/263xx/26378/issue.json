@@ -1,0 +1,16 @@
+{
+  "number": 26378,
+  "title": "Relational simplification limitation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.relational",
+    "simplify"
+  ],
+  "created_at": "2024-03-20T23:28:17Z",
+  "updated_at": "2024-03-26T19:34:54Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/26378",
+  "body": "Consider `a > 0` and `b > 0` then `a/(a+b)` is between 0 and 1, however this, to sympy, is more or less obvious, depending on how we manipulate the expression:\n\n![image](https://github.com/sympy/sympy/assets/998040/5342c8ae-a5f3-440e-bc6a-2655ccce2913)\n\nSide notes:\n- I think I have observed that Relational are better simplified when one hand side is zero."
+}

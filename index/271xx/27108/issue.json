@@ -1,0 +1,16 @@
+{
+  "number": 27108,
+  "title": "Wrong integration involving Dirac Delta",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.definite"
+  ],
+  "created_at": "2024-09-24T15:06:56Z",
+  "updated_at": "2024-09-24T20:14:20Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/27108",
+  "body": "```x = symbols(\"x\", real=True)\ninf_bounds = (-sp.oo, sp.oo)\nf = exp(-abs(x))\nintegrate(f * f, (x, *inf_bounds))\n```\ngives the correct result, 1.\nThen, subtracting a Dirac Delta from the first f:\n```\ng = 2 * sp.functions.special.delta_functions.DiracDelta(x)\nintegrate((f - g) * f, (x, *inf_bounds))\n```\ngives 1 again. So the Dirac Delta is dropped, it doesn't change the result. The correct result is -1.\nCuriously, if we evaluate a simple product of f * g:\n```\nintegrate(g * f, (x, *inf_bounds))\n```\nit correctly returns 2. So only if the Dirac Delta is in a subexpression, it gets ignored. If we expand the parentheses, the calculation is still wrong (1)."
+}

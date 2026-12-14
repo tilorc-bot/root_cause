@@ -1,0 +1,15 @@
+{
+  "number": 10770,
+  "title": "Adding a row or a column to an empty matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2016-03-09T09:53:41Z",
+  "updated_at": "2019-03-19T23:49:09Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/10770",
+  "body": "There are methods `row_insert()`, `col_insert()`, `row_join()`, `col_join()`, `row_del()` and `col_del()` for modifying the matrices. Using the delete operations on a matrix, a matrix can be transformed to an empty matrix. But later how to bring that back to a matrix of real shape? Real shape in my sense is to have both number of rows and columns greater than zero. With the existing insert and join methods we are not able to do that to my knowledge.\n"
+}

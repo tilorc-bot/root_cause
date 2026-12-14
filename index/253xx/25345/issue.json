@@ -1,0 +1,13 @@
+{
+  "number": 25345,
+  "title": "Should the Q.ne predicate be removed from the new assumptions?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-07-09T00:05:04Z",
+  "updated_at": "2023-07-16T20:55:38Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/25345",
+  "body": "The existence of `Q.ne` feels redundant to me because `Q.ne(x, y)` is equivalent to `~Q.eq(x, y)`. Why have a predicate that's not necessary?\n\nOne argument I can think of for keeping it is that from a user's perspective it might be more convenient to write `Q.ne(x, y)`  but this isn't particularly compelling to me.\n\nRemoving it would actually make `ask` slightly more powerful:\n```\nfrom sympy import ask, Q\nfrom sympy.abc import x, y\nask(Q.eq(x, y), ~Q.ne(x, y)) # Returns None\n```\nHowever:\n```\nfrom sympy import ask, Q\nfrom sympy.abc import x, y\nask(Q.eq(x, y), ~Q.eq(x, y)) # Returns False\n```\n\nAnother option might be to allow users to give `Q.ne` as input to ask but simplify it to `~Q.eq` in the internals."
+}

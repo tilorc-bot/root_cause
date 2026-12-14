@@ -1,0 +1,16 @@
+{
+  "number": 8330,
+  "title": "Evaluating Sum(binomial(k, n), (n, 0, oo)) raises TypeError",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "core.evalf"
+  ],
+  "created_at": "2014-10-27T06:27:05Z",
+  "updated_at": "2019-03-24T00:54:26Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/8330",
+  "body": "This is probably related to #8329. I've tried this:\n\n``` python\nIn [3]: n = Symbol('n', integer=True, positive=True)\n\nIn [4]: k = Symbol('k', integer=True, positive=True)\n\nIn [5]: Sum(binomial(k, n), (n, 0, oo)).evalf()\n```\n\nand the following was raised\n\n``` pytb\nTraceback (most recent call last):\n  File \"<ipython-input-5-46d6ab81e73d>\", line 1, in <module>\n    Sum(binomial(k, n), (n, 0, oo)).evalf()\n  File \"sympy/core/evalf.py\", line 1326, in evalf\n    result = evalf(self, prec + 4, options)\n  File \"sympy/core/evalf.py\", line 1220, in evalf\n    r = rf(x, prec, options)\n  File \"sympy/core/evalf.py\", line 1121, in evalf_sum\n    v = hypsum(func, n, int(a), prec2)\n  File \"sympy/core/evalf.py\", line 1074, in hypsum\n    raise ValueError(\"Sum diverges like n^%i\" % (-p))\nTypeError: %d format: a number is required, not Add\n```\n\nThen I realized that I run from `n=0`, but I've defined `n` to be positive. So I started over, and this is what happened:\n\n``` python\nIn [3]: n = Symbol('n', integer=True, nonnegative=True)\n\nIn [4]: k = Symbol('k', integer=True, nonnegative=True)\n\nIn [5]: Sum(binomial(k, n), (n, 0, oo)).evalf()\n```\n\nwhich raised\n\n``` pytb\nTraceback (most recent call last):\n  File \"<ipython-input-5-46d6ab81e73d>\", line 1, in <module>\n    Sum(binomial(k, n), (n, 0, oo)).evalf()\n  File \"sympy/core/evalf.py\", line 1326, in evalf\n    result = evalf(self, prec + 4, options)\n  File \"sympy/core/evalf.py\", line 1220, in evalf\n    r = rf(x, prec, options)\n  File \"sympy/core/evalf.py\", line 1121, in evalf_sum\n    v = hypsum(func, n, int(a), prec2)\n  File \"sympy/core/evalf.py\", line 1073, in hypsum\n    if p < 1 or (p == 1 and not alt):\n  File \"sympy/core/relational.py\", line 108, in __nonzero__\n    raise TypeError(\"symbolic boolean expression has no truth value.\")\nTypeError: symbolic boolean expression has no truth value.\n```\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 13290,
+  "title": "solveset returns partial result for periodic Relational ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2017-09-09T18:14:22Z",
+  "updated_at": "2019-02-28T21:36:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/13290",
+  "body": "```\n>>> solveset(cos(x)<S.Half, x, S.Reals)\nInterval.open(pi/3, 5*pi/3)\n```\n\nThis should probably return the union of imageset intervals (if such a thing is possible).\n\nA problem with this result is that representation of Booleans is not correct:\n\n```\n>>> (x>0)|Eq(cos(x), 0)\n(x > 0) | Eq(cos(x), 0)\n>>> _.as_set()\nInterval.open(0, oo)\n```\n\nThis is missing the values for `x = -(2*n + 1)*pi/2` where n is a nonnegative integer."
+}

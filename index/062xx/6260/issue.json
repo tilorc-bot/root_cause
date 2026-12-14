@@ -1,0 +1,15 @@
+{
+  "number": 6260,
+  "title": "solve doesn't return conditions where solution might apply (was: multiplication by I breaks solve)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2012-03-18T15:43:51Z",
+  "updated_at": "2020-03-07T01:10:37Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/6260",
+  "body": "```\nIn [37]: print w1\nsqrt((z + 2)/(z - 2))\n\nIn [38]: solve(w1 - w, z)\nOut[38]: \n⎡  ⎛ 2    ⎞⎤\n⎢2⋅⎝w  + 1⎠⎥\n⎢──────────⎥\n⎢   2      ⎥\n⎣  w  - 1  ⎦\n\nIn [39]: solve(w1*I - w, z)\nOut[39]: []\n\nIf I absorb it in as sqrt(-1), it works:\n\nIn [35]: w2 = sqrt((z + 2)/(2 - z))\n\nIn [36]: solve(w2 - w, z)\nOut[36]: \n⎡  ⎛ 2    ⎞⎤\n⎢2⋅⎝w  - 1⎠⎥\n⎢──────────⎥\n⎢   2      ⎥\n⎣  w  + 1  ⎦\n```\n\nOriginal issue for #6260: http://code.google.com/p/sympy/issues/detail?id=3161\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

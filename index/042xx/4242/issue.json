@@ -1,0 +1,17 @@
+{
+  "number": 4242,
+  "title": "sympy.test(), improve collecting tests",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2008-10-09T03:08:55Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/4242",
+  "body": "bc.. Currently the test file is imported when it is actually being tested.\n\nInstead, all test files should be imported and parsed first (but no test\nfunction will be executed at this point -- only the global module stuff).\nThen the total number of tests and the number of tests per module will be\ncalculated and together with names a unique hash will be calculated and it\ncould be printed out on a special option, e.g.\n\nbin/test --info\n\nwill only print this information, but no tests will actually be run. This\nis useful to quickly determine if all tests were collected. This hash can\nthen be published with each release, or even hardcoded inside sympy at each\nrelease (or even at each commit that changes tests?).\n\nThen, during the testing phase, a useful progressbar should be printed out\nso that one can quickly determine how many tests still need to be run.\n\np. Original issue for \"#4242\":https://github.com/sympy/sympy/issues/4242: \"http://code.google.com/p/sympy/issues/detail?id=1143\":http://code.google.com/p/sympy/issues/detail?id=1143\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n\np. Referenced issues: \"#4243\":https://github.com/sympy/sympy/issues/4243\n"
+}

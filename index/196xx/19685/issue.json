@@ -1,0 +1,15 @@
+{
+  "number": 19685,
+  "title": "Simplification of Sums with the same symbolic, but offsett, upper and lower bounds in cases where the sums can not be unwrapped",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-07-01T20:17:23Z",
+  "updated_at": "2020-09-28T23:36:55Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/19685",
+  "body": "Having recently started using SymPy, Ive stumbled into what seems like a limitation. It seems SymPy is unable to simplify the following expression anyfurther, or solve it for any of the variables.\n\n<img src=\"https://render.githubusercontent.com/render/math?math=\\sum_{i=0}^{n}{x_i} - \\sum_{i=0}^{n-1}{x_i}\">\n\nwhich of corse can be simplified to <img src=\"https://render.githubusercontent.com/render/math?math=x_n\">\nThe same is true for for identical upper bound, but offset lower(i.e <img src=\"https://render.githubusercontent.com/render/math?math=\\sum_{i=0}^{n}{x_i} - \\sum_{i=1}^{n}{x_i}\">), and for function terms instead of indexed variables.(<img src=\"https://render.githubusercontent.com/render/math?math=\\sum_{i=0}^{n}{x(i)} - \\sum_{i}^{n-1}{x(i)}\">)\n\nI am neither familier enough with Python, Sympy or CAS systems to embark on this myself, and I understand this might be more challanging to impliment than it seems, but thought I'd throw this feature request out there."
+}

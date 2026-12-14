@@ -1,0 +1,15 @@
+{
+  "number": 26592,
+  "title": "inconsistent treatment of hyperbolic functions with simplify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2024-05-12T15:10:45Z",
+  "updated_at": "2024-05-14T22:35:04Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/26592",
+  "body": "Here is my Ipython interaction with SymPy:\n\n```\nIn [1]: import sympy as sp\n\nIn [2]: x, y = sp.symbols('x, y', real=True)\n\nIn [3]: sp.simplify(sp.sinh(x)**2 + 1)\nOut[3]: cosh(x)**2\n\nIn [4]: sp.simplify(sp.sinh(x + y)**2 + 1)\nOut[4]: cosh(x + y)**2\n\nIn [5]: sp.simplify(sp.cosh(x)**2 - 1)\nOut[5]: sinh(x)**2\n\nIn [6]: sp.simplify(sp.cosh(x + y)**2 - 1)\nOut[6]: cosh(x + y)**2 - 1\n\n```\n\nThe results of the first three `In[]`- expressions meet my expectations but I would expect the Output of the last expression to yield `sp.sinh(x + y)**2`. \n\n```\nIn [7]: sp.__version__\nOut[7]: '1.12'\n```"
+}

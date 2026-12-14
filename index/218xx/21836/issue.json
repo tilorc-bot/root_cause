@@ -1,0 +1,15 @@
+{
+  "number": 21836,
+  "title": "Wrong number of terms by `nseries`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2021-08-07T10:24:35Z",
+  "updated_at": "2021-08-09T23:13:21Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21836",
+  "body": "```py\nIn [26]: a = (2 + 5/w)**(S(5)/2)*exp((-1 - 5/w)*log(5) + log(1/w)/w + 5*log(2 + 5/w)/w - 6*log(2 + 6/w)/w + 6*log(6)/w)/(2 + 6/w)**(S(5)/2)\n\nIn [27]: a.nseries(w, n=6)\nOut[27]: \n                         2             3          \n5⋅√30   √30⋅w   127⋅√30⋅w    1021⋅√30⋅w     ⎛ 7/2⎞\n───── + ───── - ────────── + ─────────── + O⎝w   ⎠\n 216     432      233280       6998400            \n\nIn [28]: a.series(w)\nOut[28]: \n                         2             3               4                5        \n5⋅√30   √30⋅w   127⋅√30⋅w    1021⋅√30⋅w    529321⋅√30⋅w    4786841⋅√30⋅w     ⎛ 6⎞\n───── + ───── - ────────── + ─────────── - ───────────── + ────────────── + O⎝w ⎠\n 216     432      233280       6998400      12597120000     377913600000\n```\n\nThe cause of this is [this line](https://github.com/sympy/sympy/blob/4dcadb8bd625f835e645684964c690847991ebda/sympy/core/mul.py#L1900) - \n```py\nIn [6]: p = ((2 + 6/w)**(-S(5)/2)).series(w)\n\nIn [7]: q = ((2 + 5/w)**(S(5)/2)).series(w)\n\nIn [8]: p*q\nOut[8]: \n⎛    5/2         7/2          9/2          11/2        ⎞ ⎛                                    3/2         5/2       7/2       9/2         11/2        ⎞\n⎜√6⋅w      5⋅√6⋅w      35⋅√6⋅w      35⋅√6⋅w        ⎛ 6⎞⎟ ⎜25⋅√5   25⋅√5   15⋅√5   √5⋅√w   √5⋅w      3⋅√5⋅w      √5⋅w      √5⋅w      9⋅√5⋅w        ⎛ 6⎞⎟\n⎜─────── - ───────── + ────────── - ─────────── + O⎝w ⎠⎟⋅⎜───── + ───── + ───── + ───── - ─────── + ───────── - ─────── + ─────── - ────────── + O⎝w ⎠⎟\n⎝  216        1296       15552         31104           ⎠ ⎜  5/2     3/2    2⋅√w     2        40        1000       2000     10000      400000          ⎟\n                                                         ⎝ w       w                                                                                  ⎠\n\nIn [9]: _.expand()\nOut[9]: \n                            2           3          \n25⋅√30   25⋅√30⋅w   85⋅√30⋅w    47⋅√30⋅w     ⎛ 7/2⎞\n────── + ──────── - ───────── + ───────── + O⎝w   ⎠\n 216       1296       15552       31104\n ```\n Possibly some sort of recursive handling is needed to ensure sufficient number of terms"
+}

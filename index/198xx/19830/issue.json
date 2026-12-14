@@ -1,0 +1,15 @@
+{
+  "number": 19830,
+  "title": "Abs(z)**2 should be simplified to `z*conjugate(z)`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-07-24T08:46:35Z",
+  "updated_at": "2020-07-29T12:46:31Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/19830",
+  "body": "This affects simplification in #19827:\n```python\n>>> from sympy import *\n>>> z = symbols('z', real=False)\n>>> az2 = Abs(z)**2\n>>> zzc = z*conjugate(z)\n\n# sympy doesn't know these are equal\n>>> Eq(z*conjugate(z), Abs(z)**2).simplify()\nEq(z*conjugate(z), Abs(z)**2)\n\n# but works it out if defined componentwise\n>>> x, y = symbols('x y', real=True)\n>>> q = x + y*I\n>>> Eq(q*conjugate(q), Abs(q)**2).simplify()\nTrue\n\n# which means trig identities apply to the latter but not the former:\n>>> (Abs(sin(q))**2 + Abs(cos(q))**2).simplify()\ncosh(2*y)  # great\n>>> (Abs(sin(z))**2 + Abs(cos(z))**2).simplify()\nAbs(sin(z))**2 + Abs(cos(z))**2  # fail\n\n# manually converting `Abs(z)**2` to `z*conjugate(z)` lets the trig simplification jump in:\n>>> (sin(z)*conjugate(sin(z)) + cos(z)*conjugate(cos(z))).simplify()\ncos(z - conjugate(z))\n```\n\n\n\n"
+}

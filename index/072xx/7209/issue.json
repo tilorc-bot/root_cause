@@ -1,0 +1,16 @@
+{
+  "number": 7209,
+  "title": "timeit test failure",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2013-11-25T09:37:50Z",
+  "updated_at": "2019-04-15T00:02:56Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7209",
+  "body": "When I run tests on my system, a timing test fails because it takes just over a microsecond instead of nanoseconds to complete. We probably shouldn't have a timing test that test for an absolute time like this. Is there are better way to run the test?\n```\n  File \"...\\sympy\\utilities\\tests\\test_timeutils.py\", line 10,\n in test_timed\n    assert result[0] == 100000 and result[3] == \"ns\"\nAssertionError\n```"
+}

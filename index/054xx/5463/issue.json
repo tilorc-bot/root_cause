@@ -1,0 +1,16 @@
+{
+  "number": 5463,
+  "title": "Print Ands of inequalities returned from solve() better",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "logic",
+    "printing"
+  ],
+  "created_at": "2011-05-11T14:01:16Z",
+  "updated_at": "2020-03-07T00:35:17Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/5463",
+  "body": "```\nFrom issue 4745 comment 37:\n\n\"\"\"\nAt the very least, can we sort the output in the And better?  Something like\n\nx ≤ 0.6640625 ∧ 0.65625 ≤ x\n\nis harder to read than\n\n0.65625 ≤ x ∧ x ≤ 0.6640625\n\nand even better would be\n\n0.65625 ≤ x ≤ 0.6640625.\n\"\"\"\n```\n\nOriginal issue for #5463: http://code.google.com/p/sympy/issues/detail?id=2364\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #4745\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

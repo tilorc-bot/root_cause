@@ -1,0 +1,16 @@
+{
+  "number": 14718,
+  "title": "Leading underscores and `latex()`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Easy to Fix",
+    "printing"
+  ],
+  "created_at": "2018-05-15T13:53:42Z",
+  "updated_at": "2026-02-20T14:51:22Z",
+  "closed_at": null,
+  "comments": 28,
+  "url": "https://github.com/sympy/sympy/issues/14718",
+  "body": "A symbol that starts or ends with an underscore will not have that underscore escaped when converting to LaTeX with the `sympy.latex` function, breaking the syntax. For example:\n```python\n>>> latex(2 * Symbol('_x'))\n'2 _x'\n```\nThis is confusing, given how some functions generate underscore-prefixed symbols to avoid name collisions:\n```python\n>>> minpoly(Symbol('x'))\n_x - x\n```"
+}

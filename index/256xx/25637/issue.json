@@ -1,0 +1,13 @@
+{
+  "number": 25637,
+  "title": "Octonion",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-09-06T20:36:54Z",
+  "updated_at": "2024-02-15T23:40:52Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25637",
+  "body": "Hey guys, \n\nI saw that in the module `algebras` there is a script about `quaternion`. But what about one for [octonion](https://en.wikipedia.org/wiki/Octonion?scrlybrkr=d74b20d1)?\n\nit would be a nice idea to add this important new algebra to sympy. \n\nWhat do you think? Are there any plans for this already?"
+}

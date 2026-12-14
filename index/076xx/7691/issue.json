@@ -1,0 +1,15 @@
+{
+  "number": 7691,
+  "title": "Make things like arg() easier to compute",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2014-07-04T05:13:31Z",
+  "updated_at": "2019-04-07T21:11:54Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7691",
+  "body": "To compute the `arg(x**a)`, I had to do the following: `collect((a*log(x)).expand(complex=True).subs(sqrt(re(x)**2 + im(x)**2), abs(x)).subs(arg(abs(x)), 0).subs(re(x) + I*im(x), x), I)` (this is skipping a few steps, particularly that `x**a = exp(a*log(x))` and `arg(exp(z)) = im(z)`). \n\nThere are several things that SymPy could be doing better here. To name a few:\n- It should avoid `sqrt(re(x)**2 + im(x)**2)` in favor of `abs(x)`. \n- There should be a way to avoid unnecessary `re(x) + I*im(x)`. I can see why it does this, though, because it wants to expand things to look like `a + b*I` as much as possible. \n- It should know that `x**a = exp(a*log(x))`. Among other things, it should be possible to represent the latter, even if `a` has the assumptions on it so that the two are always equal. \n- There should be a better way to reduce `arg(abs(x))` to 0. Also, calling `im(b)` adds a term with this. It should be avoided.\n- The real answer involves `2*pi*I*n`. It should be easy to add that in. \n"
+}

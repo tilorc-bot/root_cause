@@ -1,0 +1,13 @@
+{
+  "number": 26626,
+  "title": "Formal Power Series with even or odd terms shouldn't return Piecewise formula for coefficients",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-05-27T08:02:36Z",
+  "updated_at": "2024-05-30T23:19:13Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26626",
+  "body": "In relation to Stack Overflow question about the [Formal Power Series of the Sine function](https://stackoverflow.com/questions/25172492/how-to-find-the-nth-term-of-a-taylor-series-in-sympy/78524208#78524208), it appears that current [fps](https://docs.sympy.org/latest/modules/series/formal.html#sympy.series.formal.fps) function returns a Formal Power Series with a coefficient formula which is a [Piecewise](https://docs.sympy.org/latest/modules/functions/elementary.html)-defined function (base on the oddity of the index k). Instead, the result would be simpler if the series was reindexed (k = 2n+1).\n\nSo here is an illustrative example to obtain the n<sup>th</sup> term of the power series of the sine function (which has only *odd* nonzero terms):\n\n```python\nfrom sympy import simplify, fps, sin\nfrom sympy.abc import x, n\nsin_fps = fps(sin(x))\n```\nHere is the LaTeX display of the series, which isn't as compact as classically written since the series summation is done for all integers while only odd terms are non zeros.\n[![LaTeX display of Formal Power Series of sine computed by sympy.fps(sin(x))][1]][1]\n\nThis expression can be simplified by replacing k by 2*n+1, but it requires quite some work: \n\n1. extract coefficient formula\n2. extract the formula of the odd term from within [Piecewise](https://docs.sympy.org/latest/modules/functions/elementary.html) expression\n3. substitute k replaced by 2n+1\n\nExtraction of odd term formula:\n```\nak = sin_fps.ak.formula # Piecewise expression\nak_odd = ak.args[0][0] # digging into Piecewise.args\n```\n[![odd coefficient of the power series of sine][2]][2]\n\nSubstitute k by 2n+1 (this requires some extra work to get a reference to the [Dummy](https://docs.sympy.org/latest/modules/core.html#sympy.core.symbol.Dummy) variable k that got actually used when building the formula):\n```\nk = sin_fps.ak.variables[0]\nak_odd.subs(k, 2*n+1)\n```\n\n[![odd coefficient of the power series of sine with k replaced by 2n+1][3]][3]\n\nand this matches the classical formulation of sine series coefficients by having in mind that *Γ(2n+2) = (2n+1)!* (cf [Gamma function](https://en.wikipedia.org/wiki/Gamma_function)).\n\n  [1]: https://i.sstatic.net/eu4xWVvI.png\n  [2]: https://i.sstatic.net/n39F5APN.png\n  [3]: https://i.sstatic.net/F0aH7TtV.png"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 21615,
+  "title": "Core-Nilpotent Decomposition, Drazin Inverse, Index",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2021-06-14T09:03:53Z",
+  "updated_at": "2021-06-14T10:27:38Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21615",
+  "body": "I have made up some basic algorithms to compute the Core-Nilpotent Decomposition (Meyer, C. D. 2000. Matrix analysis and applied linear algebra.), [Drazin Inverse](https://en.wikipedia.org/wiki/Drazin_inverse), and [Index](https://en.wikipedia.org/wiki/Nilpotent_matrix).\nThis can be implemented if this is optimized or have some requests.\n\n```python3\nfrom sympy import *\n\n\ndef core_nilpotent_decomposition(M):\n    if not M.is_square:\n        raise NonSquareMatrixError\n    \n    if M.rank() == M.rows:\n        X = Matrix.eye(M.rows)\n        Y = Matrix.zeros(M.rows, 0)\n        Q = BlockMatrix([[X, Y]])\n        \n        C = M\n        N = Matrix.zeros(0, 0)\n        B = BlockDiagMatrix(C, N)\n        return Q, B\n    \n    A = M\n    while True:\n        X = Matrix.hstack(Matrix.zeros(A.rows, 0), *A.columnspace())\n        Y = Matrix.hstack(Matrix.zeros(A.rows, 0), *A.nullspace())\n        Q = Matrix.hstack(X, Y)\n        if Q.rank() == A.rows:\n            break\n        A *= M\n    \n    Q = BlockMatrix([[X, Y]])\n    Qexp = Q.as_explicit()\n    B = Qexp.inv() * M * Qexp\n    \n    C = B[:X.cols, :X.cols]\n    N = B[X.cols:, X.cols:]\n    B = BlockDiagMatrix(C, N)\n    \n    return Q, B\n\n\ndef nilpotent_index(M):\n    if not M.is_square:\n        raise NonSquareMatrixError\n    \n    if M.rank() == M.rows:\n        return 0\n    \n    A = M\n    for k in range(1, M.rows + 1):\n        X = Matrix.hstack(Matrix.zeros(A.rows, 0), *A.columnspace())\n        Y = Matrix.hstack(Matrix.zeros(A.rows, 0), *A.nullspace())\n        Q = Matrix.hstack(X, Y)\n        if Q.rank() == A.rows:\n            break\n        A *= M\n    return k\n\n\ndef drazin_inverse(M):\n    if not M.is_square:\n        raise NonSquareMatrixError\n    \n    Q, B = core_nilpotent_decomposition(M)\n    X, Y = Q.blocks\n    C, N = B.get_diag_blocks()\n    \n    D = Matrix.hstack(X*C.inv(), Matrix.zeros(Q.rows, Q.cols - X.cols))\n    D = D * Q.as_explicit().inv()\n    return D\n```\n\n```python3\n# inputs\nA = Matrix([[-2, 0, -4], [4, 2, 4], [3, 2, 2]])\n\nQ, B = core_nilpotent_decomposition(A)\npprint(Q, use_unicode=False)\npprint(B, use_unicode=False)\nk = nilpotent_index(A)\npprint(k, use_unicode=False)\nD = drazin_inverse(A)\npprint(D, use_unicode=False)\n```\n```\n# outputs\n[[-8]  [-1  0]]\n[[  ]  [     ]]\n[[12]  [1   0]]\n[[  ]  [     ]]\n[[8 ]  [0   1]]\n[[2]     0   ]\n[            ]\n[     [-2  4]]\n[ 0   [     ]]\n[     [-1  2]]\n1\n[-1   -1   0]\n[           ]\n[3/2  3/2  0]\n[           ]\n[ 1    1   0]\n```\n"
+}

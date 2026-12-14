@@ -1,0 +1,15 @@
+{
+  "number": 17540,
+  "title": "Nested subscripts does not work.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing.latex"
+  ],
+  "created_at": "2019-08-29T08:52:13Z",
+  "updated_at": "2019-08-30T03:52:40Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17540",
+  "body": "This line illustrates the problem:\n\n`\nimport sympy as sym;\n\nsym.latex(sym.sympify('out_A_B^X^Y'))\n`\n\nresults in:\n\n`out_{A B}^{X^{Y}}'`\n\nshould be similar to how the nested superscript is rendered:\n\n`out_{A_{B}}^{X^{Y}}'`"
+}

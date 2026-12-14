@@ -1,0 +1,15 @@
+{
+  "number": 18898,
+  "title": "Unable to substitute custom function inside Integral",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2020-03-18T09:23:06Z",
+  "updated_at": "2020-03-25T22:20:47Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/18898",
+  "body": "Undefined function can be substituted:\n```python\n>>> from sympy import Integral, symbols, Function\n>>> f1 = Function('f1')\n>>> x,y = symbols('x y')\n>>> integ1 = Integral(f1(x,y), (y,1,2))\n>>> integ1.subs(f1(x,y), x*y)\nIntegral(x*y, (y, 1, 2))\n```\n\nHowever, custom function is not substituted:\n```python\n>>> class f2(Function):\n...     pass\n>>> integ2 = Integral(f2(x,y), (y,1,2))\n>>> integ2.subs(f2(x,y), x*y)\nIntegral(f2(x,y), (y, 1, 2))\n```"
+}

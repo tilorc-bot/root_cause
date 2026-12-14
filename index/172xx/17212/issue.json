@@ -1,0 +1,15 @@
+{
+  "number": 17212,
+  "title": "more erroneous printingMathML",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing.mathml"
+  ],
+  "created_at": "2019-07-17T12:18:19Z",
+  "updated_at": "2019-07-24T17:16:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17212",
+  "body": "I am opening another issue, related to #17184\n\n\n```\nsympy.mathml(sympy.true)\n>>> '<booleantrue/>'\nsympy.mathml(sympy.false)\n>>> '<booleanfalse/>'\n```\nwhereas I would expect simply `'<true/>'` and `'<false/>'`\n\n\nThe same goes for logical operators. The mathml for sympy.And and sympy.Or is correct\n```\nsympy.mathml(sympy.And(x, y))\n>>> '<apply><and/><ci>x</ci><ci>y</ci></apply>'\nsympy.mathml(sympy.Or(x, y))\n>>> '<apply><or/><ci>x</ci><ci>y</ci></apply>'\n```\n\nBut the mathml for those that yielded a 'Not Iterable' error before, the mathml is incorrect:\n\n```\nsympy.mathml(sympy.Implies(x, y))\n>>> '<implies><ci>x</ci><ci>y</ci></implies>'\nsympy.mathml(sympy.Not(x))\n>>> '<not><ci>x</ci></not>'\nsympy.mathml(sympy.Xor(x, y))\n>>> '<xor><ci>x</ci><ci>y</ci></xor>'\n```\n\nand what I believe to be correct:\n```\n>>> '<apply><implies/><ci>x</ci><ci>y</ci></apply>'\n>>> '<apply><not/><ci>x</ci></apply>'\n>>> '<apply><xor/><ci>x</ci><ci>y</ci></apply>'\n```\n\nThat might also be related to the following error, though I decided not to dig this one out:\n\n```\nsympy.mathml(sympy.Piecewise( (0, x <- 1), (f, x <= 1), (g, True)))\n>>> AttributeError: 'str' object has no attribute 'nodeType'\n```\n\n\nWhat's more, sympy functions are not properly translated to mathML\n\n```\nsympy.mathml(sympy.Function('f')(1/x))\n>>> '<apply><f/><apply><power/><ci>x</ci><cn>-1</cn></apply></apply>'\n```\n\nand I believe it should be:\n`>>> '<apply><ci>f</ci><apply><divide/><cn>1</cn><ci>x</ci></apply></apply>'`\n\n\nand for sympy.Lambda:\n```\nsympy.mathml(sympy.Lambda(x, x + 1))\n>>> '<lambda><tuple><ci>x</ci></tuple><apply><plus/><ci>x</ci><cn>1</cn></apply></lambda>'\n```\nexpected:\n`>>> '<lambda><bvar><ci>x</ci></bvar><apply><plus/><ci>x</ci><cn>1</cn></apply></lambda>'`\n\n\n\n"
+}

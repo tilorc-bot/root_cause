@@ -1,0 +1,15 @@
+{
+  "number": 22139,
+  "title": "Integration of piecewise functions may or may not succeed depending on how conditions are written",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2021-09-23T06:44:51Z",
+  "updated_at": "2021-09-24T11:19:38Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/22139",
+  "body": "Here is a case where integrating a piecewise function may or may not succeed depending on the piecewise condition.  Note that in the second case (with `x <= z`), the integration succeeds, but in the first case (with `x/z <= 1`), the integration fails, even though both integrands are equivalent.\n\n```\npw=Piecewise((1, (x >= 0) & (x/z <= 1)), (0, True))/z\npprint(integrate(pw,(z,0,3)))\npw=Piecewise((1, (x >= 0) & (x <= z)), (0, True))/z\npprint(integrate(pw,(z,0,3)))\n```"
+}

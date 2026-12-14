@@ -1,0 +1,15 @@
+{
+  "number": 20701,
+  "title": "Weird behaviour of sympy.core.numbers.Float in sympy 1.7.1",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.numbers"
+  ],
+  "created_at": "2020-12-30T15:07:56Z",
+  "updated_at": "2021-01-10T07:41:00Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/20701",
+  "body": "I discovered a weird behaviour of sympy's Float class today. I updated to the current version 1.7.1 of sympy and reproduced the issue. I compute an expression that should evaluate to zero (or close to zero considering rounding error). Then I use the result to perform a computation of the form `a + l * b`, where `a` and `b` are vectors and `l` is the evaluated expression of sympy's Float type. Given that `l` is zero (or extremely close to zero), one would expect the result of the expression to be `a`, however a zero vector is produced.\n\nCode:\n\n```python\n>>> from sympy import symbols, Float, Matrix\n>>> x, y = symbols(\"x y\")\n>>> l = 3*x + 3*y - 15\n>>> l = l.evalf(subs={x: 7, y: -2})\n>>> l, type(l)\n(0.e-124, <class 'sympy.core.numbers.Float'>)\n\n>>> a = Matrix([[1], [1]])\n>>> b = Matrix([[2], [2]])\n>>> a + l * b\nMatrix([\n[0.e+0],\n[0.e+0]])\n```\nThe expression evaluates to a zero vector but should actually evaluate to `a` (or something extremely close). Here's the result of `l*b`:\n```python\n>>> l * b\nMatrix([\n[0.e-123],\n[0.e-123]])\n```\nI resolved my problem by using `.subs()` (instead of using `.evalf()`) that produces exactly zero. However I still can't explain the result of the vector addition."
+}

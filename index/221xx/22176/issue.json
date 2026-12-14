@@ -1,0 +1,15 @@
+{
+  "number": 22176,
+  "title": "InconsistentAssumptions thrown when assigning an assumption to None?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2021-09-29T03:57:58Z",
+  "updated_at": "2021-09-30T22:49:49Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/22176",
+  "body": "Occasionally, I get an `InconsistentAssumptions` error.\nLooking at it in a debugger I found this (https://github.com/sympy/sympy/blob/master/sympy/core/assumptions.py#L499):\n```python\n    # Store None into the assumptions so that recursive attempts at\n    # evaluating the same fact don't trigger infinite recursion.\n    assumptions._tell(fact, None)\n```\nAt this point in the run, `fact='zero'` and` assumptions['zero']=False`.\n\nThen `assumptions._tell()` does this (https://github.com/sympy/sympy/blob/master/sympy/core/facts.py#L487):\n```python\nif k in self and self[k] is not None:\n            if self[k] == v:\n                return False\n            else:\n                raise InconsistentAssumptions(self, k, v) # <-- This happens because self['zero']=False\n        else:\n            self[k] = v\n            return True\n```\n\nShould there be some special logic when attempting to assign `None` to an existing value?  \nLike this:\n```python\n    # Store None into the assumptions so that recursive attempts at\n    # evaluating the same fact don't trigger infinite recursion.\n    if fact not in assumptions:\n        assumptions._tell(fact, None)\n```\nOr is the code already doing the right thing and there's some other possible explanation for what's going on here?"
+}

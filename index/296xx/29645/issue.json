@@ -1,0 +1,16 @@
+{
+  "number": 29645,
+  "title": "Integration of product of `assoc_legendre` functions doesn't work",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.definite"
+  ],
+  "created_at": "2026-04-04T13:05:34Z",
+  "updated_at": "2026-08-05T16:36:02Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/29645",
+  "body": "These should be orthogonal in specific cases, so I was hopeful there but apparently it doesn't work:\n\n```\n....\nIn [43]: n1, m, n2 = symbols('n1 m n2', real=True, positive=True)\nIn [44]: Integral(assoc_legendre(n1, m, u)*assoc_legendre(n2, m, u), (u, -1, 1))\nOut[44]: Integral(assoc_legendre(n1, m, u)*assoc_legendre(n2, m, u), (u, -1, 1))\n```\n\nIs there another way to ask Sympy to do it or this is simply too specific ?"
+}

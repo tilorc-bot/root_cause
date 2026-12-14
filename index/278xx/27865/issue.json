@@ -1,0 +1,15 @@
+{
+  "number": 27865,
+  "title": "Inconsistent Assumptions Handling in ```ask``` when dealing with inequalities",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2025-04-01T10:59:40Z",
+  "updated_at": "2025-04-09T03:50:05Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/27865",
+  "body": "**Description:**\nThe ask() function in SymPy should raise an ```InconsistentAssumptions``` error when contradictory assumptions are provided. However, in the following cases, it returns ```True```, which is incorrect:\n\n```\nfrom sympy import symbols, Q, ask\n\nx = symbols(\"x\")\n\nprint(ask(Q.real(x), Q.positive(x) & Q.lt(x, -2)))  # Expected: InconsistentAssumptions error, Got: True\nprint(ask(Q.real(x), Q.negative(x) & Q.gt(x, 2)))  # Expected: InconsistentAssumptions error, Got: True\n```\n**Expected Behavior:**\nThe function should detect contradictory conditions and raise an ```InconsistentAssumptions``` error instead of returning True."
+}

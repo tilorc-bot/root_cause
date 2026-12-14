@@ -1,0 +1,16 @@
+{
+  "number": 26743,
+  "title": "Automatic simplification of expressions involving `AlgebraicNumber`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.numbers",
+    "polys"
+  ],
+  "created_at": "2024-06-26T16:43:15Z",
+  "updated_at": "2024-06-27T18:45:12Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/26743",
+  "body": "SymPy has an algebraic number type that can represent an algebraic number as an element of a number field. Elements of a number field can be represented as polynomial functions of a primitive element:\n```python\nIn [10]: AlgebraicNumber(cbrt(3), [2, 3, 4])\nOut[10]: \n       2/3     3 ___\n4 + 2⋅3    + 3⋅╲╱ 3 \n```\nThis is analogous to the lower level algebraic number `ANP` representation:\n```python\nIn [11]: K = QQ.algebraic_field(cbrt(3))\n\nIn [12]: K.from_sympy(AlgebraicNumber(cbrt(3), [2, 3, 4]))\nOut[12]: ANP([2, 3, 4], [1, 0, 0, -3], QQ)\n```\nThe advantage of the `ANP` representation is that all elements of the number field can be represented canonically as a polynomial function of the generator of the field. All operations like `+`, `-`, `*`, `/` and also `**2` etc can be reduced to canonical form:\n```python\nIn [13]: a = K.from_sympy(AlgebraicNumber(cbrt(3), [2, 3, 4]))\n\nIn [14]: a\nOut[14]: ANP([2, 3, 4], [1, 0, 0, -3], QQ)\n\nIn [15]: a**2\nOut[15]: ANP([25, 36, 52], [1, 0, 0, -3], QQ)\n\nIn [16]: a + 1\nOut[16]: ANP([2, 3, 5], [1, 0, 0, -3], QQ)\n\nIn [17]: (a + 1)/a\nOut[17]: ANP([1, 0, -1], [1, 0, 0, -3], QQ)\n\nIn [18]: a**-1\nOut[18]: ANP([1, 0, -2], [1, 0, 0, -3], QQ)\n```\nIt seems like SymPy's `AlgebraicNumber` type is intended to be analogous to Mathematica's:\nhttps://reference.wolfram.com/language/ref/AlgebraicNumber.html\nhttps://reference.wolfram.com/language/tutorial/AlgebraicNumberFields.html\n\nHowever the SymPy version of `AlgebraicNumber` does not serve the same purpose as the Mathematica one which is to reduce expressions to a canonical form like the elements of `QQ.algebraic_field(cbrt(2))`. Instead we have:\n```python\nIn [19]: a = AlgebraicNumber(cbrt(3), [2, 3, 4])\n\nIn [20]: a\nOut[20]: \n       2/3     3 ___\n4 + 2⋅3    + 3⋅╲╱ 3 \n\nIn [21]: a**2\nOut[21]: \n                      2\n⎛       2/3     3 ___⎞ \n⎝4 + 2⋅3    + 3⋅╲╱ 3 ⎠ \n\nIn [22]: a / 3\nOut[22]: \n       2/3     3 ___\n4 + 2⋅3    + 3⋅╲╱ 3 \n────────────────────\n         3          \n\nIn [23]: a + 1\nOut[23]: \n           2/3     3 ___\n1 + 4 + 2⋅3    + 3⋅╲╱ 3 \n```\nWould it make sense for these operations to simplify automatically and reduce to a canonical number field representation?\n\nIn Mathematica the main reason to create an `AlgebraicNumber` is so that expressions involving them simplify to a canonical form."
+}

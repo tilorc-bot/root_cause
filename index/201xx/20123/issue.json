@@ -1,0 +1,15 @@
+{
+  "number": 20123,
+  "title": "Faster invertability check",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-09-21T13:45:12Z",
+  "updated_at": "2020-09-23T10:49:43Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/20123",
+  "body": "Currently the invertability check is done by calculating determinant. But in https://github.com/sympy/sympy/pull/18647 we came to know that in inverse using LU decomposition we can check invertability while computing inverse. Perhaps similar thing can be followed in other methods. or invertability check can be done via check rank of rows/columns instead of calculating determinant"
+}

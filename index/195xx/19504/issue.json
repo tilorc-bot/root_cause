@@ -1,0 +1,15 @@
+{
+  "number": 19504,
+  "title": "Comparison to Giac/Xcas",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2020-06-06T20:01:25Z",
+  "updated_at": "2020-06-08T13:36:23Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19504",
+  "body": "The Sympy wiki has a number of comparisons between it and other open source mathematical software products. I was curious how it compares to [Giac/Xcas](https://www-fourier.ujf-grenoble.fr/~parisse/giac.html), which seems to have a lot of [features](http://www-fourier.ujf-grenoble.fr/~parisse/giac/doc/en/cascmd_en/). But, I'm not well versed enough with either Sympy or Giac/Xcas to properly compare the two.\n\nIt's especially interesting for me, as [Sympy can run in the browser](https://github.com/iodide-project/pyodide/tree/master/packages/sympy) and [so can Giac/Xcas](https://github.com/adriweb/emgiac). Other software packages like FriCAS or Maxima aren't there yet."
+}

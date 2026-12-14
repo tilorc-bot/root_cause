@@ -1,0 +1,16 @@
+{
+  "number": 11377,
+  "title": "Suggestion: rewrite power to N as sum",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "core"
+  ],
+  "created_at": "2016-07-11T07:44:07Z",
+  "updated_at": "2019-03-14T23:48:50Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11377",
+  "body": "What about this:\n\n``` python\nIn [1]: var(\"N\", positive=True, integer=True)\nOut[1]: N\n\nIn [2]: (1+x)**N\nOut[2]: \n       N\n(x + 1) \n\nIn [3]: _.rewrite(Sum)\nOut[3]: \n       N\n(x + 1) \n```\n\nInstead of leaving the last expression identical, return this form:\n\n```\n  N         \n ____       \n ╲          \n  ╲    i ⎛N⎞\n   ╲  x ⋅⎜ ⎟\n   ╱     ⎝i⎠\n  ╱         \n ╱          \n ‾‾‾‾       \ni = 0 \n```\n"
+}

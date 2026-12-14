@@ -1,0 +1,15 @@
+{
+  "number": 22019,
+  "title": "is_extended_real = False does not lead to is_complex = True",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2021-09-04T13:54:54Z",
+  "updated_at": "2021-09-04T17:03:10Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/22019",
+  "body": "In #13396 the solution obtained is:\n\n`Union(FiniteSet(0), Intersection(FiniteSet(sqrt(-x**2 + zoo), -sqrt(-x**2 + zoo)), Reals))`\n\nNow, one could think that `sqrt(-x**2 + zoo)` is a non-real value and the intersection in the second part of the union is empty.\n\n```\nIn [8]: x = Symbol('x')\n\nIn [9]: print(zoo.is_extended_real)\nFalse\n\nIn [10]: print((x**2+zoo).is_extended_real)\nNone\n\nIn [11]: print((x**2+zoo).is_complex)\nNone\n\nIn [12]: print((x**2+zoo).is_finite)\nNone\n\nIn [13]: x = Symbol('x', extended_real=True)\n\nIn [14]: print((x**2+zoo).is_extended_real)\nFalse\n\nIn [15]: print((x**2+zoo).is_complex)\nNone\n```\n\nSo if x is extended `x**2 + zoo` is not extended real, but also not complex. Although if x does not have any assumptions, it is not known if `x**2 + zoo` is real or not.\n\nAlso, for `sqrt`, there are no assumptions of if the expression is real or not. (Is there any case where `sqrt(x**2 + zoo)` will be real?)\n\nThe following results are also a bit \"interesting\":\n```\nIn [21]: print((oo+zoo).is_extended_real)\nNone\n\nIn [22]: print((zoo+zoo).is_extended_real)\nNone\n\nIn [23]: print((oo+oo).is_extended_real)\nFalse\n```\n\nSo the sum of \"real\" infinity is not real, but the sum of complex infinity cannot be determined to be real or not. This comes from `oo+oo == oo`, but `zoo + zoo == NaN`.\n\nTo me it seems like it `zoo` is involved and/or `is_real` is False, `is_complex` should be `True`. Is this the time to introduce `is_extended_complex`?\n"
+}

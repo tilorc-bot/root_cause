@@ -1,0 +1,18 @@
+{
+  "number": 20461,
+  "title": "Eq(Product(4*n**2/(4*n**2 - 1), (n, 1, oo)), pi/2) incorrectly gives False",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "Wrong Result",
+    "concrete",
+    "core.evalf"
+  ],
+  "created_at": "2020-11-20T04:30:25Z",
+  "updated_at": "2020-11-30T21:26:34Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/20461",
+  "body": "`Eq(Product(4*n**2/(4*n**2 - 1), (n, 1, oo)), pi/2)` takes about a minute and a half to create, then returns False. This is wrong, as this is the Wallis product formula https://en.wikipedia.org/wiki/Wallis_product. It seems to be spending a lot of time trying to evalf the product. So there are two issues here\n\n- Eq shouldn't be doing evalf just to create the object, as it is potentially expensive.\n- The logic is incorrect. "
+}

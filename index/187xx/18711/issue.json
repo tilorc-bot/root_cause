@@ -1,0 +1,15 @@
+{
+  "number": 18711,
+  "title": "Bug in QQ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-02-22T20:03:03Z",
+  "updated_at": "2020-02-23T23:36:52Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/18711",
+  "body": "This works fine `QQ(QQ(2)/QQ(3))`, `QQ(QQ(2),QQ(1))`\n\nBut this raises `QQ(QQ(2),QQ(3))`.\n\n`a=QQ(QQ(12,19 ))` `b = QQ(QQ(13,7))` works fine but `a/b` raises.  \nMoreover a.numerator returns `12/19`.\nI think if the depth is increased then there will be more problem. "
+}

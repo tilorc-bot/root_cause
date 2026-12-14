@@ -1,0 +1,16 @@
+{
+  "number": 2865,
+  "title": "gruntz doesn't work properly for big-O with point!=0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "series"
+  ],
+  "created_at": "2014-02-02T13:33:10Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/2865",
+  "body": "```\nIn [4]: gruntz(O(1/x, (x, oo)), x, 0)\nOut[4]: 0\n\nIn [5]: gruntz(O(x, (x, oo)), x, 0)\nOut[5]: 0\n```\n\n`limit` is broken too:\n\n```\nIn [3]: limit(O(1/x, (x, oo)), x, 0)\nOut[3]: O(1; x → ∞)\n```\n\nWe should fix `gruntz` and remove `if e.is_Order` heuristics from `limit`.\n"
+}

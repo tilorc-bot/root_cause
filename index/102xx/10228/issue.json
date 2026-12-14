@@ -1,0 +1,16 @@
+{
+  "number": 10228,
+  "title": "cse optimizations don't handle x**2 == x*x and 2*x == x + x",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify",
+    "utilities.codegen"
+  ],
+  "created_at": "2015-12-10T22:56:36Z",
+  "updated_at": "2017-06-27T19:29:24Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/10228",
+  "body": "```\nIn [11]: cse([x*y, x*x*y], optimizations='basic')\nOut[11]:\n⎛    ⎡      2  ⎤⎞\n⎝[], ⎣x⋅y, x ⋅y⎦⎠\n\nIn [13]: cse([x + y, 2*x + y], optimizations='basic')\nOut[13]: ([], [x + y, 2⋅x + y])\n```\n\nWe should add optimizations to split out integer powers to multiplications and integer multiples to additions. Some care must be taken to avoid unnecessary splitting for very large powers or multiples. \n"
+}

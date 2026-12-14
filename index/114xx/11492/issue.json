@@ -1,0 +1,15 @@
+{
+  "number": 11492,
+  "title": "Write good documentation in the `doc` directory using Sphinx",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "holonomic"
+  ],
+  "created_at": "2016-08-08T15:05:28Z",
+  "updated_at": "2016-08-08T15:14:10Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11492",
+  "body": "This should be a nice page, that explains what the holonomic function module is for, to somebody who has never heard of holonomic functions before. It should explain at least the following points:\n- what a holonomic function is\n- what the module can handle\n- how to use it on a few examples\n- how the conversion from sympy to holonomic works (will it always work, will it sometimes fail, is there a way to improve it in the future, etc.)\n- how the conversion from holonomic to sympy works (will it always work, will it sometimes fail, is there a way to improve it in the future, etc.)\n- nice examples, we already have quite a few for definite and indefinite integrals. Perhaps there are others.\n"
+}

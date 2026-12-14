@@ -1,0 +1,16 @@
+{
+  "number": 14733,
+  "title": "Solving for an inverse of a Piecewise by sympy.solve produces unordered list of Piecewise's",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "solvers.solve"
+  ],
+  "created_at": "2018-05-22T09:11:03Z",
+  "updated_at": "2019-08-20T20:26:55Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14733",
+  "body": "Opening an issue as suggested by @asmeurer under my post on SO: [How to get sorted ExprCondPair's in a Piecewise function that was obtained from solving another Piecewise function?](https://stackoverflow.com/questions/50428912/how-to-get-sorted-exprcondpairs-in-a-piecewise-function-that-was-obtained-from)  \n\n```python\nIn [1]: import sympy as sym\n\nIn [2]: sym.__version__\nOut[2]: '1.1.1'\n\nIn [3]: x, y = sym.symbols(['x', 'y'])\n\nIn [4]: cdf = sym.Piecewise((0, y < 4.3), \n   ...:                     (y - 4.3, y < 12.9), \n   ...:                     (5*y - 55.9, y <= 13.5), \n   ...:                     (11.6, True))\n\nIn [5]: eq = sym.Eq(x, cdf)\n\nIn [6]: sym.solve(eq, y, rational=False)  # calculating an inverse\nOut[6]: [Piecewise((x/5 + 11.18, x/5 + 11.18 <= 13.5), (nan, True)), \n         Piecewise((x + 4.3, x + 4.3 < 12.9), (nan, True))]\n```  \n\nExpected result would be a single Piecewise function with ordered ExprCondPair's.  \nSomething like this probably:  \n```python\nPiecewise((nan, x < 0.),\n          (x + 4.3, x + 4.3 < 12.9), \n          (x/5 + 11.18, x/5 + 11.18 <= 13.5),\n          (nan, True))\n```  \nNot sure about `nan` parts though."
+}

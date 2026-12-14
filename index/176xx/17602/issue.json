@@ -1,0 +1,15 @@
+{
+  "number": 17602,
+  "title": "Wrong results for Beam when length and base_char are represented by the same symbol.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.continuum_mechanics"
+  ],
+  "created_at": "2019-09-10T05:04:25Z",
+  "updated_at": "2019-11-21T10:03:47Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17602",
+  "body": "The `base_char` which represents any point on the beam is by default set as symbol `x`. But the problem arises when we enter the beam length also as symbol `x` and donot explicitly set the `base_char` to some other variable.\n```\n>>> x = symbols('x')\n>>> b = Beam(x, 20, 30)     # x represents both length & variable\n>>> b.apply_load(20, 0, 0, end=x/2)\n>>> b.bc_deflection = [(0, 0)]\n>>> b.bc_slope = [(0, 0)]\n>>> b.deflection() \n          4\n        x  \n   4   <─> \n<x>     2  \n──── - ────\n720    720 \n```\n\nCorrect result when different symbols are used.\n```\n>>> l = symbols('l')\n>>> b = Beam(l, 20, 30)       \n>>> b.apply_load(20, 0, 0, end=l/2)\n>>> b.bc_deflection = [(0, 0)]\n>>> b.bc_slope = [(0, 0)]\n>>> b.deflection()              # correct value\n       3        4                   4\n   -l       -l                l      \nx⋅<───>    <───>       4   <- ─ + x> \n    2        2      <x>       2      \n──────── + ────── + ──── - ──────────\n  180       720     720       720    \n```\n@jashan498 @moorepants \n"
+}

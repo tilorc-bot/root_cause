@@ -1,0 +1,13 @@
+{
+  "number": 21959,
+  "title": "geodesic distance between two quaternions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2021-08-27T08:21:12Z",
+  "updated_at": "2022-01-21T08:13:48Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21959",
+  "body": "The Geodesic distance between two quaternions is given by :\n![image](https://user-images.githubusercontent.com/63547155/131096219-d2965909-e301-4dc2-a50b-f337a81345ab.png)\nSource: https://en.wikipedia.org/wiki/Quaternion#Functions_of_a_quaternion_variable\n\nCan this method be added to the Quaternion class ?\n"
+}

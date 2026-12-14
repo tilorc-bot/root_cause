@@ -1,0 +1,15 @@
+{
+  "number": 7114,
+  "title": "variable appearing after semicolon in sympy live isn't printed",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "SymPy Live"
+  ],
+  "created_at": "2013-09-12T07:53:15Z",
+  "updated_at": "2019-04-16T12:11:40Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/7114",
+  "body": "using \";\" followed by a variable name does not print the variable -- you have to explicitly say \"print\"\n```python\n>>> ans=expand(f(x+a)-f(a)); ans\n>>> ans\n...\n>>> ok=ok+1;print ok\n-x*(2*a + x + 2) + 1\n```"
+}

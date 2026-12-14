@@ -1,0 +1,15 @@
+{
+  "number": 23923,
+  "title": "Overflow of simplified expression with exponential",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2022-08-13T06:48:37Z",
+  "updated_at": "2022-08-28T00:07:35Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/23923",
+  "body": "Consider this MWE:\n\n    from sympy.abc import *\n    a = ((1 - exp(-t*(a + 2)))*Heaviside(t))\n\nIf this expression is simplified the output is\n\n    (exp(t*(a + 2)) - 1)*exp(-t*(a + 2))*Heaviside(t)\n\nWhen evaluating this expression it is easy for the first exponential to overflow.\n\nThe problem seems to be to caused by `radsimp` calling `as_numer_denom` which produces\n\n    ((exp(t*(a + 2)) - 1)*Heaviside(t), exp(t*(a + 2)))\n\n\n\n\n\n"
+}

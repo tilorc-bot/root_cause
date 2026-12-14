@@ -1,0 +1,16 @@
+{
+  "number": 29140,
+  "title": "Problem with solve function while trying to solve system of equations.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers",
+    "solvers.nsolve"
+  ],
+  "created_at": "2026-02-11T15:20:23Z",
+  "updated_at": "2026-02-13T16:45:20Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/29140",
+  "body": "Hello\n\nI have followed step by step the how-to-guide from ([here](https://docs.sympy.org/latest/guides/solving/solve-system-of-equations-algebraically.html)) on how to use solve() function in Sympy.\n\nI have created these few lines of code:\n\n`from sympy import Symbol, solve\n\nCcat = 0.0045\nCNaOH = 0.125\n\n\nKacat1 = 10.0**(-9.45)\nKacat2 = 10.0**(-12.8)\nKbNaOH = 1.0\nKw = 10.0**(-14.0)\n\nH = Symbol('H')\ncatOHOH = Symbol('catOHOH')\ncatOHO = Symbol('catOHO')\ncatOO = Symbol('catOO')\nNaOH = Symbol('NaOH')\nNa = Symbol('Na')\nOH = Symbol('OH')\n\nequation = [Kacat1 - (H * catOHO / catOHOH),\nKacat2 - (H * catOO / catOHO),\nKbNaOH - (OH * Na / NaOH),\nKw - (H * OH),\nNa + H - (OH + catOHO + 2.0 * catOO),\nCcat - (catOHOH + catOHO + catOO),\nCNaOH - (NaOH + Na)]\n\nsol = solve(equation, [H, catOHOH, catOHO, catOO, NaOH, Na, OH], dict=True)\n\n\nprint(sol)`\n\nUnfortunately it returns on print function an empty list:\n\n`[]\n\nProcess finished with exit code 0`\n\nI have solved system of equations like this before with no problem so, I'm not sure why it's failing. When I try to use nsolve, it errors out:\n\n`from sympy import Symbol, nsolve\n\nCcat = 0.0045\nCNaOH = 0.125\n\n\nKacat1 = 10.0**(-9.45)\nKacat2 = 10.0**(-12.8)\nKbNaOH = 1.0\nKw = 10.0**(-14.0)\n\nH = Symbol('H')\ncatOHOH = Symbol('catOHOH')\ncatOHO = Symbol('catOHO')\ncatOO = Symbol('catOO')\nNaOH = Symbol('NaOH')\nNa = Symbol('Na')\nOH = Symbol('OH')\n\nequation = [Kacat1 - (H * catOHO / catOHOH),\nKacat2 - (H * catOO / catOHO),\nKbNaOH - (OH * Na / NaOH),\nKw - (H * OH),\nNa + H - (OH + catOHO + 2.0 * catOO),\nCcat - (catOHOH + catOHO + catOO),\nCNaOH - (NaOH + Na)]\n\nsol = nsolve(equation, [H, catOHOH, catOHO, catOO, NaOH, Na, OH], [10.0**(-13.0),0.0001, 0.0001, 0.0001, 0.0001, 0.1, 0.1])\n\n\nprint(sol)`\n\nresponse:\n\n`Traceback (most recent call last):\n  File \"C:\\Users\\..file.py\", line 28, in <module>\n    sol = nsolve(equation, [H, catOHOH, catOHO, catOO, NaOH, Na, OH], [10.0**(-13.0),0.0001, 0.0001, 0.0001, 0.0001, 0.1, 0.1])\n  File \"C:\\Users\\..Lib\\site-packages\\sympy\\utilities\\decorator.py\", line 93, in func_wrapper\n    return func(*args, **kwargs)\n  File \"C:\\Users\\..Lib\\site-packages\\sympy\\solvers\\solvers.py\", line 3100, in nsolve\n    x = findroot(f, x0, J=J, **kwargs)\n  File \"C:\\Users\\..Lib\\site-packages\\mpmath\\calculus\\optimization.py\", line 985, in findroot\n    raise ValueError('Could not find root within given tolerance. '\n    ...<2 lines>...\n                     % (norm(f(*xl))**2, tol))\nValueError: Could not find root within given tolerance. (0.0000133026543370190319463 > 2.16840434497100886801e-19)\nTry another starting point or tweak arguments.\n\nProcess finished with exit code 1\n`\n\nI hope this is enough information.Thank you for the good work that you people are doing for this project."
+}

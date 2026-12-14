@@ -1,0 +1,15 @@
+{
+  "number": 12830,
+  "title": "diffgeom: Fix nested WedgeProduct functionality and pad inputs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "diffgeom"
+  ],
+  "created_at": "2017-06-28T16:16:59Z",
+  "updated_at": "2019-03-06T02:00:24Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/12830",
+  "body": "It appears as if WedgeProduct doesn't pad missing inputs with None's whereas TensorProduct has this functionality. Since WedgeProduct is a type of TensorProduct, then we'd expect the input arguments to follow the same sort of format.\n\n```\n>>> from sympy.diffgeom.rn import R2\n>>> from sympy.diffgeom import WedgeProduct\n>>> H = WedgeProduct(R2.dx,R2.dy)\n>>> H(R2.e_y)\n0\n>>> H(R2.e_y,R2.e_x)\n-1\n>>> H(R2.e_y).rcall(R2.e_x)\n0\n```\n\nwhereas the output should look like\n\n```\n>>> H(R2.e_y)\n-dx\n>>> H(R2.e_y,R2.e_x)\n-1\n>>> H(R2.e_y).rcall(R2.e_x)\n-1\n```\n\nAlso, it doesn't look like it correctly computes results when we nest several WedgeProducts together.\n\n```\n>>> H = WedgeProduct(WedgeProduct(R3_r.dx,R3_r.dy),R3_r.dz)\n>>> J = WedgeProduct(R3_r.dx, R3_r.dy, R3_r.dz)\n\n>>> H(R3_r.e_x,None,None)\n0\n>>> H(R3_r.e_x,R3_r.e_y,R3_r.e_z)\n1\n>>> H(R3_r.e_x).rcall(R3_r.e_y,R3_r.e_z)\n1/2\n\n>>> J(R3_r.e_x,None,None)\n0\n>>> J(R3_r.e_x,R3_r.e_y,R3_r.e_z)\n1\n>>> J(R3_r.e_x).rcall(R3_r.e_y,R3_r.e_z)\n1\n```\n\nI'll take on fixing this class, but might need a few pointers on how to implement these changes without destroying any of the structure already there. It seems like the inputs to WedgeProduct can be padded in the exact same way that TensorProduct does it, which should be an easy fix. The second issue might be a bit more difficult. The WedgeProduct was originally written following \"Functional Differential Geometry\" by Sussman and Wisdom."
+}

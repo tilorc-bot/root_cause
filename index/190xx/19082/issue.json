@@ -1,0 +1,15 @@
+{
+  "number": 19082,
+  "title": "binomial._eval_Mod problems for composite modulus",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2020-04-06T18:05:31Z",
+  "updated_at": "2020-04-10T14:43:24Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19082",
+  "body": "```python\n>>> binomial(5, 3)\n10\n>>> [binomial(5,3)%i for i in range(9,18)]\n[1, 0, 10, 10, 10, 10, 10, 10, 10]\n>>> [binomial(5, 3, evaluate=False) % i for i in range(9,18)]\n[3, 0, 10, 6, 10, 2, 0, 14, 10]\n>>> list(range(9,18))\n[9, 10, 11, 12, 13, 14, 15, 16, 17]\n```\nIt appears to only be correct when the binomial value equals the modulus or when the modulus is prime."
+}

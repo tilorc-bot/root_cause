@@ -1,0 +1,15 @@
+{
+  "number": 8408,
+  "title": "uncouple broken in sympy 0.7.5",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.quantum"
+  ],
+  "created_at": "2014-11-08T09:36:11Z",
+  "updated_at": "2015-04-18T23:10:44Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/8408",
+  "body": "sympy 0.7.5 :\n\ncode :\n\nfrom sympy import S\nfrom sympy.physics.quantum.spin import JzKet,JzKetCoupled, uncouple\n## wrong :\n\n```\nprint(uncouple(JzKet(0,0),(S(1)/2,S(1)/2)))\nsqrt(2)*|1/2,-1/2>x|1/2,1/2>/2 + sqrt(2)*|1/2,1/2>x|1/2,-1/2>/2\n```\n## right :\n\n```\nprint(uncouple(JzKetCoupled(0,0,(S(1)/2,S(1)/2))))\n-sqrt(2)*|1/2,-1/2>x|1/2,1/2>/2 + sqrt(2)*|1/2,1/2>x|1/2,-1/2>/2\n```\n"
+}

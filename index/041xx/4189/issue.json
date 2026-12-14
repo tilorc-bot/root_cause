@@ -1,0 +1,15 @@
+{
+  "number": 4189,
+  "title": "summation((-1)**k * log(k)/k, (k, 2, oo)) should do it",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2008-09-05T02:46:28Z",
+  "updated_at": "2021-04-24T23:56:58Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/4189",
+  "body": "bc.. The result is here: http://reference.wolfram.com/mathematica/ref/EulerGamma.html [3] in Applications.\n\np. Original issue for \"#4189\":https://github.com/sympy/sympy/issues/4189: \"http://code.google.com/p/sympy/issues/detail?id=1090\":http://code.google.com/p/sympy/issues/detail?id=1090\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n"
+}

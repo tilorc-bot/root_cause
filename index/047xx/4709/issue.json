@@ -1,0 +1,18 @@
+{
+  "number": 4709,
+  "title": "assumptions are ignored by subs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "Matching",
+    "assumptions",
+    "imported"
+  ],
+  "created_at": "2009-08-19T16:36:28Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/4709",
+  "body": "```\nIf variables have assumptions on them, wouldn't it be a good idea to test\nthat those assumptions are not violated when doing a substitution?\n\n>>> p=Symbol('p', positive=True)\n>>> p.subs(p,-1)\n-1\n\nOr maybe there should be a check-assumptions option that is on by default.\nIt matters because if simplification has been done bases on assumptions,\nthen evaluating the final expression later will give unexpected results.\n\n/c\n```\n\nOriginal issue for #4709: http://code.google.com/p/sympy/issues/detail?id=1610\nOriginal author: https://code.google.com/u/117933771799683895267/\nOriginal owner: https://code.google.com/u/117933771799683895267/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 25927,
+  "title": "Quaternion to_euler returns different values depending on angle_addition label:algebras",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "algebras"
+  ],
+  "created_at": "2023-11-26T11:29:53Z",
+  "updated_at": "2025-08-14T10:08:55Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25927",
+  "body": "In a toy example using a quaternion to represent a frame rotating around the x-axis, Quaternion.to_euler('zyx') returns different results depending on the setting angle_addition. As a reference the result of rotating the vector [0,0,1] is plotted as well:\n\n![image](https://github.com/sympy/sympy/assets/10725395/39af0606-fcf5-454f-9f8e-debd5aba44e4)\n\nThe angle range of the result seems to be incorrect for the angle_addition=True case as well.\n\nThanks for looking into this, I really appreciate the library!"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 13994,
+  "title": "Incorrect derivative of a Product over an Indexed object",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "tensor"
+  ],
+  "created_at": "2018-01-22T22:46:12Z",
+  "updated_at": "2018-01-23T13:33:07Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/13994",
+  "body": "This result could be simpler: \n```\nx = IndexedBase(\"x\")\ni, j = symbols(\"i j\", cls=Idx)\nn = symbols(\"n\")\nSum(Product(x[j], (j, 1, n)).diff(x[i]), (i, 1, n)).doit()\n```\nreturns `Derivative(Product(x[j], (j, 1, n)), x[i])*n` which is wrong (and doesn't really make sense since `i` is a dummy variable). Apparently, since `Product(x[j], (j, 1, n))` does not explicitly involve `i`, the derivative is decided to be independent of `i` as well. "
+}

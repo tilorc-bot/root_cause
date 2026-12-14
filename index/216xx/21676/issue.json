@@ -1,0 +1,16 @@
+{
+  "number": 21676,
+  "title": "Evaluation issue when using parse_latex",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing",
+    "parsing.latex"
+  ],
+  "created_at": "2021-06-28T14:51:40Z",
+  "updated_at": "2021-06-30T23:46:47Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21676",
+  "body": "When parsing an expression in LaTeX format sympy does not pick up the multiplication:\n\nTo reproduce (in sympy 1.8):\n````python\nimport sympy as sp\nfrom sympy.parsing.latex import parse_latex\n\nlatex_expr = r\"\"\"\\eta \\left(\\sqrt{2-\\eta^2} + \\eta \\right)\"\"\"\nexpr = parse_latex(latex_expr)\n\nexpr.evalf(subs={'eta':0.1})\n````\nyields `eta(eta + sqrt(2 - eta**2))`. \n\nTo circumvent the problem one needs to add an asterisk to the expression, i.e. `\\eta * \\left(`, to indicate multiplication here but this is not common in LaTeX expressions (especially when importing from other contexts). \n\n"
+}

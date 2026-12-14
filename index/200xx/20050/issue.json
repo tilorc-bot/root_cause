@@ -1,0 +1,15 @@
+{
+  "number": 20050,
+  "title": "ENH: Add Root locus and Pole-Zero plots",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.control"
+  ],
+  "created_at": "2020-09-05T17:40:13Z",
+  "updated_at": "2020-09-05T22:35:42Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/20050",
+  "body": "Recently, a Control Systems package was added to SymPy as [_sympy.physics.control_](https://github.com/sympy/sympy/tree/master/sympy/physics/control). It would be nice to add graphical analyses to it.\n\nReferences:\n* https://github.com/kevinzakka/root-locus\n* https://en.wikipedia.org/wiki/Root_locus"
+}

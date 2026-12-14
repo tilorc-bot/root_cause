@@ -1,0 +1,16 @@
+{
+  "number": 23995,
+  "title": "Document _eval_mpmath",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "functions"
+  ],
+  "created_at": "2022-08-30T21:05:17Z",
+  "updated_at": "2022-08-31T00:47:45Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/23995",
+  "body": "I missed _eval_mpmath when writing [the custom functions guide](https://docs.sympy.org/latest/guides/custom-functions.html#numerical-evaluation-with-evalf). See https://github.com/sympy/sympy/blob/c07abcc94e5b1521062c84d6d0a21b96dedfe07a/sympy/core/function.py#L545-L550\n\nAlso, IMO, we ought to use this method everywhere instead of the `MPMATH_TRANSLATIONS` dictionary, which is confusingly repurposed from `lambdify`. "
+}

@@ -1,0 +1,18 @@
+{
+  "number": 7089,
+  "title": "The --enhance-asserts option to bin/test gives the wrong line numbers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Testing",
+    "Wrong Result",
+    "imported"
+  ],
+  "created_at": "2013-08-27T11:27:55Z",
+  "updated_at": "2021-11-19T00:51:45Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/7089",
+  "body": "```\n$./bin/test _risch -E\n==================================================================== test process starts =====================================================================\nexecutable:         /Users/aaronmeurer/anaconda3/bin/python  (3.3.2-final-0) [CPython]\narchitecture:       64-bit\ncache:              yes\nground types:       python\nrandom seed:        95992403\nhash randomization: on (PYTHONHASHSEED=3490253015)\n\nsympy/integrals/tests/test_risch.py[31] ..............F................                                                                                 [FAIL]\n\n______________________________________________________________________________________________________________________________________________________________\n___________________________________ sympy/integrals/tests/test_risch.py:test_integrate_hyperexponential_returns_piecewise ____________________________________\n  File \"/users/aaronmeurer/documents/python/sympy/sympy/sympy/integrals/tests/test_risch.py\", line 1879, in test_integrate_hyperexponential_returns_piecewise\nAssertionError:\n(Piecewise((y, log(x) == 0), (exp(y*log(x))/log(x), True)), z, True) ==\nPiecewise((y, log(x) == 0), (exp(x*log(y))/log(x), True))\n\n==================================================== tests finished: 30 passed, 1 failed, in 7.05 seconds ====================================================\nDO *NOT* COMMIT!\nsympyrisch_subs*$%$./bin/test _risch\n==================================================================== test process starts =====================================================================\nexecutable:         /Users/aaronmeurer/anaconda3/bin/python  (3.3.2-final-0) [CPython]\narchitecture:       64-bit\ncache:              yes\nground types:       python\nrandom seed:        44063473\nhash randomization: on (PYTHONHASHSEED=1520260627)\n\nsympy/integrals/tests/test_risch.py[31] ..............F................                                                                                 [FAIL]\n\n______________________________________________________________________________________________________________________________________________________________\n___________________________________ sympy/integrals/tests/test_risch.py:test_integrate_hyperexponential_returns_piecewise ____________________________________\n  File \"/users/aaronmeurer/documents/python/sympy/sympy/sympy/integrals/tests/test_risch.py\", line 344, in test_integrate_hyperexponential_returns_piecewise\n    Eq(log(x), 0)), (exp(log(y)*x)/log(x), True), z, True))\nAssertionError\n\n==================================================== tests finished: 30 passed, 1 failed, in 6.91 seconds ====================================================\nDO *NOT* COMMIT!\n\nThe 344 line number is the correct one.\n```\n\nOriginal issue for #7089: http://code.google.com/p/sympy/issues/detail?id=3990\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

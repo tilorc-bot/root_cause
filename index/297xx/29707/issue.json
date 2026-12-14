@@ -1,0 +1,13 @@
+{
+  "number": 29707,
+  "title": "diff() and integrate() produces cryptic outputs for SingularityFunction",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-04-22T14:13:22Z",
+  "updated_at": "2026-04-28T14:20:40Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/29707",
+  "body": "```python\nb = Beam(4, E, 2*(4 - x))\nb.apply_load(20, 4, -1)\nR, M = symbols('R, M')\nb.apply_load(R, 0, -1)\nb.apply_load(M, 0, -2)\nb.bc_deflection = [(0, 0)]\nb.bc_slope = [(0, 0)]\nb.solve_for_reaction_loads(R, M)\n\nprint(b.slope())\n>> (10*x*SingularityFunction(x, 0, 0) - 10*(x - 4)*SingularityFunction(x, 4, 0))/E\n\nprint(b.deflection())\n>> 5*x**2*SingularityFunction(x, 0, 0)/E - 10*Piecewise((0, Abs(x) < 4), \n(x**2*meijerg(((-1, 1), ()), ((), (-2, 0)), x/4), True))/E + 40*SingularityFunction(x, 4, 1)/E\n\nprint(diff(b.deflection(), x))\n>> 5*x**2*SingularityFunction(x, 0, -1)/E + 10*x*SingularityFunction(x, 0, 0)/E - 10*Piecewise((0, Abs(x) < 4), \n(x*(meijerg(((-2, 1), ()), ((), (-2, 0)), x/4) - 2*meijerg(((-1, 1), ()), ((), (-2, 0)), x/4)) + 2*x*meijerg(((-1, 1), ()), ((), \n(-2, 0)), x/4), True))/E + 40*SingularityFunction(x, 4, 0)/E # This is slope too.\n```\nContext: Slope is the derivative of deflection or the integration of bending moment, when we calculate slope by integrating bending moment, we get readable output but when we determine it by differentiating deflection we get cryptic output."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 9843,
+  "title": "rs_series fails if input involves division",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ringseries"
+  ],
+  "created_at": "2015-08-21T05:23:07Z",
+  "updated_at": "2017-12-04T09:59:26Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9843",
+  "body": "```\nIn [31]: rs_series(sin(a)/a**2,a,5)\n---------------------------------------------------------------------------\nValueError                                Traceback (most recent call last)\n<ipython-input-31-e542bef2079e> in <module>()\n----> 1 rs_series(sin(a)/a**2,a,5)\n\n/home/aries/foss/sympy/sympy/polys/ring_series.pyc in rs_series(expr, a, prec)\n   1907 \n   1908         for i in range(n):\n-> 1909             _series = _rs_series(args[i], R(args[i]), a, prec - sum_pows +\n   1910                 min_pows[i])\n   1911             R = R.compose(_series.ring)\n\n/home/aries/foss/sympy/sympy/polys/ring_series.pyc in _rs_series(expr, series_rs, a, prec)\n   1834     if dp:\n   1835         q = q*x**dp\n-> 1836     return q\n   1837 \n   1838 \n\n/home/aries/foss/sympy/sympy/polys/rings.pyc in ring_new(self, element)\n    321                 return self.from_list(element)\n    322         elif isinstance(element, Expr):\n--> 323             return self.from_expr(element)\n    324         else:\n    325             return self.ground_new(element)\n\n/home/aries/foss/sympy/sympy/polys/rings.pyc in from_expr(self, expr)\n    369             poly = self._rebuild_expr(expr, mapping)\n    370         except CoercionFailed:\n--> 371             raise ValueError(\"expected an expression convertible to a polynomial in %s, got %s\" % (self, expr))\n    372         else:\n    373             return self.ring_new(poly)\n\nValueError: expected an expression convertible to a polynomial in Polynomial ring in 1/a, sin(a), a over QQ with lex order, got a**(-2)\n```\n"
+}

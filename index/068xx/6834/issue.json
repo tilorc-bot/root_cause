@@ -1,0 +1,18 @@
+{
+  "number": 6834,
+  "title": "solve misses some solutions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys",
+    "solvers",
+    "solvers.nsolve",
+    "solvers.solve"
+  ],
+  "created_at": "2013-04-06T04:15:49Z",
+  "updated_at": "2020-03-07T22:40:42Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/6834",
+  "body": "From http://stackoverflow.com/q/15830406/161801\n```\nfrom sympy import *\n\n# set up symbols\na, b = symbols(\"a b\", real=True)\nt = a+I*b\nT = functions.conjugate(t)\n\n# set up polynomial\na1=0.005+I*0.0009\na2=0.9+I*-0.9\na3=0.4+I*0.5\na4=8+I*-80\na5=284+I*-1.5\na6=27100+I*-11500\npoly=t**2 * T * a1 + t * T * a2 + t**2 * a3 + T * a4 + t * a5 + a6\n\n# Trying to solve symbolically...\nsolve([re(poly), im(poly)], a, b)\n#     Output: []\n\n# Solving numerically works, but only finds one solution...\nnsolve((re(poly), im(poly)), (a, b), (0, 0))\n#     Output: matrix(\n#             [['-137.962596090596'],\n#              ['52.6296963395752']])\n\n# verify with two solutions obtained in Maxima\npoly.subs({a:-137.9625935162095, b:52.6296992481203}).n()\n#     Output: 0.000540354631040322 + 0.00054727003909351*I\npoly.subs({a:-332.6474382554614+I*-185.9848818313149, b:258.0065640091016+I*-272.3344263478699}).n()\n#     Output: -6.55448222470652e-12 - 1.41238056784605e-12*I\n```\nI thought it would help to call expand after re() and im(), so that they are actually polynomials, and also to replace a and b with complex variables, so that it doesn't filter out complex ones, but even then, it still doesn't find any solutions:\n```\nIn [31]: solve([re(poly).expand().subs({a:x, b:y}), im(poly).expand().subs({a:x, b:y})], x, y)\nOut[31]: []\n```"
+}

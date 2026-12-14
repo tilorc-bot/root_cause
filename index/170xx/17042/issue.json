@@ -1,0 +1,15 @@
+{
+  "number": 17042,
+  "title": "New integer math functions comb and isqrt in Python 3.8",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-06-17T22:05:14Z",
+  "updated_at": "2020-07-02T11:41:34Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/17042",
+  "body": "In Python 3.8, the math module now has `comb` (the same as SymPy's `binomial` for nonnegative integer arguments) and `isqrt`. Since these are implemented in C, we should use them internally when Python is 3.8, as they should be faster than our pure Python implementations. "
+}

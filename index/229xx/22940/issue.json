@@ -1,0 +1,15 @@
+{
+  "number": 22940,
+  "title": "Array broadcasting discussion",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2022-01-28T11:56:57Z",
+  "updated_at": "2022-01-29T21:19:36Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/22940",
+  "body": "Issue to discuss the possibility of introducing broadcasting for arrays.\n\nSee also:\n- https://github.com/sympy/sympy/pull/22936#issuecomment-1023521505\n- https://github.com/sympy/sympy/issues/16504"
+}

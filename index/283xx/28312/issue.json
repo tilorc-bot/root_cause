@@ -1,0 +1,16 @@
+{
+  "number": 28312,
+  "title": "Unexpected \"expr not of form a*x**b: 3.1915\"",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "integrals.meijerg"
+  ],
+  "created_at": "2025-08-11T16:14:05Z",
+  "updated_at": "2025-08-12T10:41:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/28312",
+  "body": "Running the following code\n\n```python\nfrom sympy import *\nfrom sympy.simplify.simplify import nthroot\nx, y = symbols('x, y', real=True)\nI = Integral((2*x**8+1)*(x**8+1)**(1/2)/(x**17+2*x**9+x),x)\nI1 = I.doit()\nI1.transform(x, nthroot(y-1, 8)).doit()\n```\n\nresults in a somewhat bizarre error of \n\n```\n_CoeffExpValueError: expr not of form a*x**b: 3.19153824321146\n```\n\nWhy would it occur?"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 18570,
+  "title": "lambdify using separate dictionaries for locals and globals in exec()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2020-02-04T22:36:59Z",
+  "updated_at": "2020-02-04T22:36:59Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/18570",
+  "body": "I'm opening an issue for this instead of a PR because I'm not 100% it's a real issue and I don't have time to test it. Right no the exec() calls in `lambdify` use separate locals and globals dictionaries. For example\n\nhttps://github.com/sympy/sympy/blob/0425d3d3396e6ad1d051cac29d94612e091af0a0/sympy/utilities/lambdify.py#L142\n\nhttps://github.com/sympy/sympy/blob/0425d3d3396e6ad1d051cac29d94612e091af0a0/sympy/utilities/lambdify.py#L785-L802\n\nThis can cause problems because this causes Python to treat the code like it is in a class body. For example\n\n```py\n>>> exec(\"\"\"\n... a = 1\n... [a for i in range(10)]\n... \"\"\", {}, {})\nTraceback (most recent call last):\n  File \"<stdin>\", line 4, in <module>\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\nNameError: name 'a' is not defined\n```\n\n```py\n>>> d = {}\n>>> exec(\"\"\"\n... a = 1\n... [a for i in range(10)]\n... \"\"\", d, d)\n```\n\nWe should investigate this. "
+}

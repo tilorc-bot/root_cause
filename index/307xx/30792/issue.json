@@ -1,0 +1,15 @@
+{
+  "number": 30792,
+  "title": "Output form of `nonlinsolve([(x**2 - 1)/(x - 1) - x - 1, y - 1], [x, y])`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nonlinsolve"
+  ],
+  "created_at": "2026-10-21T14:07:29Z",
+  "updated_at": "2026-12-09T20:52:07Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/30792",
+  "body": "Follow-up to #30521, #30522 and #30540.\n\nsympy commit hash: ee053c66194e56e8cbc6b8ca41edd420e8531adc (current master)\n\nNow we have\n\n```python\nIn [1]: x, y = symbols('x y', real=True)\n\nIn [2]: nonlinsolve([(x**2 - 1)/(x - 1) - x - 1, y - 1], [x, y])\nOut[2]: {({x} \\ {1}, 1)}\n```\n\nWould the following be a more appropriate output?\n\n```python\nProductSet(S.Reals - FiniteSet(1), FiniteSet(1))\n```\n"
+}

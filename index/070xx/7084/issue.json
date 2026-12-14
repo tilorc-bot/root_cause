@@ -1,0 +1,16 @@
+{
+  "number": 7084,
+  "title": "dnot integrate result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2013-08-23T06:53:46Z",
+  "updated_at": "2022-09-21T21:50:39Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/7084",
+  "body": "```\nintegrate(cos(x)/(1-cos(4*x)), x)\n```\nno calc result.\n\nOn Wolfram: http://www.wolframalpha.com/input/?i=integrate%28cos%28x%29%2F%281-cos%284*x%29%29%2C+x%29 - result OK.\n\nOriginal issue for #7084: http://code.google.com/p/sympy/issues/detail?id=3985\nOriginal author: https://code.google.com/u/112786146078013975159/\n"
+}

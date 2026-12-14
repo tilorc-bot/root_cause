@@ -1,0 +1,15 @@
+{
+  "number": 27586,
+  "title": "Special integrals of the erf(x) not implemented",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2025-02-12T09:51:18Z",
+  "updated_at": "2026-09-05T20:50:32Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/27586",
+  "body": "I am trying to integrate combinations of the error function with polynomials and exponentials.\nThere are special integrals known:\nhttps://nvlpubs.nist.gov/nistpubs/jres/73b/jresv73bn1p1_a1b.pdf\n\nIs there, in general, a way, on how to define known/custom integrals in SymPy?"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 17570,
+  "title": "Solve should be able to handle equations with Tuples in",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers"
+  ],
+  "created_at": "2019-09-02T20:26:31Z",
+  "updated_at": "2019-09-07T21:32:43Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17570",
+  "body": "```\n>>> from sympy import *\n>>> x = Symbol('x')\n\n>>> solve(Eq(x, (1, 2)), x)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/Users/enojb/current/sympy/sympy/sympy/solvers/solvers.py\", line 982, in solve\n    fi = fi.rewrite(Add, evaluate=False)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/basic.py\", line 1804, in rewrite\n    return self._eval_rewrite(None, rule, **hints)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/basic.py\", line 1711, in _eval_rewrite\n    rewritten = getattr(self, rule)(*args, **hints)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/relational.py\", line 511, in _eval_rewrite_as_Add\n    args = Add.make_args(L) + Add.make_args(-R)\nTypeError: bad operand type for unary -: 'Tuple'\n\n>>> solve(Eq((1, x), (1, 2)), x)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/Users/enojb/current/sympy/sympy/sympy/solvers/solvers.py\", line 982, in solve\n    fi = fi.rewrite(Add, evaluate=False)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/basic.py\", line 1804, in rewrite\n    return self._eval_rewrite(None, rule, **hints)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/basic.py\", line 1711, in _eval_rewrite\n    rewritten = getattr(self, rule)(*args, **hints)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/relational.py\", line 511, in _eval_rewrite_as_Add\n    args = Add.make_args(L) + Add.make_args(-R)\nTypeError: bad operand type for unary -: 'Tuple'\n\n>>> solve(Eq((1, 2), x), x)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/Users/enojb/current/sympy/sympy/sympy/solvers/solvers.py\", line 1169, in solve\n    solution = _solve(f[0], *symbols, **flags)\n  File \"/Users/enojb/current/sympy/sympy/sympy/solvers/solvers.py\", line 1506, in _solve\n    f_num, sol = solve_linear(f, symbols=symbols)\n  File \"/Users/enojb/current/sympy/sympy/sympy/solvers/solvers.py\", line 2081, in solve_linear\n    n, d = eq.as_numer_denom()\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/add.py\", line 467, in as_numer_denom\n    content, expr = self.primitive()\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/add.py\", line 936, in primitive\n    c, m = a.as_coeff_Mul()\nAttributeError: 'Tuple' object has no attribute 'as_coeff_Mul'\n```"
+}

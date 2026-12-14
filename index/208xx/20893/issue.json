@@ -1,0 +1,16 @@
+{
+  "number": 20893,
+  "title": "Force lambdify not to return tf.Variable ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing.tensorflow",
+    "utilities.lambdify"
+  ],
+  "created_at": "2021-02-01T19:11:50Z",
+  "updated_at": "2023-11-29T17:51:13Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/20893",
+  "body": "I would like to generate a tensorflow function by using `lambdify`. A simple code is given in the following.\n\n```python\nimport inspect\nimport tensorflow as tf\nfrom sympy import Matrix, MatrixSymbol, lambdify, cos\n\nx = MatrixSymbol('x', 2, 1)\n\nA = Matrix([[cos(x[0]), x[0]*x[1]],\n            [1., 2*x[1]]])\n\nfunc = lambdify(x, A, 'tensorflow')\n\nprint(inspect.getsource(func))\n\na = tf.ones((2, 1))\nb = func(a)\n\nprint(b)\n```\n\nBut the generated function returns `tf.Variable`.\n\n```python\ndef _lambdifygenerated(x):\n    return (Variable([[cos(x[0, 0]), x[0, 0]*x[1, 0]], [1.0, 2*x[1, 0]]]))\n\n<tf.Variable 'Variable:0' shape=(2, 2) dtype=float32, numpy=\narray([[0.5403023, 1.       ],\n       [1.       , 2.       ]], dtype=float32)>\n```\n\nHow do I let sympy know that `x` is fixed, so that it returns `tf.Tensor`?\n\nI tried to look at the source code of printing, and found this line [https://github.com/sympy/sympy/blob/master/sympy/printing/tensorflow.py#L172]() which is \n\n```python\n    def _print_MatrixBase(self, expr):\n        tensorflow_f = \"tensorflow.Variable\" if expr.free_symbols else \"tensorflow.constant\"\n        data = \"[\"+\", \".join([\"[\"+\", \".join([self._print(j) for j in i])+\"]\" for i in expr.tolist()])+\"]\"\n        return \"%s(%s)\" % (\n            self._module_format(tensorflow_f),\n            data,\n        )\n```\n\nSeems like I have to remove the `free_symbols` from `A` or `x`. But how to do that??"
+}

@@ -1,0 +1,18 @@
+{
+  "number": 4966,
+  "title": "plotting tests open Python rocket ship application in Mac OS X",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Testing",
+    "imported",
+    "plotting"
+  ],
+  "created_at": "2010-03-20T16:09:09Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/4966",
+  "body": "```\nWhenever I run the test suite on my Mac OS X 10.6 machine, as soon as I get to the plotting tests, \nthe Python rocket ship application (the one in \n/Library/Frameworks/Python.framework/Versions/2.6/Resources/Python.app in the default Mac OS \nX install) starts bouncing in the Dock, and keeps bouncing until the tests complete, at which point it \nquits.  No windows ever open, but it is really annoying nonetheless because it steals the keyboard \nfocus whenever it happens, and if the tests run for long enough and the computer is idle, it causes \nthe \"beachball of death\" to start spinning until you click on something else.  \n\nUse of the -k option reveals that this happens with any test in test_plotting.py, though the program \nlaunches only once per test run.  \n\nDo any Linux or Windows users have this problem?  I can see why it is happening, because plots \nopen in that same rocket ship application, but it is really annoying and if it could somehow not be \nopened or opened in the background, it would be great.\n```\n\nOriginal issue for #4966: http://code.google.com/p/sympy/issues/detail?id=1867\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #5243\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 13605,
+  "title": "1 > Max(0, 1 - a) should evaluate when a is positive",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2017-11-14T14:32:01Z",
+  "updated_at": "2020-02-26T06:16:40Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/13605",
+  "body": "```python\n>> a = var('a', positive=True)\n>> 1 > Max(0, 1 - a)\nTrue  <--- this should be the result instead of the current unevaluated Relational\n```\n\nIn the process of fixing that, `1 >= Max(0, Dummy(nonnegative=True))` will also probably work (as well as relationships with `<`, `<=` and Min instead of Max."
+}

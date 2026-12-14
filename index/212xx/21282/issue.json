@@ -1,0 +1,15 @@
+{
+  "number": 21282,
+  "title": "Improving the keywords for choosing the number of discretization points in the plot functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2021-04-09T22:09:26Z",
+  "updated_at": "2021-04-11T20:09:05Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21282",
+  "body": "Almost all plot functions expose keyword arguments for setting the number of discretization points:\n* `plot()` and `plot_parametric()` -> `nb_of_points`\n* `plot3d()` -> `nb_of_points_x` and `nb_of_points_y`\n* `plot3d_parametric_surface()` -> `nb_of_points_u` and `nb_of_points_v`\n* `plot3d_parametric_line()` -> `nb_of_points`\n\nAs a user, I think that:\n1. they are too long to type: time is valuable.\n2. no reason to use a distinction between `x, y, u, v` coordinates. Just use `n1` and `n2`. `n1` should also be used for `plot()` and `plot_parametric()`, so that it is easier to remember.\n\nShould be easy to fix while maintaining back-compatibility. "
+}

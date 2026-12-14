@@ -1,0 +1,13 @@
+{
+  "number": 30998,
+  "title": "integrate hangs on some float exponents",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-11-08T21:26:01Z",
+  "updated_at": "2026-11-08T21:26:01Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/30998",
+  "body": "This integral never returns. I'm leaning toward the cause that it hangs rather than that it's super slow, because wolframalpha gives the answer in an instant while this one runs 15 minutes without finishing.\n\n```python\n\nfrom sympy import integrate, symbols\ny = symbols('y', real=True)\nintegrate(1/(y**0.5 + 1), y)\n\n```\n\nTrying to see if I can debug and fix it."
+}

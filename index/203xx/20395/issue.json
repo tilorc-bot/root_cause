@@ -1,0 +1,15 @@
+{
+  "number": 20395,
+  "title": "Wrong order in `diophantine()` with `syms`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.diophantine"
+  ],
+  "created_at": "2020-11-08T04:41:28Z",
+  "updated_at": "2020-11-08T14:12:54Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/20395",
+  "body": "In [`diophantine.py`](https://github.com/sympy/sympy/blob/master/sympy/solvers/diophantine/diophantine.py) line 488--490\n```python\ndict_sym_index = dict(zip(syms, range(len(syms))))\nreturn {tuple([t[dict_sym_index[i]] for i in var])\n            for t in diophantine(eq, param, permute=permute)}\n```\nI think we should switch `syms` and `var` here. We want returns in the order of `syms` rather than `var`. Otherwise, it makes no sense to me. So it should be\n```python\ndict_var_index = dict(zip(var, range(len(var))))\nreturn {tuple([t[dict_var_index[i]] for i in syms])\n            for t in diophantine(eq, param, permute=permute)}\n```"
+}

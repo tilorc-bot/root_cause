@@ -1,0 +1,15 @@
+{
+  "number": 8006,
+  "title": "standardize dsolve output",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2014-09-10T09:37:10Z",
+  "updated_at": "2020-03-08T00:41:58Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/8006",
+  "body": "The docstring of dsolve shows that the output may be an equality, a list of equalities or a set of equalities. Should this be standardized?\n"
+}

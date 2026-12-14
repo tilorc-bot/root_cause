@@ -1,0 +1,15 @@
+{
+  "number": 19962,
+  "title": "Error when solving ODE: 'BooleanFalse' object has no attribute 'rhs'",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2020-08-14T14:31:03Z",
+  "updated_at": "2022-01-27T15:35:07Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/19962",
+  "body": "**The code that caused the problem:**\n```\nfrom sympy import *\nE=symbols('E',cls=Function)\nt=symbols('t')\ndiff1=Eq(E(t).diff(t)+Heaviside(t-1)*E(t),Heaviside(t-1)*9.43*DiracDelta(t-5))\ndsolve(diff1,E(t),hint='all')\n```\n**The error report:**\n```\nAttributeError                            Traceback (most recent call last)\n~/Project/forage_single/solve_eq.py in \n      6 diff1=Eq(E(t).diff(t)+Heaviside(t-1)*E(t),Heaviside(t-1)*9.43*DiracDelta(t-5))\n      7 diffeq=Eq(E(t).diff(t)+Heaviside(t-1)*E(t),Heaviside(t-1)*(9.43*DiracDelta(t-5)+8.4*DiracDelta(t-7)))\n----> 8 dsolve(diff1,E(t),hint='all')\n\n~/.conda/envs/tf2.1/lib/python3.7/site-packages/sympy/solvers/ode.py in dsolve(eq, func, hint, simplify, ics, xi, eta, x0, n, **kwargs)\n    654             for hint in hints:\n    655                 try:\n--> 656                     rv = _helper_simplify(eq, hint, hints[hint], simplify)\n    657                 except NotImplementedError as detail:\n    658                     failed_hints[hint] = detail\n\n~/.conda/envs/tf2.1/lib/python3.7/site-packages/sympy/solvers/ode.py in _helper_simplify(eq, hint, match, simplify, ics, **kwargs)\n    717 \n    718     if isinstance(rv, list):\n--> 719         rv = _remove_redundant_solutions(eq, rv, order, func.args[0])\n    720         if len(rv) == 1:\n    721             rv = rv[0]\n\n~/.conda/envs/tf2.1/lib/python3.7/site-packages/sympy/solvers/ode.py in _remove_redundant_solutions(eq, solns, order, var)\n   4687     for soln1 in solns:\n   4688         for soln2 in unique_solns[:]:\n-> 4689             if is_special_case_of(soln1, soln2):\n   4690                 break\n   4691             elif is_special_case_of(soln2, soln1):\n\n~/.conda/envs/tf2.1/lib/python3.7/site-packages/sympy/solvers/ode.py in is_special_case_of(soln1, soln2)\n   4682     \"\"\"\n   4683     def is_special_case_of(soln1, soln2):\n-> 4684         return _is_special_case_of(soln1, soln2, eq, order, var)\n   4685 \n   4686     unique_solns = []\n\n~/.conda/envs/tf2.1/lib/python3.7/site-packages/sympy/solvers/ode.py in _is_special_case_of(soln1, soln2, eq, order, var)\n   4716     # In case the solution is in implicit form we subtract the sides\n   4717     soln1 = soln1.rhs - soln1.lhs\n-> 4718     soln2 = soln2.rhs - soln2.lhs\n   4719 \n   4720     # Work for the series solution\n\nAttributeError: 'BooleanFalse' object has no attribute 'rhs'\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14662,
+  "title": "Assumption fails unless common factor is extracted",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2018-04-26T11:26:28Z",
+  "updated_at": "2019-02-11T00:02:43Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14662",
+  "body": "Thanks for working on this great package. I believe I have found a bug, and I have a workaround but I am not familiar with the sympy codebase, so maybe this reproducible example can be useful for someone to fix it:\n\nThis reproducible example has been tested with the current git master (as well as versions 1.1.1 and 0.7.6) leading to the same results (albeit different speeds, current version being slower).\n\nGiven `a`, `b`, `c` with `a-b > 0` and `c > 0`, we know `(a-b)*c > 0`.\nHowever the expression `a*c - b*c > 0` is not resolved to `True`.\nAs a workaround I can simplify the expression before `ask`ing. Is this a bug?\n\n```python\nfrom sympy.abc import a,b,c\nfrom sympy.assumptions import assuming, Q, ask\nfrom sympy import simplify\n\nwith assuming(Q.positive(a-b), Q.positive(c)):\n    # This works:\n    print(\"Should be True and it is:\", ask(Q.positive((a-b)*c))) # True!\n    # Expand the product: (a-b)*c = a*c - b*c\n    # Now this fails:\n    print(\"Should be True and it is:\", ask(Q.positive(a*c - b*c))) # None :-(\n    # Workaround: Simplify the expansion\n    print(\"Should be True and it is:\", ask(Q.positive(simplify(a*c - b*c)))) # True\n```"
+}

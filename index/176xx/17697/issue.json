@@ -1,0 +1,15 @@
+{
+  "number": 17697,
+  "title": "Remove manual precision adjustments in evalf?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2019-10-04T13:23:20Z",
+  "updated_at": "2019-10-04T13:23:20Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17697",
+  "body": "While investigating the test failing in #16288, I found that there are some difference between the precision specifications even if sympy and mpmath both have the binary precision set as same.\n\n```python3\nfrom mpmath import ff as mpmath_ff\nimport mpmath\nfrom sympy import *\n\nx =  -0.9910348979719856\nk =  -2.026640039881954\n\nprint(ff(x, k)._mpf_)\nprint(mpmath_ff(x, k)._mpf_)\n```\n```\n(0, 1922347839804885, -44, 51)\n(0, 7689391359219539, -46, 53)\n```\n\nI see `evalf` module is doing some manual precision adjustments like `evalf(self, prec + 4, options)`,\nBut most of the code in the module are too old. If mpmath had been moved out of sympy long ago, should such precision adjustments be removed?"
+}

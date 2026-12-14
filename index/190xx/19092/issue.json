@@ -1,0 +1,15 @@
+{
+  "number": 19092,
+  "title": "dsolve returns incorrect result for a first order non-linear ODE",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2020-04-08T18:02:45Z",
+  "updated_at": "2020-04-17T11:05:17Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/19092",
+  "body": "Input equation:\n```\nimport sympy as sym\nv = sym.Function(v)\nt = sym.Symbol('t', real=True, positive=True\ng = sym.Symbol('g', real=True, positive=True\nD = sym.Symbol('D', real=True, positive=True\n\ndiffeq = v(t).diff(t) + g - D*((v(t)**2)\nx = sym.dsolve(diffeq, v(t))\n```\n\nOutput expression:\n`Eq(v(t), sqrt(g)/( sqrt(D)*tanh( sqrt(D)*sqrt(g)*(C1-t))))`\n\nHowever, the correct answer to this should have \n`tanh(sqrt(D)*sqrt(g)*(C1+t)`\n in the numerator. So the correct output should be something like:\n`Eq(v(t), (sqrt(g)*(tanh(sqrt(D)*sqrt(g)*(C1+t)) / sqrt(D)`\n\nThis appears to be a regression as the textbook \"Elementary Mechanics using Python\" uses an older version of sympy on page 71 and it returns the correct answer. The analytic solution solving the diffeq and showing tanh is in the numerator is on page 70. This book is currently free from springer (https://link.springer.com/book/10.1007/978-3-319-19596-4)\n\nThe solution with tanh in the numerator was also verified using mathematica. "
+}

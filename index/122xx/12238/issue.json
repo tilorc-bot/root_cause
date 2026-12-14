@@ -1,0 +1,16 @@
+{
+  "number": 12238,
+  "title": "match can take a long time (possibly forever)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "core"
+  ],
+  "created_at": "2017-03-01T15:52:03Z",
+  "updated_at": "2019-03-12T01:35:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/12238",
+  "body": "```python\n>>> from sympy import *\n>>> from sympy.abc import *\n>>> a11, a12, a22, a13, a23, a33 = symbols('a11 a12 a22 a13 a23 a33', exclude=[x, y, z], cls=Wild)\n>>> tmpl = a11*x**2 + 2*a12*x*y + a22*y**2 + 2*a13*x + 2*a23*y + a33\n>>> eq = -x**2 + 12*x*y - 8*x - 36*y**2 - y - 4\n>>> eq.match(tmpl)\n```"
+}

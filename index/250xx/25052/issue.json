@@ -1,0 +1,17 @@
+{
+  "number": 25052,
+  "title": "Negative result when integrating a non-negative function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "integrals",
+    "integrals.meijerg"
+  ],
+  "created_at": "2023-04-14T12:10:32Z",
+  "updated_at": "2026-09-05T18:20:55Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/25052",
+  "body": "Minimum working example: \n\n```\nimport sympy as sp\nx = sp.symbols('x')\nintegral = sp.integrate(sp.Abs(sp.cos(x)) , (x,-sp.pi/2, 0))\nprint(integral)\n```\nprints -1 on sympy version 1.11.1.\n\nCorrect result is 1\nhttps://www.wolframalpha.com/input?i=Integrate%5BAbs%5BCos%5Bx%5D%5D+%2C+%7Bx%2C-pi%2F2%2C+0%7D%5D\n\n"
+}

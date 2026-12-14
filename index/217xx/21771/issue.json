@@ -1,0 +1,18 @@
+{
+  "number": 21771,
+  "title": "The following equation solving too slow (compared with Wolfram Mathematica)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "floats",
+    "polys",
+    "solvers.solve"
+  ],
+  "created_at": "2021-07-23T08:01:32Z",
+  "updated_at": "2023-05-31T12:09:16Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/21771",
+  "body": "The following expression:\n\n```python3\nimport sympy\n\nsympy.solve(sympy.Eq(sympy.S('59.0*(1 - 1/(ytm/2 + 1)**16)/(sqrt((ytm/2 + 1)**2) - 1) + 1000/(ytm/2 + 1)**16'), 779.92))\n```\nTake so long time, I cannot wait for it to return result (after several hours, it still didn't return result).\n\nIf I try to solve it in Mathematica `Solve[1000/(1+ytm/2)^16+(118 (1-1/(1+ytm/2)^16))/ytm == 779.92]`, the result will be returned before I rise my `Return` key."
+}

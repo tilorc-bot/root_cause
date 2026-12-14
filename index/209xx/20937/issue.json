@@ -1,0 +1,16 @@
+{
+  "number": 20937,
+  "title": "Unexpected behavior of evalf on Sum",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "core.evalf"
+  ],
+  "created_at": "2021-02-11T12:11:26Z",
+  "updated_at": "2021-02-13T00:21:00Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/20937",
+  "body": "```\n>> from sympy.abc import  x, k\n>> from sympy import Sum\n\n>>print(Sum(1/2**x, (x, 0, k)).evalf())\n2.00000000000000\n```"
+}

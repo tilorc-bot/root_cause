@@ -1,0 +1,13 @@
+{
+  "number": 26771,
+  "title": "Result of `lambdify()` an expression containing `binomial` not properly parenthesized",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-07-05T09:18:37Z",
+  "updated_at": "2024-07-24T14:11:16Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26771",
+  "body": "I am using Python 3.11.9 and SymPy 1.12.1.\n\nRunning the following code\n```python3\nfrom sympy import *\nimport inspect\n\nn, m = symbols(\"n m\")\nf = lambdify([n, m], n / binomial(m, n), modules=[\"numpy\"])\nprint(inspect.getsource(f))\n```\nprints\n```python3\ndef _lambdifygenerated(n, m):\n    return n/gamma(m + 1)/(gamma(n + 1)*gamma(m - n + 1))\n```\nwhile the correct expression should be something like `n/(gamma(m + 1)/(gamma(n + 1)*gamma(m - n + 1)))` (note the parenthesis for the denominator).\n\nAlso note that `lambdify([n, m], 1 / binomial(m, n), modules=[\"numpy\"])` results in `gamma(m + 1)/(gamma(n + 1)*gamma(m - n + 1))**(-1.0)`, while `lambdify([n, m], n / (2 * binomial(m, n)), modules=[\"numpy\"])` results in `(1/2)*n/gamma(m + 1)/(gamma(n + 1)*gamma(m - n + 1))`."
+}

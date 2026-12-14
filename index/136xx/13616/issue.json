@@ -1,0 +1,15 @@
+{
+  "number": 13616,
+  "title": "factorial(n) is not known to be at least n for a nonnegative integer n",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2017-11-17T09:31:48Z",
+  "updated_at": "2019-02-27T22:34:35Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/13616",
+  "body": "Continuing the line of #9115 and #9150:\n```py\n>>> n = Symbol('n', integer=True, nonnegative=True)\n>>> factorial(n) >= n\nfactorial(n) >= n\n```"
+}

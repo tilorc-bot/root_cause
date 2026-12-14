@@ -1,0 +1,13 @@
+{
+  "number": 30401,
+  "title": "missing solution set: `solveset(sin(4*x) + sin(3*x), x, S.Reals)`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-09-03T10:12:04Z",
+  "updated_at": "2026-09-07T05:53:23Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30401",
+  "body": "sympy commit hash: 48b80f446e32c88b60a79f0fce01b90e9cdd5703\npython version: 3.12.3\nOS: Ubuntu 24.04.4 LTS\n\n```python\nsolveset(sin(4*x) + sin(3*x), x, S.Reals)\n```\n\nreturns\n\n```python\n{2nπ | n∈Z}\n∪ {2nπ+2atan(CRootOf(x^6 - 21x^4 + 35x^2 - 7,3)) | n∈Z}\n∪ {2nπ+2atan(CRootOf(x^6 - 21x^4 + 35x^2 - 7,4)) | n∈Z}\n∪ {2nπ+2atan(CRootOf(x^6 - 21x^4 + 35x^2 - 7,5)) | n∈Z}\n∪ {2nπ+2atan(CRootOf(x^6 - 21x^4 + 35x^2 - 7,0))+2π | n∈Z}\n∪ {2nπ+2atan(CRootOf(x^6 - 21x^4 + 35x^2 - 7,1))+2π | n∈Z}\n∪ {2nπ+2atan(CRootOf(x^6 - 21x^4 + 35x^2 - 7,2))+2π | n∈Z}\n```\n\nthe output is equivalent to:\n\n```math\n\\left\\{\\frac{2k\\pi}{7} | k\\in\\mathbb Z\\right\\}\n```\nwhich is mathematically wrong.\n\nAlthough `{π⋅(2⋅n + 1) │ n ∊ ℤ}` is a subset of the mathematically correct solution set, it is missing from the output.\n\nOther comments:\n\n```math\n\\sin(4x)+\\sin(3x)=2\\sin\\left(\\frac{7x}{2}\\right)\\cos\\left(\\frac{x}{2}\\right)\n```\n\n```python\nIn [1]: simplify(sin(4*x) + sin(3*x) -2*sin(7*x/2)*cos(x/2))\nOut[1]: 0\n\nIn [2]: (sin(4*x) + sin(3*x)).subs(x, pi)\nOut[2]: 0\n```\n"
+}

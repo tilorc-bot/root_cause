@@ -1,0 +1,15 @@
+{
+  "number": 20755,
+  "title": "Expected Value of the Absolute Value of Some Trig Functions Fails",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2021-01-06T20:50:27Z",
+  "updated_at": "2021-01-24T07:14:32Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/20755",
+  "body": "I found an edge case that fails for expected values of `Abs(tan(x))`.\n\nsympy version: 1.8.dev\n\n```python\nfrom sympy import *\nfrom sympy import stats\n\nU = stats.Uniform('U', -1, 1)\nstats.E(Abs(tan(U)))  # raises TypeError: Invalid comparison of non-real zoo\n\nstats.E(Abs(1 / cot(U)))  # this succeeds and yields the correct answer\n```\n\nThis also fails for\n\n```python\nstats.E(Abs(sec(U)))  # fails\nstats.E(Abs(1 / cos(U)))  # this succeeds but gives the wrong answer (0 instead of ~1.226)\n# it should also be noted that E(Abs(cos(U))) gives the wrong answer...(0 instead of ~0.841)\n\nstats.E(Abs(csc(U)))  # fails\nstats.E(Abs(1 / sin(U)))  # but this succeeds\n\nstats.E(Abs(acot(U)))  # this succeeds but gives the wrong answer (0 instead of ~1.131)\nstats.E(Abs(Piecewise(\n    ((pi / 2) - atan(U), U >= 0),\n    (-atan(U) - (pi / 2), True)\n)))  # this succeeds and gives the right answer (this is equivalent to acot)\n```\n\nHyperbolic and ~~inverse trig functions~~ seem fine empirically. _edit_: this was written before I saw `acot` fail in practice"
+}

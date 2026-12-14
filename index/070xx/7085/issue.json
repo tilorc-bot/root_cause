@@ -1,0 +1,17 @@
+{
+  "number": 7085,
+  "title": "Parser should not try to parse longs in Python 3",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "parsing"
+  ],
+  "created_at": "2013-08-23T13:10:59Z",
+  "updated_at": "2021-11-19T00:51:45Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7085",
+  "body": "```\nThis is in Python 3\n\nIn [57]: parse_expr(\"2log(x)\", transformations=(standard_transformations+ (implicit_multiplication,)))\n  File \"<string>\", line 1\n    Integer (2l )*Symbol ('og' )*(Symbol ('x' ))\n              ^\nSyntaxError: invalid syntax\n\nThe parser should not put the 2l as a number in Python 3, because that is not valid there. I would expect it to give 2*log(x) instead.\n```\n\nOriginal issue for #7085: http://code.google.com/p/sympy/issues/detail?id=3986\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

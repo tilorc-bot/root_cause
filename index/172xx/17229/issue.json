@@ -1,0 +1,15 @@
+{
+  "number": 17229,
+  "title": "Wrong matrix derivative for unevaluated matrix symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2019-07-19T19:18:14Z",
+  "updated_at": "2022-02-20T18:06:55Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17229",
+  "body": "These are giving inconsistent result, and the ones above in each pictures are wrong\n![image](https://user-images.githubusercontent.com/34944973/61559453-ae787880-aaa4-11e9-9f4f-5c53ffbf9f06.png)\n![image](https://user-images.githubusercontent.com/34944973/61559471-b89a7700-aaa4-11e9-9120-827128bbdb2f.png)\n\nAnd matrix-matrix derivative are inconsistent.\n![image](https://user-images.githubusercontent.com/34944973/61559582-f8f9f500-aaa4-11e9-9210-5571798f304d.png)\n"
+}

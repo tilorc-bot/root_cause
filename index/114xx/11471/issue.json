@@ -1,0 +1,15 @@
+{
+  "number": 11471,
+  "title": "Can't override division operator",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2016-08-04T09:50:05Z",
+  "updated_at": "2019-03-13T23:25:11Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11471",
+  "body": "I'm using Sympy to evaluate symbolic expressions provided by users, but the division operator isn't behaving like any other mathematical operator. When evaluating an expression on objects with overridden operators, I get the expected result for addition, subtraction, and multiplication, but not division. The code below illustrates my problem:\n\n```\nimport sympy\nimport numpy\n\nclass NewMath(int):\n\n    def __add__(self, other):\n        print \"Adding!\"\n        return\n\n    def __sub__(self, other):\n        print \"Subtracting!\"\n        return\n\n    def __mul__(self, other):\n        print \"Multiplying!\"\n        return\n\n    def __div__(self, other):\n        print \"Dividing!\"\n        return\n\n    def __pow__(self, other):\n        print \"Pow!\"\n        return\n\nthree = NewMath(3)\nfour = NewMath(4)\n\nthree + four\nthree - four\nthree * four\nthree / four\n\n# Override sympys default math\nfunc_map = {'+':NewMath.__add__,\n            '/':NewMath.__div__}\n\nlambda_args = [sympy.Symbol(arg) for arg in ['three', 'four']]\n\nprint \"Now sympy math:\"\nlambda_addition = sympy.lambdify(lambda_args, sympy.Symbol('three') + sympy.Symbol('four'), modules=func_map)\nlambda_addition(three, four)\n\nlambda_subtraction = sympy.lambdify(lambda_args, sympy.Symbol('three')  - sympy.Symbol('four'), modules=func_map)\nlambda_subtraction(three, four)\n\nlambda_multiplucation = sympy.lambdify(lambda_args, sympy.Symbol('three')  * sympy.Symbol('four'), modules=func_map)\nlambda_multiplucation(three, four)\n\nlambda_division = sympy.lambdify(lambda_args, sympy.Symbol('three')  / sympy.Symbol('four'), modules=func_map)\nlambda_division(three, four)\n\n```\n\nAnd the output: \n\n```\nAdding!\nSubtracting!\nMultiplying!\nDividing!\nNow sympy math:\nAdding!\nSubtracting!\nMultiplying!\n0.75\n```\n\nI know the division operator is common gotcha, but the docs seemed to indicate that everything was fine as long as the `/` was operating on symbols and not ints. Also, I know that division is represented by multiplication by a reciprocal, but not even my custom `__pow__` function is being triggered. What's going on here? I'm using sympy 1.0 on python 2.7. [This question is cross posted at stackoverflow](http://stackoverflow.com/questions/38763772/overriding-the-division-operator-when-lambdifying-symbolic-expressions-in-sympy).\n"
+}

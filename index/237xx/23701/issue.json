@@ -1,0 +1,15 @@
+{
+  "number": 23701,
+  "title": "Unevaluated \"wrapper function\" superclass",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2022-06-28T20:53:43Z",
+  "updated_at": "2022-08-28T03:05:10Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/23701",
+  "body": "From https://github.com/sympy/sympy/pull/23488#discussion_r907913999\n\nWe need to have a specific way to create unevaluated wrapper classes that represent some other expression. Something like\n\n```py\ndef Unevaluated(Function):\n    # subclasses define expression to be the wrapped expression\n    @classmethod\n    def eval(cls, *args):\n        # Evaluate to self.expression on explicit numerical inputs\n\n    def doit(self, deep=True):\n        return self.expression\n\n    def _eval_whatever(self):\n        return self.expression._eval_whatever()\n```\n\nwhere the last part is basically the same for every possible method that you would want to define. This whole thing can be wrapped up into a single `Function` subclass which you could subclass to specify the expression you want to represent, and only override methods if you don't want the default behavior (like defining a custom code printer)."
+}

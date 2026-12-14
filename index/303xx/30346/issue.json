@@ -1,0 +1,13 @@
+{
+  "number": 30346,
+  "title": "calculus: Cannot determine the location of extrema using solveset.",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [],
+  "created_at": "2026-08-26T10:48:56Z",
+  "updated_at": "2026-08-26T20:07:23Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/30346",
+  "body": "```python\nx = Symbol('x')\n\neq = -1.30616509926855e-8*x**3 + 0.00273103448275862*x\ninterval = Interval(0, 264.000000000000)\nmaxima = maximum(eq, x, interval)\nprint(f\"Maxima: {maxima}\")\nprint(f\"position of maxima: {solveset(Eq(eq, maxima), x, interval)}\")\n```\nOutput:\n```bash\nMaxima: 0.480662068965517\nposition of maxima: {263.999998926435}\n```\nIt works fine, but see the #29703, in the first iteration you will have the following data and it does not work here.\n```python\nmax_deflections = {}\n        for interval, eq in eqns.items():\n            maxima = maximum(eq, x, interval) # Maximum deflection in the given interval\n            \n            print(f\"maxima: {maxima}\")\n            print(f\"Equation: {eq}, Interval: {interval}\")\n            print(f\"position of maxima: {solveset(Eq(eq, maxima), x, interval)}\")\n\n            maxima = list(maxima.args) if isinstance(maxima, Max) else [maxima]\n            minima = minimum(eq, x, interval) # Minimum deflection in the given interval, -ve sign is just the direction of deflection, magnitude remain same.\n            minima = list(minima.args) if isinstance(minima, Min) else [minima]\n\n            from sys import exit\n            exit()\n```\nOutput:\n```bash\nmaxima: 0.480662068965517\nEquation: -1.30616509926855e-8*x**3 + 0.00273103448275862*x, Interval: Interval(0, 264.000000000000)\nposition of maxima: EmptySet\n```\nAs you can see these are the same data for which solveset worked when computed seperately, but here it does not. And I am not sure if `solveset` is inconsistent or I am doing something wrong.\n\nThis inconsistency crashes the PRs which involves `maximum` and `solveset` like #29703. "
+}

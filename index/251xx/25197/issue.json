@@ -1,0 +1,15 @@
+{
+  "number": 25197,
+  "title": "Simple exponential integral error in an otherwise case",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2023-05-31T23:40:58Z",
+  "updated_at": "2023-06-03T04:51:03Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/25197",
+  "body": "SymPy calculates wrong result for exponential integral of exp( (b-a)\\*tau - b\\*t ), in case when b=a. Expected result is t\\*exp(-b\\*t) while returned result is t. Result in case a!=b is correct. \n\n```python\nfrom sympy import * \ntau, t = symbols(r\"\\tau t\", real=True, positive=True)\na, b = symbols(r\"a b\", real=True, positive=True)\n( exp( (b-a)*tau - b*t  ) ).integrate((tau, 0, t)).simplify()\n```\n\n\nHowever, correct result can be obtained by replacing last line with \n```python\n( exp( (b-a)*tau - b*t  ) ).expand().integrate((tau, 0, t)).simplify()\n```\nor by manually expanding the exponential expression. \n\n"
+}

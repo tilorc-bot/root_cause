@@ -1,0 +1,15 @@
+{
+  "number": 16972,
+  "title": "Latex expression for vectors not defineable",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "vector"
+  ],
+  "created_at": "2019-06-05T14:57:34Z",
+  "updated_at": "2019-06-06T06:44:23Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/16972",
+  "body": "When defining a CoordSys3D, the doc tells that the parameters latex_vects and latex_scalars can be defined. However that is not the case (__init__ vs. __new__).\nIt would be nice to get the functionality (back)."
+}

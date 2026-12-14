@@ -1,0 +1,16 @@
+{
+  "number": 17649,
+  "title": "Should sympify(rational=True) with non-string inputs produce a Rational?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "core.sympify"
+  ],
+  "created_at": "2019-09-24T19:56:57Z",
+  "updated_at": "2019-09-24T22:11:46Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17649",
+  "body": "`sympify(rational=True)` currently only works on strings, but I wonder if it work for other numeric types as well. \n\n```py\n>>> sympify('0.1', rational=True)\n1/10\n>>> import decimal\n>>> sympify(decimal.Decimal('0.1'), rational=True)\n0.100000000000000\n>>> type(sympify(decimal.Decimal('0.1'), rational=True))\n<class 'sympy.core.numbers.Float'>\n>>> sympify(0.1, rational=True)\n0.100000000000000\n```\n\nI'm actually unsure about this, whether it should work for any input, or only strings. Obviously, the decimal example would produce 1/10, but last case would produce 3602879701896397/36028797018963968 == Rational(0.1)."
+}

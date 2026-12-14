@@ -1,0 +1,15 @@
+{
+  "number": 19595,
+  "title": "Integral Output Timed out",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2020-06-19T08:36:15Z",
+  "updated_at": "2020-06-21T21:29:17Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19595",
+  "body": "**`integrate(exp(x*((x**3)-(x-2))/((x**2) + 2)**2), x).doit()`**\n\nI tried performing the above code, on both SymPy 1.5 and Master and it showed\n **`Error: Operation timed out.`**\nWould like to work on the same as well.  "
+}

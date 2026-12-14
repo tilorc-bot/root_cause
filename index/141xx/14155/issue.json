@@ -1,0 +1,16 @@
+{
+  "number": 14155,
+  "title": "Hard to find how the hypergeometric function is defined outside the unit disk",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions",
+    "integrals"
+  ],
+  "created_at": "2018-02-11T04:54:45Z",
+  "updated_at": "2019-02-26T23:37:48Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/14155",
+  "body": "I was looking at `integrate(1/sqrt(1 - x**3), (x, 0, 2))`\n```\n>>> pprint(integrate(1/sqrt(1 - x**3), (x, 0, 2)))\n          ┌─  ⎛1/3, 1/2 │    2⋅ⅈ⋅π⎞\n2⋅Γ(1/3)⋅ ├─  ⎜         │ 8⋅ℯ     ⎟\n         2╵ 1 ⎝  4/3    │         ⎠\n───────────────────────────────────\n              3⋅Γ(4/3)             \n```\nThe series cannot be used so I looked at hyper.py\nI was unable to determine how the hypergeometric function is defined outside the unit disc, I wasn't even able to determine the domain\n"
+}

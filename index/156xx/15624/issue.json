@@ -1,0 +1,15 @@
+{
+  "number": 15624,
+  "title": "Allow multiple character NAMES in LaTeX to Sympy converter",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2018-12-13T13:18:55Z",
+  "updated_at": "2019-02-13T10:48:48Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/15624",
+  "body": "The current LaTeX to Sympy converter assumes that all potential Symbols are single letter characters, with optional (multi-character) subscripts. Implicit multiplication is assumed for any multiple character names.\nThis is unfortunate since it is common (in Engineering topics at least) for multiple characters to be employed, for example Nu for Nusselt number, Re for Reynolds number, Ma for Mach number.\n\nMy request is for the Antlr4 grammar for the LaTeX to Sympy converter be enhanced to allow NAMES, comprised of multiple characters."
+}

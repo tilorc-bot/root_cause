@@ -1,0 +1,15 @@
+{
+  "number": 22569,
+  "title": "simplify, factor, etc do not work on Matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2021-11-30T14:33:16Z",
+  "updated_at": "2022-01-10T11:35:41Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/22569",
+  "body": "Expected behavior:\nMatrix should behave like an expression, having methods `.simplify()`, `.factor()`, etc. Calling this should apply the method on each element of the matrix.\n\nCurrent behavior:\nCalling `Matrix.simplify()` etc. returns `None` instead of the simplified Matrix, and the simplification is not applied element-wise."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 16730,
+  "title": "trigsimp not works with atanh",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2019-04-26T15:26:01Z",
+  "updated_at": "2019-04-28T17:12:40Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/16730",
+  "body": "I have two expressions:\n`expr1 = log(3 / 2)`\nand \n`expr2 = 2 * atanh(2) - 2 * atanh(3)`\nI tried\n`simplify(trigsimp(expr1 - expr2))`\n`simplify(exptrigsimp(expr1 - expr2))`\n`>>> 0.405465108108164 + 2*atanh(3) - 2*atanh(2)`\nand too much other simplification functions with props. How can I get 0 in this case?"
+}

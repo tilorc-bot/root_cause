@@ -1,0 +1,13 @@
+{
+  "number": 30125,
+  "title": "Release SymPy 1.15",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-07-23T16:57:02Z",
+  "updated_at": "2026-07-23T18:38:08Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/30125",
+  "body": "Issue for 1.14 was gh-27939"
+}

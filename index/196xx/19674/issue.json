@@ -1,0 +1,15 @@
+{
+  "number": 19674,
+  "title": "linear_eq_to_matrix changes MatrixSymbol to Symbol",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers"
+  ],
+  "created_at": "2020-06-30T20:09:37Z",
+  "updated_at": "2020-07-03T13:33:11Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/19674",
+  "body": "Hello \n\nUsing \"linear_eq_to_matrix\" to get the matricial form from a system of equations works fines. The correct Matrices A, B are generated fine hower if A and B contains a MatrixSymbol then this will change into a normal Symbol. Multiplication as a result will become Mul instead of MatMul. \n\nThis \"linear_eq_to_matrix\" is very useful for simplification using matricial forms.  \n\nThank you for your effort and this mighty tool.\n\n```\nimport sympy as sp\n\nNx = 3\nNu = 2\nT = 5\n\nA = sp.MatrixSymbol(\"A\", Nx, Nx)\nB = sp.MatrixSymbol(\"B\", Nx, Nu)\nC = sp.MatrixSymbol(\"C\", Nx, Nx)\nD = sp.MatrixSymbol(\"D\", Nx, Nu)\n\nx = sp.MatrixSymbol(\"x\", Nx, 1)\nu = sp.MatrixSymbol(\"u\", Nu, 1)\n\nEqus = []\nvar = []\n\nfor i in range(T):\n    u = sp.MatrixSymbol(\"u{}\".format(i), Nu, 1)\n    var.append(sp.Symbol(\"u{}\".format(i)))\n    expr = sp.MatMul(A, x) + sp.MatMul(B, u)\n    simp_expr = sp.sympify(str(expr.expand()))\n    simp_expr = simp_expr.expand().simplify()\n    Equs.append(simp_expr)\n    x = expr\n\na, b = sp.linear_eq_to_matrix(Equs, var)\n\nprint(a)\n\nprint([ type(i) for i in a])\n\n\"\"\"\nResult:\nMatrix([\n[     B,      0,      0,   0, 0],\n[   A*B,      B,      0,   0, 0],\n[A**2*B,    A*B,      B,   0, 0],\n[A**3*B, A**2*B,    A*B,   B, 0],\n[A**4*B, A**3*B, A**2*B, A*B, B]])\n\n[<class 'sympy.core.symbol.Symbol'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.mul.Mul'>, <class 'sympy.core.symbol.Symbol'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.mul.Mul'>, <class 'sympy.core.mul.Mul'>,\n<class 'sympy.core.symbol.Symbol'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.mul.Mul'>,\n<class 'sympy.core.mul.Mul'>, <class 'sympy.core.mul.Mul'>, <class 'sympy.core.symbol.Symbol'>, <class 'sympy.core.numbers.Zero'>, <class 'sympy.core.mul.Mul'>, <class 'sympy.core.mul.Mul'>, <class 'sympy.core.mul.Mul'>, <class 'sympy.core.mul.Mul'>, <class 'sympy.core.symbol.Symbol'>]\n\n\"\"\"\n```\n**The matrix a is correct this is what I am searching for but A and B  turned into normal Symbol not MatrixSymbol as initially defined. From a theoretical point of view the equation is still linear even if it is in matrix form thus this function should give correct response but no need to change the initial types**"
+}

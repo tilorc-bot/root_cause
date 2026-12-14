@@ -1,0 +1,15 @@
+{
+  "number": 13086,
+  "title": "Could not integrate simple odd function which has sin(x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2017-08-04T05:08:54Z",
+  "updated_at": "2019-03-05T02:23:37Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/13086",
+  "body": "I tried to integrate the odd function: `x**3*sin(x)**2/(x**4 + 2*x**2 + 1)` ,my code was `integrate((x**3*sin(x)*sin(x))/(x**4+2*x**2+1),(x,-4,4))`，and it failded to solve it.Its' result is simply 0.\nAnd I tried `integrate((x**3)/(x**4+2*x**2+1),(x,-4,4))`, it worked."
+}

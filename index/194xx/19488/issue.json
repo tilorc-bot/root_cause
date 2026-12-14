@@ -1,0 +1,15 @@
+{
+  "number": 19488,
+  "title": "inconsistency in _solve_trig when it comes to CRootOf",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2020-06-04T11:48:30Z",
+  "updated_at": "2020-06-04T13:05:05Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19488",
+  "body": "```\nIn [5]: solveset(tan(x/6) - cos(x/2))\nOut[5]:\n⎧                ⎛       ⎛ 8      7       6      5       4      3       2             ⎞⎞        ⎫   ⎧                ⎛\n⎨12⋅n⋅π + 12⋅atan⎝CRootOf⎝x  - 2⋅x  - 16⋅x  - 6⋅x  + 30⋅x  - 6⋅x  - 16⋅x  - 2⋅x + 1, 0⎠⎠ | n ∊ ℤ⎬ ∪ ⎨12⋅n⋅π + 12⋅atan⎝CRoot\n⎩                                                                                               ⎭   ⎩\n\n  ⎛ 8      7       6      5       4      3       2             ⎞⎞        ⎫\nOf⎝x  - 2⋅x  - 16⋅x  - 6⋅x  + 30⋅x  - 6⋅x  - 16⋅x  - 2⋅x + 1, 1⎠⎠ | n ∊ ℤ⎬\n                                                                         ⎭\n```\n\n`_solve_trig1` catches RootOf in results and returns NotImplementedError. Such handling should also be added to `_solve_trig2`."
+}

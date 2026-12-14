@@ -1,0 +1,15 @@
+{
+  "number": 17610,
+  "title": "Functions in Sphinx do not show \"function\"",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2019-09-11T15:27:10Z",
+  "updated_at": "2019-12-31T19:01:58Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/17610",
+  "body": "See for instance https://docs.sympy.org/dev/modules/functions/special.html#sympy.functions.special.gamma_functions.digamma (c.f. https://github.com/sympy/sympy/issues/17596). \n\nThe classes are listed like\n\n```\nclass sympy.functions.special.gamma_functions.polygamma\n```\n\nbut the functions are like\n\n```\nsympy.functions.special.gamma_functions.digamma(x)\n```\n\nThe functions should be like the classes: \n\n```\nfunction sympy.functions.special.gamma_functions.digamma(x)\n```\n\nI don't know how easy this is to fix. \n\nCC @sympy/gsod "
+}

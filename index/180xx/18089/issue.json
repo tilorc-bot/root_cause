@@ -1,0 +1,15 @@
+{
+  "number": 18089,
+  "title": "Need AskExtendedPositiveHandler and AskExtendedNegativeHandler",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2019-12-21T08:09:16Z",
+  "updated_at": "2019-12-22T08:26:03Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/18089",
+  "body": "Sympy 1.5 introduces new old-assumptions, `is_extended_real`, `is_extended_positive` and `is_extended_negative`.\n\nHowever, new-assumption only supports `Q.extended_real` only, and does not have `Q.extended_positive` and `Q.extended_negative` handlers yet.\n\nThese should be added, I believe."
+}

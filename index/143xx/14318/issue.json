@@ -1,0 +1,15 @@
+{
+  "number": 14318,
+  "title": "Units: remove dimension and scale factor from the definition of Quantity",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.units"
+  ],
+  "created_at": "2018-02-24T15:46:54Z",
+  "updated_at": "2018-08-14T17:08:38Z",
+  "closed_at": null,
+  "comments": 22,
+  "url": "https://github.com/sympy/sympy/issues/14318",
+  "body": "Currently `Quantity` is constructed as `Quantity(name, dimension, scale_factor, abbrev)`.\n\nThe problem: **dimensions** are **not** an **absolute** association to a quantity. For example:\n\n- in natural units length and time are the same dimension (so you can sum meters and seconds).\n- SI and cgs units have different dimensions for the same quantities.\n\nAt this point a problem arises for scale factor as well: while it is always true that `kilometer / meter == 1000`, some other quantities may have a relative scale factor or not depending on which unit system is currently being used.\n\nYou need to handle this somewhere else than in the definition of `Quantity`. I would suggest to move the definitions of relative scale factors and dimensions for `Quantity` objects in the `UnitSystem` objects."
+}

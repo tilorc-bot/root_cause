@@ -1,0 +1,13 @@
+{
+  "number": 16831,
+  "title": "return canonical Relational if only real assumption is missing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2019-05-14T03:21:36Z",
+  "updated_at": "2019-05-14T12:27:27Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/16831",
+  "body": "One of the reasons we can't return True from something like `x > x - 1` is that this should only evaluate if `x` is real. But instead of leaving it unevaluated (as if to say nothing can be said) we could return `x < oo` or `x > -oo`. Basically, the same operator could be used with the appropriate `oo` on the rhs, e.g. `x <= x + 1` -> `x <= oo`."
+}

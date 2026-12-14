@@ -1,0 +1,16 @@
+{
+  "number": 8318,
+  "title": "Support powers of sets (or give an informative error message)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "sets"
+  ],
+  "created_at": "2014-10-26T12:44:32Z",
+  "updated_at": "2019-05-28T01:47:32Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/8318",
+  "body": "If `A` is a set, normally, `A**A` means _the set of functions from `A` to `A`_. Can we support that? Now, trying that with finite sets raises a non-informative error message:\n\n``` pytb\nTraceback (most recent call last):\n  File \"<ipython-input-14-76e5c054045d>\", line 1, in <module>\n    A**A\n  File \"sympy/sets/sets.py\", line 487, in __pow__\n    if not sympify(exp).is_Integer and exp >= 0:\n  File \"sympy/sets/sets.py\", line 1724, in __ge__\n    return other.is_subset(self)\nAttributeError: 'int' object has no attribute 'is_subset'\n```\n\nIf we don't plan to support it, we may either raise\n\n``` pytb\nTypeError: unsupported operand type(s) for ** or pow(): 'FiniteSet' and 'FiniteSet'\n```\n\nor\n\n``` pytb\nNotImplementedError: ...\n```\n"
+}

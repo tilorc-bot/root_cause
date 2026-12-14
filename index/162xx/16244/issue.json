@@ -1,0 +1,15 @@
+{
+  "number": 16244,
+  "title": "Symbolic functions in the ntheory module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ntheory"
+  ],
+  "created_at": "2019-03-12T20:57:51Z",
+  "updated_at": "2020-09-09T00:22:37Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/16244",
+  "body": "Many functions in the ntheory module only accept integer arguments. But they could be useful accepting symbolic arguments as well. For instance, many infinite products cannot currently be represented in SymPy because `prime` does not accept symbolic inputs. \n\nNominally to fix this for a given function, one just needs to take the function definition turn it into a `Function` subclass, then put the logic in the `eval` classmethod that returns None if the argument isn't an exact integer. But it would also be good to add things like pretty printing, and other symbolic methods or simplifications if possible. "
+}

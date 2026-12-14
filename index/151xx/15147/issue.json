@@ -1,0 +1,16 @@
+{
+  "number": 15147,
+  "title": "warning in Theano code tests",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "printing"
+  ],
+  "created_at": "2018-08-25T21:11:02Z",
+  "updated_at": "2019-03-05T23:40:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/15147",
+  "body": "`sympy/printing/tests/test_theanocode.py` raises the following warning:\n\"\"\"\n/home/travis/miniconda/envs/test-environment/lib/python2.7/site-packages/theano/gof/opt.py:251: UserWarning: WARNING: Supervisor is not added. Please build a FunctionGraphvia theano.compile.function_module.std_graph()or add the Supervisor class manually.\n  sub_prof = optimizer.optimize(fgraph)\n\"\"\"\nShould anything be done about this?"
+}

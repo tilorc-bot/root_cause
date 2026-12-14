@@ -1,0 +1,15 @@
+{
+  "number": 18748,
+  "title": "How to Set the Accuracy?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2020-03-01T03:45:26Z",
+  "updated_at": "2020-03-03T04:59:29Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/18748",
+  "body": "I am a beginer and there is one question bothering me for a long time.\nFor example, I have two equations, one is a=1e-10 * m, the other is b=1e-5 * n, then I print(a * b). How can I get the result  0 rather than 1e-15 * m * n.\nLooking forward to your reply!"
+}

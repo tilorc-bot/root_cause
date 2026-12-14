@@ -1,0 +1,17 @@
+{
+  "number": 23884,
+  "title": "Replace MatrixSymbol with numerical values",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "matrices.expressions",
+    "tensor"
+  ],
+  "created_at": "2022-08-07T15:38:07Z",
+  "updated_at": "2022-08-09T09:08:36Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/23884",
+  "body": "Hello,\n\nI would like to know if it is possible to replace a `MatrixSymbol` of some shape with numeric values.\n\nI have the following test code: \n\n```\nimport sympy as sp\nimport numpy as np\n\ndef foo():\n    e = sp.MatrixSymbol('e',3,3)\n    E = sp.Matrix(e)\n    \n    T = sp.tensorproduct(E, E)\n    \n    return T\n\nres1 = foo()\n\nE_num = np.array([[1,2,3],\n                 [4,5,6],\n                 [7,8,12]])\n\nsymbols = list(res1.free_symbols)\n\n```\n\nIs it possible to replace the symbolic variables in variable `res1` with `E_num` while the symbolic Matrix `E` is defined inside the function?\n\nI can do something like: \n\n```\nA = sp.Matrix(symbols[0])\n\nsubsdict = {A[0,0]:E_num[0,0], A[0,1]:E_num[0,1], A[0,2]:E_num[0,2],\n            A[1,0]:E_num[1,0], A[1,1]:E_num[1,1], A[1,2]:E_num[1,2],\n            A[2,0]:E_num[2,0], A[2,1]:E_num[2,1], A[2,2]:E_num[2,2]}\n\nres1.subs(subsdict)\n```\n\nBut this doesn't seem to be good practice. It would be far better to do: `res1.subs( {e: E_num} )`, where `e` is the MatrixSymbol with shape (3,3) and E_num is an array of shape (3,3)"
+}

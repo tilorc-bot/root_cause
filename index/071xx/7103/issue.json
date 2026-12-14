@@ -1,0 +1,15 @@
+{
+  "number": 7103,
+  "title": "diophantine((x*y+x*z+y*z)**2 - 4*x*y*z*(x+y+z)) not implemented",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.diophantine"
+  ],
+  "created_at": "2013-09-04T04:41:20Z",
+  "updated_at": "2019-08-05T03:40:00Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/7103",
+  "body": "```\nIn [10]: diophantine((x*y+x*z+y*z)**2 - 4*x*y*z*(x+y+z))\n---------------------------------------------------------------------------\nNotImplementedError                       Traceback (most recent call last)\n/auto/nest/nest/u/ondrej/repos/sympy/<ipython-input-10-8d55085e1146> in <module>()\n----> 1 diophantine((x*y+x*z+y*z)**2 - 4*x*y*z*(x+y+z))\n\n/auto/nest/nest/u/ondrej/repos/sympy/sympy/solvers/diophantine.py in diophantine(eq, param)\n     59         base = term[0]\n     60 \n---> 61         var_t, jnk, eq_type = classify_diop(base)\n     62         solution = diop_solve(base, param)\n     63 \n\n/auto/nest/nest/u/ondrej/repos/sympy/sympy/solvers/diophantine.py in classify_diop(eq)\n    221 \n    222     else:\n--> 223         raise NotImplementedError(\"Still not implemented\")\n    224 \n    225     return var, coeff, diop_type\n\nNotImplementedError: Still not implemented\n```\n\nOriginal issue for #7103: http://code.google.com/p/sympy/issues/detail?id=4004\nOriginal author: https://code.google.com/u/104039945248245758823/\n"
+}

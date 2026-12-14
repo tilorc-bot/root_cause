@@ -1,0 +1,15 @@
+{
+  "number": 19013,
+  "title": "Error in plot of trigo expressions which can be simplified",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2020-03-29T20:40:45Z",
+  "updated_at": "2020-03-30T17:38:55Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/19013",
+  "body": "Problems with the plot of `exp = csc(x)**2 - cot(x)**2`: \n1. The plot is along `f(x) = 0` but it should be around `f(x) = 1`\n2. There are spikes at x = multiples of pi\n\nIt should be a straight line along `f(x) = 1` because it can be simplified to `exp = 1`\n\n```\nfrom sympy.functions import *\nfrom sympy.abc import *\nfrom sympy import plot\n\nexp = csc(x)**2 - cot(x)**2\nplot(exp)\n```\nThe above code returns this plot:\n![Figure_1](https://user-images.githubusercontent.com/20184115/77859825-264c9480-7229-11ea-895e-2af016df711c.png)\n"
+}

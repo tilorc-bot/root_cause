@@ -1,0 +1,15 @@
+{
+  "number": 22898,
+  "title": "Add on MatrixSymbol and AppliedUndef does not raise TypeError",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2022-01-21T13:45:44Z",
+  "updated_at": "2022-02-23T15:43:53Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/22898",
+  "body": "Hey,\n\nI was trying to build an expression and ran into multiple problems. I made a post on [stack-overflow](https://stackoverflow.com/questions/70792062/questions-around-sympy-undeffunction-and-matmul-dotproduct) about it.\n\nOne of the questions (Q2) could be considered a issue that's why I open this here. I will extract the relevant code here:\n\n```python\nfrom sympy import MatrixSymbol\nfrom sympy import Symbol\nfrom sympy import Function\nfrom sympy import Add\n\nn = Symbol('n', integer=True, positiv=True)\nm = Symbol('m', integer=True, positiv=True)\ny = MatrixSymbol('y', m, 1)\nx = MatrixSymbol('x', n, 1)\nK = Function('K')  # should be a function from R^n to R^m\n\n# Why is it that Add(...).doit() works but ... + ... not\nworks = Add(y, K(x)).doit()\nprint(f\"works: {works}\")\ntry:\n    _ = y + K(x)\nexcept TypeError as e:\n    print(f\"Addition fails for MatrixSymbol {y} and AppliedUndef \"\n            f\"{K(x)} due to: {e}\")\n```\n\nI always thought `__add__` and `Add(...).doit()` execute the same code at the end of the day. But apparently that is not the case here.\n\nAlso if anyone has comments about the other questions in the stack-overflow post especially Q4 please let me know.\n"
+}

@@ -1,0 +1,13 @@
+{
+  "number": 27473,
+  "title": "Inconsistent secondquant behaviour",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-01-13T13:52:04Z",
+  "updated_at": "2025-01-26T07:13:06Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27473",
+  "body": "`AnnihilateFermion(1).apply_operator(FockStateFermionKet((1,2)))`\nevaluates, correctly, to |(2,)>\nBut\n`(AnnihilateFermion(b)*FockStateFermionKet((1,2))).subs(b,1)`\nevaluates to `a_1 |(1,2)>`, meaning the action of the operator is not performed. \nWhile:\n`AnnihilateFermion(b).apply_operator(FockStateFermionKet((1,2)))`\nevaluates to 0.\nWhat is the correct way of specifying applying symbolic creation/annihilation operators on Fock states?"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 16982,
+  "title": "foo in Set must raise if the answer is not True or False",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2019-06-06T15:32:40Z",
+  "updated_at": "2019-09-02T09:42:48Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/16982",
+  "body": "This was identified in #16896 by @oscarbenjamin \n\nThe `__contains__` method is used by the `in` operator and must raise if an answer is not True or False. The `__contains__` method in sets **and** the `contains` method call to `_contains`. Although `_contains` can return True, False, None or some other value, `__contains__` must raise an error if the result is not True or False. The `contains` method is free to return True, False, None or a symbolic expression indicating what must be true in order to evaluate.\n\nSince containment of `(1, real)` in `imageset(x, (x, x), S.Reals)` depends on real being 1, the `contains` method could return `Eq(real, 1)` but the `in` operator must raise and error about inability to evaluate definitively.\n\n```\nr = var('r', real=True)\ns = imageset(x, (x, x), S.Reals)\n(1, r) in s should raise\ns.contains((1,r)) -> Eq(r, 1) or Contains((1,r), s)\n```\n"
+}

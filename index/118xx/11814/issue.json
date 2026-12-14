@@ -1,0 +1,15 @@
+{
+  "number": 11814,
+  "title": "Improve Differential",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus"
+  ],
+  "created_at": "2016-11-06T01:15:56Z",
+  "updated_at": "2019-03-13T19:35:48Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/11814",
+  "body": "Hi all, well i propose this new feature, and i think this can help to have better behavior in derivatives (and with it all functions depends of it).\n\nI propose use the top generalization and then go down with dependencies. I will use some nicknames with the functions to don't write it completely all the time.\n\nIn the differential concept you never should execute the limit without a relation, one exception is if we call a differential with ```N```, but again, never must be simplified along.\n\nSo the first concept should be the Directional Differential (dd):\n```\nf(x1, x2, x3 ...., xn)\ndd(f, xi, k) = limit(f(x1, x2, x3, ...., xi + k*h, ..., xn) - f, h, 0)\n```\n\nThe second concept Differential (d)\n```\nf(x1, x2, x3 ...., xn)\nd(f, xi) = limit(f(x1, x2, x3, ...., xi + h, ..., xn) - f, h, 0) = dd(f, xi, 1)\n```\n\nI can remember this for now.\n\nThx. Cya."
+}

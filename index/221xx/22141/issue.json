@@ -1,0 +1,15 @@
+{
+  "number": 22141,
+  "title": "Symengine.Dummy isn't simpified correctly",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "SymEngine"
+  ],
+  "created_at": "2021-09-23T07:58:01Z",
+  "updated_at": "2021-09-24T11:14:24Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/22141",
+  "body": "Found by @mostlyaman in https://github.com/sympy/sympy/pull/21988#issuecomment-924131247, the simpification of `Dummy` from `symengine` to `sympy` gives incorrect conversion.\n\nhttps://github.com/symengine/symengine.py/blob/5d49ad3b093ddce56ed13568b256dd74b8eae61d/symengine/lib/symengine_wrapper.pyx#L1263-L1265\n\nThe problem is in line 1265 above, the `Dummy` conversion takes the dummy name of symengine type which gives it two underscores, since it is doing something like `Dummy(_name)`.\n\nThe optimal fix may be to ignore the underscore by doing something like\n```\nreturn sympy.Dummy(str(self)[1:])\n```"
+}

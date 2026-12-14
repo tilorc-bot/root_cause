@@ -1,0 +1,15 @@
+{
+  "number": 19766,
+  "title": "Incorrect limit",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-07-14T09:06:58Z",
+  "updated_at": "2020-08-01T19:56:42Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/19766",
+  "body": "`limit(2**(-x)*sqrt(4**(x+1)+1),x,oo)` gives `oo`, when in fact it is `2`.\nI tried, to simplify expression and move `2**(-x)` under the `sqrt`, but couldn't. What function performs this?"
+}

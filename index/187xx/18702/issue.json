@@ -1,0 +1,15 @@
+{
+  "number": 18702,
+  "title": "solveset with quartic equation is slow and gives complicated results",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2020-02-21T13:06:16Z",
+  "updated_at": "2020-02-22T20:40:39Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/18702",
+  "body": "On sympy live:\n```\n>>> solveset(x**4 -6*x**3 - 13*x**2 + 12*x - 4, x)\nError: Operation timed out.\n```\nOn sympy locally:\n```\n>>> solveset(x**4 -6*x**3 - 13*x**2 + 12*x - 4, x)\n...\n...\n```\nTakes a long time to evaluate and produces long unexpected result.\nApproximated roots of the equation(from wolframalpha):\n`{-2.2914, 7.5250, 0.38318 + 0.29181*I, 0.38318 - 0.29181*I}`"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 30309,
+  "title": "Infinite loop in heurisch() with trigonometric sum denominators of degree >= 4",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.heurisch"
+  ],
+  "created_at": "2026-08-20T17:18:59Z",
+  "updated_at": "2026-12-09T12:35:55Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30309",
+  "body": "## The problem description\nWhen attempting to integrate expressions with trigonometric denominators containing sums of high degree powers (e.g., `1 / (1 + sin(x)**4)`, `1 / (1 + cos(x)**5)`, `1 / (1 + cos(x)**6)`), the `integrate()` function hangs indefinitely or suffers a combinatorial explosion.\n\n### Theoretical background\nThe heuristic Risch integrator (`sympy/integrals/heurisch.py`) works by assuming an ansatz with unknown coefficients and setting up a large system of polynomial equations. When encountering high degree trigonometric sums in denominators, the repeated differentiation, partial fraction expansions, and polynomial GCD/factorization routines generate an exponentially growing number of terms and monomials. The underlying polynomial solvers and factorization algorithms (`sympy/polys`) then fail to terminate as they attempt to compute roots and Gröbner bases for overwhelmingly dense, high degree systems.\n\n## Examples / Examples to reproduce\nRun the following Python code (note that these are just examples of problematic expressions):\n\n```python\nfrom sympy import *\nx = symbols('x')\n\nintegrate(1 / (1 + sin(x)**4), x) #try power 4,5,6,7,...\nintegrate(1 / (sin(x)**4 + 2*sin(x)**2 + 1), x) #try power 4,5,6,7,...\nintegrate(1 / (x + (2*sin(x)**4)), x) #try power 4,5,6,7,..\n```\n\n## Expected behavior\nInstead of hanging indefinitely and freezing the CPU, the heuristic Risch algorithm should detect the high-degree trigonometric polynomial and abort gracefully. It should raise a `NotImplementedError` early in the `heurisch()` function, allowing the main `integrate()` routine to catch the exception and return an unevaluated `Integral` object.\n\n## Proposed solution\nA concise guard clause at the beginning of `heurisch()` checks if the denominator contains an `Add` with `Pow` bases of `TrigonometricFunction` and exponents `>= 4`, **while also verifying that the numerator does not contain any `TrigonometricFunction`**. \n\nThis refinement avoids false positives on solvable expressions (where a trigonometric numerator might allow for successful substitution/simplification, allowing tests to pass) while strictly preventing combinatorial explosions on unresolvable cases. Please note that this guard clause is intended as a practical, temporary workaround to prevent infinite loops until a more robust general solution is found. Implemented and tested locally; a PR will follow shortly.\n\n## Environment\n- **SymPy version:** master\n- **Python version:** 3.10\n- **OS:** Manjaro Linux x86_64\n- **CPU:** Intel Core i7-8750H"
+}

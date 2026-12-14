@@ -1,0 +1,15 @@
+{
+  "number": 14902,
+  "title": "Members not showing in Piecewise Sphinx docs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2018-07-12T19:32:53Z",
+  "updated_at": "2018-07-14T23:31:23Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/14902",
+  "body": "[The Sympy docs for elementary functions](http://docs.sympy.org/latest/modules/functions/elementary.html) include this example:\n\n```\nfrom sympy import Piecewise, log, ITE, piecewise_fold\nfrom sympy.abc import x, y\nf = x**2\ng = log(x)\np = Piecewise((0, x < -1), (f, x <= 1), (g, True))\np.subs(x,1)\n```\n\nSubs enables further evaluation if you know exactly what value x will take, but what if you only know that `x < -1`? Can I ask Sympy \"what is p assuming that `x < -1`\" and get the specific result back from Sympy?"
+}

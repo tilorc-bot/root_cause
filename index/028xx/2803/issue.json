@@ -1,0 +1,16 @@
+{
+  "number": 2803,
+  "title": "Fourier transform of triangular function is not right",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.transforms"
+  ],
+  "created_at": "2014-01-19T14:54:06Z",
+  "updated_at": "2023-02-24T16:39:43Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/2803",
+  "body": "Both `fourier_transform(cos(t),t,omega)` and `fourier_transform(cos(t),t,omega)` return 0, which should be `DiracDelta` function. Check http://stackoverflow.com/questions/21202244/fourier-transform-in-sympy for detail.\n"
+}

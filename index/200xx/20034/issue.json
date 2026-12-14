@@ -1,0 +1,17 @@
+{
+  "number": 20034,
+  "title": "Bug in sympy.integrate for complex valued integrands?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "already solved in master",
+    "integrals",
+    "polys"
+  ],
+  "created_at": "2020-09-02T14:21:19Z",
+  "updated_at": "2024-03-15T01:13:46Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/20034",
+  "body": "The output of the code snippet\n```\nimport sympy as sp\nz = sp.Symbol(\"z\", real=True)\nx = 1 + 1j\na = sp.integrate(sp.exp(x * z), (z, 0, 1)).n()\nb = sp.integrate(sp.exp(x * z).expand(complex=True), (z, 0, 1)).n()\nprint(a)\nprint(b)\n```\nis\n```\n2.75604922709473 + 0.818661347262957*I\n1.37802461354736 + 0.909330673631479*I\n```\nbut actually `a` and `b` should have the same value. Even more weird is the fact that the value of `a` is alternating. Or I miss something?"
+}

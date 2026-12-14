@@ -1,0 +1,17 @@
+{
+  "number": 4525,
+  "title": "failing integral",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2009-05-20T23:38:36Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/4525",
+  "body": "```\n>>> e=(x**m * (1 - x)**n * (a + b*x + c*x**2))/(1 + x**2)\n>>> e\nx**m*(1 - x)**n*(a + b*x + c*x**2)/(1 + x**2)\n>>> integrate(e, (x,0,1))\nTraceback (most recent call last):\n  File \"/base/data/home/apps/sympy-live/1.332569642222447358/shell.py\",\nline 296, in get\n    exec compiled in statement_module.__dict__\n  File \"<string>\", line 1, in <module>\n  File\n\"/base/data/home/apps/sympy-live/1.332569642222447358/sympy/utilities/decorator.py\",\nline 55, in threaded_decorator\n    return func(expr, *args, **kwargs)\n  File\n\"/base/data/home/apps/sympy-live/1.332569642222447358/sympy/integrals/integrals.py\",\nline 395, in integrate\n    return integral.doit()\n  File\n\"/base/data/home/apps/sympy-live/1.332569642222447358/sympy/integrals/integrals.py\",\nline 134, in doit\n    antideriv = self._eval_integral(function, x)\n  File \"/base/data/home/apps/sympy-live/1.332569642222447358/sympy\n/integrals/integrals.py\", line 307, in _eval_integral\n    h = heurisch(g, x, hints=[])\n  File\n\"/base/data/home/apps/sympy-live/1.332569642222447358/sympy/integrals/risch.py\",\nline 216, in heurisch\n    denom = reduce(lambda p, q: lcm(p, q, V), denoms)\n  File\n\"/base/data/home/apps/sympy-live/1.332569642222447358/sympy/integrals/risch.py\",\nline 216, in <lambda>\n    denom = reduce(lambda p, q: lcm(p, q, V), denoms)\n  File \"<string>\", line 3, in lcm\n  File\n\"/base/data/home/apps/sympy-live/1.332569642222447358/sympy/polys/wrappers.py\",\nline 23, in _map_basic\n    result = f(*_conv_args(n, args), **kwargs)\n  File\n\"/base/data/home/apps/sympy-live/1.332569642222447358/sympy/polys/algorithms.py\",\nline 366, in poly_lcm\n    f = Poly(f, *symbols)\n  File\n\"/base/data/home/apps/sympy-live/1.332569642222447358/sympy/polys/polynomial.py\",\nline 402, in __new__\n    terms = Poly._decompose(poly, *symbols)\n  File\n\"/base/data/home/apps/sympy-live/1.332569642222447358/sympy/polys/polynomial.py\",\nline 545, in _decompose\n    raise PolynomialError(\"Can't decompose %s\" % factor)\nPolynomialError: Can't decompose _x4**(4 - 2*m)\n\nIf we can't do it, Integral() should be returned instead.\n```\n\nOriginal issue for #4525: http://code.google.com/p/sympy/issues/detail?id=1426\nOriginal author: https://code.google.com/u/Vinzent.Steinberg@gmail.com/\n"
+}

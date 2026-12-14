@@ -1,0 +1,15 @@
+{
+  "number": 23635,
+  "title": "Series expansion for `polygamma(0, x)` raises PoleError",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2022-06-17T00:17:30Z",
+  "updated_at": "2022-06-18T03:41:51Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23635",
+  "body": "\nI want to expand the following \n\n`from sympy import Symbol, gamma, series`\n`x=Symbol('x')`\n`y=Symbol('y')`\n`series(series(gamma(-x-y),x,n=2), y, n=2)`\n\n> >>> series(series(gamma(-x-y),x,n=2), y, n=2)\nTraceback (most recent call last):\n  File \"/home/user/.local/lib/python3.8/site-packages/sympy/core/mul.py\", line 1955, in _eval_nseries\n    coeff, exp = t.leadterm(x, logx=logx)\n  File \"/home/user/.local/lib/python3.8/site-packages/sympy/core/expr.py\", line 3486, in leadterm\n    raise ValueError(filldedent(\"\"\"\nValueError: \ncannot compute leadterm(polygamma(0, -_x), _x). The coefficient should\nhave been free of _x but got polygamma(0, -_x)\n%\nDuring handling of the above exception, another exception occurred:\n%\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/home/user/.local/lib/python3.8/site-packages/sympy/series/series.py\", line 63, in series\n    return expr.series(x, x0, n, dir)\n  File \"/home/user/.local/lib/python3.8/site-packages/sympy/core/function.py\", line 744, in _eval_nseries\n    raise PoleError(\"Cannot expand %s around 0\" % (self))\nsympy.core.function.PoleError: Cannot expand polygamma(0, -_x) around 0\n\n\nI get the expansion in Mathematica as \n\n`-0.577216 - 0.989056 x - 0.907479 x^2 - (1. x^2)/y^3 + x/y^2 - 1./y + \n 0.00208333 (-474.747 - 871.18 x - 1413.69 x^2) y + (-0.907479 - \n    2.94518 x - 5.89197 x^2) y^2`"
+}

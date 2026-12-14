@@ -1,0 +1,15 @@
+{
+  "number": 9915,
+  "title": "comments on the function prem(f, g, x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2015-09-14T06:29:40Z",
+  "updated_at": "2019-03-20T23:36:58Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/9915",
+  "body": "Sympy users should be EXPLITILY warned that the function prem(f, g, x) can be safely used ONLY in the computation of the subresultant prs of two polynomials and NOWHERE ELSE. \n\nInstead, the function remZ(f, g, x) should be used, which premultiplies the divident times the ABSOLUTE value of the leading coefficient of the divisor (raised of course, to the appropriate power).\n\nTo wit, for the famous Knuth polynomials of degree 8 and 6, using prem() computes the correct subresultant prs BUT it messes up the signs of the Euclidean prs --- as stated in our recent publications and in     http://planetmath.org/sturmstheorem  \n\nNeedless to say that prem() messes up the signs of the Sturm sequence as well.\n\nThe THEORETICAL JUSTIFICATION for the proposed change is a recent result (2015) by Akritas, Malaschonok and Vigklas stating that there is a 1-1 correspondence between subresultant prs's and Euclidean prs's!  \n\nSince remZ() cannot be used in the Collins-Brown-Traub algorithm for the computation of the subresultant prs's, in the near future, my students and I are willing to incorporate in sympy some new functions that render prem() absolete.  \n\nPLEASE advise if these changes are desirable.\n"
+}

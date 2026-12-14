@@ -1,0 +1,16 @@
+{
+  "number": 8863,
+  "title": "Logical operators precedence in the sympy.logic module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "logic"
+  ],
+  "created_at": "2015-01-21T11:59:44Z",
+  "updated_at": "2017-08-15T05:11:11Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/8863",
+  "body": "In sympy, probably the implication operators (>> and <<) have higher precedence than the AND , OR , and NOT operators. For example:\n\n``` Python\n>>> from sympy import *\n>>> false & true >> true\nFalse\n```\n\nIn this case, if the AND operator (&) had higher precedence than the implication operator (>>), the result would be True.\n\nBut the Wikipedia says that AND, OR, and NOT operators actually have higher precedence than the implication operators (http://en.wikipedia.org/wiki/Logical_connective#Order_of_precedence).\n\nI guess the reason for this problem is because the code in boolalg.py overloads the operators | (bitwise OR) , ! (bitwise NOT), & (bitwise AND), >> (right shift), and << (left shift) of Python. And hence, it must conform to the precedence rules of Python.  And in Python, shift operators have higher precedence than other bitwise operators. That explains why in sympy, the implication operators (>> and <<) have higher precedence than the AND , OR , and NOT operators. \n\nI don't know if there is any easy fix for this. Because Python doesn't allow you to change the precedence rules (http://stackoverflow.com/questions/11811051/change-operator-precedence-in-python)\n"
+}

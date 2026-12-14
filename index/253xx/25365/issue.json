@@ -1,0 +1,13 @@
+{
+  "number": 25365,
+  "title": "[GSoC] Rewriting LaTeX Parser in Lark",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-07-14T08:44:31Z",
+  "updated_at": "2026-11-14T16:31:22Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/25365",
+  "body": "This issue is mainly for collating the different things which came up during my GSoC project, to allow for easier discussion.\n\n### References to GSoC Issues\n\n- [x] #25364\n- [ ] #25676\n- [x] #25366\n- [x] #25419\n- [ ] #25420\n- [ ] #25482\n- [ ] #25484\n- [ ] #26764\n- [ ] #28007\n\n### References to Relevant Issues\n\n- #19528\n- #14004\n- #19527\n\n#### References to Relevant Issues about LaTeX Parser Features\n- #24290\n- #22494\n- #21677\n- #21517\n- #19676 \n- #20306\n- #27172\n\n#### References to Issues That Are Fixed in the Lark LaTeX Parser\n- [x] #19662\n- [x] #22305\n- [x] #23551\n- [x] #24116\n\n### References to Previous Work\n- #19825 \n- #25210\n- #25219\n\n### References to Current Work\n\n- [x] #25324\n- [x] #25515\n- [x] #25535\n- [x] #25552\n- [x] #25569\n- [x] #25622\n- [x] #25626 "
+}

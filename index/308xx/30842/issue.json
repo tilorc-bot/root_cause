@@ -1,0 +1,13 @@
+{
+  "number": 30842,
+  "title": "integrate(log(x)/(x+2), x) returns a wrong antiderivative with spurious imaginary terms",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-25T14:18:53Z",
+  "updated_at": "2026-10-25T14:18:53Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/30842",
+  "body": "`integrate(log(x)/(x+2), x)` returns a closed form whose derivative is not the integrand.\n\n```python\nfrom sympy import symbols, log, integrate, diff\nx = symbols('x')\ng = log(x)/(x + 2)\nF = integrate(g, x)\n\n(diff(F, x) - g).subs(x, 2).evalf()      # 3.14159...*I   -- should be 0\nintegrate(g, (x, 1, 3)).evalf()          # 0.307682 + 6.41922*I   -- should be real (approx 0.307682)\n```\n\n`diff(F, x) - g` is a nonzero, purely-imaginary, x-dependent quantity (`4.189*I` at x=1, exactly `pi*I` at x=2, `1.795*I` at x=5), so `F` is not a valid antiderivative -- not just a complex form of a real one. The correct antiderivative is `log(x)*log(1 + x/2) + polylog(2, -x/2)`; sympy's result instead uses `polylog(2, x/2 + 1)`, whose argument lies on the dilogarithm branch cut `[1, oo)`.\n\n**Scope:** `log(x)/(x+1)`, `log(x)/(x+3)`, `log(x)/(2*x+1)`, `log(x+1)/(x+2)` are all affected; `log(x)/(x**2+2)` is fine.\n\n**Localization:** the closed form comes from the Meijer-G path (`_meijerint_indefinite_1`); `hyperexpand(meijerg([1,1],[],[1],[0,0], x/2+1))` already contains `exp_polar(I*pi)`, and the spurious `I*pi` terms appear to accumulate when that polar branch is unpolarified. `risch=True`/`heurisch=True` return the integral unevaluated.\n\nReproduced on master (1.15.0.dev, bfb177e) and 1.14.0. Found via an automated `diff(integrate(f)) == f` check; apologies if it duplicates a known case -- I searched open and closed issues and didn't find one."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 11887,
+  "title": "Can't build RPM",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised"
+  ],
+  "created_at": "2016-11-29T09:49:08Z",
+  "updated_at": "2019-03-13T17:22:54Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11887",
+  "body": "Hi Folks,\n\nbdist_rpm failed with:\n\n```\n# python setup.py bdist_rpm\n....\nProcessing files: sympy-1.0-1.noarch\nerror: File not found: /tmp/sympy-1.0/build/bdist.linux-x86_64/rpm/BUILDROOT/sympy-1.0-1.x86_64/usr/share/man/man1/isympy.1\n\n\nRPM build errors:\n    File not found: /tmp/sympy-1.0/build/bdist.linux-x86_64/rpm/BUILDROOT/sympy-1.0-1.x86_64/usr/share/man/man1/isympy.1\nerror: command 'rpmbuild' failed with exit status 1\n```\n```\n# ls -l /tmp/sympy-1.0/build/bdist.linux-x86_64/rpm/BUILDROOT/sympy-1.0-1.x86_64/usr/share/man/man1/\ntotal 4\n-rw-r--r-- 1 root root 2834 Mar  8  2016 isympy.1.gz\n```\n\n"
+}

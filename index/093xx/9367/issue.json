@@ -1,0 +1,15 @@
+{
+  "number": 9367,
+  "title": "Sympy does not integrate (x**n-1)/ln(x) vs Wolfram",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2015-05-02T20:11:06Z",
+  "updated_at": "2021-11-19T00:51:45Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9367",
+  "body": "Using sympy for [$\\int_0^1 \\frac{x^n-1}{\\ln(x)} $](http://gamma.sympy.org/input/?i=integrate%28%28x**n-1%29%2Fln%28x%29%2C+x%29) output the same integral without solve. Wolfram output [this](http://www.wolframalpha.com/input/?i=integrate%28%28x**n-1%29%2Flog%28x%29%2C+x%29).\n"
+}

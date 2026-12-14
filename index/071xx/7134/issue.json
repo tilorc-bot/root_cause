@@ -1,0 +1,16 @@
+{
+  "number": 7134,
+  "title": "fibonacci(n) + fibonacci(n + 1) not simplified",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "simplify"
+  ],
+  "created_at": "2013-09-29T18:09:18Z",
+  "updated_at": "2019-04-16T00:59:53Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/7134",
+  "body": "```\n>>> n= symbols('n', integer=True, positive=True)\n>>> (fibonacci(n)+fibonacci(n+1)).simplify()\nfibonacci(n) + fibonacci(n + 1)\n\nShould return: fibonacci(n + 2)\n```\n\nOriginal issue for #7134: http://code.google.com/p/sympy/issues/detail?id=4035\nOriginal author: https://code.google.com/u/118279007905392951376/\n"
+}

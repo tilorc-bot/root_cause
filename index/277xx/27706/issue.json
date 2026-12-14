@@ -1,0 +1,13 @@
+{
+  "number": 27706,
+  "title": "Follow-up to convert_to() issue #26423",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-03-06T21:25:23Z",
+  "updated_at": "2025-03-06T21:25:23Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/27706",
+  "body": "(1) Issue #26423 originally reported the code\n\n`from sympy.physics.units import *`\n`from sympy import *`\n`convert_to(sqrt(meter ** 2 + meter ** 2.0), [meter])`\n\nto give `sqrt(m ** 2 + m ** 2.0) * m` instead of `m` which evaluates correctly (although not simplified) to `sqrt(m ** 2 + m ** 2.0)` with sympy 1.13.3.\n\nHowever, multiplying the previous expression by meter, that is\n\n`convert_to(sqrt(meter ** 2 + meter ** 2.0) * meter, [meter])`\n\nevaluates wrongly to `sqrt(m ** 2 + m ** 2.0) * m ** 2` very similar to the original issue.\n\n(2) While the inability to simplify the expression `m **2 + m ** 2.0` is not a mistake by itself, it makes tests for equality unsafe:\n\n`simplify((meter ** 2 + meter ** 2.0) / meter ** 2) == 2`\n\ncorrectly evaluates to `True` but\n\n`simplify(meter ** 2 + meter ** 2.0) == 2 * meter ** 2`\n\nevaluates to `False`."
+}

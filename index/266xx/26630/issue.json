@@ -1,0 +1,13 @@
+{
+  "number": 26630,
+  "title": "`lambdify()` and `lambdastr()` can't unpack `sympy.Matrix` typed parameter symbols properly",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-05-28T15:10:49Z",
+  "updated_at": "2024-05-28T15:23:09Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/26630",
+  "body": "In sympy version 1.12, to reproduce the issue:\n\nfor the code below:\n```\nimport numpy as np\nimport sympy as sy\nfrom sympy.utilities.lambdify import lambdastr\nm_sy = m = sy.Matrix(2,2,sy.symbols('m_0:2_0:2'))\nm_np = np.array(m_sy,dtype=object)\nm_lst = m_np.tolist() # list of lists\n```\nif I run `lambdastr([m_np],m)` or `lambdastr([m_lst],m)`, it returns below which unpack the inputs as a 2x2 2D array as expected:\n```\nlambda _0: (lambda m_0_0,m_0_1,m_1_0,m_1_1: (ImmutableDenseMatrix([[m_0_0, m_0_1], [m_1_0, m_1_1]])))(_0[0][0],_0[0][1],_0[1][0],_0[1][1])\n```\nBut if I run `lambdastr([m_sy],m)` instead, it returns below which unpack the inputs as a length 4 flattened array unexpectedly:\n```\nlambda _0: (lambda m_0_0,m_0_1,m_1_0,m_1_1: (ImmutableDenseMatrix([[m_0_0, m_0_1], [m_1_0, m_1_1]])))(_0[0],_0[1],_0[2],_0[3])\n```\n`lambdify()` also exhibit the same unpacking issue when the matrix parameter symbol is passed as type of `sympy.Matrix`, is there a reason that sympy is making its own Matrix class exceptional when passing as a matrix parameter symbol to these lambda generating functions?\n\nIf there are some reasons to this, can we add a new keyword parameter to those lambda generating functions to explicitly force the 2d unpacking of `sympy.Matrix` typed matrix parameter symbols?"
+}

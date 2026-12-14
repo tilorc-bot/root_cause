@@ -1,0 +1,17 @@
+{
+  "number": 14006,
+  "title": "Perform roundtrip testing of printing.latex and parsing.latex",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "parsing.latex",
+    "printing"
+  ],
+  "created_at": "2018-01-25T03:01:53Z",
+  "updated_at": "2020-05-17T06:50:04Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14006",
+  "body": "With either an integration of test fixtures between the two code trees, or some new approach, we should be able to make some assertions about the durability of expressions from sympy to latex and back, and at least provide better documentation about the limitations. This was also suggested on the [upstream](https://github.com/augustt198/latex2sympy/issues/11).\n\n### Protoype: hypothesis\nHere is a very hacky look at a hypothesis-based process using the #13706 branch from git (likely to break). Please also forgive my rough handling of much of the API!\n\nhttps://mybinder.org/v2/gh/bollwyvl/sympy-latex-hypothesis/master?urlpath=lab\n\n...because it's non-deterministic, you might see either an error about `\\right` and `\\left` a la #14005, or `1.0 \\cdot 10^{1}` or another few, minimal cases."
+}

@@ -1,0 +1,13 @@
+{
+  "number": 24326,
+  "title": "Error when printing tensor expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2022-11-29T15:33:05Z",
+  "updated_at": "2024-09-03T20:35:32Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/24326",
+  "body": "When printing a tensor expression involving a non numeric coefficient, sympy crashes. For example\n\n```python\nimport sympy\nfrom sympy.tensor.tensor import TensorIndexType, TensorIndex, TensorHead\n\nLorentz = TensorIndexType('Lorentz', dummy_name='L')\nmu = TensorIndex('mu', Lorentz)\nA = TensorHead('A', [Lorentz])\n\nsympy.pprint(sympy.I * A(mu))\n```\n\nThe last line crashes in [`_get_args_for_traditional_printer`](https://github.com/sympy/sympy/blob/cdef6fcbfc12008d0de65ecd8ed21d1912e77e5d/sympy/tensor/tensor.py#L3632) because of a comparison to numeric 0.\n\nMaybe the corresponding line could be changed to\n\n```python\nif self.coeff.is_real and self.coeff < 0:\n    # Prettify accordingly\nelse:\n    # Thats OK\n```"
+}

@@ -1,0 +1,19 @@
+{
+  "number": 4843,
+  "title": "incorporated named arguments into nprint() function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Needs Better Patch",
+    "external",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2009-12-05T03:18:07Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/4843",
+  "body": "```\nBasically what I've done is modified a patch from the mpmath issues page\n< http://code.google.com/p/mpmath/issues/detail?id=158 >.  This allows\nprinting matrices with a fixed accuracy without scientific notation (if so\ndesired).\n\nExample:\n>>> from sympy.mpmath import *\n>>> m = matrix([[0.75, 0.190940654, -0.0299195971],\n...             [0.190940654, 0.65625, 0.205663228],\n...             [-0.0299195971, 0.205663228, 0.64453125]])\n>>> nprint(m, n=4, min_fixed=-inf, max_fixed=inf)\n[    0.75  0.1909  -0.02992]\n[  0.1909  0.6563    0.2057]\n[-0.02992  0.2057    0.6445]\n\nI've also attached a test file named sympy-matstr-test.py\n\nPlease provide feedback (positive or negative) related to this patch.  I\nmust also admit... this is my first patch.  Please read over it carefully\nbefore implementing.  I hope this is useful to others.\n\nThanks,\n~~archery~~\n```\n\nOriginal issue for #4843: http://code.google.com/p/sympy/issues/detail?id=1744\nOriginal author: https://code.google.com/u/archeryguru2000/\n"
+}

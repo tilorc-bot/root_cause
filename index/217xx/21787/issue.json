@@ -1,0 +1,16 @@
+{
+  "number": 21787,
+  "title": "Simplify hangs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "simplify"
+  ],
+  "created_at": "2021-07-27T06:48:28Z",
+  "updated_at": "2021-11-18T04:07:06Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/21787",
+  "body": "`simplify(40*(x + 5)**3*cos(10*(x + 5)**4))` hangs."
+}

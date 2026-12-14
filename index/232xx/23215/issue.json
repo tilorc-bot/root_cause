@@ -1,0 +1,16 @@
+{
+  "number": 23215,
+  "title": "Inconsistencies in float + int",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "floats"
+  ],
+  "created_at": "2022-03-07T08:23:00Z",
+  "updated_at": "2022-03-09T20:16:33Z",
+  "closed_at": null,
+  "comments": 17,
+  "url": "https://github.com/sympy/sympy/issues/23215",
+  "body": "Using sympy 1.10 I get a float when adding a float and an integer except in some cases where the result is an integer. Shouldn't all these result in floats since they are all approximations?\n\n```python\nsympy.Float(1.0) + sympy.Integer(0)\nOut[1]: \n1.00000000000000\n\nsympy.Float(0.0) + sympy.Integer(1)\nOut[2]: \n1.00000000000000\n\nsympy.Float(0.0) + sympy.Integer(0)\nOut[3]: \n0\n\nsympy.Float(0.0) + sympy.Float(0.0)\nOut[4]: \n0\n```\n\nA further argument below. 0.0 + 0.0 is seen as rational, but 0.0 is unknown to be rational. \n\n```python\n(sympy.Float(0.0) + sympy.Float(0.0)).is_rational\nOut[5]: True\n\n(sympy.Float(0.0)).is_rational\n```"
+}

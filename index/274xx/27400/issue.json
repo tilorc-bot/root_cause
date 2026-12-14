@@ -1,0 +1,13 @@
+{
+  "number": 27400,
+  "title": "Improve support for nested floor division",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-12-24T08:31:11Z",
+  "updated_at": "2024-12-26T08:18:11Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/27400",
+  "body": "It appears that sympy currently does not adequately simplify floor integer division (i.e., Python's operator `//`).\n\nGiven `var = sympy.Symbol('var', integer=True)`,\n`sympy.simplify(var // 2 // 3)` results in `floor(floor(var/2)/3)` instead of `floor(var/6)`.\n\nMathematically we can easily prove the following equation, so can we use it to simplify the above nested floor division?\n\n$$\n\\lfloor\\frac{\\lfloor\\frac{a}{b}\\rfloor}{c}\\rfloor = \\lfloor\\frac{a}{bc}\\rfloor \\quad(\\forall a\\in\\mathbb{R},\\ b \\in \\mathbb{Z},\\ c\\in\\mathbb{Z}^+ \\quad \\text{and} \\quad b \\neq 0)\n$$\n\nUpdate: There is a more general equation\n\n$$\n\\lfloor\\frac{\\lfloor{m}\\rfloor}{n}\\rfloor = \\lfloor\\frac{m}{n}\\rfloor \\quad(\\forall m\\in\\mathbb{R},\\ n\\in\\mathbb{Z}^+)\n$$\n\nUpdate: The ceil function has similar property.\n\n$$\n\\lceil\\frac{\\lceil{m}\\rceil}{n}\\rceil = \\lceil\\frac{m}{n}\\rceil \\quad(\\forall m\\in\\mathbb{R},\\ n\\in\\mathbb{Z}^+)\n$$"
+}

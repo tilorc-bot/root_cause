@@ -1,0 +1,15 @@
+{
+  "number": 21086,
+  "title": "Add support for arrays, pointers in parse_expr for C",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2021-03-14T19:03:38Z",
+  "updated_at": "2021-03-23T02:29:57Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21086",
+  "body": "Trying to parse C code with a various code snippets shows NotImplemented. For example:\n\n`` SymPyExpression('''int *a = NULL''', 'c')``\n``SymPyExpression('''int a[1] = {19}''', 'c')``\n```\n// function pointer as parameter not supported\nnum_integrate = \n'''double f(double x){\n    return atan(x)/(x*x);\n}\ndouble trapezoidal(double f(double x), double a, double b, int n){\n  double x,h,sum=0,integral;\n  int i;\n  h=fabs(b-a)/n;\n  for(i=1;i<n;i++){\n    x=a+i*h;\n    sum=sum+f(x);\n  }\n  integral=(h/2)*(f(a)+f(b)+2*sum);  \nreturn integral;'''\n\nSymPyExpression(num_integrate, 'c')`\n```\nWould be useful to extend support to such C constructs.\n\n"
+}

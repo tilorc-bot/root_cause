@@ -1,0 +1,17 @@
+{
+  "number": 5456,
+  "title": "bugs in PythonRationalType",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "polys"
+  ],
+  "created_at": "2011-05-09T18:51:38Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/5456",
+  "body": "```\nHi,\nthere are a few bugs in PythonRationalType\n\n>>> from sympy import *\n>>> from sympy.polys.domains.pythonrationaltype import PythonRationalType\n>>> print Rational(3)\n3\n>>> print PythonRationalType(3)\n3/1\n>>> a = Rational(3,2)\n>>> Rational(a)\n3/2\n>>> a1 = PythonRationalType(3,2)\n>>> PythonRationalType(a1)\nPythonRationalType(1, 1)\n\nI made a quick fix for these bugs in https://github.com/pernici/sympy/commit/a9a7381a087739f0650846abe1c61103586d1d6d to make the tests in https://github.com/sympy/sympy/pull/295 pass, however there are other bugs I did not fix\n\n>>> PythonRationalType(a1,7)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"sympy/polys/domains/pythonrationaltype.py\", line 38, in __init__\n    self.p = p//g\nTypeError: unsupported operand type(s) for //: 'PythonRationalType' and 'int'\n\n>>> b = Rational(4,5)\n>>> Rational(a,b)\n15/8\n>>> b1 = PythonRationalType(4,5)\n>>> PythonRationalType(a1,b1)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"sympy/polys/domains/pythonrationaltype.py\", line 43, in __init__\n    q = p.q*q\nAttributeError: 'int' object has no attribute 'q'\n\nBy the way, what is the reason of having both Rational and\nPythonRationalType?\n\nMario\n```\n\nOriginal issue for #5456: http://code.google.com/p/sympy/issues/detail?id=2357\nOriginal author: https://code.google.com/u/107755593449647463741/\n"
+}

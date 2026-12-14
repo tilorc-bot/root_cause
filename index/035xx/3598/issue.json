@@ -1,0 +1,18 @@
+{
+  "number": 3598,
+  "title": "simplifying an expression to pole,zero format",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "polys",
+    "simplify"
+  ],
+  "created_at": "2007-12-24T00:04:28Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/3598",
+  "body": "bc.. See: http://groups.google.com/group/sympy/browse_thread/thread/95c169341a28dc1b for details.\n\np. Original issue for \"#3598\":https://github.com/sympy/sympy/issues/3598: \"http://code.google.com/p/sympy/issues/detail?id=499\":http://code.google.com/p/sympy/issues/detail?id=499\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n"
+}

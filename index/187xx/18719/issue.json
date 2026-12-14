@@ -1,0 +1,15 @@
+{
+  "number": 18719,
+  "title": ".equals returns None instead of bool",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-02-24T21:37:37Z",
+  "updated_at": "2020-02-27T03:58:19Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/18719",
+  "body": "```\nassert sympy.__version__ == '1.5.1'\n\nexpr1 = sympy.sympify('x*x', evaluate=False)\nexpr2 = sympy.sympify('x**2')\nexpr3 = sympy.sympify('x**2.0')\n\nassert expr1.equals(expr2) \nassert expr1.equals(expr3) \n```\n\nlast one: AssertionError (returns: None)"
+}

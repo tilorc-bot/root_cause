@@ -1,0 +1,15 @@
+{
+  "number": 22854,
+  "title": "Abs(x).kind is UndefinedKind",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2022-01-13T11:28:40Z",
+  "updated_at": "2022-01-14T12:21:39Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/22854",
+  "body": "Currently, `Abs(x).kind` is `UndefinedKind`. Is this correct or should it be `NumberKind` instead.\n```\n>>> Abs(x).kind\nUndefinedKind\n```"
+}

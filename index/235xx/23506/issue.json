@@ -1,0 +1,15 @@
+{
+  "number": 23506,
+  "title": "`solveset` gets stuck trying to solve an inequality",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2022-05-16T12:33:26Z",
+  "updated_at": "2022-05-31T11:32:53Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/23506",
+  "body": "`solveset` gets stuck trying to solve an inequality. I waited 15 minutes before stopping the calculation.\nThe code I executed is this:\n\n``` python\nimport sympy as sp\n\nx = sp.symbols('x', real=True)\nf = (-x**2/(abs(x)*(1 - x**2)) - 1/abs(x) + abs(x)/x**2)/sp.sqrt(1 - x**2)\nsp.solveset(f > 0, domain=sp.Reals)\n```\n\nThat seems to me particularly weird since applying the most obvious strategy to find the sign of  a `Mul`, that is studying the sign of its arguments:\n\n``` python\nSp = sp.Reals\nSn = sp.EmptySet\n\nfor expr in f.args:\n    S1 = sp.solveset(expr > 0, domain=sp.Reals)\n    S2 = sp.solveset(expr < 0, domain=sp.Reals)\n    S3 = (Sp.intersect(S1)).union(Sn.intersect(S2))\n    S4 = (Sp.intersect(S2)).union(Sn.intersect(S1))\n    Sp = S3\n    Sn = S4\n\nSp\n```\n\nI got the solution within a second.\n\nThe version of sympy I'm using is 1.10.1."
+}

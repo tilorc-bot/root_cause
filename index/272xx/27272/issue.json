@@ -1,0 +1,13 @@
+{
+  "number": 27272,
+  "title": "Unable to build sympy.info docs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-11-18T21:18:26Z",
+  "updated_at": "2024-11-20T23:29:13Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27272",
+  "body": "Hello.  I'm unsure what parts of my build environment are relevant to diagnosing this issue, so please let me know what info I can provide.\n\nI'm attempting to build the docs in info format.  To that end, I've cloned this repo and run `cd doc; make -k info`\n\nI see the warnings already identified in https://github.com/sympy/sympy/issues/26889 and a couple warnings about unreadable logo images, but I don't think those are problematic.  At the end of the build, I get the following output:\n\n    The Texinfo files are in _build/texinfo.\n    Run 'make' in that directory to run these through makeinfo\n    (use 'make info' here to do that automatically).\n    Running Texinfo files through makeinfo...\n    make -C _build/texinfo info\n    make[1]: Entering directory '/home/trevor/code/python-docs/sympy/doc/_build/texinfo'\n    makeinfo --no-split -o 'sympy.info' 'sympy.texi'\n    sympy.texi:280667: @menu reference to nonexistent node `0'\n    make[1]: *** [Makefile:39: sympy.info] Error 1\n    make[1]: Target 'info' not remade because of errors.\n    make[1]: Leaving directory '/home/trevor/code/python-docs/sympy/doc/_build/texinfo'\n    make: *** [Makefile:157: info] Error 2\n\nI'm not familiar with the info format, but I can confirm that the generated sympy.texi file looks like this in the lines arround 280667:\n\n    @node Python Module Index,Index,Contributing,Top\n    @unnumbered Python Module Index\n    \n    \n    @menu\n    * sympy: 0. \n    * sympy.abc: 1. \n    * sympy.algebras: 2. \n\nDoes this suggest a bug in the doc generation?  Or is my setup missing some step that makes this 'node 0' work as intended?"
+}

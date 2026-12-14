@@ -1,0 +1,16 @@
+{
+  "number": 11406,
+  "title": "Order not parsing Indexed correctly",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series",
+    "tensor"
+  ],
+  "created_at": "2016-07-17T21:06:23Z",
+  "updated_at": "2019-03-14T23:40:46Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11406",
+  "body": "``` python\nIn [3]: A = IndexedBase(\"A\")\n\nIn [4]: Order(A[i])\nOut[4]: O(A[i], A, i)\n\nIn [5]: Order(A[i], A[i])\nOut[5]: O(A[i])\n\nIn [6]: Order(A[i]**2)\nOut[6]: O(A[i]**2, A, i)\n\nIn [7]: Order(A[i]**2, A[i])\nOut[7]: O(A[i]**2)\n```\n\n4 should be equal to 5\n6 should be equal to 7\n\nThe problem: Order's class constructor reads all `free_symbol` s in the expression, where both _A_ and _i_ are located.\n\n**WARNING**: if you change `free_symbol` 's behavior, a lot of clutter may appear in the code printers.\n"
+}

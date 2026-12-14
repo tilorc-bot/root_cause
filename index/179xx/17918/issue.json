@@ -1,0 +1,15 @@
+{
+  "number": 17918,
+  "title": "Lambdify returns KeyError: 'Exp1' when  called with expression 'exp(1)'",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2019-11-18T20:32:51Z",
+  "updated_at": "2019-11-20T02:08:44Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/17918",
+  "body": "As said in the title, when you try to lambdify the expression `E`, lambdify returns KeyError: 'Exp1'. The problem is caused by line 74 in `_print_known_const`(in `pycode.py`). The line is \n`known = self.known_constants[expr.__class__.__name__]`\nHere, ` self.known_constants` gives back this dictionnary `{'GoldenRatio': 'scipy.constants.golden_ratio', 'Pi': 'scipy.constants.pi', 'E': 'scipy.constants.e'}` where the value of _e_ (2.718281...) is stored to the `E` key. On the other hand, ` expr.__class__.__name__` returns `'Exp1'` which is not a key in the dictionnary, so lambdify is unable to convert the expression.\n\nExample code;\n```\nimport sympy\n\nsympy.lambdify([],sympy.E)\n```\nWill return (I included the full Traceback just in case, but I think only the last 3 lines are important);\n```\nTraceback (most recent call last):\n\n  File \"<ipython-input-5-8461e832a799>\", line 1, in <module>\n    runfile('/Repertory/anaconda3/lib/python3.7/site-packages/sympy/printing/debugScript.py', wdir='/Repertory/anaconda3/lib/python3.7/site-packages/sympy/printing')\n\n  File \"/Repertory/anaconda3/lib/python3.7/site-packages/spyder_kernels/customize/spydercustomize.py\", line 827, in runfile\n    execfile(filename, namespace)\n\n  File \"/Repertory/anaconda3/lib/python3.7/site-packages/spyder_kernels/customize/spydercustomize.py\", line 110, in execfile\n    exec(compile(f.read(), filename, 'exec'), namespace)\n\n  File \"/Repertory/anaconda3/lib/python3.7/site-packages/sympy/printing/debugScript.py\", line 11, in <module>\n    sympy.lambdify([], sympy.E)\n\n  File \"/Repertory/anaconda3/lib/python3.7/site-packages/sympy/utilities/lambdify.py\", line 767, in lambdify\n    funcstr = funcprinter.doprint(funcname, args, expr)\n\n  File \"/Repertory/anaconda3/lib/python3.7/site-packages/sympy/utilities/lambdify.py\", line 997, in doprint\n    funcbody.append('return ({})'.format(self._exprrepr(expr)))\n\n  File \"/Repertory/anaconda3/lib/python3.7/site-packages/sympy/printing/codeprinter.py\", line 100, in doprint\n    lines = self._print(expr).splitlines()\n\n  File \"/Repertory/anaconda3/lib/python3.7/site-packages/sympy/printing/printer.py\", line 287, in _print\n    return getattr(self, printmethod)(expr, **kwargs)\n\n  File \"/Repertory/anaconda3/lib/python3.7/site-packages/sympy/printing/pycode.py\", line 74, in _print_known_const\n    known = self.known_constants[expr.__class__.__name__]\n\nKeyError: 'Exp1'\n\n```"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 15416,
+  "title": "45X slowdown in (matrix) differentiation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "core"
+  ],
+  "created_at": "2018-10-22T22:03:14Z",
+  "updated_at": "2019-11-28T23:55:58Z",
+  "closed_at": null,
+  "comments": 17,
+  "url": "https://github.com/sympy/sympy/issues/15416",
+  "body": "PR ##15049 introduced a significant slowdown in differentiation. See these benchmark results:\n\n- 813% slowdown http://www.moorepants.info/misc/sympy-asv/#large_exprs.TimeLargeExpressionOperations.time_jacobian_wrt_functions\n-  3747% slowdown http://www.moorepants.info/misc/sympy-asv/#large_exprs.TimeLargeExpressionOperations.time_jacobian_wrt_symbols\n- 816% slowdown http://www.moorepants.info/misc/sympy-asv/#large_exprs.TimeLargeExpressionOperations.time_manual_jacobian_wrt_functions\n- 206% slowdown http://www.moorepants.info/misc/sympy-asv/#physics.mechanics.kane.KanesMethodMassSpringDamper.time_kanesmethod_mass_spring_damper\n- 1104% slowdown http://www.moorepants.info/misc/sympy-asv/#physics.mechanics.lagrange.LagrangesMethodMassSpringDamper.time_lagrangesmethod_mass_spring_damper\n- http://www.moorepants.info/misc/sympy-asv/#dsolve.TimeDsolve01.time_dsolve\n![selection_307](https://user-images.githubusercontent.com/276007/47322518-1c266f80-d60d-11e8-8713-e98ce542c99c.png)\n\nThey are all likely the same issue related to slower `.jacobian()` calls."
+}

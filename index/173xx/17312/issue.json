@@ -1,0 +1,15 @@
+{
+  "number": 17312,
+  "title": "extending the amount of variables for pdsolve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2019-07-31T22:04:20Z",
+  "updated_at": "2019-08-05T18:56:17Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/17312",
+  "body": "Hi my name is Fernando, Iḿ working in the development of a PDE research that develops a new method for solving PDE of order Higher than 1 for an arbitrary amount of variables that can have an impact on how do we see physics along this equation giving analytical solutions instead of numerical ones that arise with Fourier Analisis, being at this moment in testing stage of the method.\n\nfor research reasons I could not go further with details until the publication is done but I have a Problem described as follows.\n\nif you try to solve a PDE that has more than 2 variables, pop out the following error message\n\nNotImplementedError                       Traceback (most recent call last)\n<ipython-input-106-e7ca58e02b4a> in <module>()\n\n----> 7 display(sp.pdsolve(ProcessedPDE[0],u))\n\n/usr/local/lib/python3.6/dist-packages/sympy/solvers/pde.py in pdsolve(eq, func, hint, dict, solvefun, **kwargs)\n    171     # See the docstring of _desolve for more details.\n    172     hints = _desolve(eq, func=func, hint=hint, simplify=True,\n--> 173                      type='pde', **kwargs)\n    174     eq = hints.pop('eq', False)\n    175     all_ = hints.pop('all', False)\n\n/usr/local/lib/python3.6/dist-packages/sympy/solvers/deutils.py in _desolve(eq, func, hint, ics, simplify, **kwargs)\n    203     if kwargs.get('classify', True):\n    204         hints = classifier(eq, func, dict=True, ics=ics, xi=xi, eta=eta,\n--> 205         n=terms, x0=x0, prep=prep)\n    206 \n    207     else:\n\n/usr/local/lib/python3.6/dist-packages/sympy/solvers/pde.py in classify_pde(eq, func, dict, **kwargs)\n    273 \n    274     if func and len(func.args) != 2:\n--> 275         raise NotImplementedError(\"Right now only partial \"\n    276             \"differential equations of two variables are supported\")\n    277 \n\nNotImplementedError: Right now only partial differential equations of two variables are supported\n\nmaybe there is a way to extend to an arbitrary amount of variables by some type cycle.\n\nI started using Sympy about 4 months ago, therefore my experience is not long enough on the topic \n\nI have a patch but only would work with the heat(Diffusion) Eq, because under this method is very simple, but to other equations not necessarily goes as smooth at this example, that is why would be great to extend the power for the number of variables that support pdsolve.\n\nI will really apreciated"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 29778,
+  "title": "sympy.stats: mixed bare/concrete probability spaces crash in pspace() / IndependentProductPSpace",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2026-05-18T04:10:57Z",
+  "updated_at": "2026-05-31T15:13:18Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/29778",
+  "body": "Reproduced on master (`sympy 1.15.0.dev`); traceback matches the issue.\n\nThe failure appears to originate in `pspace(expr)` (`sympy/stats/rv.py`).\n\nWhen an expression mixes a bare `RandomSymbol` (`pspace == PSpace()`) with a concrete RV, `pspace()` falls through to `IndependentProductPSpace(...)`, which eventually iterates `space.values` and crashes in `PSpace.domain` at:\n\n```python\nreturn self.args[0]\n```\n\nbecause the bare `PSpace()` has no args.\n\nI can also reproduce the same root cause with:\n\n```python\nP(A + B > 0)\nE(A * B)\n```\n\nwhile:\n\n```python\nE(A + B)\n```\n\nsucceeds because expectation linearizes the sum before calling `pspace()`.\n\nI'm planning to investigate a fix. Would you expect the preferred locus to be:\n\n* `pspace()` handling of mixed spaces, or\n* the empty-`PSpace()` contract itself?\n"
+}

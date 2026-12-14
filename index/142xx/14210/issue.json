@@ -1,0 +1,15 @@
+{
+  "number": 14210,
+  "title": "Sympy support sorting for complex algebraic numbers (via ANP)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2018-02-14T20:23:54Z",
+  "updated_at": "2019-02-26T23:30:29Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14210",
+  "body": "Take gaussian integers, as an example:\n```\nIn [3]: G = ZZ.algebraic_field(I)\n\nIn [4]: G.from_sympy(I)\nOut[4]: ANP([mpq(1,1), mpq(0,1)], [mpq(1,1), mpq(0,1), mpq(1,1)], QQ)\n\nIn [5]: G.from_sympy(I + 1)\nOut[5]: ANP([mpq(1,1), mpq(1,1)], [mpq(1,1), mpq(0,1), mpq(1,1)], QQ)\n\nIn [6]: _4 > _5\nOut[6]: False\n\nIn [7]: _4 < _5\nOut[7]: True\n```\n\nProbably, comparison operators should be reserved for mathematical ordering (if it does make sense, e.g. for numbers in ``ZZ.algebraic_field(sqrt(2))``).\n\nPerhaps, same is valid for comparison of PolyElement's."
+}

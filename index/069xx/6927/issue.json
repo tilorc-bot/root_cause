@@ -1,0 +1,17 @@
+{
+  "number": 6927,
+  "title": "Report versions of all external modules in test",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2013-05-17T00:15:11Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/6927",
+  "body": "```\nCurrently, SymPy reports the version of Python and gmpy when running tests. It should also print the versions of optional external modules. Currently, these appear to be:\nCython\ngmpy\ngmpy2\nIPython\nmatplotlib\nnumpy\npsyco\npy.test\npyglet\nsage\nscipy\ntheano\n\nThis would make it easier to debug issues involving external dependencies. The imports should probably be done at the end of the test run so that they don't affect the outcome of the tests.\n```\n\nOriginal issue for #6927: http://code.google.com/p/sympy/issues/detail?id=3828\nOriginal author: https://code.google.com/u/111461499536629158271/\n"
+}

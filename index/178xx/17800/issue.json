@@ -1,0 +1,15 @@
+{
+  "number": 17800,
+  "title": "It needs to be possible to create an empty Plot object",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2019-10-25T07:50:42Z",
+  "updated_at": "2019-10-26T23:49:13Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/17800",
+  "body": "Some background:\n\nIn PyPlot, it's fairly trivial to create an empty axes using `subplots()` and then iterate over several data trials, plotting each one in an _automatically_ different color on the same axes. Usually metadata of the trial is used to create a label for legend entries, but I digress.\n\nIssue:\n\nIn SymPy's plotting tool, `plot(*)` will not place the plot on an existing axes. One has to use `extend(plot(*))`. But here's the kicker: there's no way to create a blank or empty Plot object. The documentation implies these objects are effectively containers; they're even indexable in that fashion. A common necessity for any sort of container is being able to create an empty one during initialization.\n\nI'm going to pre-empt the potential argument of \"Why don't you just plot your first data set and then extend each time afterwords, checking to make sure you're not in the first iteration?\" While that may be a solution to this particular scenario, it's inelegant and somewhat flies in the face of how containers are supposed to work.\n\n\nI'm not sure how difficult a change like this would be. I'd be willing to give a crack at it or work with somebody on it."
+}

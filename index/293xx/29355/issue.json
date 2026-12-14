@@ -1,0 +1,13 @@
+{
+  "number": 29355,
+  "title": "Feature request: Support matrix derivative of the determinant",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-03-09T01:35:51Z",
+  "updated_at": "2026-03-09T07:59:49Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29355",
+  "body": "Consider this:\n\n```\nn = Symbol('n', integer=True, positive=True)\nmat = MatrixSymbol('Sg', n, n)\n\n# this works - returns Identity matrix as expected\ndiff(trace(mat), mat)\n\n# this is analogical but doesn't work. Returns the unevaluated expression\ndiff(det(mat), mat)\n\n# expected output: A symbolic representation of the cofactor matrix (a.k.a. the adjugate transpose) or an equivalent\n\n```\n\nNote: `cofactor_matrix()` and `adjugate()` are implemented on the `Matrix` type, but not on a `MatrixSymbol`. This likely needs to be added to solve this.\n\nsee also: https://www.matrixcalculus.org/"
+}

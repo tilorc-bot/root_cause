@@ -1,0 +1,15 @@
+{
+  "number": 19286,
+  "title": "Integral doesn't work",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2020-05-10T09:53:05Z",
+  "updated_at": "2020-05-15T08:29:51Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/19286",
+  "body": "Hi, this doesn't work :  \n```\nintegrate(sqrt(1+(0.5*(exp(0.03*x)-exp(-0.03*x)))**2),(x,-100,100))\n```\nThe software wxMaxima finds the answer."
+}

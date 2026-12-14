@@ -1,0 +1,17 @@
+{
+  "number": 6327,
+  "title": "powsimp(deep=True) should not use expand",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2012-04-15T11:53:17Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6327",
+  "body": "```\nIn [583]: print e\nsinh(mu*(-a + x))*sinh(mu*(b - y))/sinh(mu*(-a + b))\n\nIn [584]: (e - sinh(mu*(x - y))).rewrite(exp).cancel()\nOut[584]: \n   2⋅b⋅μ  -2⋅μ⋅y    2⋅μ⋅x  -2⋅μ⋅y    -2⋅a⋅μ  2⋅b⋅μ    -2⋅a⋅μ  2⋅μ⋅x\n- ℯ     ⋅ℯ       + ℯ     ⋅ℯ       + ℯ      ⋅ℯ      - ℯ      ⋅ℯ     \n───────────────────────────────────────────────────────────────────\n                 μ⋅x  -μ⋅y      -2⋅a⋅μ  2⋅b⋅μ  μ⋅x  -μ⋅y           \n            - 2⋅ℯ   ⋅ℯ     + 2⋅ℯ      ⋅ℯ     ⋅ℯ   ⋅ℯ               \n\nIn [585]: (e - sinh(mu*(x - y))).rewrite(exp).cancel().powsimp()\nOut[585]: \n   2⋅b⋅μ  -2⋅μ⋅y    2⋅μ⋅x  -2⋅μ⋅y    -2⋅a⋅μ  2⋅b⋅μ    -2⋅a⋅μ  2⋅μ⋅x\n- ℯ     ⋅ℯ       + ℯ     ⋅ℯ       + ℯ      ⋅ℯ      - ℯ      ⋅ℯ     \n───────────────────────────────────────────────────────────────────\n                 μ⋅x  -μ⋅y      -2⋅a⋅μ  2⋅b⋅μ  μ⋅x  -μ⋅y           \n            - 2⋅ℯ   ⋅ℯ     + 2⋅ℯ      ⋅ℯ     ⋅ℯ   ⋅ℯ               \n\nIn [586]: (e - sinh(mu*(x - y))).rewrite(exp).cancel().powsimp(deep=True)\nOut[586]: \n                -2⋅a⋅μ + 2⋅b⋅μ                                   -2⋅a⋅μ + 2⋅μ⋅x                                    2⋅b⋅μ - 2⋅μ⋅y             \n               ℯ                                                ℯ                                                 ℯ                          \n────────────────────────────────────────────── - ────────────────────────────────────────────── - ───────────────────────────────────────────\n     μ⋅x - μ⋅y      -2⋅a⋅μ + 2⋅b⋅μ + μ⋅x - μ⋅y        μ⋅x - μ⋅y      -2⋅a⋅μ + 2⋅b⋅μ + μ⋅x - μ⋅y        μ⋅x - μ⋅y      -2⋅a⋅μ + 2⋅b⋅μ + μ⋅x - \n- 2⋅ℯ          + 2⋅ℯ                             - 2⋅ℯ          + 2⋅ℯ                             - 2⋅ℯ          + 2⋅ℯ                       \n\n                       2⋅μ⋅x - 2⋅μ⋅y                \n                      ℯ                             \n─── + ──────────────────────────────────────────────\nμ⋅y        μ⋅x - μ⋅y      -2⋅a⋅μ + 2⋅b⋅μ + μ⋅x - μ⋅y\n      - 2⋅ℯ          + 2⋅ℯ                          \n\nBut I just wanted the result from [585] with the exponents combined.  And if I try to put them back together using cancel, it expands the exponents again! together() does the trick, but it shouldn't be that hard.\n```\n\nOriginal issue for #6327: http://code.google.com/p/sympy/issues/detail?id=3228\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

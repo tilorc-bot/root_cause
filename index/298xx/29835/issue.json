@@ -1,0 +1,16 @@
+{
+  "number": 29835,
+  "title": "Incorrect limit from the right for an unbounded piecewise function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "limits"
+  ],
+  "created_at": "2026-06-05T17:46:58Z",
+  "updated_at": "2026-06-09T16:22:29Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29835",
+  "body": "Take the following function: `Piecewise((0, LessThan(y,0)), (-6/y**2, True))`.  It is a discontinuous function, and its limit from the right at 0 is negative infinity.  Nonetheless, SymPy evaluates this limit at 0, yet it evaluates the same limit for `-6/y**2` correctly.\n\n```\nIn [124]: cc2=Piecewise((0, LessThan(y,0)), (-6/y**2, True))\n     ...: \n\nIn [125]: limit(cc2,y,0) # default dir is \"+\"\nOut[125]: 0\n\nIn [126]: limit(cc2,y,0,dir=\"+\")\nOut[126]: 0\n\nIn [127]: cc2=-6/y**2\n\nIn [128]: limit(cc2,y,0) # default dir is \"+\"\nOut[128]: -∞\n\nIn [129]: limit(cc2,y,0,dir=\"+\")\nOut[129]: -∞\n```\n"
+}

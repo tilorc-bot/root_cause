@@ -1,0 +1,16 @@
+{
+  "number": 23405,
+  "title": "Jack polynomials (including zonal polynomials and Schur polynomials)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "combinatorics",
+    "polys"
+  ],
+  "created_at": "2022-04-21T09:32:03Z",
+  "updated_at": "2022-04-21T13:11:00Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/23405",
+  "body": "Hello,\n\n I have implemented the (multivariate) Jack polynomials in Python: <https://github.com/stla/jackpy/blob/main/jackpy/jack.py>. In case you're interested in including them in Sympy.\n\n```\n>>> from gmpy2 import mpq\n>>> from sympy.combinatorics.partitions import IntegerPartition\n>>> from jackpy.jack import JackPol\n>>>\n>>> poly = JackPol(3, IntegerPartition([2, 1]), alpha = mpq(3, 2))\n>>> print(poly)\nPoly(7/2*x_0**2*x_1 + 7/2*x_0**2*x_2 + 7/2*x_0*x_1**2 + 6*x_0*x_1*x_2\n + 7/2*x_0*x_2**2 + 7/2*x_1**2*x_2 + 7/2*x_1*x_2**2, x_0, x_1, x_2, domain='QQ')\n```"
+}

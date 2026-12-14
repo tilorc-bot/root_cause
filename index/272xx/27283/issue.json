@@ -1,0 +1,13 @@
+{
+  "number": 27283,
+  "title": "Error when using Abs()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-11-19T23:35:47Z",
+  "updated_at": "2024-11-20T00:00:51Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27283",
+  "body": "Hello everyone.\nI have a problem when using the Abs() function, which in my code does not occur without it. Here is an example:\n\n```\nimport sympy as sp \n\nx = sp.Symbol('x')\nf_sym = 1 + 0.5 * sp.sin(2*x)**3\ng_sym = 3 + 0.5 * sp.cos(3*x)**5\n \narea_simb = sp.integrate((g_sym - f_sym), (x, 0, 2*sp.pi))\nprint(f\"Symbolic area: {area_simb.evalf()}\")\n```\n\nThe above code works fine, and as a result it sends me the correct result:\n\n`Symbolic area: 12.5663706143592`\n\nHowever, when I change the line `area_simb = sp.integrate((g_sym - f_sym), (x, 0, 2*sp.pi))` to `area_simb = sp.integrate(abs(g_sym - f_sym), (x, 0, 2*sp.pi))`, an immense error shows up:\n\n[error.txt](https://github.com/user-attachments/files/17822684/error.txt)\n\nI would like to help fix this issue, however I am stumped due to the size of the problem. "
+}

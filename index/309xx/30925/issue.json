@@ -1,0 +1,15 @@
+{
+  "number": 30925,
+  "title": "avoid Basic ops during evalf",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2026-11-02T21:46:15Z",
+  "updated_at": "2026-11-17T11:52:44Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/30925",
+  "body": "#30874 identified an issue in evalf (fixed in #30924) and an audit reveals the following items that could also use attention:\n\n- [x] Fix recursion in `get_abs` under `evaluate(False)`. #30950\n\n  ```python\n  from sympy import Abs, I\n  from sympy.core.parameters import evaluate\n\n  with evaluate(False):\n      Abs(1 + I, evaluate=False).evalf()\n  ```\n\n- [ ] Fix recursion in `evalf_log` for complex arguments under `evaluate(False)`.\n\n  ```python\n  from sympy import I, log\n  from sympy.core.parameters import evaluate\n\n  with evaluate(False):\n      log(1 + I, evaluate=False).evalf()\n  ```\n\n- [ ] Fix recursion in `evalf_mul` when multiplying complex infinities under `evaluate(False)`.\n\n  ```python\n  from sympy import Mul, zoo\n  from sympy.core.parameters import evaluate\n\n  with evaluate(False):\n      Mul(zoo, zoo, evaluate=False).evalf()\n  ```\n\n- [ ] Preserve the sign of finite factors when multiplying by infinity.\n\n  ```python\n  from sympy import Mul, oo\n\n  assert Mul(-1, oo, evaluate=False).evalf() == -oo\n  ```\n\n- [ ] Preserve the sign of finite factors when multiplying by negative infinity.\n\n  ```python\n  from sympy import Mul, oo\n\n  assert Mul(-1, -oo, evaluate=False).evalf() == oo\n  ```\n\n- [ ] Fix recursion in `evalf_log` for logarithms with a base under `evaluate(False)`.\n\n  ```python\n  from sympy import log\n  from sympy.core.parameters import evaluate\n\n  with evaluate(False):\n      log(2, 3, evaluate=False).evalf(20)\n  ```\n\n- [ ] Fix `evalf_prod` handling of integer bounds under `evaluate(False)`.\n\n  ```python\n  from sympy import Product, symbols\n  from sympy.core.parameters import evaluate\n\n  n = symbols('n', integer=True)\n  p = Product(n, (n, 1, 4))\n\n  with evaluate(False):\n      assert p.evalf() == 24\n  ```"
+}

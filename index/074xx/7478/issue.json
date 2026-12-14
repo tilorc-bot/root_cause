@@ -1,0 +1,15 @@
+{
+  "number": 7478,
+  "title": "risch integration of fractions involving radicals of dependent variable are not simplified [was integration of fractions is incorrect] #7478",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2014-05-09T16:08:58Z",
+  "updated_at": "2014-05-13T14:01:11Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/7478",
+  "body": "```\n>>> print integrate(expand((x-2)/sqrt(x)),x)\n2*x**(3/2)/3 - 4*sqrt(x)\n\n>>> print integrate((x-2)/sqrt(x),x)\n2*sqrt(1 + 2/(x - 2))*(x - 2)**(7/2)/(6*x + 3*(x - 2)**2 - 12) - 4*sqrt(1 + 2/(x - 2))*(x - 2)**(5/2)/(6*x + 3*(x - 2)**2 - 12) - 16*sqrt(1 + 2/(x - 2))*(x - 2)**(3/2)/(6*x + 3*(x - 2)**2 - 12) + 8*sqrt(2)*(x - 2)**2/(6*x + 3*(x - 2)**2 - 12) + 16*sqrt(2)*(x - 2)/(6*x + 3*(x - 2)**2 - 12)\n```\n\nThe former is correct as you can see from differentiating the result:\n\n```\n>>> i\n(x - 2)/sqrt(x)\n>>> factor(integrate(i.expand()).diff(x))\n(x - 2)/sqrt(x)\n>>> factor(integrate(i).diff(x))\nsqrt(x - 2)/sqrt(x/(x - 2))\n```\n\nreported in https://groups.google.com/forum/#!topic/sympy/pL7_YHb5DD8\n"
+}

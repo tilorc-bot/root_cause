@@ -1,0 +1,15 @@
+{
+  "number": 7142,
+  "title": "simplify giving an error: \"AttributeError: 'And' object has no attribute 'as_numer_denom'\"",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2013-10-04T03:42:50Z",
+  "updated_at": "2019-04-16T00:49:57Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/7142",
+  "body": "I've been extensively using SymPy in our structural modelling activities and this was the first time I see such error:\n```\nTraceback (most recent call last):\n  File \"k1_ijk.py\", line 10, in <module>\n    v = sympy.simplify(v)\n  File \"C:\\clones\\sympy\\sympy\\simplify\\simplify.py\", line 3676, in simplify\n    _e = cancel(expr)\n  File \"C:\\clones\\sympy\\sympy\\polys\\polytools.py\", line 6060, in cancel\n    nc = [cancel(i) for i in nc]\n  File \"C:\\clones\\sympy\\sympy\\polys\\polytools.py\", line 6060, in cancel\n    nc = [cancel(i) for i in nc]\n  File \"C:\\clones\\sympy\\sympy\\polys\\polytools.py\", line 6060, in cancel\n    nc = [cancel(i) for i in nc]\n  File \"C:\\clones\\sympy\\sympy\\polys\\polytools.py\", line 6060, in cancel\n    nc = [cancel(i) for i in nc]\n  File \"C:\\clones\\sympy\\sympy\\polys\\polytools.py\", line 6060, in cancel\n    nc = [cancel(i) for i in nc]\n  File \"C:\\clones\\sympy\\sympy\\polys\\polytools.py\", line 6070, in cancel\n    reps.append((e, cancel(e)))\n  File \"C:\\clones\\sympy\\sympy\\polys\\polytools.py\", line 6037, in cancel\n    p, q = f.as_numer_denom()\nAttributeError: 'And' object has no attribute 'as_numer_denom'\n```\n\nI've added a Gist containing only the necessary to reproduce this error. https://gist.github.com/saullocastro/6812663"
+}

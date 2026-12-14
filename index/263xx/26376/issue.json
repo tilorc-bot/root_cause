@@ -1,0 +1,13 @@
+{
+  "number": 26376,
+  "title": "Adding other solvers to solveset",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-03-20T20:36:54Z",
+  "updated_at": "2024-03-20T20:42:34Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/26376",
+  "body": "I was reading through the Gsoc 24 ideas where i saw this issues. I am a complete beginner to open source and contributions to it. So, i looked into the problem and came up with a relatively easy solution but as i said, i may be overlooking some problems. So, i just wanted a code review. Please let me know problems and suggestions, you have for me, so i could improve.\n  \n```\n    if isinstance(f, list):\n        solver_decide = []\n        for i in f:\n            if isinstance(i, str):\n                solver_decide.append(i)\n                f.remove(i)\n        if len(solver_decide) > 1:\n            raise ValueError(\"Wrong Format, Single Solver required.\")\n        else:\n            if solver_decide[0] == \"linsolve\":\n                solver = sympy.solvers.linsolve\n            elif solver_decide[0] == 'nonlinsolve':\n                solver = sympy.solvers.nonlinsolve\n            else:\n                raise ValueError(\"Invalid Solver.\")\n        if all(isinstance(i, (sympy.core.Eq, sympy.core.Symbol)) for i in f):\n            equations = [i for i in f if isinstance(i, sympy.core.Eq)]\n            symbols = [i for i in f if isinstance(i, sympy.core.Symbol)]\n            return solver(equations, symbols)\n        elif all(isinstance(i, (sympy.matrices.dense.MutableDenseMatrix, sympy.core.Symbol)) for i in f):\n            equations = [i for i in f if isinstance(i, sympy.matrices.dense.MutableDenseMatrix)]\n            symbols = [i for i in f if isinstance(i, sympy.core.Symbol)]\n            return solver(equations, symbols)\n    else:\n        ..... #Sympify(f) and move through with the usual solveset method\n  ```\n  \n This would work as such :-\n ```\nsolveset([eq_lin1, eq_lin2, x, y, \"linsolve\"])\nsolveset([eq_lin1, eq_lin2, x, y, \"nonlinsolve\"])\n```\n\nThis is just a prototype, so ofc, the over use of list comprehensions can be replaced with a single loop so it takes lesser time."
+}

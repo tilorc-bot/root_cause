@@ -1,0 +1,15 @@
+{
+  "number": 20789,
+  "title": "Wrong fact in ask_generated.py",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2021-01-13T13:06:58Z",
+  "updated_at": "2021-01-13T13:07:45Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20789",
+  "body": "This issue is reported in #20783.\n\n`ask_generated.py` contains wrong fact.\n\nhttps://github.com/sympy/sympy/blob/825a011f3c09101ce5d0c9f75c66387384810433/sympy/assumptions/ask_generated.py#L189\n\nHere, `Q.infinite` implies `Q.extended_real`. This results following behavior in `master`:\n```python\nIn [1]: ask(Q.extended_real(x), Q.infinite(x))\nOut[1]: True\n```\n\nThis is wrong since `zoo` is infinite but not extended real. It seems that we have to fix `get_known_facts()` in `ask.py`."
+}

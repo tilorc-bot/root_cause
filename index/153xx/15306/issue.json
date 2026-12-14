@@ -1,0 +1,15 @@
+{
+  "number": 15306,
+  "title": "Beam module: applying load as a function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.continuum_mechanics"
+  ],
+  "created_at": "2018-09-28T13:16:14Z",
+  "updated_at": "2018-09-28T13:19:52Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/15306",
+  "body": "I would like to suggest adding the feature of applying any load as a function of x regardless of its type.\nHere is an example of the implementation:\n\n```python\n\nfrom sympy import *\nimport sympy as sm\nx= sm.symbols('x')\nl=5\n\n#taylor code from : http://firsttimeprogrammer.blogspot.com/2015/03/taylor-series-with-python-and-sympy.html\ndef taylor(function,x0,n):\n    i = 0\n    p = 0\n    while i <= n:\n        p = p + (function.diff(x,i).subs(x,x0))/(factorial(i))*(x-x0)**i\n        i += 1\n    return p\n\n# Taylor is already implemented in sympy: https://docs.sympy.org/latest/modules/series/index.html\n# but I'm getting an error when trying to plot, so I'm using the already defined func.\nf = x**3+x**2\nt = f.series(x,l,3)*SingularityFunction(x, l, 0)\nc=f-t\n#plot(c,(x,0,2*l))\n\n\n\n\n# Polynomial (the degree of polynomial = number of derivatives in taylor series)\nf=x**4+x**3+x**2\nt=taylor(f,l,degree(f,x))*SingularityFunction(x, l, 0)\nc=f-t\nplot(c,(x,0,2*l))\n\n\n# Sinusoidal (we don't need a series, but rather simply subtracting the function)\nf=-x**2*cos(x)*sin(x)**2\nt=f*SingularityFunction(x, l, 0)\nc=f-t\nplot(c,(x,0,2*l))\n\n# Other (we need to supply the accuracy)\n# accuracy = number of derivitevs in taylor series (the higher the better and slower)\naccuracy = 20\nf=log(x)\nt=taylor(f,l,accuracy)*SingularityFunction(x, l, 0) \n\nc=f-t\nplot(c,(x,0,2*l))\n\n```\n\n![image](https://user-images.githubusercontent.com/34922526/46210513-34b6a900-c331-11e8-917b-8366c5b43584.png)\n![image](https://user-images.githubusercontent.com/34922526/46210521-384a3000-c331-11e8-9672-ff9ed02902a6.png)\n![image](https://user-images.githubusercontent.com/34922526/46210527-3d0ee400-c331-11e8-9ce8-c6076c4dcfca.png)\n"
+}

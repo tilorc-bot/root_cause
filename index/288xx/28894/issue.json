@@ -1,0 +1,13 @@
+{
+  "number": 28894,
+  "title": "erf(sqrt(2)/2) + erfc(sqrt(2)/2)) should simplify to 1",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-01-06T14:06:16Z",
+  "updated_at": "2026-01-08T15:21:35Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/28894",
+  "body": "The expectation of a standard log-normal variable is $\\mathrm{e}^{1/2}$.\n\nSymPy fails to simplify this completely.\n\nOutput from Python console for SymPy 1.14.0 (Python 3.10.12-64-bit):\n```python\n>>> integrate(exp(x)*exp(-x**2/2)/sqrt(2*pi), (x, -oo, oo)).simplify()\n(-erf(sqrt(2)/2) - erfc(sqrt(2)/2) + 3)*exp(1/2)/2\n>>> (erf(sqrt(2)/2) + erfc(sqrt(2)/2)).simplify()\nerfc(sqrt(2)/2) + erf(sqrt(2)/2)\n>>> _.n()\n1.00000000000000\n\n```\n"
+}

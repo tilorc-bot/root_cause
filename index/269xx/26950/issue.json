@@ -1,0 +1,15 @@
+{
+  "number": 26950,
+  "title": "Unexpected result when `.diff`-ing function with `MatrixSymbol`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2024-08-11T13:08:51Z",
+  "updated_at": "2024-08-12T08:44:10Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26950",
+  "body": "I would simply like to define a symbolic function of this signature\n\nf: ℝ^𝑑 → ℝ\n\nand obtain the gradient symbolically. The function does not have any concrete definition. What I am expecting is some symbolic expression like '∇f(𝑥)'.\n\nWhen I try this in `sympy`, it gives me zero !\n\n![image](https://github.com/user-attachments/assets/0e788518-f8b1-43cc-b247-455318c08f59)\n\nCan anyone explain why ?"
+}

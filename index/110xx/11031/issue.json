@@ -1,0 +1,13 @@
+{
+  "number": 11031,
+  "title": "MutableDenseMatrix determinant calculation failed for complicated matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2016-04-19T20:15:53Z",
+  "updated_at": "2016-04-20T01:15:11Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/11031",
+  "body": "The following matrix det calculation failed:\n\n`from sympy import Matrix, Symbol, symbols, exp, diff, sqrt, Rational, Idx\n\nC00, C01, C02, C10, C11, C12, C20, C21, C22 = symbols('C00, C01, C02, C10, C11, C12, C20, C21, C22')\nF00, F01, F02, F10, F11, F12, F20, F21, F22 = symbols('F00, F01, F02, F10, F11, F12, F20, F21, F22')\nFg11, Fg12, Fg13, Fg21, Fg22, Fg23, Fg31, Fg32, Fg33=symbols(\n    'Fg11, Fg12, Fg13, Fg21, Fg22, Fg23, Fg31, Fg32, Fg33')\n\nC=Matrix(3,3, [C00, C01, C02, C10, C11, C12, C20, C21, C22])\nF=Matrix(3,3, [F00, F01, F02, F10, F11, F12, F20, F21, F22])\nFg=Matrix(3,3,[Fg11, Fg12, Fg13, Fg21, Fg22, Fg23, Fg31, Fg32, Fg33])\n\nFg_inv=Fg.inv()\n\nCe=Fg_inv.T_C_Fg_inv\n\nCedet=Ce.det()`\n"
+}

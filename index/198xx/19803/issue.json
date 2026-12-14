@@ -1,0 +1,15 @@
+{
+  "number": 19803,
+  "title": "Using trig identities while solving",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers"
+  ],
+  "created_at": "2020-07-19T20:29:31Z",
+  "updated_at": "2023-12-14T21:38:41Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/19803",
+  "body": "I was trying to solve the following system of equations:\n\n```\nsin(40*degrees) / sin(30*degrees) - z / sin(80*degrees),\nsin(x*degrees) / sin(60*degrees) - sin((x+10)*degrees) / z\n```\nThe system of equations can be solved symbolically. The trick is to use the triple angle trig identity, but solve does not seem to be able to do it.\n\n```\nsin(3*alpha) = 4*sin(alpha)*sin(pi/3-alpha)*sin(pi/3+alpha)\n\nz = sin(40)*sin(80)/sin(30) = 2*sin(40)*sin(80)\nsin(x)/sin(60) = sin(x+10) / z\nsin(x)/sin(60) = sin(x+10) / (2*sin(40)*sin(80))\nsin(x)/(2*sin(60)*sin(20)) = sin(x+10) / (4*sin(60+20)*sin(60-20)*sin(20))\nsin(x)/(2*sin(60)*sin(20)) = sin(x+10) / sin(3*20)\n(1/2)*sin(x) = sin(x+10)*sin(20)\n\nif we say sin(x)=sin(20) -> x = 20\nwhich leaves us with sin(x+10)=sin(30)=1/2 which is true, so x=20 is the solution.\n```\n\nIs there any way to \"teach\" it?\n\nHere is the code I have written:\n\n```\nfrom sympy import symbols\nfrom sympy.solvers import solve, nsolve\nfrom sympy import sin, S, pi\n\n\nx, z = symbols('x, z', real=True, positive=True)\n\ndegrees = pi/180\n\neqs = [\n    sin(40*degrees) / sin(30*degrees) - z / sin(80*degrees),\n    sin(x*degrees) / sin(60*degrees) - sin((x+10)*degrees) / z\n]\n    \nrn = nsolve(eqs, [x, z], [1, 1])\nprint('Numeric')\nprint(rn)\n\nprint('')\nprint('Symbolic')\nrs = solve(eqs, [x, z], domain=S.Reals)\nprint(rs)\n```\n\nBackground: The system of equations arises when trying to solve this problem: https://www.youtube.com/watch?v=NAnnnXtE5fw"
+}

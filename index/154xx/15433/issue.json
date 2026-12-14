@@ -1,0 +1,15 @@
+{
+  "number": 15433,
+  "title": "NonElementaryIntegral compares unequal to Integral",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2018-10-27T22:48:32Z",
+  "updated_at": "2021-04-13T21:29:20Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/15433",
+  "body": "While working on `dsolve` I found a confusing situation arising from the fact that `NonElementaryIntegral` compares unequal to `ElementaryIntegral` even if they are the same integral:\n```julia\nIn [2]: from sympy.integrals.risch import NonElementaryIntegral\n\nIn [3]: from sympy.integrals.integrals import Integral\n\nIn [4]: NonElementaryIntegral(x, x) == Integral(x, x)\nOut[4]: False\n\nIn [5]: e1 = NonElementaryIntegral(x, x)\n\nIn [6]: e2 = Integral(x, x)\n\nIn [8]: e1\nOut[8]: \n⌠     \n⎮ x dx\n⌡     \n\nIn [9]: e2\nOut[9]: \n⌠     \n⎮ x dx\n⌡     \n\nIn [10]: e1 == e2 # <--------- ?\nOut[10]: False\n\nIn [11]: repr(e1) == repr(e2)\nOut[11]: True\n\nIn [12]: e1.args == e2.args\nOut[12]: True\n```"
+}

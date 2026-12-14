@@ -1,0 +1,15 @@
+{
+  "number": 14741,
+  "title": "Make subs() accept equations",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2018-05-24T12:14:54Z",
+  "updated_at": "2020-05-12T23:06:05Z",
+  "closed_at": null,
+  "comments": 22,
+  "url": "https://github.com/sympy/sympy/issues/14741",
+  "body": "Currently, arguments to `subs()` have to be either tuples or in a dictionary. How about also allowing equations, defined as e.g. `eq1 = Eq(y, x)`. All that needs to be done is to check the arguments, and if there is an equation, convert it either to `{eq1.lhs: eq1.rhs}` or `(eq1.lhs, eq1.rhs)`. This is related to https://stackoverflow.com/questions/20826969/awkward-substitution-in-sympy"
+}

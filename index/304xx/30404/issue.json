@@ -1,0 +1,15 @@
+{
+  "number": 30404,
+  "title": "`integrals.meijerg` / wrong result: `integrate(sqrt(1 - x) * log(1 - x), (x, 0, 1))`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.meijerg"
+  ],
+  "created_at": "2026-09-03T14:25:00Z",
+  "updated_at": "2026-10-25T14:56:46Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/30404",
+  "body": "sympy commit hash: 48b80f446e32c88b60a79f0fce01b90e9cdd5703\n\n---\n\n```python\nIn [1]: integrate(sqrt(1 - x) * log(1 - x), (x, 0, 1))\nOut[1]: 0\n```\n\nExpected = `-4/9`\n\n---\n\nOther comments:\n\n```python\nIn [2]: Integral(sqrt(1 - x) * log(1 - x), (x, 0, 1)).evalf(5)\nOut[2]: -0.44444\n\nIn [3]: integrate(sqrt(1 - x) * log(1 - x), (x, 0, 1), meijerg=True)\nOut[3]: 0\nexpected result = -4/9\n\nIn [4]: integrate(sqrt(1 - x) * log(1 - x), (x, 0, 1), meijerg=False)\nOut[4]: -4/9\n\nIn [5]: integrate(sqrt(1 - x) * log(1 - x), (x, 0, 1), manual=True)\nOut[5]: -4/9\n\n"
+}

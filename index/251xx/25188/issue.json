@@ -1,0 +1,16 @@
+{
+  "number": 25188,
+  "title": "Investigate numeric issue of Bird's determinant in test_kane3",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "physics.mechanics"
+  ],
+  "created_at": "2023-05-30T13:37:21Z",
+  "updated_at": "2025-07-14T12:59:24Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/25188",
+  "body": "In #25179 it was noticed that Bird's algorithm has numeric problems for `test_kane3.py`, when using it as determinant method inside Cramer solve. `Laplace` in contrary did not pose this problem as mentioned in [this comment](https://github.com/sympy/sympy/pull/25179#issuecomment-1566752234). It is most probable that this issue is caused by a division by almost zero of a term which was already in the matrix, but which should have fallen out. Therefore, it is necessary to investigate what division is causing this problem and if and how it can be solved."
+}

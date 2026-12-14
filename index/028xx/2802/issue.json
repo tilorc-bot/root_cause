@@ -1,0 +1,16 @@
+{
+  "number": 2802,
+  "title": "Tensor - get_matrix( ) on higher rank tensors.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "tensor"
+  ],
+  "created_at": "2014-01-19T14:20:00Z",
+  "updated_at": "2015-04-17T04:04:06Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/2802",
+  "body": "A tensor (m, n) with data can be projected to a `(sum(dim_m), sum(dim_n))` matrix.\n\nhttp://en.wikipedia.org/wiki/Multilinear_map#Relation_to_tensor_products\n\nIt would be great to also have a parsing algorithm which recollects data from such matrices.\n"
+}

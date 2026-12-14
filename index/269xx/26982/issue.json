@@ -1,0 +1,13 @@
+{
+  "number": 26982,
+  "title": "assumptions0 is not filled in when making a Symbol from a Function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-08-20T01:20:19Z",
+  "updated_at": "2024-08-20T04:29:04Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26982",
+  "body": "I'm working with differential equations and being careful with my assumptions and I ran into this bug.  To deal with boundary conditions and such, I'm trying to automate turning \"x(t)\" into initial and final Symbols that are not a function of time (x_0, x_F) while still maintaining the assumptions (if x(t) is real, the initial and final values should be real too).  I tried to automate it, but my first try didn't work and I think it should have.  This code snippet shows the problem:\n```\nimport sympy as sy\nimport unittest\nt = sy.Symbol('t', positive=True, real=True)\n# making x with t's assumptions works\"\"\"\nx = sy.Symbol('x', **t.assumptions0) # copy assumptions\nprint(x.assumptions0) # dictionary is filled in, the next 2 asserts work\nassert x.is_positive\nassert x.is_real\n# making a function has the assumptions gets odd\ny = sy.Function('y', **t.assumptions0)\nprint(y.assumptions0) # is a property object, not a dict, but since this is a Function, probably ok?\nassert y.is_positive\nassert y.is_real\n# y of t..\nyOfT = y(t)\n# the asserts pass, so the assumptions are getting used...\nassert yOfT.is_positive\nassert yOfT.is_real\n# but the dictionary is empty\nprint(yOfT.assumptions0) \n```\nNote that all of the asserts pass, and if I use the _assumptions dictionary instead when making y, it works (and that workaround is working great).  But the documentation said that for a general Symbol, assumptions0 should have the assumptions and it does not in this case."
+}

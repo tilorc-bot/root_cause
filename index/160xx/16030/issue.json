@@ -1,0 +1,15 @@
+{
+  "number": 16030,
+  "title": "RuntimeError: cannot release un-acquired lock",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.cache"
+  ],
+  "created_at": "2019-02-20T08:24:29Z",
+  "updated_at": "2019-04-30T06:35:49Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/16030",
+  "body": "I have multi threads which requires checking 2 segments whether they are `disjoint`. However, it keeps having exception `RuntimeError: cannot release un-acquired lock`.\n\nAt line `criss_cross = np.array([not line_select.is_disjoint(line) for line in line_match])`, `line_select` is a segment, `line_match` is a list of segments. When I remove `sympy` and use our home-made disjoint function, no exception happens. I could not figure out why `sympy` cause exception here. Any idea?\n\nNote that no segment object are shared among threads.\n\nsympy version: 1.3\n\n```\n  criss_cross = np.array([not line_select.is_disjoint(line) for line in line_match])\n  File \"condamanager/lib/python2.7/site-packages/sympy/sets/sets.py\", line 135, in is_disjoint\n    return self.intersect(other) == S.EmptySet\n  File \"condamanager/lib/python2.7/site-packages/sympy/sets/sets.py\", line 109, in intersect\n    return Intersection(self, other)\n  File \"condamanager/lib/python2.7/site-packages/sympy/sets/sets.py\", line 1216, in __new__\n    args = list(ordered(args, Set._infimum_key))\n  File \"condamanager/lib/python2.7/site-packages/sympy/core/compatibility.py\", line 668, in ordered\n    for v in d[k]:\n  File \"condamanager/lib/python2.7/site-packages/sympy/core/compatibility.py\", line 668, in ordered\n    for v in d[k]:\n  File \"condamanager/lib/python2.7/site-packages/sympy/core/compatibility.py\", line 649, in ordered\n    d[f(a)].append(a)\n  File \"condamanager/lib/python2.7/site-packages/sympy/core/compatibility.py\", line 502, in default_sort_key\n    return item.sort_key(order=order)\nRuntimeError: cannot release un-acquired lock\n```"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 15749,
+  "title": "Sympy returns some of the integral unevaluated",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.meijerg"
+  ],
+  "created_at": "2019-01-07T21:58:47Z",
+  "updated_at": "2026-09-05T18:20:19Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/15749",
+  "body": "### Sympy returns some of the integral unevaluated\n\nExamples:\n`integrate(sqrt(sin(x)))`\n`integrate(exp(sin(x)))`\n`integrate(sin(x)**Rational(3,2))`\n\n#### for integral `integrate(sqrt(sin(x)))` and `integrate(exp(sin(x)))` it returns\n\n```\n>>> from sympy import *\n>>> x = symbols('x')\n>>> integrate(sqrt(sin(x)))\nIntegral(sqrt(sin(x)), x)\n```\n\n```\n>>> from sympy import *\n>>> x = symbols('x')\n>>> integrate(exp(sin(x)))\nIntegral(exp(sin(x)), x)\n```\n\nAbove code is in python 3.7.1 Shell. In Sympy Live it returns in symbolic form but does not evaluate the integral.\n\n#### for integral `integrate(sin(x)**Rational(3,2))` it returns\n\n```\n>>> from sympy import *\n>>> x = symbols('x')\n>>> integrate(sin(x)**Rational(3,2))\nIntegral(sin(x)**(3/2), x)\n```\n\nAbove code is in python 3.7.1 Shell. In Sympy Live it gives `Error: Operation timed out.`\n\nThere are many more examples of integrals which either return in symbolic form without evaluated or it gives a timeout error. I have run these code in python 3.7.1 Shell, cmd and Sympy Live but none of it works. I think issues #7051 and #15730 is very much related to these issues. Do not know why this is happening but I will try to figure out this.\n"
+}

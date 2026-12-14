@@ -1,0 +1,15 @@
+{
+  "number": 16431,
+  "title": "a.is_zero is False does not imply a.is_nonzero is True",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2019-03-25T00:20:10Z",
+  "updated_at": "2019-03-30T09:04:15Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/16431",
+  "body": "Not sure if I'm understanding this correctly but I had assumed that zero=False would imply that nonzero=True:\n```\nIn [1]: a = Symbol('a', zero=False)                                                                                                            \n\nIn [2]: a.is_zero                                                                                                                              \nOut[2]: False\n\nIn [3]: a.is_nonzero                                                                                                                           \n\nIn [4]: print(a.is_nonzero)                                                                                                                    \nNone\n```\nI don't see many references to `is_nonzero` in the codebase.\n\nShould I expect this to work or should I just use `a.is_zero is False` instead of `a.is_nonzero`?"
+}

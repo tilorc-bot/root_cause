@@ -1,0 +1,16 @@
+{
+  "number": 13552,
+  "title": "incorrect density calculation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting",
+    "stats"
+  ],
+  "created_at": "2017-10-30T15:12:47Z",
+  "updated_at": "2019-02-28T00:10:16Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/13552",
+  "body": "The following code\n\nfrom sympy.stats import *\nfrom sympy import symbols\nfrom sympy.plotting import *\nimport sympy\nprint(sympy.__version__)\nmixed =  Uniform(\"u1\",-1,1) +  Uniform(\"u2\",-1,1)\nx = symbols(\"x\")\nd = density(mixed)(x)\nplot(d, (x, -3, 3))\n\nworks incorrectly in sympy 1.1.1. It gives the following incorrect plot:\n![index](https://user-images.githubusercontent.com/5690921/32178421-f421bbbe-bd8c-11e7-9a71-9eb0093d69af.png)\n\n\n"
+}

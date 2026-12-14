@@ -1,0 +1,16 @@
+{
+  "number": 9498,
+  "title": "Proposal:Drop `row_insert()` and `col_insert()` from Immutable Matrices",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "matrices"
+  ],
+  "created_at": "2015-06-10T02:19:53Z",
+  "updated_at": "2021-11-19T00:48:13Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/9498",
+  "body": "**Proposal** : Currently `row_del` and `col_del` act in-place for all matrices, so `Immutable Matrices` do not possess such methods. But for `row_insert()` and `col_insert()` **do not** act in-place for Matrices, hence Immutable Matrices also possess such methods. I proposed `row_insert()` and `col_insert()` to act in-place for Matrices in my PR #9477 . Now hence with `row_insert()` and `col_insert()` made to be in-place. I propose Immutable Matrices be dropped from possessing such methods.\n**Argument** :\n1. Since we have no method of `row_del` and `col_del` for the Immutable Matrices. If Immutable Matrices do not have a row_del method then why is there a special need for `row_insert()` for them. Since we have worked out earlier without `row_del` for Immutable Matrices then why not without `row_insert()` ? \n2. In current code base only one-line uses the `col_insert()` on an Immutable Matrix, which too can be solved, as done my PR.\n[line](https://github.com/sympy/sympy/blob/master/sympy/matrices/matrices.py#L3403)\n"
+}

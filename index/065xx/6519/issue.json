@@ -1,0 +1,17 @@
+{
+  "number": 6519,
+  "title": "Let the user try longer at SymPy Gamma",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "SymPy Gamma",
+    "imported"
+  ],
+  "created_at": "2012-10-02T14:20:07Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/6519",
+  "body": "```\nAt SymPy Gamma, you just get the one time limit.  Right now, it fails with 500 when the time limit is exceeded, but even if we make the error message better, we could add an option to try again, similar to Wolfram Alpha.   We also could let the user skip whatever (e.g., this will happen for certain expressions and the integrate() stage).\n```\n\nOriginal issue for #6519: http://code.google.com/p/sympy/issues/detail?id=3420\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

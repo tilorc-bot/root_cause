@@ -1,0 +1,15 @@
+{
+  "number": 8918,
+  "title": "integrate 1/x wrong",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2015-01-31T09:05:56Z",
+  "updated_at": "2018-02-06T17:56:35Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/8918",
+  "body": "Sympy Version 0.7.5\n\n```\n> import sympy as sp\n> x = sp.symbols('x')\n> sp.integrate(1/x,x)\n\nlog(x)\n\n> sp.integrate(1/(1-x),x)\n\n-log(x-1)\n```\n\nExpected answers:\n\n```\nlog(abs(x))+c # first case\n-log(abs(1-x))+c # second case\n```\n\nThe expected answer should always be real (except I suppose at x=1), where-as the sympy output has regions of complex results. It also seems to miss the constant of integration at the end, but I suppose that is the way sp.integrate is designed to work since it misses it on all my integrals? (perhaps I'm missing a setting somewhere?)\n\nInterestingly, if I give it bounds sympy gives me the correct answer:\n\n```\n> sp.integrate(1/(1-x),(x,-1,0))\n\nlog(2)\n\n> sp.integrate(1/(1-x),(x,2,3))\n\n-log(2)\n```\n\nedit: bounded integral is always right, I just had a derp moment and thought the \"smaller absolute bound\" was the lower limit.\n"
+}

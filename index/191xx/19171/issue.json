@@ -1,0 +1,15 @@
+{
+  "number": 19171,
+  "title": "strange behavior with plot. Passing \"show = False\" breaks the plot",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2020-04-23T06:55:32Z",
+  "updated_at": "2020-04-23T17:11:24Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19171",
+  "body": "```\nimport sympy as sy\nfrom sympy import Symbol\nfrom sympy.plotting import plot\nfrom sympy.stats import Normal, cdf\nfrom sympy import init_printing\n\ndef euro_vanilla_call_sym(S, X, T, r, sigma):\n    N = Normal('x',0,1) # define random variable\n    \n    d1 = sy.ln(S/X) + ((r+0.5*sigma**2)*T)/(sigma*sy.sqrt(T))\n    d2 = d1 - sigma*sy.sqrt(T)\n    \n    call = S*cdf(N)(d1) - X*sy.exp(-r*T) * cdf(N)(d2)\n    \n    return call\n```\n^^^ code for replication.\n```\nx = Symbol(\"x\")\neuro_price_var = euro_vanilla_call_sym(10,15,10,.02,x)\np = plot(euro_price_var, (x,0,2.1), xlabel=\"Stock_Price\", ylabel=\"Option_Value\")\nfig = p._backend.fig\nax = p._backend.ax\nax[0].xaxis.set_label_coords(0.5,0)\nax[0].yaxis.set_label_coords(-.1,.5)\n\nfig\n```\nWorks but prints the plot twice which I don't want. So I thought this would fix it.\n\n```\nx = Symbol(\"x\")\neuro_price_var = euro_vanilla_call_sym(10,15,10,.02,x)\np = plot(euro_price_var, (x,0,2.1), xlabel=\"Stock_Price\", ylabel=\"Option_Value\", show=False)\nfig = p._backend.fig\nax = p._backend.ax\nax[0].xaxis.set_label_coords(0.5,0)\nax[0].yaxis.set_label_coords(-.1,.5)\n\nfig\n```\nWhich then fails but the only thing that changed is I passed in `show=False`\n\n--------\n[![enter image description here][1]][1]\n\n\n  [1]: https://i.stack.imgur.com/Ajajr.png"
+}

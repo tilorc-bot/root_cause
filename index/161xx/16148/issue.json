@@ -1,0 +1,15 @@
+{
+  "number": 16148,
+  "title": "draw method for geometry module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2019-03-03T00:56:55Z",
+  "updated_at": "2019-03-30T04:52:12Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/16148",
+  "body": "The geometry module doesn't contain a draw method (I know it is not the direct purpose of this module). \nIs it possible to implement this method? or at least provide a simple way to plot them using an external library (matplotlib)\n\n**Example**:\n``` \nfrom sympy import Polygon\np1, p2, p3, p4, p5 = [(0, 0), (1, 0), (5, 1), (0, 1), (3, 0)]\npoly = Polygon(p1, p2, p3, p4)\npoly.draw() # <----------- should draw the figure\n```\n"
+}

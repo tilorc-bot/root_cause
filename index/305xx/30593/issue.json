@@ -1,0 +1,13 @@
+{
+  "number": 30593,
+  "title": "Sum((-1)**k * binomial(n, k), (k, 0, n)) returns 0 unconditionally — wrong at n=0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-09-26T07:51:20Z",
+  "updated_at": "2026-09-26T08:41:41Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/30593",
+  "body": "Heyy\nI was stress-testing some Gosper-summable closed forms against brute force (been in gosper.py a lot for a Karr's algorithm module I'm working on) and found this:\n\n```python\nfrom sympy import symbols, Sum, binomial\n\nn, k = symbols('n k', integer=True, nonnegative=True)\nSum((-1)**k * binomial(n, k), (k, 0, n)).doit()\n```\n\nAlways returns 0. Correct for n >= 1, but at n=0 the sum is just (-1)**0 * binomial(0,0) = 1, so this is wrong. Checked against a plain loop to be sure:\n\n```python\n[sum((-1)**kk * binomial(nn, kk) for kk in range(nn+1)) for nn in range(4)]\n# [1, 0, 0, 0]\n```\n\nso n=0 is just getting lost somewhere.\n\nDug into it a bit. In gosper_term, for this f you get A(k)=k-n, B(k)=k, C(k)=1, and it solves for the degree-0 certificate coefficient from -n*c0 - 1 = 0, giving c0 = -1/n. That's a straight division by n with no check for n=0 -- and at n=0 the equation has no solution at all (it's 0*c0 = 1), but it divides anyway. Then g(k) = -k/n gets evaluated at k=0 and just simplifies to -0/n -> 0 instead of showing up as 0/0, so the whole n=0 pole gets erased before it cn be caught.\n\nPretty similar in spirit to #23156 -- a Gosper closed form silently wrong at one boundary value czz something treated as nonzero during solving can actually be zero.\n\nsympy 1.14.0"
+}

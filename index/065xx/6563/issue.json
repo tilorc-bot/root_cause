@@ -1,0 +1,17 @@
+{
+  "number": 6563,
+  "title": "Fixes to Planet SymPy",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Uncategorised",
+    "imported"
+  ],
+  "created_at": "2012-10-31T05:36:13Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6563",
+  "body": "\nThere are several things that could be done for Planet SymPy:\n\n- Try to fix the whole robot issue. Namely, make the robot only push a change when there are updates.\n\n- Redesign the site to make it look better.  \n\n- Fix the issues as noted at https://groups.google.com/d/msg/sympy/oF1juFJtP5c/j2iBvf7BhiMJ .\n\n- Others???\n\nAlso, should any of the above be split?\n\nAnd I hope QA is the correct category for this.\n\n\nOriginal issue for #6563: http://code.google.com/p/sympy/issues/detail?id=3464\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

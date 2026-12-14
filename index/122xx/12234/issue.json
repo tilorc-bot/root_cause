@@ -1,0 +1,15 @@
+{
+  "number": 12234,
+  "title": "Floor and ceiling functions do not integrate",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2017-03-01T00:01:48Z",
+  "updated_at": "2025-08-05T12:55:53Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/12234",
+  "body": "When integrating floor and ceiling functions the integral doesn't compute and returns Integral(floor(x)), which isn't helpful. Does anyone have some unofficial code that fixes this, perhaps an own module that rewrites the floor function? "
+}

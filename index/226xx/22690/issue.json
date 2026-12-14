@@ -1,0 +1,16 @@
+{
+  "number": 22690,
+  "title": "Factor hangs on a number",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ntheory",
+    "polys"
+  ],
+  "created_at": "2021-12-16T20:19:30Z",
+  "updated_at": "2021-12-18T18:59:02Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/22690",
+  "body": "`factor(-Integer(728112)/585125 - 111*10**(Integer(889)/1000)/10000)`"
+}

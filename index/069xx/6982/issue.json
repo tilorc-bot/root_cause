@@ -1,0 +1,17 @@
+{
+  "number": 6982,
+  "title": "powdenest should not do too much",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2013-06-12T14:27:35Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6982",
+  "body": "```\nMaybe there's a good reason for it, but why does powdenest also call powsimp?\n\nIn [28]: powdenest(x*(x**y)**z, force=True)\nOut[28]:\n y⋅z + 1\nx\n\nI would have expected just x*x**(y*z).  This way, the simplification functions are modular. If you want the powsimp behavior, you call it too. If you don't, you don't call it, and you don't get it.\n```\n\nOriginal issue for #6982: http://code.google.com/p/sympy/issues/detail?id=3883\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

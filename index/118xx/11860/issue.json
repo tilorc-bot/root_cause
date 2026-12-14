@@ -1,0 +1,15 @@
+{
+  "number": 11860,
+  "title": "ZeroDivisionError with nsolve(solver='bisect')",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nsolve"
+  ],
+  "created_at": "2016-11-16T19:46:22Z",
+  "updated_at": "2020-03-08T22:20:11Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/11860",
+  "body": "```\nIn [15]: print(D)\n(1.00121059429188*t - 1.23516731409643)*(0.759845268026521*t**2 - 1.36178153553554*t + 0.605655452299308)/(0.500605297145941*t**2 - 1.23516731409643*t + 1)**2 - (1.51969053605304*t - 1.36178153553554)/(0.500605297145941*t**2 - 1.23516731409643*t + 1) + ((-2*t - 2)/(2*t - 2)**2 + 1/(2*t - 2))*exp((t + 1)/(2*t - 2))\n\nIn [16]: nsolve(D, (-1, 1), solver='bisect')\n---------------------------------------------------------------------------\nZeroDivisionError                         Traceback (most recent call last)\n<ipython-input-16-e41bd9fc9b56> in <module>()\n----> 1 nsolve(D, (-1, 1), solver='bisect')\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/solvers/solvers.py in nsolve(*args, **kwargs)\n   2750\n   2751         f = lambdify(fargs, f, modules)\n-> 2752         return findroot(f, x0, **kwargs)\n   2753\n   2754     if len(fargs) > f.cols:\n\n/Users/aaronmeurer/anaconda3/lib/python3.5/site-packages/mpmath/calculus/optimization.py in findroot(ctx, f, x0, solver, tol, verbose, verify, **kwargs)\n    958             maxsteps = iterations.maxsteps\n    959         i = 0\n--> 960         for x, error in iterations:\n    961             if verbose:\n    962                 print_('x:    ', x)\n\n/Users/aaronmeurer/anaconda3/lib/python3.5/site-packages/mpmath/calculus/optimization.py in __iter__(self)\n    317         b = self.b\n    318         l = b - a\n--> 319         fb = f(b)\n    320         while True:\n    321             m = self.ctx.ldexp(a + b, -1)\n\n<string> in <lambda>(_Dummy_117)\n\n/Users/aaronmeurer/anaconda3/lib/python3.5/site-packages/mpmath/ctx_mp_python.py in __div__(self, other)\n\n/Users/aaronmeurer/anaconda3/lib/python3.5/site-packages/mpmath/libmp/libmpf.py in mpf_div(s, t, prec, rnd)\n    932             return fzero\n    933         if t == fzero:\n--> 934             raise ZeroDivisionError\n    935         s_special = (not sman) and sexp\n    936         t_special = (not tman) and texp\n\nZeroDivisionError:\n```\n\nThe expression does indeed have a singularity at 1:\n\n```\nIn [17]: D.subs(t, 1)\nOut[17]: nan\n```\n\nNonetheless, this is annoying. I would expect the bisection solver (probably other solvers as well) to not care about singularities. Also worth noting: in this case, the singularity is removable \n\n```\nIn [30]: limit(D, t, 1, '-')\nOut[30]: -0.607249511459549\n```"
+}

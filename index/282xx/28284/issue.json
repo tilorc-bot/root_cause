@@ -1,0 +1,15 @@
+{
+  "number": 28284,
+  "title": "limit use of solution checking during solve process",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers"
+  ],
+  "created_at": "2025-08-03T20:33:28Z",
+  "updated_at": "2025-08-05T12:49:37Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/28284",
+  "body": "This set of equations from [this stack overflow question](https://stackoverflow.com/questions/79722289/issue-with-sympy-solver-giving-different-results-based-off-order) can be solved by Groebner basis. If it can, is it necessary to check the solutions? Because checking can take a significant amount of time. Without checking the solution, times range from 0.5 to 5 seconds; with checking, times increase to about 1100 seconds for the longer form of the solution. But if Groebner reduces the system to a system of polynomials *that* portion should have well defined solutions and perhaps the solutions do not need to be checked in the nonlinear (multivariate polynomial) equations.\n```python\nfrom sympy.solvers import solve\nimport sympy as sy\nfrom sympy import nsimplify\n\nr=sy.Symbol('r')\np_f=sy.Symbol(\"p_f\")\np_b=sy.Symbol(\"p_b\")\nn_b=sy.Symbol(\"n_b\")\nn_t=sy.Symbol(\"n_t\")\ngamma=sy.Symbol(\"gamma\")\np_t=sy.Symbol(\"p_t\")\nd=sy.Symbol(\"d\")\nc=sy.Symbol(\"c\")\nn_t = 1\n\ndtdt= r*(1-2**-n_t)*p_t+p_f*p_t*gamma-p_t*(d+c*n_t)\ndbdt= r*(1-2**-n_b)*p_b+p_f*p_b*gamma-p_b*(d+c*n_b)\ndfdt = r*p_f+p_b*r*2**-n_b-gamma*(p_t+p_b)*p_f-d*p_f\ndtdt=sy.simplify(dtdt)\n\neqs=[dbdt,dtdt,dfdt];v=[p_t,p_b,p_f]\nreqs=[nsimplify(i,rational=True) for i in eqs]\nfrom time import time\nfrom itertools import permutations\nfrom sympy import count_ops\nfor e in permutations(reqs):\n    for x in permutations(v):\n        t=time()\n        print(count_ops(solve(e,x,check=False,simplify=True)),time()-t)\n```\noutput\n```\n\n1100 4.822035074234009\n52 1.247046947479248\n1100 4.568618535995483\n52 0.5547311305999756\n52 1.0658135414123535\n52 0.8514766693115234\n1100 4.064831733703613\n52 0.815122127532959\n\nWith `check=True`\n\n```\n1096 29.77426791191101\n52 1.3816981315612793\n```\n(With `check` and `simplify` being False you get the much longer times for the longer solution.)"
+}

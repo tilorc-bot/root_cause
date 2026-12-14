@@ -1,0 +1,18 @@
+{
+  "number": 8472,
+  "title": "Solving Eq(floor(x), n)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "solvers",
+    "solvers.solve",
+    "solvers.solveset"
+  ],
+  "created_at": "2014-11-19T11:44:44Z",
+  "updated_at": "2019-03-24T00:34:03Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/8472",
+  "body": "This is somewhat related to #8413.\n\nIn what follows, `x` is real.\nIt would be nice if equations like `Eq(floor(x), n)` could be solved. There are few cases to consider:\n- if `n` is not an integer, the solution set should be empty\n- if `n` is an explicit integer (7, say), the solution should be the half-closed interval `[n, n+1)`\n- if `n` is a symbol but is known to be an integer, the half-closed interval `[n, n+1)` should be returned\n- if `n` is a symbol but is not known to be an integer, an unevaluated `Eq` should be returned\n- if `n` is a symbol but is known not be an integer, the empty solution set should be returned\n\nSimilarly, equations like `Eq(ceiling(x), n)` could be solved.\n\nSome more:\n- equations like `Eq(floor(x), ceiling(x))` should return the empty solution set (we should decide about `oo` in this case; since `oo` is real at the moment, everything I said so far should be reconsidered for these cases.\n- similarly for equations like `Eq(floor(x), x+1)`\n\nFinally, but perhaps this is not really related, integrals of floor functions may/should be somehow converted to infinite sums. This is more related to #8420, I guess.\n"
+}

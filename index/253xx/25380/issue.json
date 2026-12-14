@@ -1,0 +1,16 @@
+{
+  "number": 25380,
+  "title": "Shortcutting vector normalization in `sympy.physics.vector`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics",
+    "physics.vector"
+  ],
+  "created_at": "2023-07-17T13:53:46Z",
+  "updated_at": "2023-07-20T14:23:25Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/25380",
+  "body": "Consider the following simple case:\n\n```python\nfrom sympy import Symbol\nfrom sympy.physics.mechanics import ReferenceFrame\nr = Symbol('r')\nN = ReferenceFrame('N')\nv = r * N.x\nprint(v.normalize())  # r/sqrt(r**2)*N.x\n```\n\nThe scalar portion doesn't simply cancel (it would if I'd used assumptions: `r = Symbol('r', positive=True)`) even though the normalized vector should trivially be `N.x`. This becomes increasingly problematic with more complexity. Consider something like:\n\n```python\nfrom sympy import Symbol, cos, sin\nfrom sympy.physics.mechanics import ReferenceFrame, dynamicsymbols\nr = Symbol('r')\nN = ReferenceFrame('N')\nq = dynamicsymbols('q')\nv = r * (cos(q) * N.x + sin(q) * N.y)\nprint(v.cross(r * (N.y - N.x)).normalize())  # (r**2*sin(q(t)) + r**2*cos(q(t)))/sqrt((r**2*sin(q(t)) + r**2*cos(q(t)))**2)*N.z\n```\n\nAgain, this could trivially be normalized to just return `N.z`. \n\nCould we insert a check in `Vector.normalize` to see if we have the trivial case of only having magnitude in a single basis direction of a single frame? Or am I potentially missing something here?\n\nSomething like:\n\n```python\ndef normalize(self):\n    \"\"\"Returns a Vector of magnitude 1, codirectional with self.\"\"\"\n    if len(self.args) == 1 and sum(int(a == 0) for a in self.args[0][0]) == 2:\n        if self.args[0][0][0] != 0:\n            return self.args[0][1].x\n        elif self.args[0][0][1] != 0:\n            return self.args[0][1].y\n        return self.args[0][1].z\n    return Vector(self.args + []) / self.magnitude()\n```"
+}

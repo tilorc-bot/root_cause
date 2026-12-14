@@ -1,0 +1,16 @@
+{
+  "number": 6997,
+  "title": "sift",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "combinatorics",
+    "imported"
+  ],
+  "created_at": "2013-06-20T03:55:02Z",
+  "updated_at": "2022-09-21T21:30:09Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6997",
+  "body": "I just saw this: https://coderwall.com/p/fun3vq?utm_campaign=weekly_digest&utm_content=A+simple%2C+recruiter+free%2C&utm_medium=email How does this compare to our sift?\n```\n\nOriginal issue for #6997: http://code.google.com/p/sympy/issues/detail?id=3898\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n```"
+}

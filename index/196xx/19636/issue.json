@@ -1,0 +1,15 @@
+{
+  "number": 19636,
+  "title": "Numerical integration (evalf) of piecewise defined function takes unneccesarily long time",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2020-06-24T11:42:26Z",
+  "updated_at": "2020-06-29T08:39:41Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/19636",
+  "body": "Numerical integration of a piecewise function takes ages if the range of integration contains more than one region of the piecewise defined function:\n```python\nfrom sympy import Integral, Piecewise, Symbol\nimport timeit\nx = Symbol('x')\nfun1 = Piecewise((1, x<e), (1/log(x), True))\nx1 = 0.5\nx2 = e+1\n%time print(Integral(fun1, (x, x1,e)).evalf() + Integral(fun1, (x, e,x2)).evalf())\n%time print(Integral(fun1, (x, x1,x2)).evalf())\n```\nReturns:\n```\n3.08205246495229\nCPU times: user 445 ms, sys: 0 ns, total: 445 ms\nWall time: 445 ms\n3.08205217\nCPU times: user 24.5 s, sys: 7.07 ms, total: 24.5 s\nWall time: 24.5 s\n```\nBoth results are roughly similar (why only roughly?) but the second takes 30 times longer! When I evaluated it the first time, it took more than a minute. This seems unnecessary."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 16054,
+  "title": "(x - 1).has(1) fails",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-02-23T15:58:03Z",
+  "updated_at": "2019-03-07T06:40:47Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/16054",
+  "body": "```\n>>> (x-1).has(x)\nTrue\n\n```\n```\n>>> (-x-1).has(x)\nTrue\n```\n```\n>>> (x-1).has(-1)\nTrue\n```\n```\n>>> (x-1).has(1)\nFalse\n```\n\n"
+}

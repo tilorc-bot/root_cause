@@ -1,0 +1,17 @@
+{
+  "number": 5245,
+  "title": "Should SympifyError (and other errors) be imported with \"import *\"?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Code quality",
+    "imported"
+  ],
+  "created_at": "2011-01-09T08:53:54Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/5245",
+  "body": "```\nRight now SympifyError is not imported with \"from sympy import *\".  Should it be?  There are also other errors that sympy function can raise like MatrixError. But some errors are imported (from isympy):\n\nIn [2]: for i in dir():\n   ...:     if \"Error\" in str(i):\n   ...:         print i\n   ...:         \n   ...:         \nDomainError\nGeometryError\nPoleError\nPolynomialError\n```\n\nOriginal issue for #5245: http://code.google.com/p/sympy/issues/detail?id=2146\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 6904,
+  "title": "lots of documentation code is broken in SymPy Live",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "SymPy Live",
+    "imported"
+  ],
+  "created_at": "2013-05-06T01:02:21Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/6904",
+  "body": "```\nFor example, all but two of the code blocks on http://docs.sympy.org/0.7.2/modules/diffgeom.html are broken (either throw some Python exception or do not give the expected output.\n\nThe code seems to work fine in a regular (local) console.\n```\n\nOriginal issue for #6904: http://code.google.com/p/sympy/issues/detail?id=3805\nOriginal author: https://code.google.com/u/111461499536629158271/\n"
+}

@@ -1,0 +1,13 @@
+{
+  "number": 27544,
+  "title": "(in)equality for Idx with range values fails to resolve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-02-01T09:48:14Z",
+  "updated_at": "2025-02-03T18:11:46Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27544",
+  "body": "It has been a while since I've been around here, but thought I'd play around with sympy a bit again and I encountered this:\n\n```python\nimport sympy as sym\nN= sym.Symbol('N', nonzero=True, integer=True)\na, b, c, d = sym.symbols('a, b, c, d', cls=sym.Idx, range=N)\nx = sym.IndexedBase('x')\n\nderiv = sym.Function('f')(x[a,b]).diff(x[c,d])\nderiv\n```\n\n![Image](https://github.com/user-attachments/assets/51ce78bd-a1ba-4b2a-b39b-21a4215effc6)\n\n```python\nsym.Sum(deriv, a,b).doit()\n```\n\n![Image](https://github.com/user-attachments/assets/75e3ca57-0863-4798-b042-38ed2f2abd35)\n\nI think the result is correct, but the inequality `N >= d + 1` should be `True` since `d` ranges from `0` to `N-1`.\n\nAm I misunderstanding something?\nIs there some obvious way to recognize this pattern to drop the piecewise nodes?\nShould sympy do this automatically?"
+}

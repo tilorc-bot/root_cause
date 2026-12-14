@@ -1,0 +1,13 @@
+{
+  "number": 28214,
+  "title": "Fails to factor trig expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-07-06T01:38:16Z",
+  "updated_at": "2025-07-07T23:08:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/28214",
+  "body": "Here is a factorable trig expression:\n\n```python\nexpr = sin(a)**2 + sin(b)**2 * cos(a)**2 - (sin(a)*cos(c) + sin(b)*sin(c)*cos(a))**2\n```\n\nWolfram Alpha seems to have no problem with it:\n\n```\nTrigFactor[Sin[a]^2 + Cos[a]^2 Sin[b]^2 - (Cos[c] Sin[a] + Cos[a] Sin[b] Sin[c])^2]\n```\nOutput:\n> Result:\n> `1/16*(-sin(a - b - c) + sin(a + b - c) - sin(a - b + c) + sin(a + b + c) - 2*cos(a - c) + 2*cos(a + c))**2`\n>\n> Alternate form:\n> `(cos(a)*sin(b)*cos(c) - sin(a)*sin(c))**2`\n\nHowever, using sympy, it seems like whatever I throw at it, it fails to find any factorization. I've tried `factor`, `factor(expand(...))`, `simplify`, etc. Am I doing something wrong or is sympy unable to factor trig expressions?\n\nUse-case: this factorable expression happens to be under a square root in a larger expression, which causes the square root to never be eliminated, and simplification to fail, causing further problems when I try to check if the result is equal to another result via subtraction and checking for zero. Basically, this whole simplification failure causes the erroneous result that two expressions are not equal when they should be.\n\nI.e., the second assertion in the following:\n```python\nfactored = (cos(a)*sin(b)*cos(c) - sin(a)*sin(c))**2\n\nassert simplify(expr - factored).is_zero  # This one passes!\n\nassert simplify(sqrt(expr) - sqrt(factored)).is_zero  # this one fails\n```\n\nfails (even with `real=True` for all the variables)."
+}

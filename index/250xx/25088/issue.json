@@ -1,0 +1,15 @@
+{
+  "number": 25088,
+  "title": "better abstraction of polygenic functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "external"
+  ],
+  "created_at": "2023-04-25T22:33:18Z",
+  "updated_at": "2023-04-26T13:36:12Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25088",
+  "body": "In the comment [here](https://github.com/sympy/sympy/pull/25085#issuecomment-1520463673) the rational for moving things like special forms of numeric function (like `lcm`) is given. It seems like we should not put these in a specific subdirectory that requires one to know too much about the origin of the function. So instead of `external.gmpy.lcm` would it make sense to have `external.int` for functions that operate in the integer field? Or something like that. Then the best option for a function, given the external libraries available, would be returned when doing `from external.int import lcm`."
+}

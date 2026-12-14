@@ -1,0 +1,15 @@
+{
+  "number": 23548,
+  "title": "Infinite recursion rewriting bessel functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2022-05-27T20:03:38Z",
+  "updated_at": "2022-05-27T20:03:46Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/23548",
+  "body": "This rewrite fails with RecursionError:\n```python\nIn [2]: besseli(1, 2).rewrite(bessely)\n---------------------------------------------------------------------------\nRecursionError\n```\nThe problem is the logic here:\nhttps://github.com/sympy/sympy/blob/109ea4017bfdd2819916c881eadb0cfbc072efa9/sympy/functions/special/bessel.py#L481-L484\nIf the first rewrite just evaluates back to the same expression then the second rewrite leads to infinite recursion.\n\nIt's also possible that one rewrite succeeds but the other doesn't meaning we end up with the intermediate result:\n```python\nIn [4]: besseli(x, y).rewrite(bessely)\nOut[4]: \n -ⅈ⋅π⋅x         ⎛      ⅈ⋅π⎞\n ───────        ⎜      ───⎟\n    2           ⎜       2 ⎟\nℯ       ⋅besselj⎝x, y⋅ℯ   ⎠\n\n```\n\nThis seems to fix it by inlining what the two separate rewrites would do:\n```diff\ndiff --git a/sympy/functions/special/bessel.py b/sympy/functions/special/bessel.py\nindex 3d0df1e..c770c29 100644\n--- a/sympy/functions/special/bessel.py\n+++ b/sympy/functions/special/bessel.py\n@@ -479,9 +479,10 @@ def _eval_rewrite_as_besselj(self, nu, z, **kwargs):\n         return exp(-I*pi*nu/2)*besselj(nu, polar_lift(I)*z)\n \n     def _eval_rewrite_as_bessely(self, nu, z, **kwargs):\n-        aj = self._eval_rewrite_as_besselj(*self.args)\n-        if aj:\n-            return aj.rewrite(bessely)\n+        if nu.is_integer is False:\n+            return (-cot(pi*nu)*bessely(nu, z*polar_lift(I))\n+                    +csc(pi*nu)*bessely(-nu, z*polar_lift(I))\n+                    )*exp(-I*pi*nu/2)\n \n     def _eval_rewrite_as_jn(self, nu, z, **kwargs):\n         return self._eval_rewrite_as_besselj(*self.args).rewrite(jn)\n```\nProbably other classes in the same file have similar problems because they use similar double rewrite logic."
+}

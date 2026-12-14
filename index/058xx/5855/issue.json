@@ -1,0 +1,17 @@
+{
+  "number": 5855,
+  "title": "Implement MatrixFunction",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2011-10-23T10:28:05Z",
+  "updated_at": "2021-12-28T02:49:40Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/5855",
+  "body": "```\nWe need a class MatrixFunction, like MatrixSymbol that contains arguments, so, e.g., we can differentiate with respect to them.\n\nAlso, when you do MatrixSymbol()(t), it creates a commutative Function (see issue 3539 ).  \n\nIn [54]: A = MatrixSymbol('A', n, n)(t)\n\nIn [55]: x = MatrixSymbol('x', m, n)\n\nIn [56]: x*A\nOut[56]: A(t)⋅x\n\nIn [57]: A*x\nOut[57]: A(t)⋅x\n\nIn [58]: type(A)\nOut[58]: sympy.core.function.A\n\nThis should either raise TypeError or create a MatrixFunction.\n```\n\nOriginal issue for #5855: http://code.google.com/p/sympy/issues/detail?id=2756\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #3539\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

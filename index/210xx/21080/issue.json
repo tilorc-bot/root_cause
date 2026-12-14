@@ -1,0 +1,15 @@
+{
+  "number": 21080,
+  "title": "Need to add geometry (Hyperbola File)?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2021-03-13T17:36:25Z",
+  "updated_at": "2021-10-04T02:47:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/21080",
+  "body": "There can a file for hyperbola with hyperbola functionality."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 23294,
+  "title": "Cannot solve semi, quad and higher degree and higher order partial differential Equations .",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.pdsolve"
+  ],
+  "created_at": "2022-03-26T18:42:31Z",
+  "updated_at": "2022-04-02T19:35:02Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/23294",
+  "body": "## Description:\nOnly First Order Linear Partial differential Equations can be solve with pdsolve(). \nOther methods to solve semi, quad or higher degree and order partial differential equations and partial differential equation with more than two variables are also unable to solve with pdsolve.\n```\nfrom sympy import *\n\nx = Symbol('x')\ny = Symbol('y')\nz = Symbol('z')\n\nf, g = symbols('f g', cls=Function)\nf = f(x,y)\neq = Eq(f.diff(x)+f.diff(y),0)\nprint(eq, '\\n')\nsol = pdsolve(eq)\nprint(classify_pde(eq), '\\n')\nprint(sol, '\\n')\n\ng = g(x,y)\neq2 = Eq(g.diff(x)**2 -g.diff(y),0)\nprint(eq2, '\\n')\nprint(classify_pde(eq2), '\\n')\nsol2 = pdsolve(eq2)\nprint(sol2)\n\n```\nOutput : \n```\nEq(Derivative(f(x, y), x) + Derivative(f(x, y), y), 0) \n\n('1st_linear_constant_coeff_homogeneous',) \n\nEq(f(x, y), F(x - y)) \n\nEq(Derivative(g(x, y), x)**2 - Derivative(g(x, y), y), 0) \n\n('1st_linear_constant_coeff_homogeneous',)\n\nTraceback (most recent call last):\n  File \"/home/nitish/sympy/Mywork/sympy1.py\", line 18, in <module>\n    sol2 = pdsolve(eq2)\n  File \"/home/nitish/.local/lib/python3.8/site-packages/sympy/solvers/pde.py\", line 169, in pdsolve\n    hints = _desolve(eq, func=func, hint=hint, simplify=True,\n  File \"/home/nitish/.local/lib/python3.8/site-packages/sympy/solvers/deutils.py\", line 241, in _desolve\n    raise NotImplementedError(dummy + \"solve\" + \": Cannot solve \" + str(eq))\nNotImplementedError: psolve: Cannot solve Derivative(g(x, y), x)**2 - Derivative(g(x, y), y)\n```"
+}

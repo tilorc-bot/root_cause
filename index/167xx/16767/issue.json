@@ -1,0 +1,15 @@
+{
+  "number": 16767,
+  "title": "Subscript unicode printing behavior inconsistency between 2.7 & 3",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2019-05-02T10:39:39Z",
+  "updated_at": "2020-06-24T14:27:00Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/16767",
+  "body": "In Python 2.7:\n\n```python\n>>> from sympy import *\n>>> init_printing(use_unicode=True)\n>>> symbols('e_t e_x e_y e_z e_r e_theta, e_phi')\n(e_t, eₓ, e_y, e_z, eᵣ, e_θ, eᵩ)\n```\n\nIn Python 3.7:\n\n```python\n>>> from sympy import *\n>>> init_printing(use_unicode=True)\n>>> symbols('e_t e_x e_y e_z e_r e_theta, e_phi')\n(eₜ, eₓ, e_y, e_z, eᵣ, eₜₕₑₜₐ, eᵩ)\n```\n\nParticularly, please note `t` and `theta`."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 20695,
+  "title": "Allow Equation class in calls to power...",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised"
+  ],
+  "created_at": "2020-12-29T16:00:52Z",
+  "updated_at": "2021-01-10T07:40:41Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20695",
+  "body": "Once the `Equation` class is folded into `core` we will run up against the deprecation of passing anything not of type `Expr` to `power` and similar operations. As an `Equation` is simply two `Expr`, I believe it should be allowed for power and similar operations.\n\nI want to be able to continue doing things such as:\n```\n>>> from sympy import *\n>>> var('a b c')\n(a, b, c)\n>>> eq1 = Eqn(a,b/c)\n>>> eq1\na = b/c\n>>> eq1**3\na**3 = b**3/c**3\n>>> logcombine(3*log(eq1), force=True)\nlog(a**3) = log(b**3/c**3)\n```"
+}

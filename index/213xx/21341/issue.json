@@ -1,0 +1,15 @@
+{
+  "number": 21341,
+  "title": "Issues with continued fraction for real roots of cubic polynomials",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ntheory"
+  ],
+  "created_at": "2021-04-17T13:57:38Z",
+  "updated_at": "2021-04-20T10:40:22Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/21341",
+  "body": "I have found an error `PrecisionExhausted` while trying to compute the continued fraction for Casus irreducible example in https://en.wikipedia.org/wiki/Casus_irreducibilis\nFor second or third roots of the polynomial (Which also should be real), it gives hanging result\n\n```python3\nfrom sympy import *\n\nx = Symbol('x')\nroots = roots(2*x**3 - 9*x**2 - 6*x + 3, x)\nroots = list(roots.keys())\niterator = continued_fraction_iterator(roots[0])\nprint(next(iterator))\nprint(next(iterator))\nprint(next(iterator))\n```"
+}

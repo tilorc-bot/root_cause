@@ -1,0 +1,15 @@
+{
+  "number": 29315,
+  "title": "Incorrect result of nonlinsolve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nonlinsolve"
+  ],
+  "created_at": "2026-03-03T16:57:01Z",
+  "updated_at": "2026-03-08T00:11:40Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29315",
+  "body": "`nonlinsolve([x+y-4, 2**x+2**y-10], x, y)` returns `{(4 - y, Complexes)}`"
+}

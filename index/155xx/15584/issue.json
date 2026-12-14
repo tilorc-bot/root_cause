@@ -1,0 +1,15 @@
+{
+  "number": 15584,
+  "title": "Some issues with idiff",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision"
+  ],
+  "created_at": "2018-12-04T21:10:28Z",
+  "updated_at": "2018-12-30T19:47:23Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/15584",
+  "body": "idiff doesn't support Eq, and it also doesn't support f(x) instead of y. Both should be easy to correct.\n\n```\n>>> idiff(Eq(y*exp(y), x*exp(x)), y, x)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"./sympy/geometry/util.py\", line 582, in idiff\n    yp = solve(eq.diff(x), dydx)[0].subs(derivs)\nIndexError: list index out of range\n>>> idiff(f(x)*exp(f(x)) - x*exp(x), f(x), x)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"./sympy/geometry/util.py\", line 574, in idiff\n    raise ValueError(\"expecting x-dependent symbol(s) but got: %s\" % y)\nValueError: expecting x-dependent symbol(s) but got: f(x)\n>>> idiff(y*exp(y)- x*exp(x), y, x)\n(x + 1)*exp(x - y)/(y + 1)\n```"
+}

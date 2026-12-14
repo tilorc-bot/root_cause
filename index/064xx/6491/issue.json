@@ -1,0 +1,17 @@
+{
+  "number": 6491,
+  "title": "Limit( Sum(c/(1+r)**i, (i, 1, n)), n, oo).doit() requiring sign?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "series"
+  ],
+  "created_at": "2012-09-02T21:47:55Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/6491",
+  "body": "```\nSetup:\nfrom sympy import *\ni, n, r = S(\"n r t\")\n\nInput:\nLimit( Sum(c/(1+r)**t, (t, 1, n)), n, oo).doit()\n\nExpected Output:\nc/r for -1< 1/(1+r) < 1\n\nActual Output:\n---------------------------------------------------------------------------\nNotImplementedError                       Traceback (most recent call last)\n<ipython-input-39-2cfa94527348> in <module>()\n----> 1 Limit( Sum(c/(1+r)**i, (i, 1, n)), n, oo, dir=\"+\").doit()\n\n/Users/Dallas/Downloads/Python/sympy/py3k-sympy/sympy/series/limits.py in doit(self, **hints)\n    327             z = z.doit(**hints)\n    328             z0 = z0.doit(**hints)\n--> 329         return limit(e, z, z0, str(dir))\n\n/Users/Dallas/Downloads/Python/sympy/py3k-sympy/sympy/series/limits.py in limit(e, z, z0, dir)\n    260 \n    261     try:\n--> 262         r = gruntz(e, z, z0, dir)\n    263         if r is S.NaN:\n    264             raise PoleError()\n\n/Users/Dallas/Downloads/Python/sympy/py3k-sympy/sympy/series/gruntz.py in gruntz(e, z, z0, dir)\n    677     r = None\n    678     if z0 == oo:\n--> 679         r = limitinf(e, z)\n    680     elif z0 == -oo:\n    681         r = limitinf(e.subs(z, -z), z)\n\n/Users/Dallas/Downloads/Python/sympy/py3k-sympy/sympy/core/cache.py in wrapper(*args, **kw_args)\n     86         except KeyError:\n     87             pass\n---> 88         func_cache_it_cache[k] = r = func(*args, **kw_args)\n     89         return r\n     90     return wrapper\n\n/Users/Dallas/Downloads/Python/sympy/py3k-sympy/sympy/series/gruntz.py in limitinf(e, x)\n    471         e = e.subs(x, p)\n    472         x = p\n--> 473     c0, e0 = mrv_leadterm(e, x)\n    474     sig = sign(e0, x)\n    475     if sig == 1:\n\n/Users/Dallas/Downloads/Python/sympy/py3k-sympy/sympy/core/cache.py in wrapper(*args, **kw_args)\n     86         except KeyError:\n     87             pass\n---> 88         func_cache_it_cache[k] = r = func(*args, **kw_args)\n     89         return r\n     90     return wrapper\n\n/Users/Dallas/Downloads/Python/sympy/py3k-sympy/sympy/series/gruntz.py in mrv_leadterm(e, x)\n    549     #\n    550     w = Dummy(\"w\", real=True, positive=True, bounded=True)\n--> 551     f, logw = rewrite(exps, Omega, x, w)\n    552     series = calculate_series(f, w, logx=logw)\n    553     series = series.subs(log(w), logw) # this should not be necessary\n\n/Users/Dallas/Downloads/Python/sympy/py3k-sympy/sympy/series/gruntz.py in rewrite(e, Omega, x, wsym)\n    617         wsym = 1/wsym #if g goes to oo, substitute 1/w\n    618     elif sig != -1:\n--> 619         raise NotImplementedError('Result depends on the sign of %s' % sig)\n    620     #O2 is a list, which results by rewriting each item in Omega using \"w\"\n    621     O2 = []\n\nNotImplementedError: Result depends on the sign of -sign(log(r + 1))\n```\n\nOriginal issue for #6491: http://code.google.com/p/sympy/issues/detail?id=3392\nOriginal author: https://code.google.com/u/110953889407293050542/\n"
+}

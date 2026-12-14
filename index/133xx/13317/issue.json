@@ -1,0 +1,15 @@
+{
+  "number": 13317,
+  "title": "Add description to symbols class",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2017-09-15T09:01:28Z",
+  "updated_at": "2019-02-28T01:13:09Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/13317",
+  "body": "I think this would be an important and easy addition to the symbols class and comes from the following stackexchange thread https://stackoverflow.com/questions/46021227/possible-to-add-descriptions-to-symbols-in-sympy.\n\nThe idea is to add a description attribute to the Symbol class as shown in the link above to allow user to give physical description of each symbol. The implementation shown in the post above works fine if the user wants to define 1 or 2 symbols but falls apart for large quantities of symbols using the symbols() method. It would be good to make the description attribute an inherent part of the symbol class such that this method would create symbols all containing this attribute. The user would then be able to set all (or some) of the descriptions _after_ declaring the symbols...\n\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 15395,
+  "title": "Triangular symbolic matrix eigenvectors not solving, or not simplifying.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2018-10-15T23:36:30Z",
+  "updated_at": "2019-01-30T23:35:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/15395",
+  "body": "The eigenvectors of the following matrix are not determined by .eigenvects() even after more than a week (>168 hours!) of computation. \n\n ⎡-(A+B+C)     0          0         0                  0                        0                    0                0        0  0⎤\n  ⎢      A     -(D+E)        0         0                  0                        0                    0                0        0  0⎥\n  ⎢      0           D       -b⋅A       0                  0                        0                    0                0        0  0⎥\n  ⎢      B          E         b⋅A    -(F+G)             0                        0                    0                0        0  0⎥\n  ⎢      0          0          0          F        -(H+I+J+K)                 0                    0                0        0  0⎥\n  ⎢      0          0           0         0                H            -(L+M+N)                    0                0        0  0⎥\n  ⎢      0          0           0         0                I                          0               -(P+Q+R)        0        0  0⎥\n  ⎢      0          0           0         0                0                          L                    P           -(S+T)     0  0⎥\n  ⎢     C          0           0         G                J                         M                   Q               S        0  0⎥\n  ⎣      0          0           0         0                K                         N                    R              T         0  0⎦\n\n* 'O' is omitted to avoid confusion with 0.\n** Sorry it is hard to see the elements in each columns, the text does not render well.\nEssentially remember that the elements in each set of parentheses (the eigenvalues since this is a triangular matrix) are all distributed into a single column.\n*** There are 19 elements and 100 spaces in the matrix.\n\nOnly when the diagonal elements are bracketed with UnevaluatedExpr() can eigenvectors be produced. However the vectors are thousands of elements long, and \"simplify\"ing returns \"nan\".\n\nIs there an upper-bound on the number elements simplify() can feasibly solve?"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 8329,
+  "title": "Evaluating Sum(sin(n*x), (n, 0, oo)) raises TypeError",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "core.evalf"
+  ],
+  "created_at": "2014-10-27T06:16:35Z",
+  "updated_at": "2019-08-05T11:55:09Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/8329",
+  "body": "``` python\nIn [3]: n = Symbol('n', integer=True, positive=True)\n\nIn [4]: x = Symbol('x', real=True)\n\nIn [5]: Sum(sin(n*x), (n, 0, oo)).evalf()\n```\n\nraises\n\n``` pytb\nTraceback (most recent call last):\n  File \"<ipython-input-5-5d12967eda19>\", line 1, in <module>\n    Sum(sin(n*x), (n, 0, oo)).evalf()\n  File \"sympy/core/evalf.py\", line 1326, in evalf\n    result = evalf(self, prec + 4, options)\n  File \"sympy/core/evalf.py\", line 1220, in evalf\n    r = rf(x, prec, options)\n  File \"sympy/core/evalf.py\", line 1132, in evalf_sum\n    eval_integral=False)\n  File \"sympy/concrete/summations.py\", line 303, in euler_maclaurin\n    if abs(term.evalf(3)) < eps:\n  File \"sympy/core/relational.py\", line 108, in __nonzero__\n    raise TypeError(\"symbolic boolean expression has no truth value.\")\nTypeError: symbolic boolean expression has no truth value.\n```\n\nA similar error is raised by:\n\n``` python\nSum(x**n, (n, 0, oo)).evalf()\n```\n\nThe traceback:\n\n``` pytb\nTraceback (most recent call last):\n  File \"<ipython-input-13-704a610e02f4>\", line 1, in <module>\n    Sum(x**n, (n, 0, oo)).evalf()\n  File \"sympy/core/evalf.py\", line 1326, in evalf\n    result = evalf(self, prec + 4, options)\n  File \"sympy/core/evalf.py\", line 1220, in evalf\n    r = rf(x, prec, options)\n  File \"sympy/core/evalf.py\", line 1121, in evalf_sum\n    v = hypsum(func, n, int(a), prec2)\n  File \"sympy/core/evalf.py\", line 1058, in hypsum\n    if h > 0 or (h == 0 and abs(g) > 1):\n  File \"sympy/core/relational.py\", line 108, in __nonzero__\n    raise TypeError(\"symbolic boolean expression has no truth value.\")\nTypeError: symbolic boolean expression has no truth value.\n```\n"
+}

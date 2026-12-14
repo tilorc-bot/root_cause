@@ -1,0 +1,15 @@
+{
+  "number": 24522,
+  "title": "Not possible to rewrite \"complex number\" to exp-form",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2023-01-13T15:52:16Z",
+  "updated_at": "2023-01-16T22:32:53Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/24522",
+  "body": "```\nfrom sympy import *\nr = (1 + I*sqrt(3))/2\nr.rewrite(exp)\n```\ncomes (sort of) from \n```\nx = Symbol('x')\nsolve(x**3 - 3*x - 1)[0].rewrite(exp)\n```\n\nThe interesting thing is that one of the terms has a similar expression in the denominator and that disappears, but not the one in the numerator.\n\n(It is possible though to rewrite the expression above to 'cos' and then apply simplify twice to get `-2*sin(pi/18)`, which is what I want.)\n\nI realize that it is not a very general rule to rewrite `Add` to `exp`, but for two terms, one being real and one imaginary, it also seems a bit unfortunate that it is not possible... (Although, I can have missed something here...)\n\nThe second solution has a similar problem, while the third solution is rewritten as expected (although that is simply a sum of two cubic roots)."
+}

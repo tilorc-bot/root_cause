@@ -1,0 +1,16 @@
+{
+  "number": 16851,
+  "title": "make SymPy safer in terms of decision with precisionless numbers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "floats"
+  ],
+  "created_at": "2019-05-17T11:43:25Z",
+  "updated_at": "2019-06-06T15:43:36Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/16851",
+  "body": "Perhaps we should make relationals **reject evaluation of a relational** involving Float that had `_prec=1` so `z.n() < 1` would yield something like `1.e-124 < 0` or raise an error saying that it didn't evaluate. Of course one could get around this by doing `z.n().n()` unless we also **disabled evaluation** of a precisionless number, too.\n```python\n>>> z = cos(1)**2+sin(1)**2 - 1\n>>> z.n()\n-0.e-124\n>>> _._prec\n1 -> this is mpmath's way of saying it doesn't know what the value is\n>>> z.n().n()\n-3.78182804184504e-124\n>>> _._prec\n53\n```\n\nI forget right now if there is anything that can be said about such a number. It is tempting to say that `z < 1e-12` should pass but there may be surprising situations where, with greater precision, a larger value results for some expressions."
+}

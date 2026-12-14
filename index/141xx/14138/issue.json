@@ -1,0 +1,15 @@
+{
+  "number": 14138,
+  "title": "The Poisson summation formula is not implemented",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2018-02-09T21:18:46Z",
+  "updated_at": "2019-02-26T23:41:58Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14138",
+  "body": "I think it would be pretty good if the Poisson summation formula was implemented\nPlana's summation formula would also be good"
+}

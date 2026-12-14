@@ -1,0 +1,16 @@
+{
+  "number": 11623,
+  "title": "Wrong groebner basis",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "polys"
+  ],
+  "created_at": "2016-09-17T08:46:41Z",
+  "updated_at": "2019-03-13T22:02:57Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/11623",
+  "body": "```\nIn [17]: from sympy.polys.polytools import groebner\n\nIn [18]: groebner([0.144*x*y+0.018*x**2+0.05*x-1.577,0.072*y**2+0.036*x*y+0.05*y-1.423], [x, y])\nOut[18]: GroebnerBasis([1.0], x, y, domain=ℝ, order=lex)\n\n```\n\nBut ans is : \n`-130.204 - 5.71425 *y**2 + 0.925926 *y**3 + y**4, 1.38889 + x + 3.73475* y - 0.281096* y**2 - 0.303584*y**3`\n"
+}

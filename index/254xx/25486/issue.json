@@ -1,0 +1,13 @@
+{
+  "number": 25486,
+  "title": "square root of -1/2 is not the same as square root of 1/x for x= -2?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-08-09T12:48:31Z",
+  "updated_at": "2023-11-16T16:03:48Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25486",
+  "body": "I was getting ambiquos results using sympy, and it all boiled down to the issue that can be reproduce by the following simple code.\n\n`import sympy as smp\nfrom sympy import sqrt\n\nx = smp.symbols('x')\n\nexpr1 = sqrt(1/x)\n\nexpr2 = sqrt(1/-2)\n\nvalue1 = smp.lambdify((x), expr1)\n\nvalue2 = smp.lambdify((x), expr2)\n\nxnum = -2 + 0j\n\nprint('Value1 = ',value1(xnum ))\nprint('Value2 = ',value2(xnum))`\n\noutput:\n\nValue1 =  -0.7071067811865476j\nvalue2 =  0.707106781186548j\n\nAs we can see, there is a sign ambiguity.\n\nThis issue got fixed when I used the module 'mpmath' with lambdify. i.e.\n\n`value1 = smp.lambdify((x), expr1, modules='mpmath')`"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 7136,
+  "title": "Product(1 - 1/(2*k)**2, (k,1,oo)).doit() returns nan",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2013-09-29T18:32:40Z",
+  "updated_at": "2019-04-16T00:58:38Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/7136",
+  "body": "```\nk = symbols('k', integer=True, positive=True)\nPr = Product(1 - 1/(2*k)**2, (k,1,oo))\nT = Pr.doit() # returns nan\nassert T.simplify() == 2/pi # T.simplify() should return 2/pi\n```\n\nOriginal issue for #7136: http://code.google.com/p/sympy/issues/detail?id=4037\nOriginal author: https://code.google.com/u/118279007905392951376/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14421,
+  "title": "MatrixSymbol: \"RuntimeError: maximum recursion depth exceeded while calling a Python object\"",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2018-03-07T19:10:23Z",
+  "updated_at": "2018-03-08T00:41:42Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/14421",
+  "body": "The following exception is raised when trying to simplify the expression shown below: \"RuntimeError: maximum recursion depth exceeded while calling a Python object\". This occurs only when using MatrixSymbol.\n\n```\nfrom sympy import symbols, sin, cos, MatrixSymbol\n\nt = symbols('t')\nV = MatrixSymbol('V', 2, 1)\n\nexpr = sin(t)**2*V[1,0]/V[0,0]**2 + cos(t)*sin(t) + cos(t)**2*V[1,0]/V[0,0]**2\nexpr.simplify()\n```"
+}

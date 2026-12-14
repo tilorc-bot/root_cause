@@ -1,0 +1,16 @@
+{
+  "number": 28596,
+  "title": "Indefinite integral `1/(a+x²)` is calculated incorrectly",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "polys"
+  ],
+  "created_at": "2025-11-13T14:00:22Z",
+  "updated_at": "2025-11-17T06:37:05Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/28596",
+  "body": "Test case\n```python\nfrom sympy import *\na,x = symbols('a x', real=True)\n\nprint(integrate(1/(a  + x**2), x))\n```\n\nResult depends on sympy's version:\n\n- 14.0: `0`\n- 13.3: `-sqrt(-1/a)*log(-a*sqrt(-1/a) + x)/2 + sqrt(-1/a)*log(a*sqrt(-1/a) + x)/2` which is correct when `a<0`. \n\nIf `a` is replaced with number integral evaluates correctly.\n\nForm of integral depends sign of `a` or more generally on sign of discriminant of quadratic function in denominator. It seems this isn't taken into account"
+}

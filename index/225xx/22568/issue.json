@@ -1,0 +1,15 @@
+{
+  "number": 22568,
+  "title": "Max and Min of sets",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2021-11-30T12:40:01Z",
+  "updated_at": "2021-11-30T23:25:41Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/22568",
+  "body": "It seems like the support for `Max` and `Min` over sets in very limited.\n\n```\nIn [51]: Max(Range(5))\nTraceback (most recent call last):\n\n  File \"C:\\Users\\Oscar\\AppData\\Local\\Temp/ipykernel_3492/1594959331.py\", line 1, in <module>\n    Max(Range(5))\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\functions\\elementary\\miscellaneous.py\", line 393, in __new__\n    args = frozenset(cls._new_args_filter(args))\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\functions\\elementary\\miscellaneous.py\", line 566, in _new_args_filter\n    raise ValueError(\"The argument '%s' is not comparable.\" % arg)\n\nValueError: The argument 'Range(0, 5, 1)' is not comparable.\n```\n\nIt may make sense to use `.sup` and `.inf` in case of sets, which will introduce at least basic support for `Range` and maybe some other sets. \n\n(In reality, I want to write an expression for `Max` of an `ImageSet` and substitute constants to evaluate it.)"
+}

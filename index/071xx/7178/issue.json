@@ -1,0 +1,17 @@
+{
+  "number": 7178,
+  "title": "fourier_transform(1, x, z) returns 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "imported",
+    "integrals",
+    "integrals.transforms"
+  ],
+  "created_at": "2013-10-29T07:34:24Z",
+  "updated_at": "2023-12-08T09:23:38Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/7178",
+  "body": "```\nfourier_transform(1, x, z) \nreturns 0, but it should return DiracDelta(z)\n```\n\nOriginal issue for #7178: http://code.google.com/p/sympy/issues/detail?id=4079\nOriginal author: https://code.google.com/u/118279007905392951376/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 28640,
+  "title": "NotImplementedError issues in array derive",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2025-11-23T21:13:40Z",
+  "updated_at": "2025-12-28T12:29:50Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/28640",
+  "body": "Remove `NotImplementedError` from `array_derive`\n\n```python\nIn [15]: A = MatrixSymbol('A', 3, 3)\n\nIn [16]: j = symbols('j')\n\nIn [17]: expr = Determinant(A**j)\n\nIn [18]: expr.diff(A)\n---------------------------------------------------------------------------\nNotImplementedError\n```\n\nThey should rather return `None` and then return an unevaluated expression."
+}

@@ -1,0 +1,17 @@
+{
+  "number": 5602,
+  "title": "Poly should use free_symbols to check for variable dependence",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "polys"
+  ],
+  "created_at": "2011-06-21T08:26:39Z",
+  "updated_at": "2021-11-19T00:51:40Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/5602",
+  "body": "```\nI just noticed this bug noted in the IRC logs, but it was never reported here.  Read more at http://kottnet.net/irclogs/freenode/chn-%23sympy/2011-06-18.log .\n\n22:51 < vks> andy: yes, for indefinite integrals it's important\n22:51 < vks> but this should actually work:\n22:51 < vks> >>> Poly(Integral(x, (x, 0, 1))*x + x**2, x)\n22:51 < vks> ------------------------------------------------------------\n22:51 < vks> Traceback (most recent call last):\n22:51 < vks>   File \"<ipython console>\", line 1, in <module>\n22:51 < vks>   File \"sympy/polys/polytools.py\", line 101, in __new__\n22:51 < vks>     return cls._from_expr(rep, opt)\n22:51 < vks>   File \"sympy/polys/polytools.py\", line 208, in _from_expr\n22:51 < vks>     rep, opt = _dict_from_expr(rep, opt)\n22:51 < vks>   File \"sympy/polys/polyutils.py\", line 292, in _dict_from_expr\n22:51 < vks>     rep, gens = _dict_from_expr_if_gens(expr, opt)\n22:51 < vks>   File \"sympy/polys/polyutils.py\", line 250, in _dict_from_expr_if_gens\n22:51 < vks>     (poly,), gens = _parallel_dict_from_expr_if_gens((expr,), opt)\n22:51 < vks>   File \"sympy/polys/polyutils.py\", line 160, in _parallel_dict_from_expr_if_gens\n22:51 < vks>     raise PolynomialError(\"%s contains an element of the generators set\" % factor)\n22:51 < vks> PolynomialError: Integral(x, (x, 0, 1)) contains an element of the generators set\n\nPoly should use free_symbols.  Also, there's the question as to whether the following should return True\n\nIn [2]: x in Integral(x, (x, 0, 1))\nOut[2]: True\n\nIn [3]: Integral(x, (x, 0, 1)).has(x)\nOut[3]: True\n```\n\nOriginal issue for #5602: http://code.google.com/p/sympy/issues/detail?id=2503\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

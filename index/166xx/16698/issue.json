@@ -1,0 +1,16 @@
+{
+  "number": 16698,
+  "title": "Classes needing LaTeX printing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing",
+    "printing.latex"
+  ],
+  "created_at": "2019-04-20T16:12:35Z",
+  "updated_at": "2019-08-14T11:47:19Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/16698",
+  "body": "The following classes require a LaTeX printer method\n\n * [ ]  FreeGroupElement\n * [ ] PermutationGroup\n * [ ] Ordinal (and \"all\" methods related to it)\n * [ ] Fraction (not a sympy class, but can still be useful, see string printer)\n * [ ] Almost all classes in stats. Most distributions can have a better representation. E.g. Uniform as `U(start, end)`. ProductSpaces etc, not so clear. Here is a list of distributions where most of them have notation information: https://en.wikipedia.org/wiki/Probability_distribution"
+}

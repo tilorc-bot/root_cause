@@ -1,0 +1,15 @@
+{
+  "number": 25868,
+  "title": "Slow expectation value calculation of `Max(X1, ..., Xn)` for uniform distribution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2023-11-04T10:58:55Z",
+  "updated_at": "2025-02-01T11:34:36Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25868",
+  "body": "I'm trying to evaluate $E[X_1, \\cdots, X_n]$ where each $X_i$ are iid uniform distribution of $[0, 1]$\n\n```\nfrom sympy import Max\nfrom sympy.stats import Uniform, E\n\nX1 = Uniform('X1', 0, 1)\nX2 = Uniform('X2', 0, 1)\nX3 = Uniform('X3', 0, 1)\nX4 = Uniform('X4', 0, 1)\nX5 = Uniform('X5', 0, 1)\n%time display(E(Max(X1)))\n%time display(E(Max(X1, X2)))\n%time display(E(Max(X1, X2, X3)))\n%time display(E(Max(X1, X2, X3, X4)))\n%time display(E(Max(X1, X2, X3, X4, X5)))\n```\n\nand I can't get through the fifth iteration because of extreme slowdown\n\n```\nCPU times: user 89.6 ms, sys: 13 µs, total: 89.6 ms\nWall time: 89.7 ms\n \nCPU times: user 113 ms, sys: 301 µs, total: 113 ms\nWall time: 113 ms\n \nCPU times: user 767 ms, sys: 0 ns, total: 767 ms\nWall time: 768 ms\n \nCPU times: user 5.81 s, sys: 9.92 ms, total: 5.82 s\nWall time: 5.82 s\n```\n\nI'd note that this has analytic solution $\\frac{n}{n+1}$"
+}

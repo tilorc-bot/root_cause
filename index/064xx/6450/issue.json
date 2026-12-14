@@ -1,0 +1,17 @@
+{
+  "number": 6450,
+  "title": "KeyError: 0 in plotting",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "plotting"
+  ],
+  "created_at": "2012-08-08T06:11:32Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6450",
+  "body": "```\nIn [1]: from sympy import *\n\nIn [3]: p=Plot(visible=False)                                                  \n\nIn [5]: var(\"x\")                                                               \nOut[5]: x\n\nIn [6]: f=x**2                                                                 \n\nIn [7]: p[1]=x**2                                                              \n\nIn [8]: p[2]=f.diff(x)                                                         \n\nIn [9]: p[3]=f.diff(x).diff(x)                                                 \n---------------------------------------------------------------------------\nKeyError                                  Traceback (most recent call last)\n<ipython-input-9-c68bba1fc923> in <module>()\n----> 1 p[3]=f.diff(x).diff(x)\n\n/home/ondrej/repos/qsnake/local/lib/python2.6/site-packages/sympy/plotting/pygletplot/plot.pyc in __setitem__(self, i, args)\n    299                 return # no arguments given\n    300             kwargs = dict(bounds_callback=self.adjust_all_bounds)\n--> 301             f = PlotMode(*args, **kwargs)\n    302 \n    303         if f:\n\n/home/ondrej/repos/qsnake/local/lib/python2.6/site-packages/sympy/plotting/pygletplot/plot_mode.pyc in __new__(cls, *args, **kwargs)\n     73 \n     74         # Find the appropriate mode\n---> 75         subcls = PlotMode._get_mode(mode_arg, i, d)\n     76 \n     77         # Create the object\n\n/home/ondrej/repos/qsnake/local/lib/python2.6/site-packages/sympy/plotting/pygletplot/plot_mode.pyc in _get_mode(mode_arg, i_var_count, d_var_count)\n    151             # default mode\n    152             if not mode_arg:\n--> 153                 return PlotMode._get_default_mode(i, d)\n    154             # Otherwise, interpret the string as a mode\n    155             # alias (e.g. 'cartesian', 'parametric', etc)\n\n/home/ondrej/repos/qsnake/local/lib/python2.6/site-packages/sympy/plotting/pygletplot/plot_mode.pyc in _get_default_mode(i, d, i_vars)\n    165             i_vars = i\n    166         try:\n--> 167             return PlotMode._mode_default_map[d][i]\n    168         except TypeError:\n    169             # Keep looking for modes in higher i var counts\n\nKeyError: 0\n```\n\nOriginal issue for #6450: http://code.google.com/p/sympy/issues/detail?id=3351\nOriginal author: https://code.google.com/u/104039945248245758823/\n"
+}

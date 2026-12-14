@@ -1,0 +1,15 @@
+{
+  "number": 27087,
+  "title": "Q.positive and Q.negative are not symmetric",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2024-09-19T03:23:44Z",
+  "updated_at": "2024-09-24T14:10:16Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/27087",
+  "body": "When using refine(), Q.positive predicate allows more reductions to happen. Full example:\n```\na = symbols(\"a\", real=True, positive=True)\nk, x = symbols(\"k x\", real=True)\n\nwith sp.assuming(Q.positive(k)):\n    print(sp.refine(integrate(exp(-a*x-I*k*x), (x, 0, sp.oo))))\n    print(sp.refine(integrate(exp(-a*x+I*k*x), (x, 0, sp.oo))))\n\nwith sp.assuming(Q.negative(k)):\n    print(sp.refine(integrate(exp(-a*x-I*k*x), (x, 0, sp.oo))))\n    print(sp.refine(integrate(exp(-a*x+I*k*x), (x, 0, sp.oo))))\n```\nprints:\n```\n1/(a*(1 + I*k/a))\n1/(a*(1 - I*k/a))\nIntegral(exp(-a*x - I*k*x), (x, 0, oo))\n1/(a*(1 - I*k/a))\n```\n\nIt's also possibly related to the fact that the integral `integrate(exp(-a*x-I*k*x), (x, 0, sp.oo))` cannot be simplified without the assumption on k's sign. Here is what it simplifies to:\n`Piecewise((1/(a + I*k), Abs(arg(k) + pi/2) <= pi/2), (Integral(exp(-x*(a + I*k)), (x, 0, oo)), True))`\nwhile it's actually just `1/(a + I*k)` for real k and positive a"
+}

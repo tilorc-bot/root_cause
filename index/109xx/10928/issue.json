@@ -1,0 +1,16 @@
+{
+  "number": 10928,
+  "title": "Rational class improvements",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "core"
+  ],
+  "created_at": "2016-03-30T07:01:33Z",
+  "updated_at": "2019-03-19T01:34:32Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/10928",
+  "body": "- [x] Rational `+`,`-` Integer triggers a gcd call, but not needed.\n- [x] Rational `*` Integer triggers a `gcd(Rational.q, Integer*Rational.p)` call, but only `gcd(Rational.q, Integer)` is needed. Similarly for `/`\n- [ ] `Integer(gmpy2.mpz(10))` is not stored as a `mpz`, but as an `int` although `mpz` is a type in `SYMPY_INTS`\n"
+}

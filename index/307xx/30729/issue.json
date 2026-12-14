@@ -1,0 +1,13 @@
+{
+  "number": 30729,
+  "title": "satisfiable returns incorrect SAT results when Z3 is unavailable",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-11T16:05:59Z",
+  "updated_at": "2026-10-23T13:05:43Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/30729",
+  "body": "If Z3 isn't installed, `satisfiable(..., algorithm=\"z3\")` silently falls back to DPLL2. That fallback treats arithmetic predicates as independent propositions, so a contradiction can appear satisfiable:\n\n```python\nfrom unittest.mock import patch\nfrom sympy import Q, Symbol, satisfiable\n\nx = Symbol(\"x\", real=True)\nexpr = Q.gt(x, 0) & Q.lt(x, 0)\n\nwith patch(\"sympy.logic.inference.import_module\", return_value=None):\n    print(satisfiable(expr, algorithm=\"z3\"))\n```\n\nOutput:\n\n```python\n{Q.gt(x, 0): True, Q.lt(x, 0): True}\n```\n\nWith Z3 installed, the result is `False`. Using DPLL2 with `use_lra_theory=True` also returns `False`.\nI'd expect an `ImportError` when the requested solver isn't available, rather than silently losing arithmetic reasoning.\nTested on SymPy `1.15.0.dev` at `6cd6805754ae248c0aabaa64c1b6827ab7e54faf`. I mocked the dependency check to simulate Z3 not being installed.\nRelated to #30719.\n"
+}

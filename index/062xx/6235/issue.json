@@ -1,0 +1,17 @@
+{
+  "number": 6235,
+  "title": "Series of ((N - 1)**D + 1)/(N**D - 1) fails",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "series"
+  ],
+  "created_at": "2012-03-11T09:38:01Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/6235",
+  "body": "```\nSimple issue:\n\nIn [32]: D = Symbol(\"D\")\n\nIn [33]: N = Symbol(\"N\")\n\nIn [34]: series(((N - 1)**D + 1)/(N**D - 1), x=N)\n---------------------------------------------------------------------------\nNotImplementedError                       Traceback (most recent call last)\n/home/raoul/<ipython-input-34-422bace3104b> in <module>()\n----> 1 series(((N - 1)**D + 1)/(N**D - 1), x=N)\n\n/home/raoul/python/sympy/series/series.pyc in series(expr, x, x0, n, dir)\n      6     \"\"\"\n      7     expr = sympify(expr)\n----> 8     return expr.series(x, x0, n, dir)\n\n/home/raoul/python/sympy/core/expr.pyc in series(self, x, x0, n, dir)\n   2201             if o:\n   2202                 # make sure the requested order is returned\n\n-> 2203                 ngot = o.getn()\n   2204                 if ngot > n:\n   2205                     # leave o in its current form (e.g. with x*log(x)) so\n\n\n/home/raoul/python/sympy/core/expr.pyc in getn(self)\n    771                                 return abs(oi.exp)\n    772 \n--> 773         raise NotImplementedError('not sure of order of %s' % o)\n    774 \n    775     def count_ops(self, visual=None):\n\nNotImplementedError: not sure of order of 2/log(N)**6\n```\n\nOriginal issue for #6235: http://code.google.com/p/sympy/issues/detail?id=3136\nOriginal author: https://code.google.com/u/107490137238222069432/\n"
+}

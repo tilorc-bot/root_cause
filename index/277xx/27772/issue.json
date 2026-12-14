@@ -1,0 +1,13 @@
+{
+  "number": 27772,
+  "title": "Inconsistencies in `sign(0)` Evaluation Between Direct Calculation and Symbolic Reasoning",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-03-16T04:10:33Z",
+  "updated_at": "2025-03-17T01:35:45Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/27772",
+  "body": "## Issue Description\n\nThere is an inconsistency in how SymPy evaluates the `sign` function at zero, depending on whether direct calculation or symbolic reasoning through `ask()` is used. This issue extends the discussion in [Issue #27748](https://github.com/sympy/sympy/issues/27748).\n\n### Example of the Inconsistency:\n\n```python\nfrom sympy import symbols, sign, ask, Q\n\nx = symbols('x')\n\n# Direct calculation - correctly returns True\nprint(sign(0) == 0)  # True\n\n# Symbolic reasoning - incorrectly returns False\nprint(ask(sign(x) == 0, Q.eq(x, 0)))  # False\n\n# Alternative formulation - returns None (undetermined)\nprint(ask(Q.zero(sign(x)), Q.zero(x)))  # None\n\n```\nFrom a mathematical perspective, these should all be equivalent and return True. \n\nHowever, from an implementation perspective in SymPy, these expressions trigger different code paths:\n1. Direct evaluation uses concrete computation\n2. Equality-based reasoning in ask() uses one set of handlers\n3. Predicate-based reasoning in ask() uses another set of handlers\n\n### Type difference between sign(0) and 0:\nAn underlying cause of this inconsistency might be the difference in types between sign(0) and 0:\n```python\nimport sympy\n\nprint(type(sympy.sign(0)))  # <class 'sympy.core.numbers.Zero'>\n\nprint(type(0))              # <class 'int'>\n```\n\nHere, `sympy.sign(0)` returns an instance of `sympy.core.numbers.Zero`, whereas `0` is a built-in Python `int`. This type discrepancy can lead to separate evaluation paths and unexpected results in symbolic reasoning. Notably, the [SymPy documentation](https://docs.sympy.org/latest/modules/functions/elementary.html#sympy.functions.elementary.complexes.sign) does not explicitly mention that `sign(0)` returns a Zero object, which further contributes to confusion. \nI would really appreciate the thoughts of fellow contributors and maintainers on this. Please correct me if I am wrong in my conclusions."
+}

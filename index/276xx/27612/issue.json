@@ -1,0 +1,15 @@
+{
+  "number": 27612,
+  "title": "Modular discrete_log some misses solutions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ntheory"
+  ],
+  "created_at": "2025-02-17T19:55:45Z",
+  "updated_at": "2026-03-02T20:01:30Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/27612",
+  "body": "The discrete_log functions misses some of the solutions, particularly when:\nmodulus is unitary:\n\n- discrete_log(1, 0, 2) = \"ValueError: Log does not exist\", expected: 0\n- discrete_log(1, 0, 3) = \"ValueError: Log does not exist\", expected: 0\n\nwhen the solution is equal to order, the modulus is small (< 1000) and composite:\n- discrete_log(6, 2**2, 2) =  \"ValueError: Log does not exist\", expected: 2\n-  discrete_log(10, 2**4, 2) =  \"ValueError: Log does not exist\", expected: 4\n\nwhen modulus is big and composite:\n- discrete_log(1073, 29**1, 29) = \"ValueError: base is not invertible for the given modulus\", expected: 1"
+}

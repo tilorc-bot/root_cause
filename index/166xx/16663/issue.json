@@ -1,0 +1,15 @@
+{
+  "number": 16663,
+  "title": "Plot onto existing Matplotlib axes",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2019-04-16T13:32:08Z",
+  "updated_at": "2019-07-27T07:15:49Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/16663",
+  "body": "Is it possible to use SymPy to draw onto existing Matplotlib axes?\n\nI'd like to draw implicit and parametric curves over data that has been plotted using Matplotlib."
+}

@@ -1,0 +1,17 @@
+{
+  "number": 6177,
+  "title": "allow solve to process new assumptions (was Adding a \"real\" keyword to solve())",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "solvers.solve",
+    "solvers.solveset"
+  ],
+  "created_at": "2012-02-16T19:41:57Z",
+  "updated_at": "2020-03-07T01:00:43Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/6177",
+  "body": "```\nOperations like solve(Eq(x**3, 1), x) returns three solutions, including imaginary ones, unless x is declared as real initially. It would be nice to have a keyword 'real' so that only real solutions are returned, for example:\n\n>>> solve(Eq(x**3, 1), x, real=True)\n[1]\n\nTo implement could be as simple as running a filter on the list of solutions...\n```\n\nOriginal issue for #6177: http://code.google.com/p/sympy/issues/detail?id=3078\nOriginal author: https://code.google.com/u/110232409930744022057/\n"
+}

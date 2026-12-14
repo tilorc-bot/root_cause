@@ -1,0 +1,16 @@
+{
+  "number": 18983,
+  "title": "[Discussion] Rename Category to FiniteCategory, and add a Category class that allows infinite ones",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "categories"
+  ],
+  "created_at": "2020-03-28T04:00:58Z",
+  "updated_at": "2020-05-08T13:05:18Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/18983",
+  "body": "Hi,\nFrom what I understood in the categories module, the ``Category`` class allows only finitely many objects, hence a finite category. However, the standard and most important categories such as the Category of Sets, Category of Monoids, Category of Vector Spaces, etc. are infinite. And I propose to implement these as a part of GSoC 2020 (I'll put up the formal proposal soon). But to implement any of these I will definitely need some sort of a base class, that represents abstract infinite categories. How should I go about implementing that?\nIn order to define an abstract category `C`, we need the following data:\n\n- objects `a`, `b`, . . . ,\n\n- for any two objects `a` and `b`, a set of morphisms\n`C(a, b)`\n\n- for each object `a`, a distinguished element\nof `C(a, a)` denoted `id_a` .\n\n- a composition rule `*` for morphisms, that is associative and unital\n\nOne way of implementing it, could be defining symbolically what the objects of a category are, its morphisms, id's etc. What I mean is something like:\n```\nclass AbstractCategory(Basic):\n    objects_type = None\n    morphisms_type = None\n    composition_rule = None\n    pass #various util functions such as _contains will also be defined in this class\n\nclass CategoryOfSets(AbstractCategory):\n    objects_type = Set\n    morphisms_type = Function\n    composition_rule = CompositeFunction\n```\nBut there are a few problems in my approach:\n\n- I couldn't find any suitable symbolic class to represent **set-theoretic functions**, i.e., functions that are aware of their domain and codomain (I looked at the `Function` class, but it didn't seem like one can specify domain and codomain). If there is a suitable class, please let me know, it would be a big help.\n\n- This way, only the super-categories can be implemented, i.e., I don't see a direct way to derive something like `CategoryOfFiniteSets` from `CategoryOfSets`.\n\nSuggestions/ideas/views are greatly appreciated.\nAlso, respected mentors, could you please tell me if this, in its entirety, would make a valid project for GSoC 2020? \n"
+}

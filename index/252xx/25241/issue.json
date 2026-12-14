@@ -1,0 +1,17 @@
+{
+  "number": 25241,
+  "title": "Solveset for higher degree polynomial taking a long time",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "assumptions",
+    "solvers.solveset"
+  ],
+  "created_at": "2023-06-15T02:52:34Z",
+  "updated_at": "2023-06-15T16:07:50Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25241",
+  "body": "Hello,\n\nI've encountered a problem for some slightly more complex equations (a few cases of quartics) where `sympy` fails to provide a result and is pretty much taking an indefinite amount of time to evaluate...\n\nBelow is an example of such a scenario:\n```py\nfrom sympy import Symbol, Eq, solveset\n\nx = Symbol('x')\nf = Eq(-2*x**4 + 2*x**2 + 3*x, 1)\nreturn solveset(f)\n```\nI have tried evaluating with `N()` and changing the domain to only `Reals` with no change.\n\nHowever, the `solve` function over `solveset` returns similar solutions at least for the above piece of code, and is almost instantaneous and that's the part that baffles me the most.\n\nWhat's the difference? I thought solveset was supposed to be better, am I missing something? What can I do/what should I use then."
+}

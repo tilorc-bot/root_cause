@@ -1,0 +1,15 @@
+{
+  "number": 11259,
+  "title": "[geometry] Proposed renaming of functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2016-06-19T18:38:14Z",
+  "updated_at": "2019-03-16T01:27:02Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/11259",
+  "body": "There are several functions in the `geometry` module that start with `is_` or `are_`.  This leads to confusing when using functions both as class methods and instance methods.  For example, if `l1,l2` are lines, `l1.is_parallel(l2)` makes English sense, but `Line.is_parallel(l1, l2)` makes less sense.  This has resulted in some people filing bug reports to change the name of `is_` to `are_`.... I propose stripping the prefix all together and thus avoiding the confusion and awkward English.\n\nFor example:\n- `.is_parallel` -> `.parallel`\n- `.are_concurrent` -> `.concurrent`\n- `.are_coplanar` -> `.coplanar`\n- `.is_collinear` -> `.collinear`\n\netc.  I am not familiar enough with the rest of SymPy to know if prefixing with `is_` and `are_` is a common convention that needs to be preserved.\n\nIf this is deemed a good idea, the reasonable course of action would be to create the newly named function, make the old names a direct copy of the new names and deprecate them.  Alternatively, some lookup-magic could be used to strip off a prefix of `is_` or `are_` and then lookup the function.  This would mean `Line.is_collinear == Line.are_collinear == Line.collinear` and the binding would be created at runtime.\n"
+}

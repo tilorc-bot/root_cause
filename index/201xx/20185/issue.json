@@ -1,0 +1,15 @@
+{
+  "number": 20185,
+  "title": "Taking **kwargs as an argument in class Basic",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-10-02T11:43:19Z",
+  "updated_at": "2020-10-11T20:39:07Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/20185",
+  "body": "I was looking at the code of **Twave** (sympy.phyiscs.optics.waves) and found that currently we cannot give key worded arguments.\nFor example\n`wave=TWave(amplitude=a, frequency=f, phase=p)` \n gives an error\n`\nTypeError: __new__() got an unexpected keyword argument 'amplitude'\n`\nI looked at the parent's class finally leading upto **Basic**. I found that this class doesn't take **kwargs as argument. \nSo I added **kwargs to the argument of ** __new___** .\n`def __new__(cls, *args,**kwargs):`\n      `  obj = object.__new__(cls)`\n       ` obj._assumptions = cls.default_assumptions`\n      `  obj._mhash = None  # will be set by __hash__ method.`\n ` obj._args = args  # all items in args must be Basic objects`\n `obj._kwargs=kwargs`   \n` return obj`\n\nI want to know why wasn't **kwargs implemented before ? And would it impose a problem if we did so now\n"
+}

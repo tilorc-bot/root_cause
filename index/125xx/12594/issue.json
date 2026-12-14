@@ -1,0 +1,16 @@
+{
+  "number": 12594,
+  "title": "Document and warn when solve_poly_system misses solutions not expressible by radicals",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "polys"
+  ],
+  "created_at": "2017-04-27T15:46:29Z",
+  "updated_at": "2019-03-09T00:43:15Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/12594",
+  "body": "Currently there is no documentation at all of the fact that `solve_poly_system` will throw away solutions not expressible by radicals. This results in confusion: for example bug #11179 shows some people are unaware.\n\nFurthermore it would be a good idea to emit a warning in that case: `roots()` could accept an optional argument such as `warn=True`. Maybe it should even be the default when calling `roots()`?"
+}

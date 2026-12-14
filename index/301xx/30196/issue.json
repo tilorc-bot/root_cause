@@ -1,0 +1,13 @@
+{
+  "number": 30196,
+  "title": "FiniteExtension doesn't implement Ring and RingExtension, and it should implement field ops if it's actually a field",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-08-02T19:03:57Z",
+  "updated_at": "2026-08-02T19:04:23Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/30196",
+  "body": "Hi, while messing around with FiniteExtension, i noticed it's missing things gcd(ex), lcm, div, rem, revert... even when we know the extension is a field (e.g. if the poly is irreducible). It's also missing RingExtension stuff too. There's also cases where it'll assume an extension is a field even when it's not:\n\n```python\nfrom sympy import *\nfrom sympy.polys.agca.extensions import FiniteExtension\nx = symbols(\"x\")\nK = FiniteExtension(Poly(x**2 - 1, x, domain=QQ))\na = K(x - 1)\nb = K(x + 1)\n\nassert K.is_Field  \nassert a*b == K.zero \nassert K.is_unit(a) \nassert K.one % a == K.zero\nK.one / a     # raises ZeroDivisionError\n```\n\nI've made a (codex assisted) PR here: https://github.com/sympy/sympy/pull/30194 with more details."
+}

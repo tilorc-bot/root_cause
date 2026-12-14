@@ -1,0 +1,17 @@
+{
+  "number": 5676,
+  "title": "preview() should use equation mode math, not inline",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "printing"
+  ],
+  "created_at": "2011-07-20T16:27:57Z",
+  "updated_at": "2021-11-19T00:51:40Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/5676",
+  "body": "```\nIf you do something like preview(Sum(1/k**2, (k, 1, oo))), it will give the summation limits inline.  This is because preview() uses latex(mode=\"inline\") by default.  But I think it should use equation mode by default, as this is more ideal for this usage.\n```\n\nOriginal issue for #5676: http://code.google.com/p/sympy/issues/detail?id=2577\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

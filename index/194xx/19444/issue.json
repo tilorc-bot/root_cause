@@ -1,0 +1,15 @@
+{
+  "number": 19444,
+  "title": "init_printing only enables plaintext printing if the object supports latex printing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "interactive"
+  ],
+  "created_at": "2020-05-27T12:45:16Z",
+  "updated_at": "2020-05-28T06:02:04Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19444",
+  "body": "The use of `_can_print_latex` in this function looks like accidental nonsense to me:\n\nhttps://github.com/sympy/sympy/blob/6de346061821d2bc5b7e11be0382baaf2b22083d/sympy/interactive/printing.py#L86-L91\n\nThe presence of support for latex printing shouldn't affect whether pretty printing is used, should it?"
+}

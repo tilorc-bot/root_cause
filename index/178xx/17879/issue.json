@@ -1,0 +1,15 @@
+{
+  "number": 17879,
+  "title": "ap monitor tutorial sp.print",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Could Close"
+  ],
+  "created_at": "2019-11-11T23:48:16Z",
+  "updated_at": "2019-11-13T22:31:59Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17879",
+  "body": "import sympy as sp\nsp.init_printing()\n---------------------------------------------------------------------------\nNameError                                 Traceback (most recent call last)\n<ipython-input-1-36653ed3b040> in <module>\n----> 1 x = sp.Symbol('x')\n      2 y,z = sp.symbols('y,z')\n      3 \n      4 f= sp.Function('f')\n      5 g = x**2 + y++2 + z**2\n\nNameError: name 'sp' is not defined"
+}

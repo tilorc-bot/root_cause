@@ -1,0 +1,16 @@
+{
+  "number": 11059,
+  "title": "The shape of output is wrong when integrating a zero matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "matrices"
+  ],
+  "created_at": "2016-04-28T04:57:16Z",
+  "updated_at": "2019-03-17T00:51:44Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11059",
+  "body": "Code causes this error:\n\n```\nfrom sympy import Matrix, integrate, symbols\n\nma = Matrix([1, 0])\nt, to = symbols('t, to')\ninte = integrate(ma, (to, 0, t))\nprint('inte=', inte)  # inte = Matrix([t, 0]), as expected\n\nma = Matrix([0, 0])\nt, to = symbols('t, to')\ninte = integrate(ma, (to, 0, t))  \nprint('inte=', inte)  # inte = 0, expecting Matrix([0, 0])\n```\n\nI'm using master branch of sympy under windows 10 and Python 3.5\n"
+}

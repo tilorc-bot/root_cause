@@ -1,0 +1,16 @@
+{
+  "number": 16875,
+  "title": "dsolve can't solve an integrable system of ODEs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve",
+    "solvers.dsolve.system"
+  ],
+  "created_at": "2019-05-22T22:15:44Z",
+  "updated_at": "2021-08-14T12:26:42Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/16875",
+  "body": "Coming from StackOverflow:\nhttps://stackoverflow.com/questions/56133257/sympy-limitations-in-the-computation-ability-of-dsolve-function/56265636#56265636\n\nThe system of ODEs is \n```python\nfrom sympy import *\nx = symbols('x')\nEI1,EI2,EI3,a1,a2,a3,Qh,Mecc = symbols('EI1 EI2 EI3 a1 a2 a3 Qh Mecc')\nu1,u2,u3 = symbols('u1 u2 u3', cls=Function)\n\neq = (Eq(EI1*diff(u1(x),x,x,x,x)+EI2*diff(u2(x),x,x,x,x)+EI3*diff(u3(x),x,x,x,x), Qh),Eq(a1*EI1*diff(u1(x),x,x,x,x)+a2*EI2*diff(u2(x),x,x,x,x)+a3*EI3*diff(u3(x),x,x,x,x),Mecc),Eq((u1(x)+u3(x))/2,u2(x)))\n```\nThis comes out as:\n```julia\nIn [83]: eq[0]                                                                                                                    \nOut[83]: \n      4                4                4            \n     d                d                d             \nEI₁⋅───(u₁(x)) + EI₂⋅───(u₂(x)) + EI₃⋅───(u₃(x)) = Qh\n      4                4                4            \n    dx               dx               dx             \n\nIn [84]: eq[1]                                                                                                                    \nOut[84]: \n         4                   4                   4              \n        d                   d                   d               \nEI₁⋅a₁⋅───(u₁(x)) + EI₂⋅a₂⋅───(u₂(x)) + EI₃⋅a₃⋅───(u₃(x)) = Mecc\n         4                   4                   4              \n       dx                  dx                  dx               \n\nIn [85]: eq[2]                                                                                                                    \nOut[85]: \nu₁(x)   u₃(x)        \n───── + ───── = u₂(x)\n  2       2  \n```\n\nThe third equation makes this a DAE system but even after differentiating that 4 times dsolve can't solve it. The resulting system of equations can be rearranged (e.g. using solve) into the form `u1(x).diff(x,4)=const` and similar for u2 and u3. At that point all that is needed is to integrate the rhs 4 times."
+}

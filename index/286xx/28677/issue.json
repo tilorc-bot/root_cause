@@ -1,0 +1,15 @@
+{
+  "number": 28677,
+  "title": "`PermutationGroup.coset_rank` / `coset_unrank` mishandle trivial groups.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "combinatorics"
+  ],
+  "created_at": "2025-12-01T01:59:52Z",
+  "updated_at": "2025-12-08T15:15:16Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/28677",
+  "body": "## Description\nFor any permutation group whose Schreier–Sims base is empty (e.g. the trivial group), `coset_rank` returns `None` on the identity element, and `coset_unrank(0)` raises `ValueError`. Well, this seems to be part of a larger pattern where trivial groups or identity elements are mishandled in the combinatorics module.\n\n```python\nfrom sympy.combinatorics import Permutation, PermutationGroup\n\nG = PermutationGroup(Permutation([0, 1, 2]))  # order 1\nprint(G.contains(G.identity))\nprint(G.coset_rank(G.identity))\nG.coset_unrank(0)\n```\n\n```\nTrue\nNone\nTraceback (most recent call last):\n  File \"/data/src/test.py\", line 6, in <module>\n    G.coset_unrank(0)                    # ValueError: String must not be empty\n    ^^^^^^^^^^^^^^^^^\n  File \"/home/hdd/miniconda3/envs/py312/lib/python3.12/site-packages/sympy/combinatorics/perm_groups.py\", line 1333, in coset_unrank\n    h = _af_rmuln(*a)\n        ^^^^^^^^^^^^^\n  File \"/home/hdd/miniconda3/envs/py312/lib/python3.12/site-packages/sympy/combinatorics/permutations.py\", line 109, in _af_rmuln\n    raise ValueError(\"String must not be empty\")\nValueError: String must not be empty\n```\n\n\n## Sympy versions tested on:\n1.14.0\n\n## Operating systems tested on:\nLinux"
+}

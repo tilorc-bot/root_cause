@@ -1,0 +1,15 @@
+{
+  "number": 18678,
+  "title": "OverflowError: Python int too large to convert to C long",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ntheory"
+  ],
+  "created_at": "2020-02-17T20:58:43Z",
+  "updated_at": "2020-02-19T18:44:32Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/18678",
+  "body": "I'm trying to find the factors of z = 10**313+1.\nI have removed the smaller factors and have left the C230: z = \n42833860072878954404824009229564433270071319650781126324877117522907396604403522744483579046857079731753552239073198452458579773288502846006554974668692035225247494507454866634642274246887388607157375949386373771958956185848070201\nI get the following error:\nfactorint(z)\nTraceback (most recent call last):\n  File \"<pyshell#18>\", line 1, in <module>\n    factorint(z)\n  File \"C:\\Users\\user\\AppData\\Local\\Programs\\Python\\Python37\\lib\\site-packages\\sympy\\ntheory\\factor_.py\", line 1214, in factorint\n    n, found_trial = _trial(factors, n, ps, verbose)\n  File \"C:\\Users\\user\\AppData\\Local\\Programs\\Python\\Python37\\lib\\site-packages\\sympy\\ntheory\\factor_.py\", line 705, in _trial\n    for d in candidates:\n  File \"C:\\Users\\user\\AppData\\Local\\Programs\\Python\\Python37\\lib\\site-packages\\sympy\\ntheory\\generate.py\", line 163, in primerange\n    self.extend(b)\n  File \"C:\\Users\\user\\AppData\\Local\\Programs\\Python\\Python37\\lib\\site-packages\\sympy\\ntheory\\generate.py\", line 105, in extend\n    newsieve = _arange(begin, n + 1)\n  File \"C:\\Users\\user\\AppData\\Local\\Programs\\Python\\Python37\\lib\\site-packages\\sympy\\ntheory\\generate.py\", line 27, in _arange\n    return _array('l', range(a, b))\nOverflowError: Python int too large to convert to C long"
+}

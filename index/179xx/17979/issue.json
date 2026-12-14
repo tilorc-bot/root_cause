@@ -1,0 +1,15 @@
+{
+  "number": 17979,
+  "title": "3D irrational numbers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2019-11-29T20:17:59Z",
+  "updated_at": "2019-12-05T02:36:04Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17979",
+  "body": "Hello,  I am trying to find intersections of some lines. But the way i do it i keep having irrational 3d points if the line are not straight. Could you please help me fix it?\nMy code is here:\n```\nfor i in range((len(list_aday))-1):\n    for j in range(i+1,len(list_aday)):\n        c=(intersection(Segment(list_aday[i][0],list_aday[i][1],),Segment(list_aday[j][0],list_aday[j][1])))\n        if c!=[]and c not in list_aday_updated:\n            list_aday_updated.append(c)\nprint(list_aday_updated)\n```\nMy output is : [[Point3D(15, 100, 0)], [Point3D(15, 2630873562090074527311274627/60591416032633487500000000, 0)], .... I have to fix that long number."
+}

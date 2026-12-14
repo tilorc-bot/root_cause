@@ -1,0 +1,15 @@
+{
+  "number": 7137,
+  "title": "Product().doit().simplify() raises OverflowError: cannot convert float infinity to integer",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2013-09-29T18:47:12Z",
+  "updated_at": "2019-04-16T00:57:55Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/7137",
+  "body": "```\n>>> k = symbols('k', integer=True, positive=True)\n>>> Pr = Product((k*(k +  1) + 1 + I)/(k*(k + 1) + 1 - I), (k,0,oo))\n>>> T = Pr.doit() \n>>> assert T.simplify() == -1\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/home/pape/sympy/sympy/core/expr.py\", line 2921, in simplify\n    return simplify(self, ratio, measure)\n  File \"/home/pape/sympy/sympy/simplify/simplify.py\", line 3714, in simplify\n    short = shorter(short, factor_terms(short), expand_power_exp(expand_mul(short)))\n  File \"/home/pape/sympy/sympy/core/exprtools.py\", line 981, in factor_terms\n    return do(expr)\n  File \"/home/pape/sympy/sympy/core/exprtools.py\", line 977, in do\n    *[do(a) for a in p.args])\n  File \"/home/pape/sympy/sympy/core/exprtools.py\", line 950, in do\n    newargs = tuple([do(i) for i in args])\n  File \"/home/pape/sympy/sympy/core/exprtools.py\", line 950, in do\n    newargs = tuple([do(i) for i in args])\n  File \"/home/pape/sympy/sympy/core/exprtools.py\", line 978, in do\n    rv = _keep_coeff(cont, p, clear=clear, sign=sign)\n  File \"/home/pape/sympy/sympy/core/mul.py\", line 1574, in _keep_coeff\n    if r == int(r):\n  File \"/home/pape/sympy/sympy/core/expr.py\", line 215, in __int__\n    r = self.round(2)\n  File \"/home/pape/sympy/sympy/core/expr.py\", line 3051, in round\n    mag_first_dig = _mag(x)\n  File \"/home/pape/sympy/sympy/core/expr.py\", line 3123, in _mag\n    mag_first_dig = int(ceil(C.Float(mpf_log(xpos._mpf_, 53))/log(10)))\nOverflowError: cannot convert float infinity to integer\n```\n\nOriginal issue for #7137: http://code.google.com/p/sympy/issues/detail?id=4038\nOriginal author: https://code.google.com/u/118279007905392951376/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 11350,
+  "title": "UserWarning plot",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2016-07-06T21:37:13Z",
+  "updated_at": "2019-03-14T23:57:20Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11350",
+  "body": "I tried to make the plot\n\n```\nfrom sympy import *\ninit_session()\nplot(exp(-100*x)*sin(exp(100*x)))\n```\n\nAnd I received the following warning\n\n```\nUserWarning: The evaluation of the expression is problematic. We are trying a failback method that may still work. Please report this as a bug.\n```\n\nI am then reporting it as a bug. When I specify a range for the plot it works, though:\n\n```\n plot(exp(-100*x)*sin(exp(100*x)), (x, 0, 1))\n```\n"
+}

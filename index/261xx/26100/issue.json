@@ -1,0 +1,17 @@
+{
+  "number": 26100,
+  "title": "Extremely long time to compute simple series",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "ringseries",
+    "series"
+  ],
+  "created_at": "2024-01-20T16:02:53Z",
+  "updated_at": "2024-08-13T12:06:13Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26100",
+  "body": "```\n$ python3\nPython 3.10.12 (main, Nov 20 2023, 15:14:05) [GCC 11.4.0] on linux\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\n>>> from sympy import series, exp\n>>> from sympy.abc import x\n>>> from time import time\n>>> for n in range(1, 101):\n...     t0 = time(); _ = series(exp(1 - exp(x)), x, n=n); print(n, time() - t0)\n... \n1 0.05832052230834961\n2 0.0792999267578125\n3 0.12102556228637695\n4 0.142164945602417\n5 0.20810937881469727\n6 0.2985231876373291\n7 0.4627223014831543\n8 0.7917144298553467\n9 1.592421054840088\n10 3.8713343143463135\n11 12.383564710617065\n12 45.100839614868164\n13 175.42633605003357\n14 698.1054706573486\n15 2677.1742584705353\n```\nI expected to find, say, the first 20 coefficients without any problems. This seems to be just a composition of two polynomials of degree 20, which can be computed very fast.."
+}

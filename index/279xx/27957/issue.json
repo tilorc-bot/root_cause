@@ -1,0 +1,16 @@
+{
+  "number": 27957,
+  "title": "Wrong result from triple integral with radicals",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "limits"
+  ],
+  "created_at": "2025-04-16T10:39:11Z",
+  "updated_at": "2025-04-16T10:43:00Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27957",
+  "body": "This is from SO:\nhttps://stackoverflow.com/questions/79576909/python-sympy-vs-matlab-discrepancy-in-calculating-a-triple-integral\n\nThis code computes the same triple integral two ways using either Cartesian or polar coordinates:\n```python\nimport sympy as sp\n\n# Define symbolic variables\nl1, l2, l3, ell = sp.symbols('l1 l2 l3 ell', real=True, positive=True)\nr, theta, phi = sp.symbols('r theta phi', real=True, positive=True)\n\n# Integral A (Cartesian coordinates)\nintegrand_A = (1 - l1) * (1 - l2) * (1 - l3)\nA = sp.integrate(integrand_A,\n (l1, 0, sp.sqrt(ell**2 - l2**2 - l3**2)),\n  (l2, 0, sp.sqrt(ell**2 - l3**2)),\n   (l3, 0, ell))\n\n# Integral B (Spherical coordinates)\nx = r * sp.sin(theta) * sp.cos(phi)\ny = r * sp.sin(theta) * sp.sin(phi)\nz = r * sp.cos(theta)\nintegrand_B = (1 - x) * (1 - y) * (1 - z) * r**2 * sp.sin(theta)\nB = sp.integrate(integrand_B,\n (phi, 0, sp.pi/2),\n  (theta, 0, sp.pi/2),\n   (r, 0, ell))\n\n# Display results\nprint(\"Result from Cartesian coordinates:\")\nprint(A)\nprint(\"\\nResult from Spherical coordinates:\")\nprint(B)\nprint(\"\\nAre they equal?\")\nassert A.equals(B)\n```\nThe result for B is computed correctly however on current master A is computed as nan:\n```console\n$ python t.py\nResult from Cartesian coordinates:\nnan\n\nResult from Spherical coordinates:\n-ell**6/48 + ell**5/5 - 3*pi*ell**4/16 + pi*ell**3/6\n\nAre they equal?\nTraceback (most recent call last):\n  File \"/stuff/current/active/sympy/t.py\", line 30, in <module>\n    assert A.equals(B)\n           ^^^^^^^^^^^\nAssertionError\n```\n\nIn SymPy 1.12 both integrals were computed correctly so this was working but then became broken. I bisected the cause to dac89dbd2ca9cfe28b536c1cf72ba548df171d50 from gh-25850 which is a change in the limits code. I assume that somehow a limit is computed incorrectly or is not computed or something and then that leads to the integral having the wrong result somehow.\n\nCC @anutosh491 @saicharan2804 "
+}

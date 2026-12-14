@@ -1,0 +1,15 @@
+{
+  "number": 20275,
+  "title": "Error when computing eigenvals of DFT(5)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-10-16T18:07:34Z",
+  "updated_at": "2020-10-17T20:51:53Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/20275",
+  "body": "```\n>>> DFT(5).as_explicit().eigenvals()\nTraceback (most recent call last):\n\n  File \"<ipython-input-27-9e544e483ef5>\", line 1, in <module>\n    DFT(5).as_explicit().eigenvals()\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\matrices\\matrices.py\", line 368, in eigenvals\n    return _eigenvals(self, error_when_incomplete=error_when_incomplete, **flags)\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\matrices\\eigen.py\", line 177, in _eigenvals\n    **flags)\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\matrices\\eigen.py\", line 227, in _eigenvals_dict\n    .format(block))\n\nMatrixError: Could not compute eigenvalues for Matrix([[sqrt(5)/5, sqrt(5)/5, sqrt(5)/5, sqrt(5)/5, sqrt(5)/5], [sqrt(5)/5, sqrt(5)*exp(-2*I*pi/5)/5, sqrt(5)*exp(-4*I*pi/5)/5, sqrt(5)*exp(4*I*pi/5)/5, sqrt(5)*exp(2*I*pi/5)/5], [sqrt(5)/5, sqrt(5)*exp(-4*I*pi/5)/5, sqrt(5)*exp(2*I*pi/5)/5, sqrt(5)*exp(-2*I*pi/5)/5, sqrt(5)*exp(4*I*pi/5)/5], [sqrt(5)/5, sqrt(5)*exp(4*I*pi/5)/5, sqrt(5)*exp(-2*I*pi/5)/5, sqrt(5)*exp(2*I*pi/5)/5, sqrt(5)*exp(-4*I*pi/5)/5], [sqrt(5)/5, sqrt(5)*exp(2*I*pi/5)/5, sqrt(5)*exp(4*I*pi/5)/5, sqrt(5)*exp(-4*I*pi/5)/5, sqrt(5)*exp(-2*I*pi/5)/5]]). if you see this error, please report to SymPy issue tracker.\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 28232,
+  "title": "Add method in Matrix for full rank conditions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2025-07-11T10:40:44Z",
+  "updated_at": "2025-07-24T16:56:10Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/28232",
+  "body": "In PR #27986 I need to check conditions to ensure a matrix is full rank.\nI wrote a possible method to do this by checking subdeterminants:\n```python\n  def _get_full_rank_conditions(self, M):\n      rows, cols = M.shape\n      if rows == 0 or cols == 0:\n          return []\n\n      square_size = min(rows, cols)\n      determinant_conditions = []\n\n      num_iterations = max(rows, cols) - square_size + 1\n\n      vertical_scan = rows >= cols\n      for i in range(num_iterations):\n          if vertical_scan:\n              submatrix = M[i:i + square_size, :]\n          else:\n              submatrix = M[:, i:i + square_size]\n\n          determinant_conditions.append(Unequality(submatrix.det(), 0))\n\n      rank_evaluation = fuzzy_or(determinant_conditions)\n\n      if rank_evaluation is False:\n          # if every determinant is zero numerically, the system is not\n          # full rank\n          return False\n      if rank_evaluation is True:\n          # if any determinant is non-zero numerically, the system is\n          # full rank\n          return True\n\n      # if we cannot determine conditions because of symbolic expressions,\n      # we return the list of conditions\n      return determinant_conditions\n```\nFor this matrix:\n\n```\n⎡b₁  b₃  a₀⋅b₁ + a₁⋅b₂  a₀⋅b₃ + a₁⋅b₄⎤\n⎢                                    ⎥\n⎣b₂  b₄  a₂⋅b₁ + a₃⋅b₂  a₂⋅b₃ + a₃⋅b₄⎦\n```\nThe output is:\n```\n[b₁⋅b₄ - b₂⋅b₃ ≠ 0, -a₀⋅b₁⋅b₄ - a₁⋅b₂⋅b₄ + a₂⋅b₁⋅b₃ + a₃⋅b₂⋅b₃ ≠ 0, a₀⋅a₃⋅b₁⋅b₄ - a₀⋅a₃⋅b₂⋅b₃ - a₁⋅a₂⋅b₁⋅b₄ + a₁⋅a₂⋅b₂⋅b₃ ≠ 0]\n```\nIt could be really useful to include a similar method in the `Matrix` class."
+}

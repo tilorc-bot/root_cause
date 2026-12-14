@@ -1,0 +1,17 @@
+{
+  "number": 6730,
+  "title": "Migrate from old assumptions to new assumptions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "assumptions",
+    "imported"
+  ],
+  "created_at": "2013-02-13T07:57:19Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 17,
+  "url": "https://github.com/sympy/sympy/issues/6730",
+  "body": "```\nWhat is necessary to remove the old assumptions system?  \n\nThis issue is here to collect other issues.  It serves as root of an issue tree.  Search for blocked on issues.\n```\n\nOriginal issue for #6730: http://code.google.com/p/sympy/issues/detail?id=3631\nOriginal author: https://code.google.com/u/109882876523836932473/\nReferenced issues: #6786, #6731, #6732, #6733, #6734, #6738, #6735, #5820, #6783\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 20217,
+  "title": "dsolve endless computation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2020-10-06T23:14:54Z",
+  "updated_at": "2021-01-09T04:34:20Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/20217",
+  "body": "Hello,\n\nI'm not sure if I do things rights as I'm pretty new to sympy but I was trying to solve an equation where I needed the constant of integration. Looking at the documentation, it says that using dsolve is a possibility + it would find C1 for me which would be perfect.\nUnfortunately, it seems that sympy goes to endless computation. I can resolve my issue by using integrate/solve but I wonder what is going on with dsolve and if it is something you might be interested to take a look at.\n\nHere is some code to show the problem:\n```python\nimport sympy\nfrom sympy import *\nt,a,b,c, t_ref, z, C1= symbols(\"t a b c t_ref z C1\")\nf = Function(\"f\")(t)\nde = Eq(f.diff(t), -a*b*exp(a*t)*exp(-a*c))\nde\ninitial_condition = Eq(f.subs(t,t_ref), z)\ninitial_condition\nprint(\"=== using integrate + solve ===\")\ngeneral_solution = de.rhs.integrate(t) + C1\nEq(f, general_solution)\nC1_sol = solve(Eq(general_solution.subs(t, t_ref), z), C1)[0]\nEq(C1, C1_sol)\nsolution = general_solution.subs(C1, C1_sol)\nEq(f,simplify(solution))\nprint(\"=== using integrate + solve ===\")\ndsolve(de, f, ics={initial_condition.lhs: initial_condition.rhs})\n# infinite computation\n```\nOn a console, I end up with the following:\n```python\n>>> import sympy\n>>> from sympy import *\n>>> t,a,b,c, t_ref, z, C1= symbols(\"t a b c t_ref z C1\")\n>>> f = Function(\"f\")(t)\n>>> de = Eq(f.diff(t), -a*b*exp(a*t)*exp(-a*c))\n>>> de\nd                -a⋅c  a⋅t\n──(f(t)) = -a⋅b⋅ℯ    ⋅ℯ\ndt  \n>>> initial_condition = Eq(f.subs(t,t_ref), z)\n>>> initial_condition\nf(t_ref) = z\n>>> print(\"=== using integrate + solve ===\")\n=== using integrate + solve ===\n>>> general_solution = de.rhs.integrate(t) + C1\n>>> Eq(f, general_solution)\n               -a⋅c  a⋅t\nf(t) = C₁ - b⋅ℯ    ⋅ℯ\n>>> C1_sol = solve(Eq(general_solution.subs(t, t_ref), z), C1)[0]\n>>> Eq(C1, C1_sol)\n        -a⋅c + a⋅t_ref\nC₁ = b⋅ℯ               + z\n>>> solution = general_solution.subs(C1, C1_sol)\n>>> Eq(f,simplify(solution))\n       ⎛     a⋅t      a⋅t_ref      a⋅c⎞  -a⋅c\nf(t) = ⎝- b⋅ℯ    + b⋅ℯ        + z⋅ℯ   ⎠⋅ℯ\n>>> print(\"=== using integrate + solve ===\")  \n=== using integrate + solve ===\n>>> dsolve(de, f, ics={initial_condition.lhs: initial_condition.rhs})  # infinite computation\n```\nThanks,\n\n-- \nNicolas\n"
+}

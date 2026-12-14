@@ -1,0 +1,16 @@
+{
+  "number": 14492,
+  "title": "over dot is not centered with mpprint() on symbols with subscripts",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics",
+    "printing"
+  ],
+  "created_at": "2018-03-13T07:35:25Z",
+  "updated_at": "2022-03-26T20:25:11Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/14492",
+  "body": "This is probably a superset of https://github.com/sympy/sympy/issues/14425\n\nAs stated in the above issue, mpprint does not print dot notation above greek letters.\n\nAdditionally, mpprint does not print dot notation above non-basic letters. For example:-\n\n    mpprint(diff(dynamicsymbols('o_1')))\n\nwill only print \"o_1\", without dot notation"
+}

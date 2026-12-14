@@ -1,0 +1,15 @@
+{
+  "number": 14729,
+  "title": "Autowrap compilation fails with power in helper function input.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.autowrap"
+  ],
+  "created_at": "2018-05-21T06:47:24Z",
+  "updated_at": "2018-05-30T15:33:56Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/14729",
+  "body": "#### Setup:\n```\n>>> import sympy\n>>> import sympy.utilities.autowrap\n>>> from sympy.abc import *\n>>> fu = sympy.Function('fu')\n```\n#### Behaviour with other operations in function input:\n```\n>>> sympy.utilities.autowrap.autowrap(fu(a+b), helpers=['fu', s, [s]], backend='cython')(a=2, b=3)\n5.0\n>>> sympy.utilities.autowrap.autowrap(fu(a/b), helpers=['fu', s*2, [s]], backend='cython')(a=2, b=3)\n1.3333333333333333\n```\n#### GCC error with `sympy.power.Pow()` in function input:\n```\n>>> sympy.utilities.autowrap.autowrap(fu(a**b), helpers=['fu', s, [s]], backend='cython')(a=2, b=3)\n(...)\nwrapped_code_18.c: In function ‘autofunc’:\nwrapped_code_18.c:10:27: error: invalid type argument of unary ‘*’ (have ‘double’)\n    autofunc_result = fu(a**b);\n                           ^~\nerror: command 'gcc' failed with exit status 1\n>>> sympy.utilities.autowrap.autowrap(fu(1+a**b), helpers=['fu', s, [s]], backend='cython')(a=2, b=3)\n(...)\nwrapped_code_4.c: In function ‘autofunc’:\nwrapped_code_4.c:10:27: error: invalid type argument of unary ‘*’ (have ‘double’)\n    autofunc_result = fu(a**b + 1);\n                           ^~\nerror: command 'gcc' failed with exit status 1\n```\n"
+}

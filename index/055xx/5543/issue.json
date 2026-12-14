@@ -1,0 +1,18 @@
+{
+  "number": 5543,
+  "title": "even function and odd function assumptions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "assumptions",
+    "core",
+    "imported"
+  ],
+  "created_at": "2011-06-03T13:48:15Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/5543",
+  "body": "```\nThis was already requested in issue 4883 and issue 5396 .  It would be nice to be able to assume (and also ask if) a function is even or odd, i.e., f(-x) == f(x) or f(-x) == -f(x), respectively.  This should only be implemented in the new assumptions.\n```\n\nOriginal issue for #5543: http://code.google.com/p/sympy/issues/detail?id=2444\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

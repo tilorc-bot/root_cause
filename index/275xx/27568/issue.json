@@ -1,0 +1,16 @@
+{
+  "number": 27568,
+  "title": "Simple piecewise integral result does not simplify nicely",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "integrals.meijerg"
+  ],
+  "created_at": "2025-02-08T01:41:07Z",
+  "updated_at": "2025-03-01T13:01:53Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/27568",
+  "body": "The following example comes from [a paper about Maple's assumption system][1]. Consider:\n\n$$\\int_{0}^{\\infty} x e^{-ax} dx = \n\\begin{cases}\n  \\frac{1}{a^2}, & \\text{if } a > 0, \\\\\n  \\infty, & \\text{otherwise}\n\\end{cases}$$\n\nIf we know $a = b^2$ where $b$ is a real number, we can infer $a > 0$ and simplify the piecewise formula to $\\frac{1}{a^2}$ . However, SymPy is currently not able to make this simplification:\n\n```python\n>>> from sympy import symbols, integrate, oo, exp, pprint\n>>> x, b = symbols('x b', real=True)\n>>> a = b**2\n>>> integral = integrate(x * exp(-a * x), (x, 0, oo))\n>>> pprint(integral)\n⎧     1                        π\n⎪     ──        for │arg(b)│ < ─\n⎪      4                       4\n⎪     b                         \n⎪                               \n⎪∞                              \n⎨⌠                              \n⎪⎮      2                       \n⎪⎮    -b ⋅x                     \n⎪⎮ x⋅ℯ      dx     otherwise    \n⎪⌡                              \n⎪0                              \n⎩         \n```\n\nIf a is assumed to be positive, zero, or negative, the integral simplifies in a nice way: \n```python\n>>> x = symbols('x', real=True)\n>>> a = symbols('a', real=True, positive=True)\n>>> integrate(x * exp(-a * x), (x, 0, oo))\na**(-2)\n>>> a = symbols('a', real=True, zero=True)\n>>> integrate(x * exp(-a * x), (x, 0, oo))\noo\n>>> a = symbols('a', real=True, negative=True)\n>>> integrate(x * exp(-a * x), (x, 0, oo))\noo\n```\nHowever, if a is assumed to be nonpositive, this doesn't work:\n```python\n>>> a = symbols('a', real=True, nonpositive=True)\n>>> pprint(integrate(x * exp(-a * x), (x, 0, oo)))\n⎧     1                       π\n⎪     ──       for │arg(a)│ < ─\n⎪      2                      2\n⎪     a                        \n⎪                              \n⎨∞                             \n⎪⌠                             \n⎪⎮    -a⋅x                     \n⎪⎮ x⋅ℯ     dx     otherwise    \n⎪⌡                             \n⎩0     \n```\n\n**References**\n\n1) Weibel, T., Gonnet, G.H. (1993). An assume facility for CAS, with a sample implementation for Maple. In: Fitch, J. (eds) Design and Implementation of Symbolic Computation Systems. DISCO 1992. Lecture Notes in Computer Science, vol 721. Springer, Berlin, Heidelberg. https://doi.org/10.1007/3-540-57272-4_27\n\n\n\n[1]: https://link.springer.com/chapter/10.1007/3-540-57272-4_27"
+}

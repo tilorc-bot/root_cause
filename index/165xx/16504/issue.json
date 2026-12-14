@@ -1,0 +1,13 @@
+{
+  "number": 16504,
+  "title": "Allow matrix with shape (1, 1) to multiply any matrix shape?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2019-03-30T20:54:24Z",
+  "updated_at": "2022-01-22T17:04:16Z",
+  "closed_at": null,
+  "comments": 61,
+  "url": "https://github.com/sympy/sympy/issues/16504",
+  "body": "Matrices with shape `(1, 1)` may be seen as scalars. They might be allowed to multiply any other matrix without raising `ShapeError`.\n\nSimilarly matrices of shape `(k, 1)` may also be allowed to multiply any other matrix?"
+}

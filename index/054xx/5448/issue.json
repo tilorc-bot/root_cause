@@ -1,0 +1,17 @@
+{
+  "number": 5448,
+  "title": "Match p**(s-x) for s!=x should return p=x",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "core",
+    "imported"
+  ],
+  "created_at": "2011-05-08T20:23:12Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/5448",
+  "body": "```\n(p**(s-x)).match(1) == {p:1} #for s=Wild('s', exclude=[x])\n```\nA first draft patch for this issue is provided (although commented) for revision and comments in patch for issue #5446 .\n\nOnly two test fails, one provided by me, and the problem is that this patch changes the output of simplify (adding minus sign at the beginning) and one related to the evaluation of an infinite sum in which a division by zero is raised.\n\nOriginal issue for #5448: http://code.google.com/p/sympy/issues/detail?id=2349\nOriginal author: https://code.google.com/u/113978530372034429162/\nReferenced issues: #5446\nOriginal owner: https://code.google.com/u/113978530372034429162/\n"
+}

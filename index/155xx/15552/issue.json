@@ -1,0 +1,15 @@
+{
+  "number": 15552,
+  "title": "rootof fails to find solvable roots of some quartics",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2018-11-27T23:27:36Z",
+  "updated_at": "2019-01-25T01:23:38Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/15552",
+  "body": "The `rootof` function fails to find the roots of `x**4 + 4*x**1 + 1` and returns a `CRootOf` instead. It works for other quartics but not this one:\n```julia\nIn [1]: rootof(x**4 + x**2 + 1, 0)                                                                                                                            \nOut[1]: \n  1   √3⋅ⅈ\n- ─ - ────\n  2    2  \n\nIn [2]: rootof(x**4 + 4*x**2 + 1, 0)                                                                                                                          \nOut[2]: \n       ⎛ 4      2       ⎞\nCRootOf⎝x  + 4⋅x  + 1, 0⎠\n\nIn [3]: roots(x**4 + 4*x**2 + 1)                                                                                                                              \nOut[3]: \n⎧     _________         _________          ________         ________   ⎫\n⎨-ⅈ⋅╲╱ -√3 + 2 : 1, ⅈ⋅╲╱ -√3 + 2 : 1, -ⅈ⋅╲╱ √3 + 2 : 1, ⅈ⋅╲╱ √3 + 2 : 1⎬\n⎩                                                                      ⎭\n```"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 28150,
+  "title": "ask(Q.real(Pow(0, -1, evaluate=False))) gives True",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "assumptions"
+  ],
+  "created_at": "2025-06-14T19:57:19Z",
+  "updated_at": "2025-09-28T02:14:34Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/28150",
+  "body": "```python\nfrom sympy import ask, Q, Pow\nask(Q.real(Pow(0, -1, evaluate=False))) # gives True wrongly\n```\n\nI believe this behavior is a consequence of the following helper function:\nhttps://github.com/sympy/sympy/blob/e17302a7e58f564550f0517061bf9ad376e5957f/sympy/assumptions/handlers/sets.py#L232-L239"
+}

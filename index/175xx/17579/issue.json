@@ -1,0 +1,15 @@
+{
+  "number": 17579,
+  "title": "Solveset doesn't use domain",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2019-09-05T11:01:37Z",
+  "updated_at": "2021-09-08T08:00:01Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17579",
+  "body": "`solveset(sin(log(x)), x, Interval(0,1, True, False))` returns `e**(pi*n)|n in Z`, but n should be also non-positive.\n\nLooking into source code, I noticed, that there is no check against domain."
+}

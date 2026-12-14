@@ -1,0 +1,18 @@
+{
+  "number": 20359,
+  "title": "Make parse_expr() faster for large expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "core",
+    "core.sympify",
+    "parsing"
+  ],
+  "created_at": "2020-10-29T22:31:15Z",
+  "updated_at": "2020-10-30T00:01:02Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/20359",
+  "body": "```\nIn [1]: %time a = sympify(' + '.join(['x%i' % i for i in range(1000)]))\nCPU times: user 4.64 s, sys: 20.3 ms, total: 4.66 s\nWall time: 4.68 s\n\nIn [2]: %time a = sympify(' & '.join(['x%i' % i for i in range(1000)]))\nCPU times: user 46.8 s, sys: 165 ms, total: 47 s\nWall time: 47.1 s\n```\n\n```\nIn [1]: %time a = And(*[Symbol(\"x%i\" % i) for i in range(1000)])\nCPU times: user 178 ms, sys: 2.21 ms, total: 180 ms\nWall time: 179 ms\n\nIn [2]: %time a = Add(*[Symbol(\"x%i\" % i) for i in range(1000)])\nCPU times: user 44.4 ms, sys: 3.06 ms, total: 47.4 ms\nWall time: 51.4 ms\n```\n\nThe problem is that things get parsed pairwise, which then have to be flattened. This should itself be faster, but the parser can at least work around this by unflattening manually. \n\nI think And is slow because of the use of `ordered`. I've talked about this on other issues, but we should figure out how to remove this. `ordered` calls in the core slow things down a lot. "
+}

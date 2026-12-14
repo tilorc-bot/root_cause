@@ -1,0 +1,16 @@
+{
+  "number": 7428,
+  "title": "Ability to shrink latex output.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "IPython",
+    "printing.latex"
+  ],
+  "created_at": "2014-04-22T03:19:29Z",
+  "updated_at": "2019-04-07T20:40:25Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/7428",
+  "body": "This is a handy function for ipython notebooks:\n\n``` python\nfrom IPython.display import Latex\ndef shrink_latex(expr, tiny=False):\n    if tiny:\n        size='\\\\tiny'\n    else:\n        size='\\\\small'\n    return Latex('$'+size+sympy.latex(expr)+'$')\n```\n"
+}

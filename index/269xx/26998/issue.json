@@ -1,0 +1,13 @@
+{
+  "number": 26998,
+  "title": "Custom Function defining distributive property for operator",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-08-26T00:48:24Z",
+  "updated_at": "2024-08-26T16:26:12Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26998",
+  "body": "I'm writing a custom function where I want any derivative acting on the function to be distributed to the arguments of the function. \n\nFrom the example here: https://docs.sympy.org/latest/guides/custom-functions.html#custom-functions-differentiation\nIt's not clear how to do that. \n\nFirst, it's definitely not clear how to obtain the symbol the function is to be differentiated by. What is the point of having `argindex`, if the function can have multiple symbols in one argument? \n\nFor example, say I have a function: \n\n```\nclass SomeFun(Function):\n    @classmethod\n\n    def eval(cls, x, y=1, *args):\n        return None\n    \n    #if derivative is taken it should be distributed to the inside argument\n    # def fdiff(self, argindex=1):\n    #     # argindex indexes the args, starting at 1\n    #     return SomeFun(diff(self.args[0], differentiate_by_this_symbol))\n    \n    \n    def _latex(self, printer):\n        m = self.args\n        ms = '' \n        for ar in m[:-1]:\n            ms = ms + printer._print(ar) + \",\" \n        ms = ms + printer._print(m[-1])\n        \n        return r'\\sum{\\left( %s \\right)}' % (ms)\n```\n\nWhat I want is that the following:\n\n`diff( SomeFun(x*t*tau0+c*chi0), chi0) `\n\nshould give: \n\n`SomeFun( diff(   x*t*tau0+c*chi0), chi0  )  )`\n"
+}

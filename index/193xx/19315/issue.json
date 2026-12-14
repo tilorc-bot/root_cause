@@ -1,0 +1,15 @@
+{
+  "number": 19315,
+  "title": "lambdify with multiple variables and numpy linspaces?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2020-05-14T22:06:35Z",
+  "updated_at": "2020-05-15T06:48:58Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/19315",
+  "body": "Hi! When I execute the following code, I get a result with shape (101,) instead (101,101) as I expect. What's wrong ? It works fine with just 1 variable. I tried using array(range_array) but i get the same result\n\n`expr = 2*x**2+3*y+1\nexpr_lbda = lambdify((x, y), expr, 'numpy')\nrange_array_x = np.linspace(-10,10,101)\nrange_array_y = np.linspace(-5,5,101)\nexpr_array = expr_lbda(range_array_0, range_array_1)\nprint(expr_array.shape)`"
+}

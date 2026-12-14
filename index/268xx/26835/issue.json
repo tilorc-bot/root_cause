@@ -1,0 +1,15 @@
+{
+  "number": 26835,
+  "title": "Failure to simplify 2*sin(a/2)*cos(a/2) when other factors are involved",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2024-07-19T08:40:24Z",
+  "updated_at": "2024-07-19T09:19:39Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26835",
+  "body": "`2*sin(a/2)*cos(a/2)` on its own gets simplified to `sin(a)` as it should. But multiplying this expression by other unrelated factors breaks this simplification. \n\n```python\nfrom sympy import symbols, sin, cos, simplify\n\na, b, c = symbols(\"a b c\", real=True)\n\nprint(simplify(2*sin(a/2)*cos(a/2))) # sin(a) -> good\n\nprint(simplify(2*sin(a/2)*cos(a/2)*c*b)) # b*c*sin(a) -> good\n\nprint(simplify(2*sin(a/2)*cos(a/2)*cos(c)*cos(b))) # 2*sin(a/2)*cos(a/2)*cos(b)*cos(c)\n                                                   # but should be simplified to\n                                                   # sin(a)*cos(b)*cos(c)\n```"
+}

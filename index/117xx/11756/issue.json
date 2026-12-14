@@ -1,0 +1,15 @@
+{
+  "number": 11756,
+  "title": "integrate don't return constant",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2016-10-23T02:40:12Z",
+  "updated_at": "2021-02-05T11:04:55Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/11756",
+  "body": "Hi all, well the actual integrate function don't returns the constant:\n\n```\n>>> integrate(x, x)\nx**2/2\n```\n\nobvs, if the user send an interval of integration shouldn't exist the constant.\n\nWell, would be great return a constant with the 'constant' assumption proposed here https://github.com/sympy/sympy/issues/8760\nAnd maybe can choose in the integrate the constant name...\n\nThx. Cya.\n"
+}

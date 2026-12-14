@@ -1,0 +1,16 @@
+{
+  "number": 30533,
+  "title": "`LRASolver` is not modular enough",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "logic.algorithms"
+  ],
+  "created_at": "2026-09-18T02:41:04Z",
+  "updated_at": "2026-09-18T02:58:30Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30533",
+  "body": "Currently much of the preprocessing and validation logic for inequalities is split between `LRASolver.from_encoded_cnf` in the logic module and various helper functions in `assumptions.lra_satask`. This makes it a lot harder to change the way preprocessing and validation happens because you have to simultaneously think about two files in different modules. \n\nIn my opinion, the logic module should not depend on the assumptions module at all. And it shouldn't ever have to process sympy expressions as that should be the responsibility of the assumptions module. In particular, these imports in `logic.algorithms.lra_theory.py` should be removed and the code should be refactored to work without them:\n```python\nfrom sympy.assumptions import Predicate\nfrom sympy.assumptions.assume import AppliedPredicate\nfrom sympy.assumptions.ask import Q\nfrom sympy.core import Dummy\nfrom sympy.core.mul import Mul\nfrom sympy.core.add import Add\nfrom sympy.core.relational import Eq, Ge, Gt, Le, Lt\n```\n\nInformation about inequalities still needs to be passed down to `LRASolver` somehow. I think some new object should be defined in `lra_theory.py` that contains the least amount of information possible should be used. In particular, I think it only needs three parameters:\n- `terms`, an array of tuples each with a symbol or expression and a coefficient\n- `constant`, the constant coefficient\n- `strict`, whether it was a strict inequality (e.g. `0 > x`) or a non strict inequality (e.g. `0 >= x`)\nWhether it was a less than or a greater than inequality doesn't need to be conveyed as greater than inequalities can be converted to less than inequalities. \n\nActually, I think we might need to handle equalities and disequalities as a special case. I think disequalities might be forbidden but I forget why. There was something confusing about how equalities and disequalities need to be handled. "
+}

@@ -1,0 +1,15 @@
+{
+  "number": 21842,
+  "title": "Expr.match fails for unevaluated expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2021-08-08T23:22:10Z",
+  "updated_at": "2021-08-08T23:22:18Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/21842",
+  "body": "From SO:\nhttps://stackoverflow.com/questions/68702235/need-help-understanding-weird-replace-behaviour/68705358#68705358\n\nPattern matching like this works fine:\n```python\nIn [10]: k = Symbol('k')\n    ...: a = Wild('a')\n    ...: b = Wild('b')\n\nIn [11]: (sin(1)**2).match(sin(a)*sin(b))\nOut[11]: {a: 1, b: 1}\n```\nHowever this fails:\n```python\nIn [12]: (binomial(k, 1, evaluate=False)**2).match(binomial(k, a)*binomial(k, b))\n```\nIf we make our own new binomial class it works:\n```python\nIn [13]: class Binomial(Function):\n    ...:     pass\n    ...: \n\nIn [14]: (Binomial(k, 1, evaluate=False)**2).match(Binomial(k, a)*Binomial(k, b))\nOut[14]: {a: 1, b: 1}\n```\nThe problem is that `binomial(k, 1, evaluate=False)` is an unevaluated object that does not satisfy the func-args invariant:\n```python\nIn [15]: expr = binomial(k, 1, evaluate=False)\n\nIn [16]: expr\nOut[16]: \n⎛k⎞\n⎜ ⎟\n⎝1⎠\n\nIn [17]: expr.func(*expr.args)\nOut[17]: k\n\nIn [18]: expr.func(*expr.args) == expr\nOut[18]: False\n```\nWhen an object does not satisfy the func-args invariant any attempt to rebuild the object will evaluate to something else e.g.:\n```python\nIn [24]: expr\nOut[24]: \n⎛k⎞\n⎜ ⎟\n⎝1⎠\n\nIn [25]: expr.xreplace({k:t})\nOut[25]: t\n\nIn [26]: expr.subs(k, t)\nOut[26]: t\n```\nIn this case it is the call to `xreplace` here that triggers evaluation:\nhttps://github.com/sympy/sympy/blob/8daad340791cc41707cc1b2b989ce4a9b6c15e75/sympy/core/operations.py#L280\n\nIt is not safe to use `xreplace` in that way (really I think that's a bug in xreplace #9925, #17280) but until that is fixed it is not safe to use `xreplace` in the way that the `match` code does so it should be changed to use something else."
+}

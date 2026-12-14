@@ -1,0 +1,15 @@
+{
+  "number": 19394,
+  "title": "parse_expr: TypeError as_coeff_Mul() missing 1 required positional argument: 'self'",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing"
+  ],
+  "created_at": "2020-05-22T00:25:38Z",
+  "updated_at": "2020-08-12T11:54:48Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19394",
+  "body": "`parse_expr` raises this error when trying to parse a simple expression:\n\n```\n~\\Anaconda3\\lib\\site-packages\\sympy\\core\\mul.py in flatten(cls, seq)\n    198             assert not a is S.One\n    199             if not a.is_zero and a.is_Rational:\n--> 200                 r, b = b.as_coeff_Mul()\n    201                 if b.is_Add:\n    202                     if r is not S.One:  # 2-arg hack\n\nTypeError: as_coeff_Mul() missing 1 required positional argument: 'self'\n```\n\n## Recreation of Error\nI encountered this when trying to define a system of differential equations, though it doesn't have much to do with the nature of the equations. Simpy should be able to handle these sorts of expressions quite simply. \n\n```python\nfrom sympy.parsing.sympy_parser import parse_expr\n\ndSdt = \"-1 * beta * s * i\"\ndIdt = \"beta * s * i - nu * i\"\ndRdt = \"nu * i\"\n\nparse_expr(dSdt)\n```"
+}

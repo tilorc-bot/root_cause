@@ -1,0 +1,16 @@
+{
+  "number": 21150,
+  "title": "Deprecate Theano printer",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Deprecation Removal",
+    "printing"
+  ],
+  "created_at": "2021-03-22T22:05:09Z",
+  "updated_at": "2025-04-15T12:16:38Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/21150",
+  "body": "Theano development officially ended and the project has been succeeded by a fork named [Aesara](https://github.com/pymc-devs/aesara).  The [README](https://github.com/Theano/Theano/blob/8e9611715b33672d4b65b3fe232988c4adac970a/README.rst) in the official Theano repository confirms this.\n\nThis issue proposes the deprecation and removal of the Theano printer code in SymPy.\n\nNew Aesara printing code will take the place of the deprecated Theano code, so that once a user has updated their Theano code to work with Aesara, the SymPy Aesara printer can be used in exactly the same way as the old Theano printer.  The only change involved is a simple name change from `theano` to `aesara` (e.g. `AesaraPrinter`, `aesara_code`, `aesara_function` in `sympy.printing.aesaracode`).\n\nOnce the new Aesara printing code has been merged and the deprecation period is over, the files `sympy.printing.theanocode` and `sympy.printing.tests.test_aesaracode` can be removed.\n\nN.B.: There is a related discussion [here](https://groups.google.com/g/sympy/c/Z6WWUuVFH6c/)."
+}

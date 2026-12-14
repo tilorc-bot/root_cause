@@ -1,0 +1,15 @@
+{
+  "number": 23260,
+  "title": "Hermite normal form works in a strange way",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2022-03-20T02:47:36Z",
+  "updated_at": "2022-03-21T21:58:26Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23260",
+  "body": "It works flipped and transposed, and this part isn't documented. It took me really really long to figure it out. \n\nHere's the expected result of what's commonly understood as the [Hermite normal form](https://en.wikipedia.org/wiki/Hermite_normal_form). This is the row-style HNF. Notably, [MATLAB](https://www.mathworks.com/help/symbolic/hermiteform.html) and [Sagemath](https://doc.sagemath.org/html/en/reference/matrices/sage/matrix/matrix_integer_dense.html#sage.matrix.matrix_integer_dense.Matrix_integer_dense.hermite_form) work this way. \nInput: \n`[[12, 19, 28, 34], [19, 30, 44, 53]]`\nOutput: \n`[[1, 0, -4, -13], [0, 1, 4, 10]]`\n\nThere's also the column-style HNF, which works like this. \nInput: \n`[[12, 19], [19, 30], [28, 44], [34, 53]]`\nOutput: \n`[[1, 0], [0, 1], [-4, 4], [-13, 10]]`\n\nWith Sympy, the only way to find the expected result is like this. \nInput: \n`[[34, 53], [28, 44], [19, 30], [12, 19]]`\nOutput: \n`[[10, -13], [4, -4], [1, 0], [0, 1]]`\n\nThat's to say I feel like using\n`hermite_normal_form (Matrix (A))`\nbut I have to type\n`np.flip (hermite_normal_form (Matrix (np.flip (A)).T).T))`\n\nSuggestions: \nPlease add the option to make it work the good way (preferably making it default) and the current behavior should be documented clearly. "
+}

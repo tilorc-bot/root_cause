@@ -1,0 +1,15 @@
+{
+  "number": 13478,
+  "title": "Mutable arrays don't support slice assignment",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2017-10-18T14:39:14Z",
+  "updated_at": "2019-02-28T00:27:57Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/13478",
+  "body": "See: https://stackoverflow.com/questions/46796005/type-error-in-sympy-when-using-tensor-arrays/46812789#46812789"
+}

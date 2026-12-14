@@ -1,0 +1,15 @@
+{
+  "number": 19553,
+  "title": "brianchon's theorem ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2020-06-14T11:22:50Z",
+  "updated_at": "2020-06-15T22:18:55Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19553",
+  "body": "Would it be a good idea to add an extra functionality to the conic sections? The diagonals of the polygons and more specifically hexagons that are circumscribed around  a conic section meet at a single point inside that conic section. I was thinking that a class inside geometry/ellipse to find that point for such cases would be an interesting addition."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 17485,
+  "title": "expression fails with InconsistentAssumptions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2019-08-22T16:06:51Z",
+  "updated_at": "2019-08-22T16:08:01Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17485",
+  "body": "Same error as in #13298 but I have not determined if the origin is the same. The following expression is what remains of what was a larger expression. This more-minimal failing example will generate an InconsistentAssumptions error about 1/4 of the time and the inconsistency is in the imaginary attribute of something:\n\n```python\nPiecewise((nan, ITE(ceiling(oo/c) <= 0, True, ITE(c > 0, False, ITE(c > 0,  (oo*c <= 0) , True)))))\n...\nsympy.core.facts.InconsistentAssumptions: {\n        algebraic: False,\n        commutative: True,\n        complex: False,\n        composite: False,\n        even: False,\n        extended_negative: None,\n        extended_positive: None,\n        extended_real: None,\n        finite: None,\n        imaginary: False,\n        infinite: None,\n        integer: False,\n        irrational: False,\n        negative: False,\n        nonnegative: False,\n        nonpositive: False,\n        nonzero: False,\n        odd: False,\n        positive: False,\n        prime: False,\n        rational: False,\n        real: False,\n        transcendental: False,\n        zero: False}, imaginary=True\n```\nWhen it passes it gives\n```python\nPiecewise((nan, c <= 0))\n```"
+}

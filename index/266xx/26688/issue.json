@@ -1,0 +1,13 @@
+{
+  "number": 26688,
+  "title": "Access `objects.inv` of old sympy versions for intersphinx",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-06-09T14:14:27Z",
+  "updated_at": "2025-02-17T17:25:03Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/26688",
+  "body": "The `/latest` docs have already been updated to `1.13.0rc1`, but the latest installable sympy version is still `1.12.1`. This breaks intersphinx if using classes that have been moved in `1.13`.\n\nFor example, our CI uses the latest version of sympy: `1.12.1`. It loads `objects.inv` from  https://docs.sympy.org/latest/objects.inv, which is version  `1.13.0rc1`. This breaks our docs build, as `sympy.MatrixBase` has moved in `1.13`:\n\n```\nWARNING: py:class reference target not found: sympy.matrices.matrices.MatrixBase\n```\n\nTwo questions:\n1. Shouldn't the `/latest` docs always point to the latest installable version?\n2. Should there be a standardized way to access old `objects.inv` of all sympy versions?\n\nThanks!\n\n\n"
+}

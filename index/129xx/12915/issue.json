@@ -1,0 +1,15 @@
+{
+  "number": 12915,
+  "title": "make is_convergent more robust wrt Piecewise cond testing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2017-07-08T13:48:25Z",
+  "updated_at": "2018-02-08T20:11:57Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/12915",
+  "body": "A very [fragile piece of code exists](https://github.com/sympy/sympy/blob/master/sympy/concrete/summations.py#L410) in `Sum.is_convergent` where a condition of a Piecewise argument is being tested to see if it involves a range going to infinity. The former test was a check for a relational involving \">\". But '-n < 1' was not detected (even though it represents n > 1) so the convergence test gave a wrong result. Now, the test is more robust but will fail if a condition is an unevaluated empty set (`And(x>1, x<0)`) or if it is multivariate (`x > y`)."
+}

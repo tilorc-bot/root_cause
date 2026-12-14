@@ -1,0 +1,15 @@
+{
+  "number": 19752,
+  "title": "gammasimp can be improved for integer variables",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-07-12T14:40:12Z",
+  "updated_at": "2020-07-12T14:40:28Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19752",
+  "body": "For `a1, b1` being `integers`:\n\n```\nIn [113]: y1\nOut[113]:\nGamma(a1)*Gamma(1 - a1)\n-----------------------\nGamma(b1)*Gamma(1 - b1)\n\nIn [114]: y1.gammasimp()\nOut[114]:\nGamma(a1)*Gamma(1 - a1)\n-----------------------\nGamma(b1)*Gamma(1 - b1)\n```\n\nIdeally, this should be `(-1)**(a1 - b1)` rather being unevaluated. \n\nSo, I think `gammasimp` can be improved for such cases."
+}

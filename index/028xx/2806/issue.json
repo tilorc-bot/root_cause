@@ -1,0 +1,16 @@
+{
+  "number": 2806,
+  "title": "Clean up Sphinx documentation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "Easy to Fix"
+  ],
+  "created_at": "2014-01-19T21:52:23Z",
+  "updated_at": "2020-01-31T05:17:05Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/2806",
+  "body": "The Sphinx documentation has some old documents that should either be removed, or moved somewhere more logical, namely, the [gotchas page](http://docs.sympy.org/0.7.4.1/gotchas.html), which is mostly duplicated by the [tutorial's gotchas page](http://docs.sympy.org/0.7.4.1/tutorial/gotchas.html), and the so-called \"[user's guide](http://docs.sympy.org/0.7.4.1/tutorial/gotchas.html)\", which probably can be dumpped entirely. \n"
+}

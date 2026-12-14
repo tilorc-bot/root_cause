@@ -1,0 +1,13 @@
+{
+  "number": 28218,
+  "title": "Expr.round is not robust to `x.as_real_imag()[0].is_extended_real` returning `None`, `x.as_real_imag()[1].equals(0)`, and `x == x.as_real_imag()[0]` (RecursionError: maximum recursion depth exceeded in comparison)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-07-08T04:01:05Z",
+  "updated_at": "2025-07-08T04:27:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/28218",
+  "body": "https://github.com/sympy/sympy/blob/c0adb406785d80e9b4bbe1f0c95e7357f371bb53/sympy/core/expr.py#L3889-L3894\nis an infinite recursion loop if `x.as_real_imag()[0].is_extended_real` returns `None`, `x.as_real_imag()[1]` is `False`, and `x == x.as_real_imag()[0]`.  This was caught by uncommenting the operator.pow in https://github.com/sympy/sympy/pull/17190.\n\nExamples that trigger this:\n```python\nfrom sympy import *\npi % acos(pi)\nint(pi / acos(pi))\n(pi / acos(pi)).round()\n(pi / acos(pi)).as_real_imag()[0].round()\n(pi*re(acos(pi))/(re(acos(pi))**2 + im(acos(pi))**2)).round()\n```\nNote the sequence:\n```python\nx0 = pi / acos(pi)\nx1 = x0.as_real_imag()[0] # pi*re(acos(pi))/(re(acos(pi))**2 + im(acos(pi))**2)\n(x1, 0) == x1.as_real_imag() # True\nx1.as_real_imag()[0].is_extended_real # None\n```\nI propose that (a) an `assert` should be added to `round` before the recursive call that `r != x` (or an `if` and a warning), and (b) `is_extended_real` should be fixed so that `x.as_real_imag()[0].is_extended_real` is always `True`.   (This would also be a good test to add to something like #17190.)"
+}

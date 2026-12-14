@@ -1,0 +1,17 @@
+{
+  "number": 6437,
+  "title": "API for expand methods to go all the way",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "core",
+    "imported"
+  ],
+  "created_at": "2012-07-29T07:09:23Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6437",
+  "body": "This was discussed https://github.com/sympy/sympy/pull/1431 .  To quote from there:\n\nSo now I think what we should do is develop some kind of API for expand going all the way with hints. Maybe objects could define _could_expand_hint methods that would return True if the hint expansion could still happen. Then expand could rerun hints until they give False. For example, Mul._could_expand_mul would be something like return any(isinstance(i, Add) for i in self.args).\n\nThen there's the question of ordering of hints. Should we provide a framework for hints to set themselves as higher priority than other hints (e.g., multinomial should come before mul so that `expand(x*(x + 1)**2)` works)? There's a question of what that API would look like and how we would consistently break ties.\n\nNote that currently the polys _dict_from_expr has a custom routine to do this for mul and multinomial.  Also note that the situation for mul is actually a little more complicated due to fractions (see issue #5919 ).\n\nOriginal issue for #6437: http://code.google.com/p/sympy/issues/detail?id=3338\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #5919\n"
+}

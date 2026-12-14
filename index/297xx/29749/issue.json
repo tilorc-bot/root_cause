@@ -1,0 +1,15 @@
+{
+  "number": 29749,
+  "title": "Typing: seeingly inconsistent Number types",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2026-05-06T16:44:52Z",
+  "updated_at": "2026-05-06T23:19:13Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/29749",
+  "body": "AlgebraicNumber has the property is_number=True but isn't a subclass of Number.\nShould AlgebraicNumber subclass Number rather than Expr?\n\n\nAlso, I notice, perhaps ironically, that `class NaN` also gets `is_number=True` and also subclasses Number.\nShould NaN subclass Expr rather than Number and also be is_number=False?\n\nI realize me calling out NaN (not a number) might just be a case of me being overly pedantic and I admittedly don't know what the practical implications are of either of these potential changes are."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 20075,
+  "title": ".evalf(#) drops trailing zeroes even if the digits are requested.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2020-09-12T20:56:58Z",
+  "updated_at": "2020-09-13T18:58:39Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/20075",
+  "body": ".evalf(number of digits) drops trailing zeros even when the user requests the digits. As a scientist where I sometimes use this to display significant digits, I consider this to be the wrong behavior. \n\nIn the example below only the **1st and last results are what I consider correct**. I think this is a bug.\n```\n# evalf simple test\nvar('a')\ntest = a*3.72001\nprint(test.evalf(3))\nprint(test.evalf(4))\nprint(test.evalf(5))\nprint(test.evalf(6))\n```\nreturns:\n```\n3.72*a\n3.72*a\n3.72*a\n3.72001*a\n```"
+}

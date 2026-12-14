@@ -1,0 +1,15 @@
+{
+  "number": 29825,
+  "title": "Support Lagrange multipliers and Kane's noncontributing forces in MethodBase",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics"
+  ],
+  "created_at": "2026-06-03T04:34:51Z",
+  "updated_at": "2026-06-03T04:40:56Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/29825",
+  "body": "As a follow up to #29815 we should add unifying methods/attributes for exposing and/or manipulating Lagrange multipliers and Kane's auxiliary equations for noncontributing loads.\n\nWe should be able to support both things simultaneously for all classes.\n\nHere are some scrap notes from code taken from early commits in #29815 for later reference. The ideas are not fully solidified:\n\n```python\n    # KanesMethod: NA\n    # LagrangesMethod: (attr) lam_vec\n    # JointsMethod: NA\n    # System: NA\n    # TODO : Add to all methods or only have on Lagrange/TMT?\n    # TODO : This is not a great name. Better is lam or lagrange_multipliers or\n    # lambda or even l.\n    #@property\n    #@abstractmethod\n    def _lam_vec(self):\n        \"\"\"Column matrix of Lagrange multipliers.\"\"\"\n        pass\n\n    @property\n    #@abstractmethod\n    def _mass_matrix_aug(self):\n        \"\"\"Returns the mass matrix augmented when Lagrange multipliers and/or\n        noncontributing forces are included in the system.\n\n        M in M*[q''] = F\n               [lam]\n\n        M in M*[u' ] = F\n               [lam]\n\n        \"\"\"\n        \"\"\"\n        [Mk 0  0    0 ][qd ] = [Fk]\n        [0  Md Ml.T 0 ][ud ]   [Fd]\n        [0  Ml 0    0 ][lam]   [Fl]\n        [0  Mu 0    Mf][f  ]   [Ff]\n\n        \"\"\"\n        pass\n\n    @property\n    #@abstractmethod\n    def _forcing_aug(self):\n        \"\"\"Returns the augmented forcing vector when Lagrange multipliers\n        and/or noncontributing forces are included in the system.\n\n        F in M*[q''] = F\n               [lam]\n\n        F in M*[u' ] = F\n               [lam]\n        \"\"\"\n        pass\n```"
+}

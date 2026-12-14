@@ -1,0 +1,16 @@
+{
+  "number": 10015,
+  "title": "Add FiniteMultiset object",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised",
+    "utilities"
+  ],
+  "created_at": "2015-10-20T20:40:10Z",
+  "updated_at": "2019-03-20T23:09:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/10015",
+  "body": "I just used collections.Counter, and even though it bills itself as a multiset, it isn't very good. It is missing several set operations (like subset), and it has some weird quirks (like you can do `Counter(a='b')` if you want, and `list(Counter)` doesn't give you what you would want: you have to do `list(Counter.elements())`). \n\nWe should add a basic FiniteMultiset object (we could also support infinite ones too, although that gets more complicated, although we probably should call it that to open the possibility of it, and also to match the existing FiniteSet)\n\nMathematically, a multiset is the same as a set, except elements can appear multiple times (rigorously, it's a normal set where the elements are tuples `(x, n)` where `x` is the element and `n` is a positive integer representing the number of times `x` appears in the set). Our implementation should probably match that (although there are some better implementations out there that we could look at for inspiration). \n"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 10070,
+  "title": "Vector package needs printers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Easy to Fix",
+    "printing",
+    "vector"
+  ],
+  "created_at": "2015-10-29T16:58:25Z",
+  "updated_at": "2026-11-13T22:17:59Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/10070",
+  "body": "The sympy.vector package could use some custom printers to enhance the readability of the objects in different environments. Inspiration and code can be gathered from the sympy.physics.vector package.\n"
+}

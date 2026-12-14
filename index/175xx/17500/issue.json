@@ -1,0 +1,16 @@
+{
+  "number": 17500,
+  "title": "[Feature Request] allow a matrix to scalar multiply  a fraction in string",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Could Close",
+    "core.sympify"
+  ],
+  "created_at": "2019-08-24T09:25:07Z",
+  "updated_at": "2019-08-24T23:50:59Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17500",
+  "body": "Often we need to multiply a matrix by a fraction. \nBut now the matrices in sympy don't support to multiply a fraction in string format. Codes like:\n`M * \"1/2\"`\nor\n`\"1/2\" * M`\nwill raise a type error.\n\nIt would be awesome if scalar multiply a string fraction is allowed"
+}

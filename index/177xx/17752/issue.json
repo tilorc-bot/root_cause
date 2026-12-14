@@ -1,0 +1,15 @@
+{
+  "number": 17752,
+  "title": "Crashes on sympy.physics.quantum.shor.period_find",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.quantum"
+  ],
+  "created_at": "2019-10-17T22:03:19Z",
+  "updated_at": "2019-10-18T22:12:42Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17752",
+  "body": "Have a simple run like this:\n\n`period_find(7, 15)`\n\nIt will crash on the line :\n\n`qbitArray = arr + start`\n\nIt seems Python 3.7.3 does not like the syntax.\n\nI made a local change to fix that, but the next crash will be on this line:\n\n`circuit = CMod(t, a, N)*circuit`\n"
+}

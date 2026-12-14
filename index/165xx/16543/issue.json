@@ -1,0 +1,15 @@
+{
+  "number": 16543,
+  "title": "Implementation of Transposition Ciphers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "crypto"
+  ],
+  "created_at": "2019-04-02T19:36:59Z",
+  "updated_at": "2020-01-24T16:59:23Z",
+  "closed_at": null,
+  "comments": 19,
+  "url": "https://github.com/sympy/sympy/issues/16543",
+  "body": "The file /sympy/crypto/crypto.py has implementations many classic ciphers (eg. substitution cipher methods).\n\nI would like to extend this file by adding transposition cipher methods \n(Eg. [Columnar Transposition](https://en.wikipedia.org/wiki/Transposition_cipher#Columnar_transposition), \n[Rail Fence Cipher](https://en.wikipedia.org/wiki/Transposition_cipher#Rail_Fence_cipher), \n[Route Cipher](https://en.wikipedia.org/wiki/Transposition_cipher#Route_cipher)).\n\nIf this issue seems to be pertinent then I would like to be assigned this issue and work on it and adding to the crypto.py file."
+}

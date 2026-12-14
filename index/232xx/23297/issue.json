@@ -1,0 +1,15 @@
+{
+  "number": 23297,
+  "title": "CSE doesn't always extract sub-expressions in Add",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2022-03-27T13:16:39Z",
+  "updated_at": "2022-03-30T21:25:24Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/23297",
+  "body": "Since 19c715920e52337d124dda63abdc056f56ec094e I have noticed a negative change when using the CSE in SymPy. The following example should demonstrate my problem\n\nBefore 19c715920e52337d124dda63abdc056f56ec094e:\n\n```python\n>>> import sympy as sp\n>>> var = sp.symbols(\"a b c d\")\n\n>>> test = -var[0] + var[3]/9 + var[2]**2/2 + var[2]/3, -var[1] + var[3]/9 + var[2]**2/2 - var[2]/3\n>>> cse(test)\n([(x0, c/3), (x1, c**2/2 + d/9)], [-a + x0 + x1, -b - x0 + x1])\n```\n\n\nAfter 19c715920e52337d124dda63abdc056f56ec094e:\n\n```python\n>>> import sympy as sp\n>>> var = sp.symbols(\"a b c d\")\n\n>>> test = -var[0] + var[3]/9 + var[2]**2/2 + var[2]/3, -var[1] + var[3]/9 + var[2]**2/2 - var[2]/3\n>>> cse(test)\n([(x0, c/3), (x1, c**2)], [-a + d/9 + x0 + x1/2, -b + d/9 - x0 + x1/2])\n```\n\n\nThe second version does not find the replacements for the divisions and yields more complicated terms than the first old version. Thus from my perspective, the CSE has lost some of its power"
+}

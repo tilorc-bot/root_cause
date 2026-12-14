@@ -1,0 +1,13 @@
+{
+  "number": 30443,
+  "title": "wrong result: `manualintegrate(A * x / (a * x**2 + b * x + c), x)`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-09-08T16:01:09Z",
+  "updated_at": "2026-10-25T15:14:04Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30443",
+  "body": "sympy commit hash: 3cbbd286f761fce70f38a94d982b6f485cfd4fd3 (current master)\n\n---\n\n```python\nIn [1]: x, A, a, b, c = symbols('x A a b c')\n\nIn [2]: from sympy.integrals.manualintegrate import manualintegrate\n\nIn [3]: manualintegrate(A * x / (a * x**2 + b * x + c), x).subs({a: 0, b: 0, c: 3, A: 1})\nOut[3]: 0\n```\n\n---\n\nExpected:\n\n```python\nx**2 / 6\n```"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 9375,
+  "title": "Are BaseDyadics commutative? ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "NonCommutative",
+    "vector"
+  ],
+  "created_at": "2015-05-05T06:17:42Z",
+  "updated_at": "2019-03-22T00:42:06Z",
+  "closed_at": null,
+  "comments": 21,
+  "url": "https://github.com/sympy/sympy/issues/9375",
+  "body": "On SymPy master (5cbd1c2c2facba833670e1fe26c314e72daa976e):\n\n```\nfrom sympy import Symbol\nfrom sympy.vector import CoordSysCartesian\nfrom sympy.vector.dyadic import BaseDyadic\n\nN = CoordSysCartesian('N')\nq = Symbol('q')\nB = N.orient_new_axis('B', q, N.k)\n\nb1 = BaseDyadic(B.i, N.i)\nb2 = (B.i|N.i)\nassert b1 == b2  # OK\n\nprint b1.is_commutative  # returns None\nprint b2.is_commutative  # returns True\n```\n\nI'm not an expert on this topic. I'm trying to solve this because its probably the last issue on https://github.com/sympy/sympy/pull/9374 before all the tests pass with SYMPY_USE_CACHE='no'.\n\nThis issue causes `./bin/doctest -C sympy/vector/functions.py` to fail on https://github.com/sympy/sympy/pull/9374.\n"
+}

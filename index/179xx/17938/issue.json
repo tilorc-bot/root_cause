@@ -1,0 +1,16 @@
+{
+  "number": 17938,
+  "title": "No documentation for `evalf`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "core"
+  ],
+  "created_at": "2019-11-21T14:19:39Z",
+  "updated_at": "2020-03-15T18:52:27Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17938",
+  "body": "https://docs.sympy.org/latest/modules/core.html?highlight=evalf#module-sympy.core.evalf"
+}

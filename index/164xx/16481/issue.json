@@ -1,0 +1,15 @@
+{
+  "number": 16481,
+  "title": "Wrong results with .subs(x, oo)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-03-29T01:33:41Z",
+  "updated_at": "2022-02-08T14:16:24Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/16481",
+  "body": "In the following code, when substituting x for -infinity, both f and g should simplify to 1/k, but g gives the wrong result. The same issue is present in python3, sympy version 1.1.\n\n```\nimport sympy as sy\n\nprint 'SymPy version:', sy.__version__  # 1.3\n\nk = sy.Symbol('k', positive=True)\nt = sy.Symbol('t', real=True)\nx = sy.Symbol('x', real=True)\n\nf = (sy.exp(k*x - k*t) + 1) / k\ng = (sy.exp(k*(x - t)) + 1) / k\n\nprint f.subs(x, -sy.oo).simplify()  # 1/k -- correct.\nprint g.subs(x, -sy.oo).simplify()  # 1 -- incorrect.\n```"
+}

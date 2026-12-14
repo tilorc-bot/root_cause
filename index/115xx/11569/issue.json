@@ -1,0 +1,15 @@
+{
+  "number": 11569,
+  "title": "Change the way to store SymPy papers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised"
+  ],
+  "created_at": "2016-08-31T19:28:43Z",
+  "updated_at": "2020-07-15T19:51:37Z",
+  "closed_at": null,
+  "comments": 38,
+  "url": "https://github.com/sympy/sympy/issues/11569",
+  "body": "I have been updating the [Sympy Papers wiki page](https://github.com/sympy/sympy/wiki/SymPy-Papers) regularly with new papers. But I think that is reaching a point where the list is getting too big to be useful.\n\nThus, I  thought that maybe we can store the bibliographic information (more than the info that we have right now) in  a different way, maybe a .bib file. And then, we can create a script to update this wiki page. \n\nWhat do you think about it?\n"
+}

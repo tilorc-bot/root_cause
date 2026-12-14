@@ -1,0 +1,16 @@
+{
+  "number": 23784,
+  "title": "Failed docs preview actions",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "CI",
+    "Documentation"
+  ],
+  "created_at": "2022-07-16T16:40:38Z",
+  "updated_at": "2022-09-14T19:51:42Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/23784",
+  "body": "The actions queue is full of failed docs preview runs like this:\nhttps://github.com/sympy/sympy/actions/runs/2682409834\n\nI think that the trigger for the docs preview is too sensitive:\nhttps://github.com/sympy/sympy/blob/64405a4fcb9010c95617c5e8d97aa0c142e895b9/.github/workflows/docs-preview.yml#L2"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 6861,
+  "title": "don't process powers with base of 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "core",
+    "imported"
+  ],
+  "created_at": "2013-04-16T10:44:39Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6861",
+  "body": "```\n>>> powsimp(0**(x+1))\n0**(x + 1)\n>>> expand(_)\n0 <============= not true if x=-1\n>>> 0**x*0**y\n0**x*0**y\n>>> powsimp(_)\n0**(x + y)  <== not true if x = -y\n\nI'm not sure what would break, but it seems like nothing should be done to powers that have 0 and the base.\n```\n\nOriginal issue for #6861: http://code.google.com/p/sympy/issues/detail?id=3762\nOriginal author: https://code.google.com/u/117933771799683895267/\n"
+}

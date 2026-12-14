@@ -1,0 +1,15 @@
+{
+  "number": 25678,
+  "title": "bessely: series expansion not implemented for non-integer orders",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2023-09-13T13:33:06Z",
+  "updated_at": "2023-09-13T17:57:17Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25678",
+  "body": "In an isympy session (current master):\n```\nIn [4]: bessely(S(5)/3,x).series(x,0)\n---------------------------------------------------------------------------\nPoleError                                 Traceback (most recent call last)\nCell In[4], line 1\n----> 1 bessely(S(5)/3,x).series(x,0)\n\nFile /usr/lib/python3.11/site-packages/sympy/core/expr.py:3026, in Expr.series(self, x, x0, n, dir, logx, cdir)\n   3023 if x.is_positive is x.is_negative is None or x.is_Symbol is not True:\n   3024     # replace x with an x that has a positive assumption\n   3025     xpos = Dummy('x', positive=True)\n-> 3026     rv = self.subs(x, xpos).series(xpos, x0, n, dir, logx=logx, cdir=cdir)\n   3027     if n is None:\n   3028         return (s.subs(xpos, x) for s in rv)\n\nFile /usr/lib/python3.11/site-packages/sympy/core/expr.py:3034, in Expr.series(self, x, x0, n, dir, logx, cdir)\n   3032 from sympy.series.order import Order\n   3033 if n is not None:  # nseries handling\n-> 3034     s1 = self._eval_nseries(x, n=n, logx=logx, cdir=cdir)\n   3035     o = s1.getO() or S.Zero\n   3036     if o:\n   3037         # make sure the requested order is returned\n\nFile /usr/lib/python3.11/site-packages/sympy/functions/special/bessel.py:435, in bessely._eval_nseries(self, x, n, logx, cdir)\n    432         c.append(term)\n    433     return a - Add(*b) - Add(*c) # Order term comes from a\n--> 435 return super(bessely, self)._eval_nseries(x, n, logx, cdir)\n\nFile /usr/lib/python3.11/site-packages/sympy/core/function.py:731, in Function._eval_nseries(self, x, n, logx, cdir)\n    729 term = e.subs(x, S.Zero)\n    730 if term.is_finite is False or term is S.NaN:\n--> 731     raise PoleError(\"Cannot expand %s around 0\" % (self))\n    732 series = term\n    733 fact = S.One\n\nPoleError: Cannot expand bessely(5/3, _x) around 0\n```\nThe required series expansion is available at https://functions.wolfram.com/Bessel-TypeFunctions/BesselY/06/01/04/01/01/0003/\n\n\nRelated issues:\n#25664 : PR fixing a similar issue for besselk"
+}

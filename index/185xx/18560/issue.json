@@ -1,0 +1,16 @@
+{
+  "number": 18560,
+  "title": "Abstract set",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "sets"
+  ],
+  "created_at": "2020-02-03T18:57:17Z",
+  "updated_at": "2020-02-04T15:51:21Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/18560",
+  "body": "Is there any way to represent abtract sets in Sympy?\n``` \nx = Symbol('x')\nX = AbstractSet('X')  # Doesn't exist\n```\n\nUse cases could be sth. like:\n```\nset_membership = x in X  # Expecting symbolic representation x \\in X here\nset_membership.subs(X, FiniteSet(x, y, z))  # True\nset_membership.subs(X, FiniteSet(1, 2, 3))  # False\n\nabstract_sum = sympy.Sum(x, x in X)  # Expecting abstract summation here\nabstract_sum.subs(X, {1, 5, 6})  # 12\n```"
+}

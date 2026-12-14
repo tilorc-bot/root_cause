@@ -1,0 +1,15 @@
+{
+  "number": 18221,
+  "title": "[Discussion] GitHub Actions for labeling Pull Requests",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Workflow"
+  ],
+  "created_at": "2020-01-04T04:35:26Z",
+  "updated_at": "2020-03-28T07:09:05Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/18221",
+  "body": "I think it might be a good idea to set up a Github Sctions workflow to label Pull requests according to the modules they affect. It might save a lot of time for the mentainers who have to manually label a lot of Pull Requests. \n\nWe can also set up a workflow for stalled Pull Requests as per #17683 \n\nCC: @asmeurer @czgdp1807 "
+}

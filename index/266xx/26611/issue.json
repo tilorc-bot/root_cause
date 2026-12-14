@@ -1,0 +1,16 @@
+{
+  "number": 26611,
+  "title": "Inconsistent Behavior of xreplace and find_dynamicsymbols in physics.mechanics module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "physics.mechanics"
+  ],
+  "created_at": "2024-05-20T13:42:20Z",
+  "updated_at": "2024-06-06T13:27:03Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/26611",
+  "body": "\n## Context\n\nI encountered two issues while using the `xreplace` and `find_dynamicsymbols` methods in SymPy's `physics.mechanics` module. Below is a brief code used to illustrate these issues, along with the corresponding outputs and brief explanations.\n\n```python\nimport sympy as sm\nimport sympy.physics.mechanics as me\n\n# Define the reference frame\nN = me.ReferenceFrame('N')\n\n# Define the dynamicsymbols\nt = me.dynamicsymbols._t\nu1, u2, u3, u4 = me.dynamicsymbols('u1 u2 u3 u4')\nq3, q4 = me.dynamicsymbols('q3 q4')\n\n# Define the constants\na, c, d = sm.symbols('a c d')\n\n# Define the velocity vector N_v_Ao\nvel_vec = u1 * N.x + u2 * N.y\nacc_vec = vel_vec.diff(t, N)\n\n# Create the replacement dictionary\nq4_dot = q4.diff()\nqd_repl = {q4_dot: u4}\n\n# Create the replacement dictionary for u1(t) and u2(t)\nur_repl = {\n    u1: (a * u3 * sm.sin(q3) * sm.sin(q4) + c * u3 * sm.cos(q3 + q4) + d * u3 * sm.cos(q3) + d * u4 * sm.cos(q3)) / sm.sin(q4),\n    u2: (-a * u3 * sm.sin(q4) * sm.cos(q3) + c * u3 * sm.sin(q3 + q4) + d * u3 * sm.sin(q3) + d * u4 * sm.sin(q3)) / sm.sin(q4)\n}\n\n# Output the acceleration vector\nprint(acc_vec)\n\n# Output after first replacement\nprint(acc_vec.xreplace(ur_repl))\n\n# Output after second replacement\nprint(acc_vec.xreplace(ur_repl).xreplace(qd_repl))\n\n# Checking for dynamic symbols\nprint(me.find_dynamicsymbols(acc_vec.xreplace(ur_repl), reference_frame=N))\n```\n\n## Output: \n**Note:** The numbers are referred to the four prints in the code\n\n<img width=\"831\" alt=\"Screenshot 2024-05-20 at 15 28 14\" src=\"https://github.com/sympy/sympy/assets/118138006/c0774c64-85f0-4171-add8-532be5238e03\">\n\n\n## What I Want to Modify\n\n1. **Enhance `xreplace` Method**:\n   - Improve the robustness of `xreplace` to check for nested derivatives of dynamicsymbols within the expression.\n\n2. **Improve `find_dynamicsymbols` Method**:\n   - Ensure `find_dynamicsymbols` can detect and reveal the presence of nested derivatives of dynamic symbols in the provided expression.\n\n\nPlease @tjstienstra and @moorepants, let me know if there have been any previous discussions on this topic. I tried searching but couldn't find anything.\n\n"
+}

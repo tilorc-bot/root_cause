@@ -1,0 +1,16 @@
+{
+  "number": 17463,
+  "title": "wrong results for as_leading_term()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions",
+    "series"
+  ],
+  "created_at": "2019-08-20T18:08:38Z",
+  "updated_at": "2021-10-16T13:18:11Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/17463",
+  "body": "The docstring for `as_leading_term()` says that\n> Returns the leading (nonzero) term of the series expansion of self\n\nHence I imagine that the return value should be a term of type `a * x**n` with `n` integer value (positive or negative).\n\nIn the case `exp(x**(-2)).as_leading_term(x)` the return value is `exp(x**(-2))`, i.e. the original function. `exp(x**(-2))` does not admit a leading term in the series expansion; thus a probably better result is `None`: unfortunately, this causes a lot of test failings.\nSimilar situations happen with trigonometric functions. For example, `cos(1/x).as_leading_term(x)` returns `cos(1/x)`.\n\nIn the case of `factorial`, the situation is similar, but also a wrong result is present. Indeed `factorial(1/x).as_leading_term(x)` and `factorial(1 + 1/x).as_leading_term(x)` both return `factorial(1/x)`. However the second one is wrong, since `factorial(1/x)` and `factorial(1 + 1/x)` are not asymptotic as `x` tends to `0`.\n"
+}

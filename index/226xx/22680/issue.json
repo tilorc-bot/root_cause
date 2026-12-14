@@ -1,0 +1,15 @@
+{
+  "number": 22680,
+  "title": "Strange autoevaluation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2021-12-16T06:56:18Z",
+  "updated_at": "2021-12-16T13:03:43Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/22680",
+  "body": "`x=Symbol('x', real=True)`\n`expr = log( abs (x*exp( sqrt (x)+272)))`\nexpr is completely rewritten as `log(exp(cos(atan2(0, x)/2)*sqrt(Abs(x)) + 272)*Abs(x))`.\n\nWhy is that and how to avoid it?\n"
+}

@@ -1,0 +1,13 @@
+{
+  "number": 31748,
+  "title": "ask(Q.positive_definite(A.T * M * A)) returns True for wide A",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-12-13T10:43:51Z",
+  "updated_at": "2026-12-13T10:44:30Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/31748",
+  "body": "Calling `ask(Q.positive_definite(A.T * M * A))` currently returns `True` when `A` has more columns than rows (a wide matrix), when `Q.positive_definite(M)` and `Q.fullrank(A)` are given.\n\n```python\nfrom sympy import Q, ask\nfrom sympy.matrices.expressions import MatrixSymbol\n\nA = MatrixSymbol('A', 2, 3)   # wide: 2 rows, 3 columns\nM = MatrixSymbol('M', 2, 2)\n\nask(Q.positive_definite(A.T * M * A), Q.positive_definite(M) & Q.fullrank(A))\n```\n**Output**\n```python\nTrue\n```\n**Expected**\n```python\nFalse\n```\n\n- If `A` has shape `(m, n)` with `m < n`, then `A.T * M * A` is an `n × n` matrix with `rank(A.T * M * A) <= rank(A) <= m < n`. Because it is always singular, it cannot be positive definite and should return `False`. (Full rank for a wide `A` only means full row rank, which is insufficient here; the congruence shortcut needs full column rank. The same applies to `A.T * A.`) Note `sympy/assumptions/tests/test_matrices.py` currently `asserts` this wide case is `True`."
+}

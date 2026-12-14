@@ -1,0 +1,15 @@
+{
+  "number": 8500,
+  "title": "Using and operator vs fuzzy_and while querying assumptions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2014-11-22T15:11:03Z",
+  "updated_at": "2020-04-02T05:26:42Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/8500",
+  "body": "The problem is that builtin and operator is not symmetric wrt non-boolean args, esp. None:\n\n``` python\nIn [1]: from sympy.core.logic import fuzzy_and\n\nIn [2]: None and False\n\nIn [3]: False and None\nOut[3]: False\n\nIn [4]: fuzzy_and([None, False])\nOut[4]: False\n\nIn [5]: fuzzy_and([False, None])\nOut[5]: False\n```\n\nThat's important if we consider assumptions.  We have a lot of statements like `self.is_integer and other.is_integer` in the code (see, for example, [some cases](https://gist.githubusercontent.com/skirpichev/03fb41f52bcc6d3653df/raw/06c8df41ccc0200e2091c9cdfb7c48682416233a/a.log) in the core).  It seems, this is a wrong pattern and we should use `fuzzy_and` instead.\n\nThanks to @smichr who brings my attention to this in https://github.com/sympy/sympy/pull/8490.\n"
+}

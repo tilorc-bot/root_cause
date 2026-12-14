@@ -1,0 +1,16 @@
+{
+  "number": 28729,
+  "title": "Inconsistency in evaluation of `0**(...)` with terms involving `Relational` expressions in the exponent",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "core"
+  ],
+  "created_at": "2025-12-09T22:01:54Z",
+  "updated_at": "2025-12-30T12:15:20Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/28729",
+  "body": "There seems to be an inconsistency in how SymPy evaluates expressions involving powers of zero where a function taking a `Relational` in the exponent is being subtracted. For example, in the example below, direct construction keeps the expression symbolic (which is the behavior I would have expected) while substitution produces a Nan for the same exponent. I tried this in Python 3.12 with sympy 1.14.0 and the current master branch and got the same result.\n\n```python\nimport sympy as sp\nprint(sp.__version__)\n\nx, y, z = sp.symbols('x y z')\nF = sp.Function('F')\n\nexpr1 = 0**(1 - F(x < 1))\nprint(expr1) # prints 0**(1 - F(x < 1))\n\nexpr2 = 0**(1 - y).subs(y, F(z < 1))\nprint(expr2) # prints nan\n```\n\n"
+}

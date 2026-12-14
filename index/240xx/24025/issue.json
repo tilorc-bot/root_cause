@@ -1,0 +1,17 @@
+{
+  "number": 24025,
+  "title": "Integral hangs in heurisch due to iter_monomials",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "integrals",
+    "integrals.heurisch"
+  ],
+  "created_at": "2022-09-06T21:32:57Z",
+  "updated_at": "2026-12-09T11:11:03Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/24025",
+  "body": "This integral hangs:\n```python\nIntegral(t*exp(2*t)*log(t)/(t**2*exp(2*t) + 1) + (t**2*exp(t)*log(t)/(t**2*exp(2*t) + 1) + t*log(t)*atan(t*exp(t)) + sqrt(t*exp(t)*log(t))*exp(-t)*acos(exp(t)*log(t))/2 - sqrt(t*exp(t)*log(t))*log(t)/sqrt(-exp(2*t)*log(t)**2 + 1))*exp(t) + exp(t)*log(t)*atan(t*exp(t)) + sqrt(t*exp(t)*log(t))*acos(exp(t)*log(t))/(2*t) + (t*exp(t)*atan(t*exp(t)) + sqrt(t*exp(t)*log(t))*acos(exp(t)*log(t))/(2*log(t)) - sqrt(t*exp(t)*log(t))*exp(t)/sqrt(-exp(2*t)*log(t)**2 + 1))/t, (t, 1, 5))\n```\nInterrupting in the debugger I see this:\n```\n> /home/oscar/current/sympy/sympy.git/sympy/integrals/heurisch.py(618)heurisch()\n    616 \n    617     if A > 1 and B > 1:\n--> 618         monoms = tuple(ordered(itermonomials(V, A + B - 1 + degree_offset)))\n    619     else:\n    620         monoms = tuple(ordered(itermonomials(V, A + B + degree_offset)))\n\nipdb> p V\n[_x0, _x1, _x2, _x3, _x4, _x5, _x6, _x7, _x8, _x9, _x10]\nipdb> p A + B - 1 + degree_offset\n18\n```\nI'm not sure exactly why `monoms` is needed here but `itermonomials` here will return a huge list. We're asking for all monomials of total degree 18 in 11 generators. Let's see what this might look like:\n```python\nIn [7]: len(list(itermonomials(symbols('x:3'), 18)))\nOut[7]: 1330\n\nIn [8]: len(list(itermonomials(symbols('x:4'), 18)))\nOut[8]: 7315\n\nIn [9]: len(list(itermonomials(symbols('x:5'), 18)))\nOut[9]: 33649\n\nIn [10]: len(list(itermonomials(symbols('x:6'), 18)))\nOut[10]: 134596\n```\nClearly with 11 symbols this is going to be enormous so this operation shouldn't even be attempted.\n\nThe code in question is here:\nhttps://github.com/sympy/sympy/blob/45dcb6cae616eca10ca6df1a874d6aed25bc1fb4/sympy/integrals/heurisch.py#L618"
+}

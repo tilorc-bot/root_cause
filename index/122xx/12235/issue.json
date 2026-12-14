@@ -1,0 +1,16 @@
+{
+  "number": 12235,
+  "title": "Introduce a constants module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics",
+    "physics.units"
+  ],
+  "created_at": "2017-03-01T09:29:59Z",
+  "updated_at": "2020-12-24T07:34:35Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/12235",
+  "body": "Currently `sympy.physics.units` does not only contain units but also constants.\nThis is in my oppinion confusing, and furthermore we could have clashes with (or at least\nrisk of people mixing up) prefixes and constant symbols - c & k comes to mind (speed of light/centi & Boltzmann's constant/kilo).\n\nI propose that we introduce a new module `sympy.physics.constants` with physcial constants from CODATA (we might even want to version them with CODATA releases to support truly reproducible work - but that might be going a bit too far).\n\nWe could look at https://github.com/python-quantities/python-quantities/tree/master/quantities/constants\nas a starting point. "
+}

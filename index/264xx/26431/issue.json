@@ -1,0 +1,15 @@
+{
+  "number": 26431,
+  "title": "The assumption in `FunctionClass` breaks subclassing `UndefinedFunction` with 3 args since SymPy 1.11",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2024-03-31T09:54:33Z",
+  "updated_at": "2024-04-01T07:22:25Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/26431",
+  "body": "In https://github.com/sympy/sympy/blob/master/sympy/core/function.py, the following lines in `class FunctionClass`\n\n```python\n        # When __init__ is called from UndefinedFunction it is called with\n        # just one arg but when it is called from subclassing Function it is\n        # called with the usual (name, bases, namespace) type() signature.\n        if len(args) == 3:\n            namespace = args[2]\n            if 'eval' in namespace and not isinstance(namespace['eval'], classmethod):\n                raise TypeError(\"eval on Function subclasses should be a class method (defined with @classmethod)\")\n```\n\nintroduced by #23526 breaks the following minimal working example of subclassing `UndefinedFunction` with 3 args since SymPy 1.11:\n\n```python\nfrom sympy import sympify, MatrixExpr\nfrom sympy.core.function import AppliedUndef, UndefinedFunction\n\nclass MatrixFunction(UndefinedFunction):\n    \"\"\" Like a MatrixSymbol, but for functions. \"\"\"\n    def __new__(mcl, name, m, n, **kwargs):\n        cls = super().__new__(mcl, name, (AppliedUndef, MatrixExpr), {}, **kwargs)\n        cls.shape = sympify(m, strict=True), sympify(n, strict=True)\n        return cls\n\nMatrixFunction('f', 3, 2)\n```\n\nThe error is:\n\n```\n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\nCell In[4], line 1\n----> 1 MatrixFunction('f', 3, 2)\n\nFile ....../sympy/core/function.py:194, in FunctionClass.__init__(cls, *args, **kwargs)\n    192 if len(args) == 3:\n    193     namespace = args[2]\n--> 194     if 'eval' in namespace and not isinstance(namespace['eval'], classmethod):\n    195         raise TypeError(\"eval on Function subclasses should be a class method (defined with @classmethod)\")\n\nTypeError: argument of type 'int' is not iterable\n```\n\nwhich will not error if one changes the args from `name, m, n` to e.g. `name, shape`, and is the indication the assumption is not robust for all cases.\n\nSee pygae/galgebra#495 for the original issue.\n\nI wonder if a better way to trigger the validation can be found, or any more idiomatic suggestions for the use case are welcome."
+}

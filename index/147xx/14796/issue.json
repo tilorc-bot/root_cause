@@ -1,0 +1,15 @@
+{
+  "number": 14796,
+  "title": "Substituiton of UndefinedFunction in Integral fails",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2018-06-13T17:37:23Z",
+  "updated_at": "2020-03-12T17:13:59Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/14796",
+  "body": "Consider the problem\n\n```\nimport sympy as sp\nx = sp.symbols(\"x\")\nf, g = sp.symbols(\"f g\", cls=sp.Function)\nexpr = f(x) + f(1) + 10\n```\nwhere `expr.subs(f, g)` yields: `g(1) + g(x) + 10`. But if the same expression is the argument of an integral\n```\nint_expr = sp.Integral(expr, (x, 0, 1))\n```\nthe substitution `int_expr.subs(f, g)` fails with \n\n> Traceback (most recent call last):\n>   File \"/home/cklb/workspace/sympy/sympy/core/cache.py\", line 93, in wrapper\n>     retval = cfunc(*args, **kwargs)\n>   File \"/home/cklb/workspace/sympy/sympy/core/basic.py\", line 1031, in _subs\n>     rv = self._eval_subs(old, new)\n>   File \"/home/cklb/workspace/sympy/sympy/concrete/expr_with_limits.py\", line 346, in _eval_subs\n>     if len(xab[0].free_symbols.intersection(old.free_symbols)) != 0:\n> TypeError: 'property' object is not iterable .\n\nHerein, `old` is the `UndefinedFunction` f and `old.free_symbols` is returning the property object.\nAs it occures to me, polling the property `free_symbols` should return a (possibly) empty set which is what the `_eval_subs` routine is looking for. Since I was not able to deduce where this property is handled that's all I have to offer as a starting point.\n\nI'm aware of the fact that doing a `int_expr.subs(f(x), g(x))` won't fail but this will not substitude `f(1)`, thus yielding  `Integral(f(1) + g(x) + 10, (x, 0, 1))`. \n\nMy current workaround is to use the rather cumbersome call\n```\nint_expr.replace(f, lambda _x: g(_x))\n```\nwhich correctly yields  `Integral(g(1) + g(x) + 10, (x, 0, 1))` but doesn't scale nicely if the involved functions depend on different ammounts of parameters."
+}

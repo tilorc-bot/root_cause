@@ -1,0 +1,15 @@
+{
+  "number": 24833,
+  "title": "Dealing with acceleration dependent loads in KanesMethod",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics"
+  ],
+  "created_at": "2023-03-03T09:33:39Z",
+  "updated_at": "2024-02-17T14:27:07Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/24833",
+  "body": "As pointed out in #24792 we currently assume that loads do not depend on the accelerations and if the actually do that they end up in the forcing vector. However it is possible that loads depend on the acceleration or even on the jerk (the derivative of the acceleration). This raises the question how we should manage such situations?"
+}

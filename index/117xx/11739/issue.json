@@ -1,0 +1,15 @@
+{
+  "number": 11739,
+  "title": "solve(Eq(sin(a*x),cos(x)),x) produces incorrect answers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2016-10-17T09:22:08Z",
+  "updated_at": "2019-03-13T20:24:19Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/11739",
+  "body": "Running the above command: in Python 3.4, SymPy produces the correct answers, `[-I*log(-(1 - I)/(1 + I))/(a - 1), -I*log(-(1 - I)/(1 + I))/(a + 1)]`, along with two incorrect ones, `[pi, pi/a]`; in Python 2.7, this works fine and does not produce the erroneous answers.\n"
+}

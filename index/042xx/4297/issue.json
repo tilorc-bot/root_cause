@@ -1,0 +1,17 @@
+{
+  "number": 4297,
+  "title": "pickle does not work for Function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "SymPy Live",
+    "imported"
+  ],
+  "created_at": "2008-11-16T09:02:24Z",
+  "updated_at": "2024-04-09T17:10:37Z",
+  "closed_at": null,
+  "comments": 32,
+  "url": "https://github.com/sympy/sympy/issues/4297",
+  "body": "bc.. Following code -\n\nimport pickle\nfrom sympy import *\nv = (x,y,z) = symbols('x','y','z')\nf = Function('f')(*v)\nprint f\nprint pickle.dumps(f)\n\nProduces output -\n\nf(x, y, z)\nTraceback (most recent call last):\n  File \"pickletest.py\", line 14, in <module>\n    print pickle.dumps(f)\n  File \"/usr/lib/python2.5/pickle.py\", line 1366, in dumps\n    Pickler(file, protocol).dump(obj)\n  File \"/usr/lib/python2.5/pickle.py\", line 224, in dump\n    self.save(obj)\n  File \"/usr/lib/python2.5/pickle.py\", line 331, in save\n    self.save_reduce(obj=obj, *rv)\n  File \"/usr/lib/python2.5/pickle.py\", line 401, in save_reduce\n    save(args)\n  File \"/usr/lib/python2.5/pickle.py\", line 286, in save\n    f(self, obj) # Call unbound method with explicit self\n  File \"/usr/lib/python2.5/pickle.py\", line 562, in save_tuple\n    save(element)\n  File \"/usr/lib/python2.5/pickle.py\", line 295, in save\n    self.save_global(obj)\n  File \"/usr/lib/python2.5/pickle.py\", line 748, in save_global\n    (obj, module, name))\npickle.PicklingError: Can't pickle f: it's not found as sympy.core.function.f\n\npickle not working for Function!\n\np. Original issue for \"#4297\":https://github.com/sympy/sympy/issues/4297: \"http://code.google.com/p/sympy/issues/detail?id=1198\":http://code.google.com/p/sympy/issues/detail?id=1198\n\np. Original author: \"https://code.google.com/u/100789173971217230647/\":https://code.google.com/u/100789173971217230647/\n"
+}

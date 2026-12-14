@@ -1,0 +1,16 @@
+{
+  "number": 20973,
+  "title": "cancel raises PolynomialError for exp(1+O(x))",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys",
+    "series"
+  ],
+  "created_at": "2021-02-18T05:03:10Z",
+  "updated_at": "2022-02-10T12:20:20Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/20973",
+  "body": "`cancel` raises `PolynomialError` for expressions like `exp(1+O(x))`.\nThis issue came across in [20936(comment)](https://github.com/sympy/sympy/pull/20936#discussion_r575637283).\n\nTraceback looks like:\n```\nIn [1]: cancel(exp(1+O(x)))\n---------------------------------------------------------------------------\nPolynomialError                           Traceback (most recent call last)\n~\\sympy\\sympy\\polys\\polytools.py in cancel(f, *gens, **args)\n   6685             raise PolynomialError()\n-> 6686         R, (F, G) = sring((p, q), *gens, **args)\n   6687         if not R.ngens:\n\n~\\sympy\\sympy\\polys\\rings.py in sring(exprs, *symbols, **options)\n    163     # TODO: rewrite this so that it doesn't use expand() (see poly()).\n--> 164     reps, opt = _parallel_dict_from_expr(exprs, opt)\n    165\n\n~\\sympy\\sympy\\polys\\polyutils.py in _parallel_dict_from_expr(exprs, opt)\n    327     if any(expr.is_commutative is False for expr in exprs):\n--> 328         raise PolynomialError('non-commutative expressions are not supported')\n    329\n\nPolynomialError: non-commutative expressions are not supported\n\nDuring handling of the above exception, another exception occurred:\n\nPolynomialError                           Traceback (most recent call last)\n<ipython-input-1-b44f9c4ed12f> in <module>\n----> 1 cancel(exp(1+O(x)))\n\n~\\sympy\\sympy\\polys\\polytools.py in cancel(f, *gens, **args)\n   6692     except PolynomialError as msg:\n   6693         if f.is_commutative and not f.has(Piecewise):\n-> 6694             raise PolynomialError(msg)\n   6695         # Handling of noncommutative and/or piecewise expressions\n   6696         if f.is_Add or f.is_Mul:\n\nPolynomialError: non-commutative expressions are not supported\n\n```\nThe main issue is: \n```\nIn [1]: s = exp(1+O(x))\n\nIn [2]: s.is_commutative\nOut[2]: True\n\nIn [3]: s = exp(1)*exp(O(x))\n\nIn [4]: s.is_commutative\nOut[4]: False\n```"
+}

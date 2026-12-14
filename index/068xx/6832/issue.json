@@ -1,0 +1,17 @@
+{
+  "number": 6832,
+  "title": "Symbolic matrix decompositions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2013-04-06T03:34:58Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/6832",
+  "body": "```\nWe should have representations for LU, Eig, SVD, QR decompositions in sympy.matrices.expressions.\n\nThese should be integrated into assumptions\n\nThese should be integrated into printing.theanocode\n```\n\nOriginal issue for #6832: http://code.google.com/p/sympy/issues/detail?id=3733\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

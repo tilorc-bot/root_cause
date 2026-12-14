@@ -1,0 +1,16 @@
+{
+  "number": 29179,
+  "title": "Paralle(StateSpace, StateSpace).doit() adds an extra empty state equation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "physics.control"
+  ],
+  "created_at": "2026-02-16T17:03:55Z",
+  "updated_at": "2026-07-23T17:15:39Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/29179",
+  "body": "It seems that calling `.doit()` on a summation of two state space objects leaves extra state equations that are zeros. We noticed this after fixing the issues in #27651. There is an XFAIL test that shows the issue in `sympy/physics/tests/test_lti.py`:\n\n```python\n@XFAIL\ndef test_state_space_rewrite_from_pr_27651():\n    c0, c1, c2 = symbols('c0, c1, c2', real=True)\n    a0, a1, a2, a3 = symbols('a0, a1, a2, a3', real=True)\n    d = symbols('d', real=True)\n    s = symbols('s')\n    t = TransferFunction(d, 1, s) + TransferFunction(c2*s**2 + c1*s**1 + c0,\n                                                     s**4 + a3*s**3 + a2*s**2 +\n                                                     a1*s**1 + a0, s)\n    expected = StateSpace(\n        Matrix([[0,   1,   0,   0],\n                [0,   0,   1,   0],\n                [0,   0,   0,   1],\n                [-a0, -a1, -a2, -a3]]),\n        Matrix([[0],\n                [0],\n                [0],\n                [1]]),\n        Matrix([[c0, c1, c2, 0]]),\n        Matrix([[d]]))\n\n    # The call to Parallel.doit() is not working correctly.\n    assert t.rewrite(StateSpace).doit() == expected\n    assert t.rewrite(StateSpace).doit() == t.doit().rewrite(StateSpace)\n```"
+}

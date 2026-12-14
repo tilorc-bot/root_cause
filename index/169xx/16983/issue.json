@@ -1,0 +1,16 @@
+{
+  "number": 16983,
+  "title": "Expectation of PERT RV is taking forever",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "stats"
+  ],
+  "created_at": "2019-06-06T16:23:09Z",
+  "updated_at": "2019-06-06T19:39:07Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/16983",
+  "body": "I have the following implementation of PERT distribution (see PR (https://github.com/sympy/sympy/pull/16970) and https://github.com/sympy/sympy/pull/16970#discussion_r290782910)\n```python3\nclass PERTDistribution(SingleContinuousDistribution):\n    _argnames = ('a', 'b', 'c')\n\n    @property\n    def set(self):\n        return Interval(self.a, self.c)\n\n    @staticmethod\n    def check(a, b, c):\n        _value_check((b > a, b < c),\n            \"Parameter b must be in range (%s, %s). b = %s\"%(a, c, b))\n        _value_check((a < c),\n            \"Parameter a must be less than Parameter c. a = %s, c = %s\"%(a, c))\n\n    def pdf(self, x):\n        a, b, c = self.a, self.b, self.c\n        alpha = (4*b + c - 5*a)/(c - a)\n        beta = (5*c - a - 4*b)/(c - a)\n        num = (x - a)**(alpha - 1)*(c - x)**(beta - 1)\n        den = beta_fn(alpha, beta)*(c - a)**5\n        return num/den\n\n    # def expectation(self, expr, var, **kwargs):\n    #     a, b, c = self.args\n    #     return (a + 4*b + c)/6\n```\nBut the following takes forever\n```python3\n>>> from sympy.stats import *\n>>> froms sympy import symbols\n>>> a, b, c = symbols('a b c')\n>>> X = PERT('x', a, b, c)\n>>> E(X) # takes forever without explicit definition of method `expectation`\n```\n**Reason:** Might be an issue with integrals (see https://github.com/sympy/sympy/pull/16970#discussion_r291090305)"
+}

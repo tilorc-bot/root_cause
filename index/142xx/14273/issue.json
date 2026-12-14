@@ -1,0 +1,15 @@
+{
+  "number": 14273,
+  "title": "Free groups are in the combinatorics folder",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "combinatorics"
+  ],
+  "created_at": "2018-02-19T13:02:36Z",
+  "updated_at": "2019-02-26T02:52:22Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14273",
+  "body": "Is that an orthodox classification"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 19516,
+  "title": "type(Poly / int) = add.Add",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2020-06-08T19:48:18Z",
+  "updated_at": "2025-02-25T12:33:27Z",
+  "closed_at": null,
+  "comments": 19,
+  "url": "https://github.com/sympy/sympy/issues/19516",
+  "body": "It does seem to work with all other arithmetic operations:\n```python\nimport sympy\n\nx = sympy.symbols(\"x\")\n\np = sympy.poly(x ** 3 + x)\n\nprint(type(p))\nprint(type(p + 1))\nprint(type(p - 1))\nprint(type(p * 1))\nprint(type(p / 1))  # !\n```\n```\n<class 'sympy.polys.polytools.Poly'>\n<class 'sympy.polys.polytools.Poly'>\n<class 'sympy.polys.polytools.Poly'>\n<class 'sympy.polys.polytools.Poly'>\n<class 'sympy.core.add.Add'>\n```"
+}

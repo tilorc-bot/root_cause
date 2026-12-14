@@ -1,0 +1,15 @@
+{
+  "number": 8346,
+  "title": "evalf fails if a set element is a tuple",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2014-10-29T05:12:07Z",
+  "updated_at": "2015-01-01T16:53:36Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/8346",
+  "body": "``` python\nIn [3]: A = FiniteSet((1,2,3))\n\nIn [4]: A.evalf()\nTraceback (most recent call last):\n  File \"<ipython-input-4-45ba0184cb48>\", line 1, in <module>\n    A.evalf()\n  File \"sympy/core/evalf.py\", line 1329, in evalf\n    v = self._eval_evalf(prec)\n  File \"sympy/sets/sets.py\", line 1710, in _eval_evalf\n    return FiniteSet(*[elem.evalf(prec) for elem in self])\nAttributeError: 'Tuple' object has no attribute 'evalf'\n```\n\nI am not sure what is the right behaviour in such cases, though.\n"
+}

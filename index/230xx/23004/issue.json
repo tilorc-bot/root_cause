@@ -1,0 +1,15 @@
+{
+  "number": 23004,
+  "title": "Internal import ordering in `concrete`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Code quality"
+  ],
+  "created_at": "2022-02-03T00:16:40Z",
+  "updated_at": "2023-07-03T12:10:04Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/23004",
+  "body": "The SymPy import ordering is a mess. To try to make it slightly better, I am aiming at defining a hierarchy among the submodules and within each submodule. \n\nStarting with concrete, this is the current ordering:\n![image](https://user-images.githubusercontent.com/8114497/152259627-0028ff32-e1ca-4433-a529-2896bc343cd4.png)\n\nA solid line means that file is imported at top level from the other file (e.g summations imports from gosper). A dashed line means the same, but on function/method level.\n\nI think this one makes sense, but any suggestions for changes (summations and products are not obvious)?"
+}

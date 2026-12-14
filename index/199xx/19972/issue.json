@@ -1,0 +1,16 @@
+{
+  "number": 19972,
+  "title": "Fix deprecated matplotlib annotation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.continuum_mechanics",
+    "plotting"
+  ],
+  "created_at": "2020-08-16T19:23:07Z",
+  "updated_at": "2021-01-19T17:02:29Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19972",
+  "body": "It shows a deprecation warning for now\nhttps://travis-ci.org/github/sympy/sympy/jobs/718407869#L1710\n`The 's' parameter of annotate() has been renamed 'text' since Matplotlib 3.3; support for the old name will be dropped two minor releases later.`"
+}

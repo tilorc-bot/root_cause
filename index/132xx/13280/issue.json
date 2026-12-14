@@ -1,0 +1,17 @@
+{
+  "number": 13280,
+  "title": "Possible wrong result with integrate(x*exp(x)**x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "integrals",
+    "integrals.risch"
+  ],
+  "created_at": "2017-09-08T20:42:20Z",
+  "updated_at": "2017-09-09T02:33:25Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/13280",
+  "body": "```\n>>> integrate(x*exp(x)**x)\nexp(x**2)/2\n```\n\nSee the discussion at https://github.com/sympy/sympy/pull/13225#issuecomment-328142341. `exp(x)**x` is not the same as `exp(x**2)`, but the Risch algorithm converts them to one another. Basically, Risch assumes that `log(exp(x))` is equal to `x`, because it works algebraically. \n\n[Wolfram Alpha](https://www.wolframalpha.com/input/?i=integrate(x*exp(x)**x)&dataset=) gives \n\n```\n(2 (E^x)^x + (Sqrt[Pi] Erfi[(x + Log[E^x])/2] (x - Log[E^x]))/E^((x - Log[E^x])^2/4))/4\n```\n\nI don't know how to work with the `erfi((x + log(exp(x)))/2)` term.  Can it be reduced somehow, so that it's the same as `exp(x**2)/2` up to a (piecewise) constant? \n\nIf indeed this is wrong, then perhaps Risch should be more judicious about how it converts `log(exp(x))` to `x`, and bail rather than flattening the extension. This would be unfortunate, because some integrals rely on this (like `integrate(diff(x**x))`). \n\nIf/when we have algebraic extension support we could perhaps adjoin `log(exp(x))` \"=\" `x` as a trivial algebraic extension to the tower, so that we can keep track of it from `x` separately. I actually don't know if that would work or not, but it would be an interesting thing to try once we get there. "
+}

@@ -1,0 +1,15 @@
+{
+  "number": 29801,
+  "title": "`(z * conjugate(z)).is_real` gives `None` instead of `True`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2026-05-28T01:57:34Z",
+  "updated_at": "2026-05-31T16:47:57Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/29801",
+  "body": "Running the code bellow\n```py\nfrom sympy import symbols, simplify, conjugate, sqrt, I, exp\n\nx = symbols(\"x\", complex=True)\ny = symbols(\"r\", real=True) * exp(I * symbols(\"phi\", real=True))\n\ndef f1(v):\n    return (v * conjugate(v)).simplify()\n    \ndef f2(v):\n    return (sqrt(v * conjugate(v)) - conjugate(sqrt(v * conjugate(v)))).simplify()\n\nprint([f1(x).is_real, f1(y).is_real])\nprint([f2(x), f2(y)])\n```\noutputs\n```py\n[None, True]\n[sqrt(x*conjugate(x)) - conjugate(sqrt(x*conjugate(x))), 0]\n```\n\nSo writing complex variables explicitly in polar form results in better simplification than just using a complex symbol.\nThis is causing multiple problems like https://github.com/sympy/sympy/issues/9890.\nIdeally simplification would aggregate `z * conjugate(z)` and set it as a real value, although I'm not sure how doable that is."
+}

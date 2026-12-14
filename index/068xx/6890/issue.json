@@ -1,0 +1,19 @@
+{
+  "number": 6890,
+  "title": "AttributeError: 'Mul' object attribute 'is_commutative' is read-only, when a try to do sympy.integrate()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Could Close",
+    "NonCommutative",
+    "core",
+    "imported"
+  ],
+  "created_at": "2013-04-30T20:40:49Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6890",
+  "body": "```\nMy version is 0.7.2-git:\nI think there is a bug in:\nsympy\\core\\operations.py, line 57,\nwhere it is:\n    obj.is_commutative = is_commutative\nshould be:\n    obj.__class__.is_commutative = is_commutative\n\nI searched everywhere in all the other .py files and this was the only spot I could find this attempt to change obj.is_commutative.\n\nPlease, let me know if you need files etc...\n```\n\nOriginal issue for #6890: http://code.google.com/p/sympy/issues/detail?id=3791\nOriginal author: https://code.google.com/u/106169881325395454065/\n"
+}

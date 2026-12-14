@@ -1,0 +1,17 @@
+{
+  "number": 6922,
+  "title": "Tests run slower sometimes",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2013-05-14T07:43:38Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/6922",
+  "body": "```\nFor some reason, Travis tests keep timing out. It is always just one test run, usually either Python 2.5 or Python 3.3.  The rest run in a reasonable amount of time.  This is annoying because Travis doesn't show a pull request as passing if one of the tests time out. \n\nI hacked the test runner to print the run time for each file, and it appears that when the runs slow down, they slow down uniformly. See for example https://travis-ci.org/asmeurer/sympy/jobs/7132028 vs. https://travis-ci.org/asmeurer/sympy/jobs/7132029 .   In that branch (slow_travis) I have also manually set a hash seed and random seed where I observed a slow test run in a previous run (see the commit messages). I'm not sure if it is really the cause, though.\n\nOne solution would be to split the tests and doctests into separate builds. It would be great to figure out exactly what causes things to slow down, though.\n```\n\nOriginal issue for #6922: http://code.google.com/p/sympy/issues/detail?id=3823\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

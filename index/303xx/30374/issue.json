@@ -1,0 +1,13 @@
+{
+  "number": 30374,
+  "title": "integrate 1/sqrt(x+1/x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-08-31T15:40:26Z",
+  "updated_at": "2026-11-27T09:54:35Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/30374",
+  "body": "SymPy cannot do this integral directly\n\n$$\n\\int \\frac{1}{\\sqrt{x+\\frac{1}{x}}} dx,\n$$\n\n\nbut it can through an intermediate step, which is multiplying the denominator and numerator by sqrt(x), so the integral becomes\n\n$$\n\\int \\frac{\\sqrt{x}}{\\sqrt{x^2+1}} dx.\n$$\n\n```python\nIn [7]: integrate(1/sqrt(x + 1/x), x)\nOut[7]: \n⌠               \n⎮      1        \n⎮ ─────────── dx\n⎮     _______   \n⎮    ╱     1    \n⎮   ╱  x + ─    \n⎮ ╲╱       x    \n⌡               \n\nIn [8]: integrate(sqrt(x)/sqrt(x**2 + 1), x)\nOut[8]: \n 3/2         ┌─  ⎛1/2, 3/4 │  2  ⅈ⋅π⎞\nx   ⋅Γ(3/4)⋅ ├─  ⎜         │ x ⋅ℯ   ⎟\n            2╵ 1 ⎝  7/4    │        ⎠\n─────────────────────────────────────\n              2⋅Γ(7/4)               \n```\n\nThis result is similar to that of WolframAlpha:\n\n<img width=\"1040\" height=\"204\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/aaf9d491-bd30-4c49-a287-721143432467\" />\n"
+}

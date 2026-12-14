@@ -1,0 +1,17 @@
+{
+  "number": 10884,
+  "title": "Right side matrix brackets print incorrectly",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "printing",
+    "vector"
+  ],
+  "created_at": "2016-03-22T14:33:07Z",
+  "updated_at": "2017-01-24T21:16:20Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/10884",
+  "body": "```\nIn [7]: sm.Matrix(frstar)\nOut[7]: \n⎡-Ix⋅u₀̇ + Iy⋅u₁⋅u₂ - Iz⋅u₁⋅u₂⎤\n⎢                             ⎥\n⎢-Ix⋅u₀⋅u₂ - Iy⋅u₁̇ + Iz⋅u₀⋅u₂⎥\n⎢                             ⎥\n⎢Ix⋅u₀⋅u₁ - Iy⋅u₀⋅u₁ - Iz⋅u₂̇ ⎥\n⎢                             ⎥\n⎢  -mA⋅(u₁⋅u₅ - u₂⋅u₄ + u₃̇)  ⎥\n⎢                             ⎥\n⎢ -mA⋅(-u₀⋅u₅ + u₂⋅u₃ + u₄̇)  ⎥\n⎢                             ⎥\n⎣  -mA⋅(u₀⋅u₄ - u₁⋅u₃ + u₅̇)  ⎦\n```\n\nHere is a script to get this result: https://gist.github.com/moorepants/45bec709a2cf27ebf8f9\n"
+}

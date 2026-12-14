@@ -1,0 +1,15 @@
+{
+  "number": 21285,
+  "title": "Improve as_relational for Integers and Naturals",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2021-04-10T10:15:36Z",
+  "updated_at": "2021-04-11T20:08:31Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21285",
+  "body": "`Integers.as_relational(x)` gives the following output:\n```python\n>>> Integers.as_relational(x)  # and similar for Naturals and Naturals0\n(-oo < x) & (x < oo) & Eq(floor(x), x) \n```\nBut it should be:\n```python\n>>> Integers.as_relational(x)  # and similar for Naturals and Naturals0\n(-oo < x) & (x < oo) & Eq(Mod(x, 1), 0)\n```\nSame for the `Naturals`.\nBecause `floor` is defined on complex numbers and the relationals required input to be real.\n\n_Originally posted by @smichr in https://github.com/sympy/sympy/pull/21259#discussion_r611004406_"
+}

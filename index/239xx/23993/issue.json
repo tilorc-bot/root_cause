@@ -1,0 +1,16 @@
+{
+  "number": 23993,
+  "title": "FunctionDefinition with Indexed does not provide valid code",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen",
+    "printing"
+  ],
+  "created_at": "2022-08-30T15:56:28Z",
+  "updated_at": "2022-09-22T12:44:20Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/23993",
+  "body": "I think something like this should work, but\n\n```python\nfrom sympy import IndexedBase, Idx, Symbol\ni = Idx('i', 5)\nB = IndexedBase('B', (5,5), real = True)\nx = Symbol('x', real = True)\nfrom sympy import ccode, fcode\nfrom sympy.codegen.ast import FunctionDefinition, Return, CodeBlock, Assignment, real\n\ncode = CodeBlock(Assignment(x, B[i,i]), Return(x))\nfunction = FunctionDefinition(real, 'trace', code.free_symbols, code)\n\nprint('fortran:')\nprint(fcode(function, standard = 2008))\nprint('c:')\nprint(ccode(function))\n```\ngives\n```\nfortran:\n      real*8 function trace(B(i, i), i, B)\n      real*8 :: B(i, i)\n      integer*4 :: i\n      real*8 :: B\n      x = 0\n      do i = 1, 5\n         x = x + B(i, i)\n      end do\n      trace = x\n      end function\nc:\ndouble trace(double B[6*i], int i, double B){\n   x = 0;\n   for (int i=0; i<5; i++){\n      x = x + B[6*i];\n   };\n   return x;\n}\n```\nIdeally it would give something like:\n\n```\nfortran:\n      real*8 function trace(B)\n      integer*4 :: i\n      real*8, dimension(5,5) :: B\n      x = 0\n      do i = 1, 5\n         x = x + B(i, i)\n      end do\n      trace = x\n      end function\nc:\ndouble trace(double B[]){\n   x = 0;\n   for (int i=0; i<5; i++){\n      x = x + B[6*i];\n   };\n   return x;\n}\n```\n\nMaybe `CodeBlock` needs a `parameters` attribute (instead of using `free_symbols`). Although it is not clear if `i` is an unused variable, it would depend on whether we use `Contract = True/False` in `ccode`/`fcode`.\nI'm not sure why it isn't writing a good variable declaration for the \"array-like\" variables."
+}

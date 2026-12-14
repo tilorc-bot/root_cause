@@ -1,0 +1,15 @@
+{
+  "number": 20266,
+  "title": "Inconsistent behavior in evaluation of the absolute value",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2020-10-15T17:43:20Z",
+  "updated_at": "2020-11-01T06:05:00Z",
+  "closed_at": null,
+  "comments": 13,
+  "url": "https://github.com/sympy/sympy/issues/20266",
+  "body": "It seems like there's a bug in how the absolute value is evaluated.\n\n```python\n>>> x = symbols('x', real=True)\n>>> y = symbols('y', real=True)\n>>> Abs(x*y)\nAbs(x*y)\n>>> Abs(x**2*y)\nx**2*Abs(y)\n>>> Abs(x**3*y**3)\nx**2*y**2*Abs(x)*Abs(y)\n```\nI would expect`Abs(x*y)` to evaluate to `Abs(x)*Abs(y)`."
+}

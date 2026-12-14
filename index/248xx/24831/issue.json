@@ -1,0 +1,16 @@
+{
+  "number": 24831,
+  "title": "Enable code coverage Github Actions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "CI",
+    "Coverage"
+  ],
+  "created_at": "2023-03-02T19:05:58Z",
+  "updated_at": "2026-08-27T19:46:40Z",
+  "closed_at": null,
+  "comments": 27,
+  "url": "https://github.com/sympy/sympy/issues/24831",
+  "body": "Since we are now on Github Actions, it would be nice if we enabled automated code coverage reports for PRs to find bugs where test cases aren't actually testing the right functionality etc. Codecov.io is a popular website to upload code coverage reports and has good Github action integration (https://github.com/codecov/codecov-action), but there are various other tools that can be used instead. We already have scripts that generate the codecov reports: https://github.com/sympy/sympy/blob/c7fe006d84d846a548e17aa4707e3639573b7a51/bin/coverage_report.py so we might as well display it on PR and show the diff in coverage that each PR is adding to the codebase."
+}

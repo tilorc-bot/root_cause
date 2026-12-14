@@ -1,0 +1,16 @@
+{
+  "number": 18449,
+  "title": "incorrect solutions given by nonlinsolve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "solvers.solveset"
+  ],
+  "created_at": "2020-01-24T19:12:47Z",
+  "updated_at": "2020-06-16T19:51:40Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/18449",
+  "body": "The example from #17494 no longer raises, but the solution set seems to comprise a number of invalid solutions:\n```\nIn [1]: f = (x**2 + y**2)**2 + (x**2 + z**2)**2 - 2*(2*x**2 + y**2 + z**2)                                                                 \nIn [2]: fx = diff(f, x); fy = diff(f, y); fz = diff(f, z)                                                                                  \nIn [3]: sol = nonlinsolve([fx, fy, fz], [x, y, z])                                                                                         \nIn [4]: ssol = FiniteSet(*(Tuple(*(simplify(w) for w in s)) for s in sol))                                                                 \nIn [5]: len(ssol)\nOut[5]: 16                                                                                                                                 \nIn [6]: for (xs, ys, zs) in ssol:\n   ...:     d = {x: xs, y: ys, z: zs}\n   ...:     print(list(simplify(_.subs(d)) for _ in (fx, fy, fz)))\n   ...:\n[0, 4*y*(y**2 - 1), 0]\n[0, 4*y*(y**2 - 1), 4*z*(z**2 - 1)]\n[0, 4*z*(z**2 - 1), 4*z*(z**2 - 1)]\n[0, 4*z*(1 - z**2), 4*z*(z**2 - 1)]\n[0, 4*(z**2 - 1)*sqrt(z**2), 4*z*(z**2 - 1)]\n[0, 4*(1 - z**2)*sqrt(z**2), 4*z*(z**2 - 1)]\n[0, 0, 0]\n[0, 0, 0]\n[0, 0, 0]\n[0, 2*y**3, 0]\n[0, 2*y**3, 0]\n[0, 0, 0]\n[0, 0, 0]\n[0, 0, 0]\n[0, 0, 0]\n[0, 0, 0]\n```\n\nFor reference here's the relevant excerpt from the test file: https://github.com/sympy/sympy/blob/bbb3bf2897c29b7306a422fb8ff8893abfd27b49/sympy/solvers/tests/test_solveset.py#L181-L198"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 23566,
+  "title": "integrate(1/sqrt(x**2-1)) shouldn't be acosh(x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.meijerg"
+  ],
+  "created_at": "2022-06-01T21:52:48Z",
+  "updated_at": "2026-09-05T18:20:45Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/23566",
+  "body": "### originally\n```py\n>>> from sympy import *\n>>> x=Symbol('x')\n>>> integrate(1/sqrt(x**2-1))\nacosh(x)\n>>> integrate(1/sqrt(x**2-1), (x, 1, 2))\nacosh(2)\n>>> _.evalf()\n1.31695789692482\n>>> integrate(1/sqrt(x**2-1), (x, -2, -1))\n-acosh(-2) + I*pi\n>>> _.evalf()\n-1.31695789692482 - 0.e-21*I\n```\n### now those all give the correct result, but requesting meijerg gives\n```python\n>>> integrate(1/sqrt(x**2 - 1), x, meijerg=True)\nPiecewise((acosh(x), Abs(x**2) > 1), (-I*asin(x), True))\n```"
+}

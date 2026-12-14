@@ -1,0 +1,13 @@
+{
+  "number": 27074,
+  "title": "Sum ignores an undetermined value",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-09-17T20:49:11Z",
+  "updated_at": "2024-09-19T15:01:29Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27074",
+  "body": "When I have a sum which gives an undetermined expression for some n:\n`rrr2 = sp.Sum((-exp(I*pi*m)*exp(-I*pi*n) + exp(-I*pi*m)*exp(I*pi*n))/(m - n), (n, -sp.oo, sp.oo))`\n\nwhere m, n are integers, simplify() ignores the m = n case and simplifies everything to 0:\n`simplify(rrr2)` -> 0\n\nThis should be NaN, because for all m != n the function is 0, for n = m it's 0/0."
+}

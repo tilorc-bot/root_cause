@@ -1,0 +1,13 @@
+{
+  "number": 26929,
+  "title": "Simulation of a sliding block on a rotating disc",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-08-07T07:56:20Z",
+  "updated_at": "2024-08-09T16:36:57Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/26929",
+  "body": "Hi, I'm trying to model a system where a block slides on a rotating disc using the `CoulombKineticFriction` actuator I implemented recently (#26412). There are some points that are unclear to me, so I would like to discuss them together, so I opened this issue.\n\n<img width=\"589\" alt=\"Screenshot 2024-08-07 at 18 41 46\" src=\"https://github.com/user-attachments/assets/cefe93aa-1847-4380-9fff-d90aae07faa1\">\n\nI made this schematic diagram using Microsoft Powerpoint. Since I couldn't find a good resource/paper to refer to, this system's kinematics relies on my physical understanding. The forces acting on this system are:\n- gravitational force\n- normal force\n- friction force\n- centrifugal force ($F_{cf}$)\n- centripetal force ($F_{cp}$)\n\nI assume the block is initially sliding, moving in the direction opposite to the disc's rotation due to the relative motion, and the kinetic friction acts in the direction opposite to this relative motion. In other words, the rotation of the disc and the direction of the friction force are counterclockwise, while the block moves clockwise (linear motion).\n\nHere is what I'm confused about: the simulation and equations of motion will vary depending on the motion of the block—whether it flies off the disc at some point or continues to slide on the disc without flying off.\n- If the block flies off the disc, it means the centrifugal force exceeds the frictional force and normal force that keep the block on the surface.\n- If the block slides on the disc but doesn't fly off, it means that the centrifugal force is significant but not enough to overcome the friction and normal force, keeping the block on the disc, and the block is moving due to kinetic friction.\n\nI'm not sure which scenario would better suit the simulation and if this system is valid.\n\n@moorepants @tjstienstra "
+}

@@ -1,0 +1,15 @@
+{
+  "number": 27582,
+  "title": "Subs and custom expression",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2025-02-10T20:03:04Z",
+  "updated_at": "2025-02-11T12:53:56Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/27582",
+  "body": "There is a bug, when using custom expression with subs.\nhttps://groups.google.com/g/sympy/c/2GUMHm2awm4"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 23221,
+  "title": "MatrixSymbol as a function of a scalar Symbol",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2022-03-09T09:00:28Z",
+  "updated_at": "2023-01-02T05:48:32Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/23221",
+  "body": "I've never seen a proper functionality for symbolic matrix manipulation, such as MatrixSymbol in any CAS. Thanks for adding this great feature!\nI would need one tiny change to it, such that it reveals it's power for the community of robotics and control engineering: the Matrix needs to be dependent on a scalar Symbol, so that I can differentiate w.r.t. this time Symbol.\nI've asked https://stackoverflow.com/questions/71362669/abstract-matrix-algebra-and-calculus-in-sympy here and found no way to do this (in doc, code, asking, searching,...).\n\nIt seems to me there would be some dirty hacks achieving the functionality of some sorts:\nconverting to a matrix and back or similar. However, the greatest thing would be if one could take a Matrix and convert it to a SymbolicMatrix and do some symbolic math with it and then convert back.\nIf this is too difficult having some sort of FunctionalMatrix could also do the trick I think. I'm thinking of a SymbolicMatrix similar to a scalar Function type.\n\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 16262,
+  "title": "divisors should return Integers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "ntheory"
+  ],
+  "created_at": "2019-03-14T18:35:00Z",
+  "updated_at": "2019-03-16T11:59:12Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/16262",
+  "body": "See https://www.johndcook.com/blog/2019/03/14/irreducible-polynomials/. He has to use `sum(...)//n` instead of `sum(...)/n` because the computation produces floats. But if `divisors` returned `Integer` types, this wouldn't happen. \n\nIn general, I think all number theory functions should return SymPy types. For those that return numbers, this is a consequence of https://github.com/sympy/sympy/issues/16244, but even `divisors`, which doesn't make sense to be symbolic, should as well in my opinion. That way the results of them combine the most naturally in larger expressions. \n\nApparently this sort of thing has been discussed before. See https://github.com/sympy/sympy/issues/6981. So we should maybe reopen the discussion here before changing things. `factorint` is another example."
+}

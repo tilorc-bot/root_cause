@@ -1,0 +1,15 @@
+{
+  "number": 21262,
+  "title": "Matrix determinant and simplify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2021-04-08T05:28:52Z",
+  "updated_at": "2021-04-11T20:47:41Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/21262",
+  "body": "I want to calculate eigenvalues \"manually\", so I form the following matrix:\n`m=Matrix([[Rational(1,2)-x, sqrt(3)/2, 0,0], [1, sqrt(3)-x,0,0],[-sqrt(3)/2, Rational(1,2), -x, 0],[-2,0,0,-x]])`\n`m.det()` gives `(4*x**5 - 8*sqrt(3)*x**4 - 4*x**4 + 4*sqrt(3)*x**3 + 13*x**3)/(4*x - 4*sqrt(3) - 2)`, when, in fact, it should be a polynomial and I can't find a way to simplify it: `factor` and `cancel` don't work."
+}

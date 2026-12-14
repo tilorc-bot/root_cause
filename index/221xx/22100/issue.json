@@ -1,0 +1,15 @@
+{
+  "number": 22100,
+  "title": "Kamke Test Suite",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2021-09-14T16:02:28Z",
+  "updated_at": "2021-09-20T22:27:12Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/22100",
+  "body": "I worked on making a [test suite](https://github.com/naveensaigit/kamke_test_suite/tree/gh-pages) with all ODEs from [Differentialgleichungen Lösungsmethoden und Lösungen](https://link.springer.com/book/10.1007/978-3-663-05925-7) by Kamke. There are however some issues that need to be resolved to make it fully functional and useful for SymPy.\n\n1. In the `test_kamke.py`, I have implemented a context manager to facilitate timeout for `dsolve` or `checkodesol`. This timeout however doesn't work for some ODEs and due to this, the Github actions job runs indefinitely. @oscarbenjamin suggested using the `signal` module, but I couldn't get it to work locally.\n2. A better structure should be figured out to represent system of ODEs (Chapters 8 and 9) in the test reports generated. It would be good to add the output of `classify_sysode`.\n\nFor more details, please refer to the [README](https://github.com/naveensaigit/kamke_test_suite/blob/gh-pages/README.md) of the repo which contains a demo of how to setup and run the test suite. "
+}

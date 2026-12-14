@@ -1,0 +1,16 @@
+{
+  "number": 17880,
+  "title": "PurePoly is not recognized as something that can be solved",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys",
+    "solvers.solveset"
+  ],
+  "created_at": "2019-11-12T14:43:49Z",
+  "updated_at": "2025-03-03T18:12:38Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/17880",
+  "body": "```python\n>>> PurePoly(x**2-1)\nPurePoly(x**2 - 1, x, domain='ZZ')\n>>> solve(PurePoly(x**2-1))\n[]\n>>> solveset(PurePoly(x**2-1))\nEmptySet\n\n>>> solve(PurePoly(x**2-1).as_expr())\n[-1, 1]\n```\n"
+}

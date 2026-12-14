@@ -1,0 +1,15 @@
+{
+  "number": 19662,
+  "title": "Subindices not properly parsed by parse_latex ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing.latex"
+  ],
+  "created_at": "2020-06-28T18:44:54Z",
+  "updated_at": "2023-08-15T07:21:14Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19662",
+  "body": "For subindices longer than one character, therefore enclosed in curly braces, parse_latex is trying to parse the subindex, instead of just taking the subindex as it is as part of the symbol name.\n\nIf I run\n\n```\nfrom sympy.parsing.latex import parse_latex\nfrom sympy import srepr\nexpr = parse_latex(r\"V_{AB}\")\nsrepr(expr)\n```\n\nIt yields:\n\n`\"Symbol('V_{A*B}')\"`\n\nI think it should yield instead:\n\n`\"Symbol('V_{AB}')\"`\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14540,
+  "title": "Substituting MatrixSymbol in Matrix only changes first component",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2018-03-20T08:49:26Z",
+  "updated_at": "2019-02-26T01:21:01Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14540",
+  "body": "When substituting a `MatrixSymbol` in a `Matrix`, only the first `Matrix` component is changed.\n\nMVCE:\n```python\nimport sympy\n\na = sympy.MatrixSymbol('a', 2, 1)\n\nA = sympy.Matrix([[a[0], a[1]**2]])                                             \n\na_vals = [1.0, 2.0]\nprint(A.subs(zip(a, a_vals)))\n```\n\nOutput:\n```\nMatrix([[1.00000000000000, a[1, 0]**2]])\n```\n\nExpected output:\n```\nMatrix([[1.00000000000000, 4.00000000000000]])\n```"
+}

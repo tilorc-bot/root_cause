@@ -1,0 +1,13 @@
+{
+  "number": 31708,
+  "title": "srepr of AccumBounds prints a name that is not in the sympy namespace",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-12-11T19:12:31Z",
+  "updated_at": "2026-12-11T19:13:56Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/31708",
+  "body": "`srepr` is documented as producing a string that can be evaluated back to the\noriginal object: `sympy/printing/repr.py` opens with \"returns a string so that\nthe relation eval(srepr(expr))=expr holds in an appropriate environment\", and\n`sympy/printing/tests/test_repr.py` states that the environment is the scope of\n`from sympy import *`.\n\n`AccumulationBounds` is exported under the alias `AccumBounds`, and\n`ReprPrinter` has no `_print_AccumulationBounds`, so the object falls through to\nthe generic fallback and prints under its class name, which that namespace does\nnot define:\n\n```python\n>>> from sympy import *\n>>> b = AccumBounds(-1, 1)\n>>> srepr(b)\n'AccumulationBounds(Integer(-1), Integer(1))'\n>>> eval(srepr(b))\nTraceback (most recent call last):\n  ...\nNameError: name 'AccumulationBounds' is not defined\n```\n\nGoing through `sympify` is worse, because nothing is raised. The name becomes an\nundefined function and the result compares unequal to the original:\n\n```python\n>>> srepr(S(srepr(b)))\n\"Function('AccumulationBounds')(Integer(-1), Integer(1))\"\n>>> S(srepr(b)) == b\nFalse\n```\n\n`StrPrinter` already prints the alias (`sympy/printing/str.py`, line 277), so\n`str` round-trips where `srepr` does not:\n\n```python\n>>> S(str(b)) == b\nTrue\n```\n\nThis is reachable without naming the class at all, since `limit` returns these\nbounds:\n\n```python\n>>> x = Symbol('x')\n>>> limit(sin(1/x), x, 0)\nAccumBounds(-1, 1)\n```\n\n`srepr` prints two other names that `from sympy import *` does not provide:\n`ExprCondPair` inside `Piecewise`, and `FourierSeries`. Both raise `NameError`\nunder `eval`. `Piecewise` happens to survive `sympify` because\n`Piecewise.__new__` does `ExprCondPair(*getattr(ec, 'args', ec))`, so the\nundefined function is unwrapped by its args; `test_S_srepr_is_identity` in\n`sympy/functions/elementary/tests/test_piecewise.py` passes for that reason.\nThose look like a different decision (a printer change for the pair, or an\nexport for the series), so this report is only about AccumBounds."
+}

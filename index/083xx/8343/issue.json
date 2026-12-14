@@ -1,0 +1,16 @@
+{
+  "number": 8343,
+  "title": "Unstable submodule",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "Needs Decision"
+  ],
+  "created_at": "2014-10-28T16:46:19Z",
+  "updated_at": "2014-12-11T22:49:55Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/8343",
+  "body": "At the mentor summit, someone noted that they have an unstable submodule for their library, which they merge things into before they are finished. I think this could be useful for SymPy. It would allow us to merge many things much earlier than we otherwise would, because they wouldn't have to be completely finished or thought out yet. \n\nAnything in `sympy.unstable` would have no guarantees of API stability. They could even be deleted completely. We can also reduce the requirement of testing and documentation for the module. \n\nAnother way that it could be implemented would be to put the functionality in the normal place, but to raise a warning that it is unstable. \n\nOf course, code outside the unstable module would not be allowed to use functions from within the unstable module, but this would be no worse than the current situation where unstable code lives in pull requests. \n"
+}

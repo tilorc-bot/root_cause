@@ -1,0 +1,16 @@
+{
+  "number": 25340,
+  "title": "Use of Minimal Realization",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "physics.control"
+  ],
+  "created_at": "2023-07-08T05:14:48Z",
+  "updated_at": "2025-10-07T10:13:58Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/25340",
+  "body": "Although SymPy has `simplify` method which the user can apply manually. But in some instances, it is expected that the result is in a minimal format. MATLAB internally uses a `minreal()` function for this.\n\n**MATLAB** \n```\nK = 2;\nG = tf([1 2],[1 .5 3])\nH = feedback(G,K)\nH\n\n      s + 2\n  ---------------\n  s^2 + 2.5 s + 7\n```\n\n\n**SymPy**\n```\n>>> tf1 = TransferFunction(2, 1, s)\n>>> tf2 = TransferFunction(s + 2, s**2 + S(1/2)*s + 3, s)\n>>> pprint(Feedback(tf2, tf1).doit())\n\n                 2            \n     (s + 2) ⋅ ⎝s  + 0.5⋅s + 3⎠\n─────────────────────────────\n   2                  2            \n⎝s  + 0.5⋅s + 3⎠ ⋅ ⎝s  + 2.5⋅s + 7⎠\n```\n\nHere actually poles of numerator have been added both in the numerator and in the denominator which is not a good practice as explained by this [link](https://in.mathworks.com/help/control/ug/using-feedback-to-close-feedback-loops.html). \nIt gives inaccurate results for frequency response as the order of the transfer function inputs increase."
+}

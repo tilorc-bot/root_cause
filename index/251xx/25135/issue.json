@@ -1,0 +1,15 @@
+{
+  "number": 25135,
+  "title": "revisit `contains`, `_contains`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2023-05-13T20:24:41Z",
+  "updated_at": "2023-12-04T20:42:59Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25135",
+  "body": "There is perhaps some cleaning up of how the `contains` and `_contains` routines do their respective jobs per discussion in #25133. It is not clear when where unevaluated Contains and re-expressed containment expression should be constructed and which routines should do that. \n\nFollowing `subs`, `_subs` and `_eval_subs` sort of segregation, I suspect it should be something like:\n\n`contains` calls `_contains` which. if it returns None, causes `contains` to make an unevaluated `Contains`\n`_contains` sees if the containment is True, False or unknown/symbolic. If the latter, it returns whatever `_eval_contains` returns. And iff an object has no `_eval_contains` then None is returned.\n`_eval_contains` returns either an equivalent (but not identical) expression which must be true for the containment to be true or else None, e.g. `ConditionSet(x, x>0).contains(y) -> y > 0`"
+}

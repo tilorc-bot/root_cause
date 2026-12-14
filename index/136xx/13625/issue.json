@@ -1,0 +1,16 @@
+{
+  "number": 13625,
+  "title": "solve has difficulty solving a slightly more complex trig function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve",
+    "solvers.solveset"
+  ],
+  "created_at": "2017-11-19T05:11:23Z",
+  "updated_at": "2021-08-21T21:32:58Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/13625",
+  "body": "This works:\n\n```\nth = sm.symbols('theta', real=True)\nsm.solve(sm.sin(th) + sm.cos(th) + sm.sin(th) * sm.cos(th), th)\n```\n\nBut this takes a long time to compute (haven't waited to see if it ever finishes):\n\n```\na, b, c = sm.symbols('a b, c', real=True)\nsm.solve(a * sm.sin(th) + b * sm.cos(th) + c * sm.sin(th) * sm.cos(th), th)\n```\n\n`solveset` throws an error about something not being a symbol."
+}

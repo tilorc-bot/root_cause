@@ -1,0 +1,16 @@
+{
+  "number": 20709,
+  "title": "Equations of (a+sqrt(b))**x + (a-sqrt(b))**x - c form",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers",
+    "solvers.solveset"
+  ],
+  "created_at": "2021-01-01T20:30:51Z",
+  "updated_at": "2021-02-19T08:11:43Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/20709",
+  "body": "sympy cannot solve the equations \n`solveset(sqrt(2 + sqrt(3)) ** x + sqrt(2 - sqrt(3)) ** x - 4, x)`\n`solveset(sqrt(5 + 2*sqrt(6)) ** x + sqrt(5 - 2*sqrt(6)) ** x - 10, x)`\n\nhttps://math.stackexchange.com/questions/202078/solve-sqrt52-sqrt6x-sqrt5-2-sqrt6x-10\nhttps://math.stackexchange.com/questions/202997/find-the-solution-of-this-equation-sqrt2-sqrt-3x-sqrt2-sqrt-3x-4\nI'd note that the answers given by people is not complete over the complex plane and should be extended like\n![image](https://user-images.githubusercontent.com/34944973/103445757-99ed6780-4cbb-11eb-94af-ef8761b85a7b.png)"
+}

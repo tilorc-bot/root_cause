@@ -1,0 +1,15 @@
+{
+  "number": 15209,
+  "title": "operation time out when integrating a simple expression",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2018-09-09T12:54:36Z",
+  "updated_at": "2020-02-21T17:37:09Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/15209",
+  "body": "I am definite integrating a simple expression like: \n```python\nfrom sympy import integrate,cos,sqrt,Symbol\nx=Symbol('x')\nintegrate((x**3*cos(x/2)+1/2)*sqrt(4-x**2),(x,-2,2))\n```\nbut  I can't get the answer, and I don't know why. The integrate is seems very easy for a computer to solve, and maple works out it very fast "
+}

@@ -1,0 +1,19 @@
+{
+  "number": 5691,
+  "title": "Automatic evalf considered harmful",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Could Close",
+    "core.evalf",
+    "floats",
+    "imported"
+  ],
+  "created_at": "2011-07-23T02:07:46Z",
+  "updated_at": "2021-11-19T00:51:40Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/5691",
+  "body": "A while ago i fixed issue #4420 , which enabled sin(0.1) -> 0.0998334166468282 etc.\n\nIn its current form, this is a bad idea, because suppose we have some complicated expression expr with (lots of) free symbols. Now suppose I want to evaluate this at some point. We would want to do expr.subs(mysubs).n(). But every function therein will evaluate itself at the precision of the input. This is insufficient if there is delicate cancellation. It's even worse, since the core evalf() does the necessary precision tracking!\n\nAn example:\n```\nIn [1]: a_, b_, p_, q_, _z = symbols('a_ b_ p_ q_ _z')\nIn [2]: orig = besselk(a_, _z**q_*p_)\nIn [3]: subs = S('{q_: 3.456965757810806, _z: 1.8293534045443263, p_: 2.6536828486006669, a_: 2.1650555615516485}')\n\nIn [5]: expand = besseli(-a_, _z**q_*p_)*gamma(a_)*gamma(-a_ + 1)/2 + besseli(a_, _z**q_*p_)*gamma(-a_)*gamma(a_ + 1)/2\n\nIn [6]: orig.subs(subs)\nOut[6]: 1.50931361722845e-10\nIn [7]: expand.subs(subs)\nOut[7]: -5.96046447753906e-8\n```\nWithout automatic evalf:\n```\n[...]\nIn [7]: expand.subs(subs).n()\nOut[7]: 1.50931361722845e-10\n```\nNote:\n```\nIn [10]: expand.args[0].subs(subs).n()\nOut[10]: 488054473.942171\n\nIn [11]: expand.args[1].subs(subs).n()\nOut[11]: -488054473.942171\n```\nI think there either needs to be a hint for subs to disable automatic evalf, or automatic evalf should be disabled altogether. Actually I tend to like automatic evalf, so maybe subs should scan for Floats, and if there are any, prevent automatic evalf and call manual evalf in the end?\n\nOriginal issue for #5691: http://code.google.com/p/sympy/issues/detail?id=2592\nOriginal author: https://code.google.com/u/104531927090589914088/\nReferenced issues: #4420\nOriginal owner: https://code.google.com/u/104531927090589914088/\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 11436,
+  "title": "Fifth order equation with complex coefficients not solved",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys",
+    "solvers.solve"
+  ],
+  "created_at": "2016-07-26T19:38:38Z",
+  "updated_at": "2025-03-06T17:43:14Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/11436",
+  "body": "Apologies if this is really just a feature request to handle a case not covered in #1746, but here is an example of a fifth order equation with complex coefficients that cannot be handled in 1.0:\n\n``` python\nIn [2]: solve(1 + x + 1/2 * x**2 + 1/6 * x**3 + 1/24 * x**4 + 1/120 * x**5 - I)\nOut[2]: []\n```\n\nIn contrast, Mathematica solves it quite happily:\n\n``` mathematica\nSolve[1 + x + 1/2 x^2 + 1/6 x^3 + 1/24 x^4 + 1/120 x^5 - I == 0] // N\n\n{{x -> -3.05392 + 0.849706 I}, {x -> -2.1855 - \n    2.33007 I}, {x -> -0.262118 + 3.16381 I}, {x -> -0.00516977 + \n    1.59245 I}, {x -> 0.506707 - 3.2759 I}}\n```\n\nRef: jverzani/SymPy.jl#79 @YingboMa\n"
+}

@@ -1,0 +1,18 @@
+{
+  "number": 4842,
+  "title": "Make a subs() function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Needs Decision",
+    "core",
+    "imported"
+  ],
+  "created_at": "2009-12-04T17:19:11Z",
+  "updated_at": "2019-04-24T20:46:43Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/4842",
+  "body": "```\nThe following should work:\n\nIn [8]: s = x*pi\n\nIn [9]: s.subs(x, range(10))\n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/<ipython console> in <module>()\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/basic.pyc in subs(self, *args)\n   1079         elif len(args) == 2:\n   1080             old, new = args\n-> 1081             return self._subs_old_new(old, new)\n   1082         else:\n   1083             raise TypeError(\"subs accepts either 1 or 2 arguments\")\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/cache.pyc in wrapper(*args, **kw_args)\n     80             k = args\n     81         try:\n---> 82             return func_cache_it_cache[k]\n     83         except KeyError:\n     84             pass\n\nTypeError: unhashable type: 'list'\n\nIt is easy to vectorize a function, just add the decorator to the top of the function def, like with expand().  \n\nAlso, do you think we should have a dummy function subs() that calls the subs method, like we do with N() for \nevalf?\n\nIn [10]: subs(s, {x:12})\n---------------------------------------------------------------------------\nNameError                                 Traceback (most recent call last)\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/<ipython console> in <module>()\n\nNameError: name 'subs' is not defined\n```\n\nOriginal issue for #4842: http://code.google.com/p/sympy/issues/detail?id=1743\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

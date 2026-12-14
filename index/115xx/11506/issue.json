@@ -1,0 +1,16 @@
+{
+  "number": 11506,
+  "title": "cancel on expressions with exponentials",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys",
+    "simplify"
+  ],
+  "created_at": "2016-08-11T20:18:54Z",
+  "updated_at": "2017-06-22T21:40:50Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/11506",
+  "body": "Consider this example:\n\n``` py\nIn [6]: cancel((exp(x) + 1)/exp(x))\nOut[6]:\n⎛ x    ⎞  -x\n⎝ℯ  + 1⎠⋅ℯ\n\nIn [7]: cancel(log((exp(x) + 1)/exp(x)))\nOut[7]:\n   ⎛     -x⎞\nlog⎝1 + ℯ  ⎠\n```\n\nI believe what is happening here is that in the first case, it views it as a rational function in `exp(x)`, and hence it isn't cancelled (`(x + 1)/x` is already in lowest terms). In the second case, it views the argument of the log as a rational function in `exp(-x)`, so it cancels it (as `(1/x + 1)*x` -> `1 + x`).\n\nIt ought to be more consistent here. \n\nAnother issue is that you can't tell it what generator to use:\n\n``` py\nIn [8]: cancel((exp(x) + 1)/exp(x), exp(-x))\nOut[8]:\n⎛ x    ⎞  -x\n⎝ℯ  + 1⎠⋅ℯ\n\nIn [9]: cancel((exp(x) + 1)/exp(x), exp(x))\nOut[9]:\n⎛ x    ⎞  -x\n⎝ℯ  + 1⎠⋅ℯ\n```\n\nThis came up at https://stackoverflow.com/questions/38880320/how-does-sympy-simplify-lnexpx1-expx-to-log1exp-x\n"
+}

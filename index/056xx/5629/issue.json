@@ -1,0 +1,17 @@
+{
+  "number": 5629,
+  "title": "collect shouldn't consider a collection a success unless something was collected...right?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "simplify"
+  ],
+  "created_at": "2011-06-29T21:01:07Z",
+  "updated_at": "2021-11-19T00:51:40Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/5629",
+  "body": "```\n>>> collect(e+a*b, [aA**3/Re, b])\n    D**3*a/Re + a*b + aA**3*b/Re\n\nThe docstring says that patterns are handled in the order given, but the aA**3/Re didn't collect anything so it shouldn't disallow b from returning\n\n    D**3*a/Re + b*(a + aA**3/Re)\n```\n\nOriginal issue for #5629: http://code.google.com/p/sympy/issues/detail?id=2530\nOriginal author: https://code.google.com/u/117933771799683895267/\nOriginal owner: https://code.google.com/u/117933771799683895267/\n"
+}

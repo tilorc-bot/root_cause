@@ -1,0 +1,15 @@
+{
+  "number": 29676,
+  "title": "Proposal: automate .mailmap maintenance with mailmap-checker",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Workflow"
+  ],
+  "created_at": "2026-04-12T12:07:08Z",
+  "updated_at": "2026-04-16T18:03:37Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/29676",
+  "body": "Hi! I noticed that SymPy actively maintains a large .mailmap file— that's impressive dedication to keeping contributor attribution clean. I'm the author of https://github.com/cansarigol/mailmap-checker, a lightweight tool that scans git log for unmapped identities and compares them against .mailmap. It can run as a pre-commit hook or standalone CLI, and can also auto-fix gaps.\n\nWhat it does\n\n  - Groups identities by email (case-insensitive) and email local-part + name\n  - Detects identities present in git log but missing from .mailmap\n  - Suggests canonical identity using a name heuristic or --by-commit-count\n  - Can auto-apply fixes while respecting the existing file format (blank-line style, sort order)\n\nWould you be interested in trying this out? Happy to help with any integration or customization needs.\n"
+}

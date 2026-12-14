@@ -1,0 +1,15 @@
+{
+  "number": 14508,
+  "title": "[feature] Subset and NonEmpty set objects",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2018-03-15T04:05:09Z",
+  "updated_at": "2018-03-31T14:34:48Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/14508",
+  "body": "We can represent a boolean condition based on an element's inclusion in a set e.g. `Contains(x, S.Integers)` will be true if `x` is an integer. Perhaps it would be useful to have a `ContainsAll` and `ContainsAny` to represent more than one item so, for example, instead of writing `And(Contains(x, S.Integers), Contains(y, S.Integers))` one could write `ContainsAll({x, y}, S.Integers)`."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14416,
+  "title": "Prime notation for derivatives of undefined functions in one variable",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2018-03-07T14:01:15Z",
+  "updated_at": "2019-02-13T11:32:52Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14416",
+  "body": "The [Physics module printer](http://docs.sympy.org/latest/modules/physics/vector/api/printing.html) provides dot-notation for `dynamicsymbols`. Should it be possible to get something like this when pretty- or latex- printing regular SymPy expressions with derivatives? For general expressions the d/dx notation seems necessary, but the derivatives of undefined functions could well be printed as `f'(x)`. Something like\n```\ninit_printing(derivative='prime')\nf(x).diff()                    #  f'(x)   in some form\nf(x).diff().subs(x, 3)   #  f'(3)   in some form\n```\nThis looks like a specialized case but undefined single variable functions do come up a lot, and the full notation \n```\n\\left. \\frac{d}{d x} f{\\left (x \\right )} \\right|_{\\substack{ x=3 }}\n```\ngets cumbersome when there are many instances of such derivatives in a formula. \n\nIt seems typical to use primes for the first three derivatives, and subscripts after that `f', f'', f''', f^{(4)}, ...` in LaTeX.   `derivative='dot'` could also be an option, although placing dots is more of a headache (especially in pretty without Unicode).\n"
+}

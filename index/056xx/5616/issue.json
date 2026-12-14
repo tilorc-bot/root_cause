@@ -1,0 +1,17 @@
+{
+  "number": 5616,
+  "title": "Decorator for requiring modules in tests",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2011-06-24T15:58:02Z",
+  "updated_at": "2021-11-19T00:51:40Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/5616",
+  "body": "```\nFrom https://github.com/asmeurer/sympy/commit/b1e10b0e0b85a5a8d92441040819ad05eb20ed05#commitcomment-445587 It might be convenient to have a decorator like\n\n@require(np, message=\"numpy not installed or Python too old.\")\n@require(scipy, message=\"scipy not installed.\")\ndef test_scalar_scipy_sparse():\n[…]\n\nThat handled the logic of skipping a test if the given libraries are not installed.  \n\nAlso, should skip() be a decorator?\n```\n\nOriginal issue for #5616: http://code.google.com/p/sympy/issues/detail?id=2517\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14506,
+  "title": "Incorrect plotting of plot_parametric(cos(x**n),sin(x**n)) where n=3,4,5....",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2018-03-14T23:04:34Z",
+  "updated_at": "2018-03-26T21:29:05Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14506",
+  "body": "Correct one for n=2\n![parametric_plot_error_x2](https://user-images.githubusercontent.com/26528752/37435392-26e1bcf2-2809-11e8-9364-df463dfbd818.png)\nNow for n=3 incorrect\n![parametric_plot_error_x3](https://user-images.githubusercontent.com/26528752/37435446-51b1299a-2809-11e8-8492-0225d53ae12f.png)\nn=4,5,6... incorrect\n![parametric_plot_error_x4](https://user-images.githubusercontent.com/26528752/37435458-642c04dc-2809-11e8-9f16-0cbd3eb24758.png)"
+}

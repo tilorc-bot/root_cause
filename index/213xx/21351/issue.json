@@ -1,0 +1,15 @@
+{
+  "number": 21351,
+  "title": "recognize `eq = sin(real) + 1` as nonnegative",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2021-04-19T01:49:28Z",
+  "updated_at": "2021-05-19T22:40:53Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/21351",
+  "body": "This is a special case when a determination  of being nonnegative can be made. I think it would have to be a special check for this pattern `(sin or cos + number)` where `(number - 1)` is nonnegative.  See [here](https://stackoverflow.com/a/67155019/1089161) for an example.\n\nA workaround is something like this:\n```python\n>>> def trig_nonneg(q):\n...   t = [i for i in q.atoms(cos, sin, tanh) if i.is_real]\n...   reps = dict(zip(t,[Dummy(nonnegative=1)-1 for i in t]))\n...   qs = q.xreplace(reps)\n...   return qs.xreplace({v+1:k+1 for k,v in reps.items()})\n...\n>>> q  # where L and t are real\nsqrt(Abs(cos(2*L*t)/(sin(2*L*t) + 1))**2 + 1)\n>>> trig_nonneg(q)\nsqrt(1 + cos(2*L*t)**2/(sin(2*L*t) + 1)**2)\n```\n\n"
+}

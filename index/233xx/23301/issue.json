@@ -1,0 +1,15 @@
+{
+  "number": 23301,
+  "title": "Numerical operation on Sympy floats with Numpy arrays gives objects of dtype='O'",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised"
+  ],
+  "created_at": "2022-03-31T11:58:01Z",
+  "updated_at": "2022-04-02T19:32:58Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23301",
+  "body": "On Sympy version 1.9 and 1.8 a substraction of Sympy float with Numpy array gives a Numpy array with dtype('O'). \n\n``` python\n\nIn [24]: type(sym.Float(5) - np.array([4]))\n\nOut[24]: numpy.ndarray\n\nIn [25]: (sym.Float(5) - np.array([4])).dtype\n\nOut[25]: dtype('O')\n````\nThe object type becomes problematic further down the line where a numerical type is expected. \n\nThis is behaviour is different from the operation when a standard python float is used:\n``` python\ntype((float(5) - np.array([4])))\nOut[26]: numpy.ndarray\n\n(float(5) - np.array([4])).dtype\nOut[27]: dtype('float64')\n```\nIs this behaviour for numerical operations intented?\nIn previous Sympy versions (e.g. 1.1.1) this is not standard behaviour.\n``` python\nsym.__version__\nOut[14]: '1.1.1'\n\ntype((sym.Float(5) - np.array([4])))\nOut[15]: sympy.core.numbers.Float\n```\nSo even if this behaviour is intended, at the very best it is not backwards compatible which might be an issue as well. \n"
+}

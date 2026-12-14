@@ -1,0 +1,16 @@
+{
+  "number": 17321,
+  "title": "Density of product of two uniform random variables evaluates to 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "stats"
+  ],
+  "created_at": "2019-08-01T16:35:51Z",
+  "updated_at": "2019-11-20T22:15:03Z",
+  "closed_at": null,
+  "comments": 13,
+  "url": "https://github.com/sympy/sympy/issues/17321",
+  "body": "```\n>>> from sympy import *\n>>> from sympy.stats import *\n>>> x = Uniform('x', 0, 1)\n>>> y = Uniform('y', 0, 1)\n>>> density(x*y)\nLambda(_z, 0)\n```"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 11048,
+  "title": "evaluate(False) and Matrix wrong result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "matrices"
+  ],
+  "created_at": "2016-04-24T11:17:27Z",
+  "updated_at": "2019-03-17T00:55:40Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/11048",
+  "body": "Sympy with latest version\n\n``` python\nIn [1]: from sympy import *\nIn [2]: from sympy.abc import *\nIn [3]: with evaluate(False):\n   ...:     expr = Matrix([[0, 1, 2]]) - Rational(1, 2)*Matrix([[2, 3, 4]])\n   ...:\nIn [4]: expr\nOut[4]: Matrix([[-1, -1/2, 0]])\nIn [5]: print pretty(expr)\n[-1  -1/2  0]\n```\n\nMust be pretty print result:\n\n``` python\n[0  1  2] - 1/2*[2  3  4]\n```\n"
+}

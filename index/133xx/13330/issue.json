@@ -1,0 +1,15 @@
+{
+  "number": 13330,
+  "title": "Matrix .subs does not properly handle generators",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2017-09-20T19:06:47Z",
+  "updated_at": "2019-02-28T01:10:26Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/13330",
+  "body": "It seems that only the first element of the matrix is substituted when using a generator as an argument:\n\n    >>> from sympy import *\n    >>> from sympy.abc import x,y,z,t\n    >>> matrix = Matrix([[x], [y], [z]])\n    >>> expression = x + y + z\n    >>> expression.subs(zip((x,y,z), (t,t,t)))\n    3*t\n    >>> matrix.subs(zip((x,y,z), (t,t,t)))\n    Matrix([\n    [t],\n    [y],\n    [z]])\n    >>> matrix.subs(list(zip((x,y,z), (t,t,t))))\n    Matrix([\n    [t],\n    [t],\n    [t]])\n"
+}

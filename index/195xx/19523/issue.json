@@ -1,0 +1,16 @@
+{
+  "number": 19523,
+  "title": "more specific Symbol.as_set",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "sets"
+  ],
+  "created_at": "2020-06-10T21:44:42Z",
+  "updated_at": "2020-06-11T08:41:39Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19523",
+  "body": "Modified from #17341, the following is a more specific version of as_set for Symbol:\n\n```python\n    def as_set(self):\n        from sympy.sets import FiniteSet, Intersection, Interval\n        from sympy import oo, imageset\n        sym = self\n        sets = []\n        if sym.is_integer:\n            if sym.is_zero:\n                return FiniteSet(0)\n            elif sym.is_positive and sym.is_prime is False and \\\n                    sym.is_composite is False:\n                return FiniteSet(1)\n            sets.append(S.Integers)\n        elif sym.is_rational:\n            sets.append(S.Rationals)\n        elif sym.is_real:\n            sets.append(S.Reals)\n        elif sym.is_complex:\n            sets.append(S.Complexes)\n        elif sym.is_commutative:\n            return S.UniversalSet\n        else:\n            return S.EmptySet\n        if sym.is_positive:\n            sets.append(Interval.Lopen(0, oo))\n        elif sym.is_nonnegative:\n            sets.append(Interval(0, oo))\n        elif sym.is_negative:\n            sets.append(Interval.Ropen(-oo, 0))\n        elif sym.is_nonpositive:\n            sets.append(Interval(-oo, 0))\n        if sym.is_even:\n            i = Symbol('i')\n            sets.append(imageset(i, 2*i, S.Integers))\n        elif sym.is_odd:\n            i = Symbol('i')\n            sets.append(imageset(i, 2*i + 1, S.Integers))\n        elif sym.is_prime:\n            if sym.is_even:\n                return FiniteSet(2)\n            raise ValueError(\"can't represent primes with a set\")\n        return Intersection(*sets)\n```\n\nCurrently, the result is `S.UniversalSet`."
+}

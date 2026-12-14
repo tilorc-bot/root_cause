@@ -1,0 +1,16 @@
+{
+  "number": 12646,
+  "title": "Evaluating integrals unable to convert expression to float",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "integrals"
+  ],
+  "created_at": "2017-05-16T20:48:39Z",
+  "updated_at": "2019-03-08T22:16:02Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/12646",
+  "body": " I am trying to compute a 2D integral of a function f that has no primitive, I have used Integral(f,(Tita1, 0, pi/2).(Tita2,0,pi/2)), because I wanted to be able to define it and operate with it before evaluating it. \n\nThe problem is that when I try to use .evalf(), it won't give me a float number, just an expression of the integral divided in several sums of the same integral within different intervals.  This keeps happening for different expressions and I do not know why, it seems evalf() is not working for integrals.\n\nHow could I fix it?\n\nIn fact, I think the issue is that in general I can't convert an Integral expression to float, it just doesn't try to evaluate them numerically. Furthermore, plot(F(x),(x,0,10)) won't work, due to the same problem, where F is a function that includes several integrals and x remains free.\n\nThanks in advance"
+}

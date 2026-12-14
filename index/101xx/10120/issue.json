@@ -1,0 +1,15 @@
+{
+  "number": 10120,
+  "title": "Default value of simplify flag of rref() should be True",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision"
+  ],
+  "created_at": "2015-11-05T17:57:54Z",
+  "updated_at": "2016-12-28T23:01:32Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/10120",
+  "body": "The default value of the `simplify` flag of `rref()` is False, which is confusing because it means some symbolic calculations do not work by default. This was recently highlighted in #10056 , which was caused by `linsolve` not setting the flag correctly. I notice in matrices.py both `rank` and `QRDecomposition` call `rref` without simplify by default, which also risks causing problems. \n\nIn [this stackoverflow question](http://stackoverflow.com/questions/19072700/why-does-sympy-give-me-the-wrong-answer-when-i-row-reduce-a-symbolic-matrix) about this issue @asmeurer says:\n\n> The option is off by default because in general such simplification can be expensive, through this can be controlled by passing in a less general simplify function than simplify (for rational functions, use cancel). The defaults here could probably be smarter.\n\nIndeed, you would think it should be an option which you could turn off for speed if you knew it was safe, rather than the other way around, as users (like the stackoverflow user) might not know about the flag.\n\n@aktech \n"
+}

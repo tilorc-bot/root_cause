@@ -1,0 +1,16 @@
+{
+  "number": 18988,
+  "title": "Unit prefixes are not associative in multiplication",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.units",
+    "printing.pretty"
+  ],
+  "created_at": "2020-03-28T11:25:57Z",
+  "updated_at": "2020-09-28T00:51:25Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/18988",
+  "body": "Multiplication involving units and prefixes like kilo is not associative. I think most users would be surprised by this:\n```julia\nIn [1]: from sympy.physics.units import kilo, meter                                                                               \n\nIn [2]: (2*kilo)*meter                                                                                                            \nOut[2]: 2⋅Prefix('kilo', 'k', 3)⋅meter\n\nIn [3]: 2*(kilo*meter)                                                                                                            \nOut[3]: 2000⋅meter\n```\nWithout the brackets this defaults to the former\n```julia\nIn [4]: 2*kilo*meter                                                                                                              \nOut[4]: 2⋅Prefix('kilo', 'k', 3)⋅meter\n```\nI guess that keeping kilo as a prefix rather than converting it to 1000 is probably desired in which case maybe the problem is in the `__mul__` methods for kilo/meter.\n\nAlso the pretty printing for kilo should be improved.\n\nThis arose while working on #18844 where for the time-being I have modified a few tests related to this that use `linsolve` with units and prefixes."
+}

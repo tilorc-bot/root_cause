@@ -1,0 +1,15 @@
+{
+  "number": 7623,
+  "title": "Fix series printer for series not centered at 0",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2014-06-21T21:06:03Z",
+  "updated_at": "2015-05-01T05:27:48Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/7623",
+  "body": "```\nIn [1]: tan(x).series(x, pi/2)\nOut[1]:\n                     3            5\n              ⎛    π⎞      ⎛    π⎞\n              ⎜x - ─⎟    2⋅⎜x - ─⎟         ⎛       6       ⎞\n    1     π   ⎝    2⎠      ⎝    2⎠    x    ⎜⎛    π⎞       π⎟\n- ───── - ─ + ──────── + ────────── + ─ + O⎜⎜x - ─⎟ ; x → ─⎟\n      π   6      45         945       3    ⎝⎝    2⎠       2⎠\n  x - ─\n      2\n\n```\n\nThe x/3 term should go before the -pi/6 term. \n"
+}

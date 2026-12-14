@@ -1,0 +1,16 @@
+{
+  "number": 14243,
+  "title": "Python 2 performance regression",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "core"
+  ],
+  "created_at": "2018-02-17T00:14:35Z",
+  "updated_at": "2019-10-29T17:31:34Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/14243",
+  "body": "Ever since https://github.com/sympy/sympy/pull/12945, there has been a serious performance regression in Python 2. This is because `BasicMeta.__eq__` now does `type(self) != type(other)`, which calls `type(self).__cmp__(type(other))`, resulting calling the class ordering code, which can be quite slow. This means any code that compares classes is slow. As an example, the [lambdify benchmark](https://github.com/sympy/sympy_benchmarks/blob/master/benchmarks/lambdify.py) is 2-3x slower thanks to [this pull request](https://github.com/sympy/sympy/pull/13822/files#diff-219b534d2e61abc866624253d99312da), which adds three class comparison checks in the main printer dispatcher. \n\nYou can test this in the sympy_benchmarks repo by running `asv compare sympy-1.1.1 master` for Python 2 and 3. \n\nI have started an attempt at the removal of the ordering of classes, which we [want to do anyway](https://github.com/sympy/sympy/issues/4269), [here](https://github.com/sympy/sympy/pull/13059), but the progress has been very slow, because there are a lot of little issues to fix, some of which are quite major.  So I doubt I will be able to finish that pull request any time soon. \n\nWe could temporarily revert https://github.com/sympy/sympy/pull/12945. The feature is nice, but not necessary. It basically enables the syntactic sugar `Function('f', real=True)`. You can still achieve the same with \n\n```py\nclass f(Function):\n    is_real = True\n```\n\nThe change is new since the last release (1.1.1), so it wouldn't be a regression.\n\nI am also thinking of trying to remove `__cmp__` without removing the ordering that is used in other places such as `as_ordered_terms`. In other words, rename `__cmp__` so that the `as_ordered_terms` ordering still uses the ordering of classes, but basic class `==` comparisons do not. I have not tried this yet, so I don't know if it will work, but if it does, it could be a nice stopgap to fix the performance regression before we do a release. "
+}

@@ -1,0 +1,15 @@
+{
+  "number": 21104,
+  "title": "Non-Prime Finite Fields",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2021-03-16T18:56:42Z",
+  "updated_at": "2022-06-24T14:01:23Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/21104",
+  "body": "According to #9544 sympy still doesn't support finite fields of the form GF(p^m). I need to factorise and divide polynomials over GF(2^m). Would writing my own domain (or any other such hack) allow me to call existing functions for those? "
+}

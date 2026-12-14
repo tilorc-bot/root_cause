@@ -1,0 +1,15 @@
+{
+  "number": 21858,
+  "title": "Solveset of an absolute value periodic function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2021-08-11T16:13:03Z",
+  "updated_at": "2021-08-14T21:50:03Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21858",
+  "body": "`solveset` seems not able to solve absolute value periodic functions. For example:\n\n```\nfrom sympy import *\n\nx = Symbol(\"x\")\n\nf = abs(sin(x))\n\nsolveset(diff(f), x, S.Reals)\n```\nreturns an error. I then tried to unpack the absolute value into a piecewise function:\n\n```\nas_piece = Piecewise((sin(x), sin(x)>=0), (-sin(x), sin(x)<0))\n\nsolveset(diff(as_piece), x, S.Reals)\n```\nand again `solveset` cannot solve it. The interesting thing is that `solve` is able to solve `as_piece` but of course returns only the first two critical points as its output is not a set.\n"
+}

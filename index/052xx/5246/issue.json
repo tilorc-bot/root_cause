@@ -1,0 +1,17 @@
+{
+  "number": 5246,
+  "title": "Remove dependence on Python's doctest",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2011-01-10T16:06:46Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/5246",
+  "body": "Right now the doctesting code in runtests.py is basically half of the code from Python's doctest.py copied over, with some modifications.  The code uses a lot of monkey-patching and class inheritance to make the rest of the code that isn't copied over still work.  But every time we come across a bug in the doctest runner, it has been fixed in Python 2.6 from 2.5, or was introduced in some Python version, and the way to fix it is to copy some more code over.  c.f., issue 5140 and issue 4686 .\n\nSo I think we should just copy all the code over already and just check the doctest file for bug fixes to forward port with each Python release.\n\nOriginal issue for #5246: http://code.google.com/p/sympy/issues/detail?id=2147\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #5140, #4686\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

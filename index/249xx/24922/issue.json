@@ -1,0 +1,15 @@
+{
+  "number": 24922,
+  "title": "SymPy-specific linting rules",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Code quality"
+  ],
+  "created_at": "2023-03-16T22:19:06Z",
+  "updated_at": "2023-03-17T17:40:57Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/24922",
+  "body": "There are several SymPy-specific linting rules that we could apply to the codebase. These are things that only apply to SymPy itself, so there aren't really existing linters that would catch them.\n\nSome ideas were discussed at https://github.com/sympy/sympy/issues/24508:\n\n- Assigning symbol names to variables that do not match the name, like x, y = symbols('y x') (this should probably be banned in library code except in tests that specifically do that).\n\n- Can we guard against misuse of three-valued logic in assumptions? For example, if not x.is_positive is almost always wrong, because it treats x.is_positive = None as a false case.\n\n- Similarly, can we guard against calling bool on a potentially symbolic relational. It often occurs that users get a \"TypeError: cannot determine truth value of Relational\" because somewhere in the code did something like if x > 0 and only tested it against numeric x, but the codepath allowed for potentially symbolic x. This sort of check might only really be doable with type hints and a tool like mypy, though.\n\n- In test_code_quality we have a check for .func is (probably the only test in there that can't be replaced with a pre-existing Ruff/flake8 check).\n\n- Another idea I had would be to ban the use of the `random` module. All uses of random number generation in SymPy should go through `sympy.core.random` so that they make use of the common seed and do not poison the global `random` state.\n\nSome of these might not actually be doable as static linting, but it's worth looking into it to see if they are. "
+}

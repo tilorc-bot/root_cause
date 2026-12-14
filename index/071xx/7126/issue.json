@@ -1,0 +1,15 @@
+{
+  "number": 7126,
+  "title": "Integral should be able to solve \"sophomore's dream\"",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2013-09-22T04:26:22Z",
+  "updated_at": "2019-04-16T01:12:38Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/7126",
+  "body": "```\n> integrate(x**x, (x, 0, 1)) \nshould yield -(sum((-n)**-n, (n, 0, 1))) == 0.7834305107... (i.e., the \"sophomore's dream\" theorem) but instead gives 1/2, along with an incorrect \"manualintegrate\" result in terms of gamma fcns. \n\nSimilarly, \n> integrate(x**(-x), (x, 0, 1)) gives -Inf instead of 1.291285997.\n\nI realize these are relatively obscure, but thought i would pass it along in case it was representative of any larger error.\n```\n\nOriginal issue for #7126: http://code.google.com/p/sympy/issues/detail?id=4027\nOriginal author: https://code.google.com/u/sbmehta/\n"
+}

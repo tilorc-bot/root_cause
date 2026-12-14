@@ -1,0 +1,15 @@
+{
+  "number": 24990,
+  "title": "Found a possible security concern",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "security"
+  ],
+  "created_at": "2023-03-30T08:27:13Z",
+  "updated_at": "2023-04-05T05:39:34Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/24990",
+  "body": "Hello 👋\n\nI run a security community that finds and fixes vulnerabilities in OSS. A researcher (@ready-research) has found a potential issue, which I would be eager to share with you.\n\nCould you add a `SECURITY.md` file with an e-mail address for me to send further details to? GitHub [recommends](https://docs.github.com/en/code-security/getting-started/adding-a-security-policy-to-your-repository) a security policy to ensure issues are responsibly disclosed, and it would help direct researchers in the future.\n\nLooking forward to hearing from you 👍\n\n(cc @huntr-helper)"
+}

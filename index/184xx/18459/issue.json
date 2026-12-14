@@ -1,0 +1,15 @@
+{
+  "number": 18459,
+  "title": "Matrix assignment with slicing is not consistent with python",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-01-25T16:44:32Z",
+  "updated_at": "2020-02-11T14:26:03Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/18459",
+  "body": "Hi\n\nMatrix assignment does not take the slicing step into account.\nNext code is working as expected\n```\nfrom sympy import *\nA = zeros(3, 3)\nA[1:, 1:] = ones(2, 2)\n```\nbut next one  raises\n```\nfrom sympy import *\nA = zeros(3, 3)\nA[1::2, 1::2] = ones(1, 1)\n```\n\nIt seems that the `key2bounds` method is ignoring the slicing step.\nI guess this should be quite easy to fix... for someone who is already familiar with the sympy development environment.\n\nThanks"
+}

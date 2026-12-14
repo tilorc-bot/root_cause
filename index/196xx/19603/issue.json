@@ -1,0 +1,15 @@
+{
+  "number": 19603,
+  "title": "Disambiguate modules in autofunction references in the docs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2020-06-20T11:59:27Z",
+  "updated_at": "2020-06-20T11:59:46Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19603",
+  "body": "See #19568, #19551, sphinx-doc/sphinx#7841\n\nThe sphinx is build is fixed now but the question remains whether we should update all references to use the `::` syntax. Specifically in the sphinx docs in some situations with sphinx 3.1.1 we need to change something like this\n```\n    .. autoclass:: sympy.series.order.Order\n```\nto this\n```\n    .. autoclass:: sympy.series.order::Order\n```\nThat example is fixed and all those that caused build failures are fixed.\n\nShould we now apply that across all of the sphinx docs?\n\nThe style guide should be updated either to mandate using an explicit `::` to disambiguate references or at least to warn that this is sometimes necessary."
+}

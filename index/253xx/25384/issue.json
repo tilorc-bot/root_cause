@@ -1,0 +1,15 @@
+{
+  "number": 25384,
+  "title": "Improve docstring for EncodedCNF",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2023-07-17T19:31:57Z",
+  "updated_at": "2023-08-02T22:02:31Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25384",
+  "body": "This is an internal class used to speed up the new assumptions. When I was starting GSoC I had trouble understanding how it worked because of the lack of a docstring. Giving it a docstring with an example section would help future developers understand its purpose. In particular, I'd like to see examples with `data` and `encoding`. \n\nIt might also be nice to add a method that unencodes it for the purpose of helping developers in the process of debugging/understanding code. \n\nhttps://github.com/sympy/sympy/blob/a76b02fcd3a8b7f79b3a88df50c19eb7aee33c17/sympy/assumptions/cnf.py#L402-L453"
+}

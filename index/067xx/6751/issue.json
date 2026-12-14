@@ -1,0 +1,19 @@
+{
+  "number": 6751,
+  "title": "Make sure classes play nice with potential subclasses",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Code quality",
+    "Easy to Fix",
+    "Uncategorised",
+    "imported"
+  ],
+  "created_at": "2013-02-17T11:17:25Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/6751",
+  "body": "I noticed this when fixing issue 6793 . All methods of classes that return another instance of that class should return `self.func(*args)` instead of `Class(*args)`. That way, if someone subclasses that class, that method will automatically return an instance of the subclass, instead of the super class.  \n\nIn principle, this is easy to fix. Just go through the method definitions of classes and make sure that they never create a new instance of the same class directly.  There might be some subtleties, though, where it is indeed correct to create the superclass.\n\nOriginal issue for #6751: http://code.google.com/p/sympy/issues/detail?id=3652\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #6793, #6698\nOriginal owner: https://code.google.com/u/102137482174297837682/\n"
+}

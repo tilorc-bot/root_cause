@@ -1,0 +1,15 @@
+{
+  "number": 23010,
+  "title": "lambdify - differences between `and` and `&`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2022-02-03T22:32:13Z",
+  "updated_at": "2022-02-07T21:11:06Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/23010",
+  "body": "I'm trying to remove the dependency of the plotting module from `experimental_lambdify` in favor of `lambdify`. Unfortunately, it doesn't appear to be that simple when interval arithmetic is involved (used by `plot_implicit` when `adaptive=True`). Let's look at the following examples.\n\n## Correct result when using `experimental_lambdify`\n\n```python\nfrom sympy import *\nfrom sympy.plotting.experimental_lambdify import experimental_lambdify\nfrom sympy.plotting.intervalmath import interval\nvar(\"x, y\")\n\nexpr = Eq(y, sin(x)) & (y > 0)\nf1 = experimental_lambdify((x, y), expr, use_interval=True)\nxi, yi = interval(-4.999996, -4.687508), interval(-0.312501, 0.000005)\nf1(xi, yi)\n\n# Output: intervalMembership(False, True)\n```\n\n## Wrong result when using `lambdify`\n\n```python\nimport sympy.plotting.intervalmath.lib_interval as li\n# use the interval math functions with lambdify\nkeys = [t for t in dir(li) if (\"__\" not in t) and (t not in [\"import_module\", \"interval\"])]\nvals = [getattr(li, k) for k in keys]\nd = {k: v for k, v in zip(keys, vals)}\n\nf2 = lambdify((x, y), expr, modules=d)\nf2(xi, yi)\n\n# Output: intervalMembership(None, True)\n```\n\n## Debugging\n\nLet's inspect the two functions:\n\n```python\nprint(f1.eval_str)\n\n# Output: lambda x0, x1 : ( (x1 > 0) & (lambda x, y: x == y)(x1, imath.sin(x0)) )\n```\n\nNote the use of the operator `&`.\n\n```python\nimport inspect\nprint(inspect.getsource(f2))\n\n# Output:\n# def _lambdifygenerated(x, y):\n#    return (y == sin(x)) and (y > 0)\n```\n\nNote the use of the operator `and`.\n\nObviously, by modifying the second function to use `&` we will get the correct result:\n\n```python\ndef func(x, y):\n    return (y == li.sin(x)) & (y > 0)\nfunc(xi, yi)\n\n# Output: intervalMembership(False, True)\n```\n\n## Question\n\nIs it possible to ask `lambdify` to use `&` instead of `and`?"
+}

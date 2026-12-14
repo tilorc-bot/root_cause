@@ -1,0 +1,15 @@
+{
+  "number": 14665,
+  "title": "Computing the nullspace of a moderate matrix blows up RAM",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2018-04-27T15:46:24Z",
+  "updated_at": "2019-02-11T00:01:05Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14665",
+  "body": "I am trying to find a basis for the nullspace of some matrix $A$ in sympy of size (384, 120). \nWhen calling  \nA.nullspace()\nThe RAM usage keeps rising until it crashes, even on a machine with 400 GB free RAM. \n\nThe matrix consists of elements that are just 1,-1,0 and mostly zero.\nI create the matix like this:\nA = sympy.Matrix(vectors_list)\n\nwhere every element of vectors_list is a tuple of elements of type sympy.core.numbers.\nI tried setting the environment variables \n\"SYMPY_USE_CACHE\", \"SYMPY_INT_TRACE\" to \"no\"\nand it did not make a change.\n\nI posted here a txt file containing a reproducible matrix with the bug: https://groups.google.com/forum/m/#!topic/sympy/R5DQsaIDJbg"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 11323,
+  "title": "Can holonomic functions be extended to multiple variables",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "holonomic"
+  ],
+  "created_at": "2016-06-29T21:48:26Z",
+  "updated_at": "2016-07-30T05:46:31Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/11323",
+  "body": "Currently that doesn't work:\n\n```\nIn [90]: from_sympy(x, x)\nOut[90]: HolonomicFunction((-1) + (x)Dx, x), f(0) = 0\n\nIn [91]: var(\"a\")\nOut[91]: a\n\nIn [92]: from_sympy(a*x, x)\n---------------------------------------------------------------------------\nCoercionFailed                            Traceback (most recent call last)\n<ipython-input-92-c6f1dcfd4193> in <module>()\n----> 1 from_sympy(a*x, x)\n\n/home/certik/repos/sympy/sympy/holonomic/holonomic.pyc in from_sympy(func, x, initcond, x0)\n   1665 \n   1666     # try to convert if the function is polynomial or rational\n-> 1667     solpoly = _convert_poly_rat(func, x, initcond=initcond, x0=x0)\n   1668     if solpoly:\n   1669         return solpoly\n\n/home/certik/repos/sympy/sympy/holonomic/holonomic.pyc in _convert_poly_rat(func, x, initcond, x0)\n   1919     if ispoly:\n   1920         # differential equation satisfied by polynomial\n-> 1921         sol = func * Dx - func.diff()\n   1922         sol = _normalize(sol.listofpoly, sol.parent, negative=False)\n   1923 \n\n/home/certik/repos/sympy/sympy/core/decorators.pyc in __sympifyit_wrapper(a, b)\n     75                 if not hasattr(b, '_op_priority'):\n     76                     b = sympify(b, strict=True)\n---> 77                 return func(a, b)\n     78             except SympifyError:\n     79                 return retval\n\n/home/certik/repos/sympy/sympy/core/decorators.pyc in binary_op_wrapper(self, other)\n    115                         pass\n    116                     else:\n--> 117                         return f(self)\n    118             return func(self, other)\n    119         return binary_op_wrapper\n\n/home/certik/repos/sympy/sympy/holonomic/holonomic.pyc in __rmul__(self, other)\n    219 \n    220             if not isinstance(other, self.parent.base.dtype):\n--> 221                 other = (self.parent.base).from_sympy(sympify(other))\n    222 \n    223             sol = []\n\n/home/certik/repos/sympy/sympy/polys/domains/old_polynomialring.pyc in from_sympy(self, a)\n    247 \n    248         for k, v in rep.items():\n--> 249             rep[k] = self.dom.from_sympy(v)\n    250 \n    251         return self(rep)\n\n/home/certik/repos/sympy/sympy/polys/domains/pythonrationalfield.pyc in from_sympy(self, a)\n     39             return PythonRational(int(p), int(q))\n     40         else:\n---> 41             raise CoercionFailed(\"expected `Rational` object, got %s\" % a)\n     42 \n     43     def from_ZZ_python(K1, a, K0):\n\nCoercionFailed: expected `Rational` object, got a\n```\n\nI don't know if this could be made to work or not, but we should investigate this, and either implement it, or document why it can't be done.\n"
+}

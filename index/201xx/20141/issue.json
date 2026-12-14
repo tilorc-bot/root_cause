@@ -1,0 +1,15 @@
+{
+  "number": 20141,
+  "title": "Bug using numpy array as argument for Normal distribution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised"
+  ],
+  "created_at": "2020-09-24T01:25:06Z",
+  "updated_at": "2020-09-29T00:26:55Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/20141",
+  "body": "Minimal example:\n\n```\nimport numpy as np\nfrom sympy.stats import Normal\nY = Normal('Y', np.zeros(10), np.ones(10))\n```\nRaises:\n\n```\n   2746     @staticmethod\n   2747     def check(mean, std):\n-> 2748         _value_check(std > 0, \"Standard deviation must be positive\")\n   2749 \n   2750     def pdf(self, x):\n\nTypeError: '>' not supported between instances of 'ImmutableDenseNDimArray' and 'int'\n```"
+}

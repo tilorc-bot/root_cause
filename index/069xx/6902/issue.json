@@ -1,0 +1,17 @@
+{
+  "number": 6902,
+  "title": "the tensor canonicalization module does not respect conventions for expression trees",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "tensor"
+  ],
+  "created_at": "2013-05-03T07:20:16Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/6902",
+  "body": "\n`args` can not be used with the classes from `tensor`. It even reimplements parts of `subs` in `substitute_indices`.\n\n\nOriginal issue for #6902: http://code.google.com/p/sympy/issues/detail?id=3803\nOriginal author: https://code.google.com/u/100157245271348669141/\n"
+}

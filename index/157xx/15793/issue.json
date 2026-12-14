@@ -1,0 +1,15 @@
+{
+  "number": 15793,
+  "title": "Temporary files in external/tests/test_autowrap.py",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing"
+  ],
+  "created_at": "2019-01-16T23:04:49Z",
+  "updated_at": "2019-01-23T21:44:59Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/15793",
+  "body": "![image](https://user-images.githubusercontent.com/34944973/51283490-b2f7a200-1a2b-11e9-9fc1-2e8a7159ac87.png)\n\nMy previous PR #15354 had dealed with cleanups of `utilities/tests/test_autowrap.py`, but I think the tests in `external/tests/test_autowrap.py` are also having problems for temporary file cleanups in my system.\n\nThose test codes are using implicit directory specification, and I think there are routines inside code generators that are automatically creating temporary directories using `mkdtemp`, with its own cleanup routine, but I don't think they are working properly.\n\nCan anyone check temporary directory in your system by\n```\n>>>from tempfile import gettempdir\n>>>gettempdir()\n```\nand inspect if the test is generating some files not getting cleaned up?\n\n"
+}

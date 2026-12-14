@@ -1,0 +1,16 @@
+{
+  "number": 7192,
+  "title": "log(x).evalf(subs={x: 0}) gives TypeError: 'NoneType' object is not iterable",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf",
+    "imported"
+  ],
+  "created_at": "2013-11-04T16:01:45Z",
+  "updated_at": "2019-04-15T00:41:20Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/7192",
+  "body": "```\nIn [14]: log(x).evalf(subs={x: 0})\n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\n<ipython-input-14-cffc23219cc7> in <module>()\n----> 1 log(x).evalf(subs={x: 0})\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/evalf.py in evalf(self, n, subs, maxn, chop, strict, quad, verbose)\n   1280             options['quad'] = quad\n   1281         try:\n-> 1282             result = evalf(self, prec + 4, options)\n   1283         except NotImplementedError:\n   1284             # Fall back to the ordinary evalf\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/evalf.py in evalf(x, prec, options)\n   1180     try:\n   1181         rf = evalf_table[x.func]\n-> 1182         r = rf(x, prec, options)\n   1183     except KeyError:\n   1184         try:\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/core/evalf.py in evalf_log(expr, prec, options)\n    775         return re[0], im, re[2], prec\n    776\n--> 777     imaginary_term = (mpf_cmp(xre, fzero) < 0)\n    778\n    779     re = mpf_log(mpf_abs(xre), prec, rnd)\n\n/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/mpmath/libmp/libmpf.py in mpf_cmp(s, t)\n    553     # A full subtraction is relatively slow, however, so we first try to\n    554     # look at the components.\n--> 555     ssign, sman, sexp, sbc = s\n    556     tsign, tman, texp, tbc = t\n    557\n\nTypeError: 'NoneType' object is not iterable\n```\n\nThe reason is that log(0) is not defined, but it should probably raise a better error, like ValueError, or return nan or something (log(0) directly returns zoo, so maybe nan wouldn't be correct, I don't know).\n\nOriginal issue for #7192: http://code.google.com/p/sympy/issues/detail?id=4093\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

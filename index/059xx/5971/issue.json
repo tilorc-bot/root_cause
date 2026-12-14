@@ -1,0 +1,17 @@
+{
+  "number": 5971,
+  "title": "Issues with the SymPy Live mobile interface",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "SymPy Live",
+    "imported"
+  ],
+  "created_at": "2011-11-27T12:22:07Z",
+  "updated_at": "2021-11-19T00:51:41Z",
+  "closed_at": null,
+  "comments": 23,
+  "url": "https://github.com/sympy/sympy/issues/5971",
+  "body": "```\nHere are the comments from https://github.com/sympy/sympy-live/pull/11 :\n\n- Is it possible to make the box that has >>> and the entry box more streamlined? There is a visible break there. It's no big deal if it can't be done, but it would make it look a little better if it can.\n\n- The buttons on the right are a little taller than the text box, which is a little off.\n\n- The buttons on the bottom should be bigger, both in height and width (there is wasted whitespace to the right of them, and it's too hard to press them with a finger).\n\n- The green text is a little hard to read. It would be better to make the background green and the text white (like the \"comment\" button here on GitHub.\n\n- It's possible to zoom out for some reason on the retina display (i.e., I can do it in my iPhone 4, but not my 1st Gen iPod touch).\n\n- On my 1st gen iPod touch (running iOS 3), enter always creates a newline, even if the setting is set to submit.\n\n- Apparently it doesn't render so well in Opera Mini.\n\n- There may be issues with the mobile device detection on tablets.\n\nSee also issue 5760 .\n\nShould we make multiple code-in tasks out of this, or just one?\n```\n\nOriginal issue for #5971: http://code.google.com/p/sympy/issues/detail?id=2872\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #5760\n"
+}

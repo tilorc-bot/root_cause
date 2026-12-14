@@ -1,0 +1,17 @@
+{
+  "number": 21715,
+  "title": "The `._mat` and `._smat` attributes of Matrix/SparseMatrix are deprecated",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Deprecation Removal",
+    "domainmatrix",
+    "matrices"
+  ],
+  "created_at": "2021-07-06T21:44:29Z",
+  "updated_at": "2021-07-21T03:53:19Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/21715",
+  "body": "This is a deprecation removal issue for the `._mat` attribute of Matrix and the `._smat` attribute of SparseMatrix.\n\nThese will be deprecated in #21626 (if it is merged).\n\nThe internal representation of Matrix and SparseMatrix is changed to be a DomainMatrix in #21626 so that it is no longer possible to expose a mutable list/dict as a way of mutating a Matrix. Instead of `._mat` the new `.flat()` method can be used which returns a new list that can not be used to mutate the Matrix itself. Instead of `._smat` the `.todok()` method can be used which returns a new dict."
+}

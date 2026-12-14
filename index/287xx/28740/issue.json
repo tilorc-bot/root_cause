@@ -1,0 +1,15 @@
+{
+  "number": 28740,
+  "title": "Commutator [A_1 + A_2, B_1, B_2] can not expand deeply with comm.expand(commutator=True)!",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.quantum"
+  ],
+  "created_at": "2025-12-10T15:06:01Z",
+  "updated_at": "2026-04-11T09:25:29Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/28740",
+  "body": "> I find the expand $[A_1 + A_2, B_1, B_3]$ can not expand to $[A_1, B_1] + [A_1, B_2] + [A_2, B_1] + [A_2, B_2]$, the problem might be\n> ```python\n>     def _eval_expand_commutator(self, **hints):\n>         A = self.args[0]\n>         B = self.args[1]\n> \n>         if isinstance(A, Add):\n>             # [A + B, C]  ->  [A, C] + [B, C]\n>             sargs = []\n>             for term in A.args:\n>                 comm = Commutator(term, B)\n>                 if isinstance(comm, Commutator):\n>                     comm = comm._eval_expand_commutator()\n>                 sargs.append(comm)\n>             return Add(*sargs)\n>         elif isinstance(B, Add):\n>             # [A, B + C]  ->  [A, B] + [A, C]\n>             sargs = []\n>             for term in B.args:\n>                 comm = Commutator(A, term)\n>                 if isinstance(comm, Commutator):\n>                     comm = comm._eval_expand_commutator()\n>                 sargs.append(comm)\n>             return Add(*sargs)\n> ```\n> the `if isinstance(A, Add)` case `return Add(*sargs) `  is not a proper return.  **One must use \n> ```python\n> comm.expand(commutator=True).expand(commutator=True)\n> ``` \n> to keep A and B both expanded. \n\n _Originally posted by @hanqing0521 in [#25824](https://github.com/sympy/sympy/issues/25824#issuecomment-3637399224)_"
+}

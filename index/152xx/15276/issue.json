@@ -1,0 +1,15 @@
+{
+  "number": 15276,
+  "title": "Tensor: use .replace_with_arrays instead of .data",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2018-09-22T10:04:37Z",
+  "updated_at": "2020-05-21T15:13:12Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/15276",
+  "body": "https://github.com/sympy/sympy/pull/15271 has added support for `.replace_with_arrays`. This should be preferred to the `.data` property, as the `.data` property has several design flaws.\n\nHow to use:\n\n```python\n.replace_with_arrays(indices, replacement_dict)\n\nReplace the tensorial expressions with arrays. The final array will\ncorrespond to the N-dimensional array with indices arranged according\nto ``indices``.\n\nParameters\n==========\n\nindices\n    the index order with respect to which the array is read.\nreplacement_dict\n    dictionary containing the replacement rules for tensors.\n\nExamples\n========\n\n>>> from sympy.tensor.tensor import TensorIndexType, tensor_indices\n>>> from sympy.tensor.tensor import tensorhead\n>>> from sympy import symbols, diag\n\n>>> L = TensorIndexType(\"L\")\n>>> i, j = tensor_indices(\"i j\", L)\n>>> A = tensorhead(\"A\", [L], [[1]])\n\n>>> A(i).replace_with_arrays([i], {A(i): [1, 2]})\n[1, 2]\n>>> expr = A(i)*A(j)\n>>> expr.replace_with_arrays([i, j], {A(i): [1, 2]})\n[[1, 2], [2, 4]]\n\nFor contractions, specify the metric of the ``TensorIndexType``,\n    which in this case is ``L``, in its covariant form:\n\n>>> expr = A(i)*A(-i)\n>>> expr.replace_with_arrays([], {A(i): [1, 2], L: diag(1, -1)})\n-3\n\nSymmetrization of an array:\n\n>>> H = tensorhead(\"H\", [L, L], [[1], [1]])\n>>> a, b, c, d = symbols(\"a b c d\")\n>>> expr = H(i, j)/2 + H(j, i)/2\n>>> expr.replace_with_arrays([i, j], {H(i, j): [[a, b], [c, d]]})\n[[a, b/2 + c/2], [b/2 + c/2, d]]\n\nAnti-symmetrization of an array:\n\n>>> expr = H(i, j)/2 - H(j, i)/2\n>>> repl = {H(i, j): [[a, b], [c, d]]}\n>>> expr.replace_with_arrays([i, j], repl)\n[[0, b/2 - c/2], [-b/2 + c/2, 0]]\n\nThe same expression can be read as the transpose by inverting ``i`` and ``j``:\n\n>>> expr.replace_with_arrays([j, i], repl)\n[[0, -b/2 + c/2], [b/2 - c/2, 0]]\n```"
+}

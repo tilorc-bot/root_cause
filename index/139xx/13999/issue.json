@@ -1,0 +1,15 @@
+{
+  "number": 13999,
+  "title": "sympify should pass evaluate=False to SymPy functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.sympify"
+  ],
+  "created_at": "2018-01-24T04:12:29Z",
+  "updated_at": "2020-06-21T11:03:27Z",
+  "closed_at": null,
+  "comments": 30,
+  "url": "https://github.com/sympy/sympy/issues/13999",
+  "body": "The flag evaluate=False of `sympify` is meant to prevent evaluation: \n```\n>>> sympify(\"2.2 + 3.3\", evaluate=False)\n2.2 + 3.3\n```\nBut it doesn't help with functions of a floating point argument:\n```\n>>> sympify(\"log(5.5)\", evaluate=False)\n1.70474809223843\n```\nThis is despite `log`, and other SymPy functions, supporting `evaluate=False` on their own: \n```\n>>> log(5.5, evaluate=False)\nlog(5.5)\n```\n\nIf ` evaluate=False` is set in `sympify`, it should propagate to any SymPy functions found in the parsed string. "
+}

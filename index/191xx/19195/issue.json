@@ -1,0 +1,16 @@
+{
+  "number": 19195,
+  "title": "`minpoly` is slow on python3",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "polys"
+  ],
+  "created_at": "2020-04-26T07:44:16Z",
+  "updated_at": "2020-04-26T08:31:46Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/19195",
+  "body": "`minpoly` is slow on python3\n```\ntime python3 sympy_debug.py\n\nreal\t0m3.442s\nuser\t0m3.402s\nsys\t0m0.040s\n```\n`sympy_debug.py`\n```python\nfrom sympy import minpoly\n\nminpoly('sqrt(1 + 2**(1/5)) + 2**(1/5)*sqrt(1 + 2**(1/10))')\n```\n\n_Originally posted by @czgdp1807 in https://github.com/sympy/sympy/pull/2845#issuecomment-619503059_"
+}

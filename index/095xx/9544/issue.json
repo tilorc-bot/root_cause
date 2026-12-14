@@ -1,0 +1,15 @@
+{
+  "number": 9544,
+  "title": "Finite fields",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2015-06-18T14:55:09Z",
+  "updated_at": "2020-07-06T10:09:31Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/9544",
+  "body": "Hi,\nI was looking at the classes representing finite fields and I've noticed two major issues.\n\nFirst: as far as I know, the FiniteField class can represent only Z/(p) fields, which is counterintuitive - there exist finite fields which aren't of this form.\n\nSecond: the constructor in FiniteField class doesn't perform a check if the \"mod\" argument is a prime number - therefore it's possible to create a \"Field\" object which is not even a field.\n\nI can work on it. My idea is to create a class representing general (GF(p^n)) fields as a quotient ring Z/(p)[X]/(f), where f is an irreducible polynomial over Z/(p) of degree n.\n"
+}

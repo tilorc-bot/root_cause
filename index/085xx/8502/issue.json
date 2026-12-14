@@ -1,0 +1,16 @@
+{
+  "number": 8502,
+  "title": "Rethink what abs(x).diff(x) returns",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus",
+    "functions.elementary.piecewise"
+  ],
+  "created_at": "2014-11-22T18:15:02Z",
+  "updated_at": "2021-01-01T21:57:24Z",
+  "closed_at": null,
+  "comments": 46,
+  "url": "https://github.com/sympy/sympy/issues/8502",
+  "body": "Currently it returns:\n\n```\nIn [1]: abs(x).diff(x)\nOut[1]: \n      d                 d        \nre(x)⋅──(re(x)) + im(x)⋅──(im(x))\n      dx                dx       \n─────────────────────────────────\n               │x│               \n```\n\nBut based on this thread: https://groups.google.com/d/topic/sage-devel/6j-LcC6tpkE/discussion possibly more natural is to return:\n\n```\nIn [2]: (x+conjugate(x))/(2*abs(x))\nOut[2]: \n    _\nx + x\n─────\n2⋅│x│\n```\n\n@asmeurer also said about the current behavior:\n\n> The current expression is rather hard to work with (e.g., the integration algorithm can't do anything with it).\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 15015,
+  "title": "Numerically solving system of PDAEs using polynomial power series",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series",
+    "solvers.dsolve"
+  ],
+  "created_at": "2018-08-02T21:42:05Z",
+  "updated_at": "2019-02-01T00:15:53Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/15015",
+  "body": "I requested this feature firstly [here in the Mailing list](https://groups.google.com/forum/#!topic/sympy/X3h38SqQBCo) and [this Reddit post](https://www.reddit.com/r/Python/comments/92cehq/using_sympy_for_solving_pdaes_as_taylor_series/), and then followed by [this post on cs.stackexchange](https://cs.stackexchange.com/questions/95886/algorithm-for-using-power-series-to-numerically-solve-a-partial-differential-equ), which was kindly responded by @asmeurer.\n\nBasically I'm looking for a method similar to Mathematica's `AsymptoticDSolveValue` which takes an ODE and initial conditions, plus a positive integer `d`, and returns a power series (i.e. polynomial  of the degree `d`) as approximation of the solution (more info [here](http://blog.wolfram.com/2018/07/19/getting-to-the-point-asymptotic-expansions-in-the-wolfram-language/)). I think it is feasible to implement a function to solve system of partial differential equations. A function:\n\n    AsymptoticPdeSolve(eqns,fs,vars,D)\n\nWhere `eqns` is the set of symbolic partial differential and algebraic expressions plus boundary conditions, `fs` are the set of functions we want to solve, `vars` are the variables and `D` is the dimension of our multivariate polynomials.\n\n**P.S.**\n\n1. Maple's `dsolve` also has a series option."
+}

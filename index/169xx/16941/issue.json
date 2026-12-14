@@ -1,0 +1,15 @@
+{
+  "number": 16941,
+  "title": "Sparse array being cast into dense array",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2019-06-01T19:29:38Z",
+  "updated_at": "2019-07-04T14:09:16Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/16941",
+  "body": "This is a overview about all cases related to this issue, which can be refered to while I am opening PRs.\n\nSparse array has a better performance when it comes to a array whose values are mostly zero. However, there are various cases where a sparse array, explicitly or implicitly, is cast to a dense array. This behavior will not only cause a unnecessary cost of memory but also slow down the code. Thus, the purpose of this issue and the PRs associated is to find all the cases and recontruct them so that, hopefully, an improvement of performance can be brought into Array module.\n\nI will list out all cases that I found below. Please fell free to comment on it.\n "
+}

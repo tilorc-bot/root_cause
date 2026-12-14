@@ -1,0 +1,15 @@
+{
+  "number": 18632,
+  "title": "Try something other than inkscape for the pdf docs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2020-02-11T00:08:01Z",
+  "updated_at": "2020-02-14T23:09:01Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/18632",
+  "body": "The pdf docs build (`make latex`) currently uses inkscape to convert some svg files to pdf. \n\nInkscape is a rather heavy dependency for doing this. In particular, it's quite difficult to get installed on Mac. I imagine it is even harder on Windows. \n\nWe should see if we can use something lighter weight and get the same results. https://superuser.com/questions/381125/how-do-i-convert-an-svg-to-a-pdf-on-linux suggests that rsvg-convert should work (rsvg-convert is already better than inkscape because on Mac it can be installed with conda-forge). There may be something better as well. We could also look for things that convert to another format usable by LaTeX."
+}

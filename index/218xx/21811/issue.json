@@ -1,0 +1,16 @@
+{
+  "number": 21811,
+  "title": "refine + simplify doesn't work well for complicated formula",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "simplify"
+  ],
+  "created_at": "2021-08-02T08:44:22Z",
+  "updated_at": "2021-08-02T23:11:48Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/21811",
+  "body": "I'm solving the problem is in section **Auxiliary Elements** in Polya's *How to Solve It*:\n\n> Construct a triangle, being given one angle (*A*), the altitude (*h*) drawn from the vertex of the given angle, and the perimeter (*p*) of the triangle.\n\nI get the solution below, and try to verify it by SymPy:\n\n```python\nfrom sympy import *\n\nh, p, A = symbols(\"h p A\", positive=True)\nu = sqrt(h * p * p / 2 / (h + h * cos(A) + p * sin(A)))\nv = (p - u * u * sin(A) / h) / 2\ny = v + sqrt(v * v - u * u)\nz = v - sqrt(v * v - u * u)\nx = sqrt(y * y + z * z - 2 * y * z * cos(A))\n# x, y, z are solutions\n\n# now verify them:\nxyz = x + y + z # Step A\nxyz = refine(xyz, Q.positive(sin(A))) # Step B\nprint(\"x + y + z =\", simplify(xyz)) # Step C\n```\n\nI used `refine` and `simplify` to expect result `x + y + z = p` but the actual output is a bit complicated:\n\n```\nx + y + z = -p*(p*sin(A)*Abs(h*cos(A) + h + p*sin(A)) - (p*sin(A) + 2*Abs(h*cos(A) + h + p*sin(A)))*(h*cos(A) + h + p*sin(A)))/(2*(h*cos(A) + h + p*sin(A))*Abs(h*cos(A) + h + p*sin(A)))\n```\n\nI have to use `simplify` -> `refine` -> `simplify` to get the expected result:\n\n```\nfrom sympy import *\n\nh, p, A = symbols(\"h p A\", positive=True)\nu = sqrt(h * p * p / 2 / (h + h * cos(A) + p * sin(A)))\nv = (p - u * u * sin(A) / h) / 2\ny = v + sqrt(v * v - u * u)\nz = v - sqrt(v * v - u * u)\nx = sqrt(y * y + z * z - 2 * y * z * cos(A))\n# x, y, z are solutions\n\n# now verify them:\nxyz = simplify(x + y + z) # Step A\nxyz = refine(xyz, Q.positive(sin(A))) # Step B\nxyz = refine(xyz, Q.positive(h + h * cos(A) + p * sin(A))) # Step B-2\nprint(\"x + y + z =\", simplify(xyz)) # Step C\n```\n\nHere I added a `simplify` in *Step A*, which seems unnecessary.\n\nAnd *Step B-2* is also redundant because the positive values of h, p, sin(A) guarantee `h + h * cos(A) + p * sin(A)` positive.\n\nHowever, without `simplify` in *Step A* and `refine` in *Step B-2*, I cannot get the expected result.\n\nIs that because the formula is so complicated that `simplify` doesn't work well?"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 17729,
+  "title": "is_integer produces random results",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2019-10-14T14:25:27Z",
+  "updated_at": "2019-10-14T20:14:40Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/17729",
+  "body": "I want to do symbolic computations with non-commuting variables. Each variable `a` has a degree `deg(a)`. Even if the degree is again symbolic, I want SymPy to know that it's an integer so that expressions of the form `(-1)**(2*deg(a))` are simplified to `1`. Here is the kind of code I'm using:\n\n```\nclass deg(Function):\n    def _eval_is_integer(self):\n        return True\n\nmyvars = symbols(\"a b c\", commutative = False)\n\nfor x in myvars:\n    # y = deg(x)\n    # print \" \", y, y.is_integer\n    y = 2*deg(x)\n    print y, y.is_integer\n```\nIt produces apparently random results:\n```\nPython console for SymPy 1.4 (Python 2.7.15-64-bit) (ground types: python)\nPython 2.7.15+ (default, Oct  7 2019, 17:39:04) \n[GCC 7.4.0] on linux2\n\n>>> execfile(\"example.py\")\n2*deg(a) False\n2*deg(b) True\n2*deg(c) True\n>>> execfile(\"example.py\")\n2*deg(a) False\n2*deg(b) False\n2*deg(c) True\n>>> execfile(\"example.py\")\n2*deg(a) True\n2*deg(b) False\n2*deg(c) True\n```\nThis happens with both Python and PyPy, and also if caching is turned off. Uncommenting the two lines that are commented out in the code produces the expected result, i.e., `is_integer` always gives `True`. With commuting variables the problem doesn't appear.\nAm I missing something here, or is this a bug in SymPy?"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 19793,
+  "title": "CompoundDistribution raises error for some parameter values",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete",
+    "integrals",
+    "stats"
+  ],
+  "created_at": "2020-07-17T16:21:47Z",
+  "updated_at": "2020-07-18T07:42:10Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/19793",
+  "body": "Hey guys.\n\nRecently there was a merge [https://github.com/sympy/sympy/pull/19648](url) adding \"CompoundDistribution\" objects and allowing for nice ways to calculate it's expected values.\n\nI used Bernoulli distribution and some `n` values for me broke the code.\n\nThis Scenario works find and outputs `3901.5`\n```\nfrom sympy.stats import *\nfrom sympy import N\n\na = Binomial('binom', 17, 0.9)\nb = Gamma('gamma', a, 255)\n\nE(b)\n```\n\nThis Scenario throws `TypeError: bad operand type for abs(): 'FracElement'`\n\n```\na = Binomial('binom', 177, 0.9)\nb = Gamma('gamma', a, 255)\n\nE(b)\n```\n\n"
+}

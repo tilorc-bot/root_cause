@@ -1,0 +1,15 @@
+{
+  "number": 19759,
+  "title": "Group, Ring and Field in SymPy?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "algebras"
+  ],
+  "created_at": "2020-07-13T16:12:21Z",
+  "updated_at": "2020-07-23T11:41:28Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19759",
+  "body": "While trying to implement function field to #19750, I found out that it would be good to include the vector space on which the mappings are defined into `args`. There are `Domain`, `Field`, `Ring`, etc in `Poly` module, but they are not subclass of `Basic` thus cannot be included in `args`.\n\nHas there been any attempt to implement it as strict SymPy object? I think it would be good to have these in `algebras` module."
+}

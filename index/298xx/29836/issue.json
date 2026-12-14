@@ -1,0 +1,15 @@
+{
+  "number": 29836,
+  "title": "integrate(sin(x)**n*cos(x)**m, x) stalls for symbolic integer exponents",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2026-06-05T23:24:14Z",
+  "updated_at": "2026-06-06T12:42:29Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/29836",
+  "body": "### Description\n\nIntegrating\n\n```python\nn, m = symbols('n m', integer=True)\nintegrate(sin(x)**n*cos(x)**m, x)\n```\n\nappears to stall indefinitely.\n\nThe current `trigintegrate` implementation is based on parity-dependent and size-dependent reduction formulas. Many branches require determining properties such as\n\n```python\nn.is_odd\nm.is_odd\nn < m\nAbs(n) > Abs(m)\n```\n\nwhich are undecidable for generic symbolic integer exponents.\n\nAs a result, the algorithm does not appear to have a suitable symbolic fallback for the general case.\n\n### Expected behavior\n\nRather than attempting parity-dependent reductions indefinitely, SymPy could return a compact symbolic representation.\n\nFor example,\n\n$$\n\\int \\sin^n(x)\\cos^m(x),dx=\\frac12 B_{\\sin^2(x)}\\left(\\frac{n+1}{2},\\frac{m+1}{2}\\right),\n$$\n\nwhere $B_z(a,b)$ is the incomplete beta function.\n\nThis formula is valid for symbolic parameters and avoids any need to determine parity or compare exponents.\n\nOn wolfram alpha we get the following result,\n\n<img width=\"636\" height=\"109\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/170840ad-c3dd-46ef-8d8c-8d35afb67498\" />\n\nwhere $_2F_1(a;b;c;x)$ is the Hypergeometric Function.\n\n### Possible improvements\n\n1. Detect when exponent parity/order cannot be determined and immediately return an incomplete-beta representation.\n\n2. Investigate whether a hypergeometric or orthogonal-polynomial representation (Jacobi, Gegenbauer, Legendre, etc.) would be preferable.\n\n3. Use a finite summation representation when parity is known but explicit expansion would be expensive.\n\nAt minimum, it seems preferable to return a compact special-function result than to spend unbounded time searching for a reduction path that depends on information unavailable for symbolic exponents.\n"
+}

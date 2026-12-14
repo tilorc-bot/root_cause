@@ -1,0 +1,16 @@
+{
+  "number": 24578,
+  "title": "Max/Min don't simplify multiplication by a common value",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions",
+    "simplify"
+  ],
+  "created_at": "2023-01-23T09:12:57Z",
+  "updated_at": "2023-04-20T21:23:31Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/24578",
+  "body": "```py\n>>> a, b, c, d = symbols('a b c d', real=True)\n>>> Max(2*a, 2*b).simplify()\nMax(2*a, 2*b)\n```\nbut I expected to get `2*Max(a, b)`.\nThis should work when the common part pulled out is positive, and should also apply to `Min`.\nIf on the other hand we know the common part is negative, it should swap the operation, e.g. `Max(-a, -b).simplify() == -Min(a, b)`.\nThis simplification is true for reals, although I'm not sure what about extended reals or other weird objects.\n\nAnother possible simplification Max/Min don't currently apply is:\n```py\n>>> Max(a + c, b + c).simplify()\nMax(a + c, b + c)\n```\nwhich can be replaced by `Max(a, b) + c` (or vice versa for `.expand()`), because addition is distributive over `max`.\nUsing it we would also expand `Max(a, b) + Max(c, d)` to `Max(a + c, a + d, b + c, b + d)`,\nsimilar to how `(a + b)*(c + d)` expands to `a*c + a*d + b*c + b*d`.\n\nThere are more examples of distributivity on [Wikipedia](https://en.wikipedia.org/wiki/Distributive_property#Other_examples) which might be useful to check that sympy has all of them."
+}

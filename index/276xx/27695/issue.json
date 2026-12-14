@@ -1,0 +1,15 @@
+{
+  "number": 27695,
+  "title": "Add fraction free LU decomposition option for the linear solves in KanesMethod",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics"
+  ],
+  "created_at": "2025-03-05T21:12:05Z",
+  "updated_at": "2026-08-02T17:07:18Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/27695",
+  "body": "https://github.com/sympy/sympy/pull/27423 is merged, so it would be interesting to test this on the dependent speed linear solve in KanesMethod. This could avoid divide-by-zero issues we sometimes have, but I guess it may make the equations larger or slow down the equation formulation."
+}

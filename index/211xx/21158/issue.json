@@ -1,0 +1,16 @@
+{
+  "number": 21158,
+  "title": "matrix product with a noncommutative symbol not honored",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "matrices"
+  ],
+  "created_at": "2021-03-24T10:43:04Z",
+  "updated_at": "2021-03-29T00:36:20Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/21158",
+  "body": "A short example showing the (I think is an) error, or misbehavior\n\n\n```\nimport sympy as sp\n\ndPhi_dd_inv = sp.Symbol(\"dPhi_dd_inv\", commutative=False)\ndPhi_dz = sp.Symbol(\"dPhi_dz\", commutative=False)\n\nR=sp.Matrix([[-dPhi_dd_inv*dPhi_dz], [1]])\n\nz_m_z0 = sp.Symbol(\"z_m_z0\", commutative=False)\n\nq_m_q0=R*z_m_z0\n\nq_m_q0\n\nOut[6]: \nMatrix([\n[-z_m_z0*dPhi_dd_inv*dPhi_dz],\n[                     z_m_z0]])\n\n# Should be\n\nR*(sp.eye(1)*z_m_z0)\n\nOut[8]: \nMatrix([\n[-dPhi_dd_inv*dPhi_dz*z_m_z0],\n[                     z_m_z0]])\n\n```\nFor the curious, I'm using symbols to represent abstract matrices.\n\nBest regards,\n\nJavier"
+}

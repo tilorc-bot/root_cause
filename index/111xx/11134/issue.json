@@ -1,0 +1,15 @@
+{
+  "number": 11134,
+  "title": "Implement expansion of Variance",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2016-05-19T13:10:39Z",
+  "updated_at": "2019-03-17T00:08:04Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/11134",
+  "body": "https://en.wikipedia.org/wiki/Taylor_expansions_for_the_moments_of_functions_of_random_variables\n"
+}

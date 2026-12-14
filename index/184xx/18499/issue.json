@@ -1,0 +1,15 @@
+{
+  "number": 18499,
+  "title": "The result of (1/oo)**(-oo) should be oo",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-01-28T08:20:31Z",
+  "updated_at": "2020-01-28T23:42:38Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/18499",
+  "body": "Now it is \"0\"\n\n```python\n# Python console for SymPy 1.5.1 (Python 2.7.12)\n\n# These commands were executed:\n>>> from __future__ import division\n>>> from sympy import *\n\n>>> (1/oo)**(-oo)\n0\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 16089,
+  "title": "Using == operator in symbolic expression tests",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing"
+  ],
+  "created_at": "2019-02-27T00:39:48Z",
+  "updated_at": "2019-02-27T20:58:02Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/16089",
+  "body": "```\nfrom sympy import *\n\nn = Symbol('n')\n\nlhs = -3/(n**2 + 18*n)\nrhs = -3/(n*(n + 18))\nlhs == rhs\n```\nIt gives `False`.\nThe equals operator in `Basic` objects seems like compares hash values, rather than having any mathematical validity.\nAnd it seems like this is actually a intended design.\nhttps://github.com/sympy/sympy/wiki/Faq#why-does-sympy-say-that-two-equal-expressions-are-unequal\n\nHowever, a lot of tests in `solvers/tests/test_solver.py` are using this comparison to test out expressions, and they may give failings whenever the solver routine gets modified.\nWould it be better to replace them to relational `Eq()`, and use `simplify` to compare them in more canonical way?"
+}

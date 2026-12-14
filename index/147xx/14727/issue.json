@@ -1,0 +1,15 @@
+{
+  "number": 14727,
+  "title": "secondquant.py FockStateFermionKet __str__() crash",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.quantum"
+  ],
+  "created_at": "2018-05-19T20:22:54Z",
+  "updated_at": "2023-04-15T10:29:42Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/14727",
+  "body": "The following code snippet causes a crash, which I discovered because my print()-statements were giving me crashes. For some reason `state.__repr__()` is fine. Also, `state` turns out to be a `FockStateKet((0,))` instead of a `FockStateFermionKet((0,))` as I would have expected. It also crashes on http://live.sympy.org/. I have provided an error traceback below. Am I doing things wrong?\n\nEdit after 15 minutes: I found this pull-request where there was a lot of discussion about the Fermion code in secondquant.py, might be related. https://github.com/sympy/sympy/pull/942\n\n```\nimport sympy.physics.secondquant as sq\nimport sympy as sp # version 1.1.1\n\nstate = sq.FKet([sp.Symbol('0')]) # a Fermionic ket\n    # for some reason this is a FockStateKet((0,)) instead of FockStateFermionKet((0,))\nstate.__str__() # crash\n    # for some reason, __repr__ is fine\n\nr\"\"\"\nError traceback\n\n File \"C:/Users/spmvg/Documents/strange_crash.py\", line 5, in <module>\n    state.__str__() # crash\n\n  File \"C:\\Users\\spmvg\\AppData\\Local\\Continuum\\Anaconda3\\lib\\site-packages\\sympy\\physics\\secondquant.py\", line 931, in __str__\n    return \"%s%r%s\" % (self.lbracket, self._labels(), self.rbracket)\n\n  File \"C:\\Users\\spmvg\\AppData\\Local\\Continuum\\Anaconda3\\lib\\site-packages\\sympy\\physics\\secondquant.py\", line 1173, in _labels\n    return self._negate_holes(self.args[0])\n\n  File \"C:\\Users\\spmvg\\AppData\\Local\\Continuum\\Anaconda3\\lib\\site-packages\\sympy\\physics\\secondquant.py\", line 1164, in _negate_holes\n    return tuple([-i if i <= self.fermi_level else i for i in list])\n\n  File \"C:\\Users\\spmvg\\AppData\\Local\\Continuum\\Anaconda3\\lib\\site-packages\\sympy\\physics\\secondquant.py\", line 1164, in <listcomp>\n    return tuple([-i if i <= self.fermi_level else i for i in list])\n\n  File \"C:\\Users\\spmvg\\AppData\\Local\\Continuum\\Anaconda3\\lib\\site-packages\\sympy\\core\\relational.py\", line 195, in __nonzero__\n    raise TypeError(\"cannot determine truth value of Relational\")\n\nTypeError: cannot determine truth value of Relational\n\"\"\"\n```"
+}

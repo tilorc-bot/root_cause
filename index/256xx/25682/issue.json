@@ -1,0 +1,15 @@
+{
+  "number": 25682,
+  "title": "Branches for series expansions involving the `abs` function is not handled correctly ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2023-09-14T03:36:23Z",
+  "updated_at": "2024-03-11T13:24:58Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25682",
+  "body": "```\n>>> x = Symbol('x', negative=True)\n>>> 1/abs(sqrt(1 - (-1 + 1/x)**2))\n1/Abs(sqrt(1 - (-1 + 1/x)**2))\n>>> _.series(x)\n-x - x**2 - 3*x**3/2 - 5*x**4/2 - 35*x**5/8 + O(x**6)\n>>>\n>>> y = Symbol('y', positive=True)\n>>> 1/abs(sqrt(1 - (-1 + 1/y)**2))\n1/Abs(sqrt(1 - (-1 + 1/y)**2))\n>>> _.series(y)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"C:\\Users\\91989\\sympy\\sympy\\sympy\\core\\expr.py\", line 3034, in series\n    s1 = self._eval_nseries(x, n=n, logx=logx, cdir=cdir)\n  File \"C:\\Users\\91989\\sympy\\sympy\\sympy\\core\\power.py\", line 1596, in _eval_nseries\n    raise NotImplementedError()\nNotImplementedError\n```\n\nThere are two branches for the above series expansion but only one branch is being handled correctly. Results from wolfram \n<img width=\"254\" alt=\"image\" src=\"https://github.com/sympy/sympy/assets/87052487/b263ea71-a3b0-4181-8538-f2f6693446c3\">\n"
+}

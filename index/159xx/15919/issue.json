@@ -1,0 +1,15 @@
+{
+  "number": 15919,
+  "title": "Evalf doesn't work for expressions involving Symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2019-02-04T11:57:44Z",
+  "updated_at": "2020-05-27T04:04:58Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/15919",
+  "body": "See also #15897 \n\n```julia\nIn [1]: r = RootOf(x**5 - x + 1, 0)                                                                                               \n\nIn [2]: r                                                                                                                         \nOut[2]: \n       ⎛ 5           ⎞\nCRootOf⎝x  - x + 1, 0⎠\n\nIn [3]: r.evalf()                                                                                                                 \nOut[3]: -1.16730397826142\n\nIn [4]: exp(r*x)                                                                                                                  \nOut[4]: \n          ⎛ 5           ⎞\n x⋅CRootOf⎝x  - x + 1, 0⎠\nℯ                        \n\nIn [5]: exp(r*x).evalf()                                                                                                          \nOut[5]: \n          ⎛ 5           ⎞\n x⋅CRootOf⎝x  - x + 1, 0⎠\nℯ                        \n```"
+}

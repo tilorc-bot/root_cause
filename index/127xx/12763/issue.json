@@ -1,0 +1,15 @@
+{
+  "number": 12763,
+  "title": "Vector module: make sure all elements in the expression tree are SymPy objects.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "vector"
+  ],
+  "created_at": "2017-06-17T16:55:31Z",
+  "updated_at": "2019-03-07T00:53:33Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/12763",
+  "body": "There are instances where `.has(...)` raises exceptions, this should never happen. Apparently Python integers are passed to the expression tree without being converted to SymPy integers."
+}

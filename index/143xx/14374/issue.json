@@ -1,0 +1,15 @@
+{
+  "number": 14374,
+  "title": "Should 0 times a Quantity keep the units that the Quantity had? ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.units"
+  ],
+  "created_at": "2018-03-03T17:37:15Z",
+  "updated_at": "2023-11-10T06:54:24Z",
+  "closed_at": null,
+  "comments": 41,
+  "url": "https://github.com/sympy/sympy/issues/14374",
+  "body": "The current behavior is that multiplying anything (except an infinite quantity) by 0 returns 0 itself. ([Relevant code](https://github.com/sympy/sympy/blob/master/sympy/core/mul.py#L596)).\n```\n>>> from sympy.physics.units import meter\n>>> 0*meter\n0\n```\nShould this be changed so that the result is 0 meters, instead of unitless 0? This was asked on Stack Overflow ([Why doesn't sympy support units with 0 magnitude?](https://stackoverflow.com/q/49084526)) and seems to make sense to me. "
+}

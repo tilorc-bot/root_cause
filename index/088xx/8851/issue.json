@@ -1,0 +1,15 @@
+{
+  "number": 8851,
+  "title": "Run Travis tests on OSX",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing"
+  ],
+  "created_at": "2015-01-20T05:59:41Z",
+  "updated_at": "2016-07-08T22:45:26Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/8851",
+  "body": "Travis has OSX support: http://docs.travis-ci.com/user/osx-ci-environment/\n\nIt would be nice to run a full sweep of the tests (especially those requiring external dependencies) to check for cross platform bugs. For example, issue #8847 could have been caught earlier on.\n"
+}

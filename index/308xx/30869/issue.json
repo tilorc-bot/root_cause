@@ -1,0 +1,17 @@
+{
+  "number": 30869,
+  "title": "`integrate(log((1 + cos(x) / 2) / (1 - cos(x) / 2)) / cos(x), (x, 0, pi))` hangs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "integrals",
+    "integrals.heurisch"
+  ],
+  "created_at": "2026-10-28T12:50:40Z",
+  "updated_at": "2026-11-07T14:45:17Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30869",
+  "body": "sympy commit hash: 5b861e4c4a06d56bac4b3f1398985416ae6ec6c7 (current master)\n\n---\n\n```python\nintegrate(log((1 + cos(x) / 2) / (1 - cos(x) / 2)) / cos(x), (x, 0, pi))\n```\n\nhangs for over 60 seconds.\n\n---\n\nExpected:\n\n```python\npi**2 / 3\n```"
+}

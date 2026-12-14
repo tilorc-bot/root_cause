@@ -1,0 +1,17 @@
+{
+  "number": 4434,
+  "title": "WildFunction() broken",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Matching",
+    "imported"
+  ],
+  "created_at": "2009-03-21T22:02:23Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/4434",
+  "body": "bc.. From our tutorial:\n\n> > > from sympy import *\n> > > x = Symbol('x')\n> > > p = Wild('p')\n> > > f = WildFunction('f', nofargs=1)\n> > > (5_cos(x)).match(p_f)\n> > > {f_: cos(x), p_: 5}\n> > > (5_cos(x)).match(f) # this should also work\n> > > Traceback (most recent call last):\n> > >   File \"<stdin>\", line 1, in <module>\n> > >   File \"/home/one/src/sympy/git/sympy/core/basic.py\", line 1298, in match\n> > >     return pattern.matches(self, {})\n> > >   File \"sympy/core/function.py\", line 409, in matches\n> > >     if pattern.nargs != expr.nargs:\n> > > AttributeError: 'Mul' object has no attribute 'nargs'\n> > > (cos(3_x)).match(f(p*x))\n> > > Traceback (most recent call last):\n> > >   File \"<stdin>\", line 1, in <module>\n> > >   File \"/home/one/src/sympy/git/sympy/core/basic.py\", line 1946, in **call**\n> > >     raise TypeError(\"argument must be a dictionary\")\n> > > TypeError: argument must be a dictionary\n\np. Original issue for \"#4434\":https://github.com/sympy/sympy/issues/4434: \"http://code.google.com/p/sympy/issues/detail?id=1335\":http://code.google.com/p/sympy/issues/detail?id=1335\n\np. Original author: \"https://code.google.com/u/Vinzent.Steinberg@gmail.com/\":https://code.google.com/u/Vinzent.Steinberg@gmail.com/\n\np. Original owner: \"https://code.google.com/u/Vinzent.Steinberg@gmail.com/\":https://code.google.com/u/Vinzent.Steinberg@gmail.com/\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 16718,
+  "title": "Adding an attribute to the Basic class (Querry)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "polys"
+  ],
+  "created_at": "2019-04-24T12:22:02Z",
+  "updated_at": "2019-04-25T10:15:03Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/16718",
+  "body": "Hi, \n\nI'm working on trying to make expand faster for a specific use case of mine (I only get polynomials to expand but all of them have pretty high orders). A lot of the time that is lost in expand is due to expand going through a lot of recursive calls which do nothing unless a certain class is present in the polynomial. So, I figured it would make sense to just store all the internal classes a polynomial has in a property which is just a set and keep adding to it when the polynomials are built.\n\nI have two problems with this:\n\n1. When I added `internal_classes` and checked it's contents in a newly initiated symbol it had both Mul and Add. \n2. This might be because of something that happens during import so I tried to reset it before the object is returned, which gave me an error saying that `internal_classes` is read-only\n\nI tried checking the metaclass to figure out where this was being changed to read-only but I couldn't find it. Where should I be looking to change this?\n\nDoes this approach seem viable? I got expand running without deep on multiple processes and that sped things up a little but my system crashed on the polynomials I am interested in because it used more than 8gb of swap space. The only other option seems to be to run multiple processes using the hints directly, which could again give way to the recursive calls issue.\n\nShould I be trying something else entirely? Would you have any pointers?"
+}

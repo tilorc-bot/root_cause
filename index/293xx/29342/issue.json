@@ -1,0 +1,15 @@
+{
+  "number": 29342,
+  "title": "Sympy unsure of sign of totally positive function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "limits"
+  ],
+  "created_at": "2026-03-06T19:12:07Z",
+  "updated_at": "2026-03-31T10:01:55Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/29342",
+  "body": "This is the following example:\n\n```py\nimport sympy as sp\n\nx, y = sp.symbols('x,y', positive=True)\n\nf = x**y\ng = x**(2**y)\n\nlimit = sp.limit(f/g, x, sp.oo)\n```\n\nWhich responds with the following error:\n\n```\nTraceback (most recent call last):\n  File \"/tmp/symptest/test.py\", line 8, in <module>\n    limit = sp.limit(f/g, x, sp.oo)\n  File \"/home/srg/.local/lib/python3.14/site-packages/sympy/series/limits.py\", line 66, in limit\n    return Limit(e, z, z0, dir).doit(deep=False)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^\n  File \"/home/srg/.local/lib/python3.14/site-packages/sympy/series/limits.py\", line 372, in doit\n    raise NotImplementedError(\"Not sure of sign of %s\" % ex)\nNotImplementedError: Not sure of sign of 2**y - y\n```\n\nGraphing `2**x-x`, when x is only positive shows that it is never negative or 0. I'm not sure if there's something I'm missing here.\n"
+}

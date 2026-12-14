@@ -1,0 +1,17 @@
+{
+  "number": 7409,
+  "title": "simplify re(expr)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "core",
+    "simplify"
+  ],
+  "created_at": "2014-04-15T20:00:54Z",
+  "updated_at": "2019-04-07T21:11:30Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/7409",
+  "body": "``` py\nIn [41]: e = diff((x + I*y)**N, x); print e, \"\\t\", count_ops(e)\nN*(x + I*y)**N/(x + I*y)        7\n\nIn [42]: t = simplify(e); print e, \"\\t\", count_ops(t)\nN*(x + I*y)**(N - 1)    5\n\nIn [43]: t = re(simplify(e)); print e, \"\\t\", count_ops(t) \nN*re((x + I*y)**N/(x + I*y))    8  ### Why does re() change the printed exponent r**(N-1) -> r**N/r ??\n\nIn [44]: t = simplify(re(simplify(e))); print e, \"\\t\", count_ops(t)\nN*re((x + I*y)**N/(x + I*y))    8\n```\n"
+}

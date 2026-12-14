@@ -1,0 +1,15 @@
+{
+  "number": 18724,
+  "title": "Integer relations",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ntheory"
+  ],
+  "created_at": "2020-02-25T14:25:48Z",
+  "updated_at": "2020-03-12T08:12:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/18724",
+  "body": "Is integer relations implemented in sympy. If not thn it can be a good addition to ntheory module.\nhttp://mathworld.wolfram.com/IntegerRelation.html\nhttps://en.wikipedia.org/wiki/Integer_relation_algorithm"
+}

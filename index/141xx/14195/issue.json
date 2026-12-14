@@ -1,0 +1,15 @@
+{
+  "number": 14195,
+  "title": "Sum(1/(sqrt(m) + sqrt(m-1)), (m, 1, n)).doit() doesn't work",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2018-02-14T02:15:59Z",
+  "updated_at": "2019-02-26T23:31:08Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/14195",
+  "body": "```\n>>> Sum(1/(sqrt(m) + sqrt(m-1)), (m, 1, n)).doit()\n  n                 \n ____               \n ╲                  \n  ╲         1       \n   ╲  ──────────────\n   ╱         _______\n  ╱   √m + ╲╱ m - 1 \n ╱                  \n ‾‾‾‾               \nm = 1               \n>>> Sum(radsimp(1/(sqrt(m) + sqrt(m-1))), (m, 1, n)).doit()\n√n\n```\n"
+}

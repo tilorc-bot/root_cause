@@ -1,0 +1,16 @@
+{
+  "number": 28974,
+  "title": "sring optimization results in stricter canonicalization and downstream test changes",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "polys"
+  ],
+  "created_at": "2026-01-19T13:23:47Z",
+  "updated_at": "2026-01-24T14:56:24Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/28974",
+  "body": "### Title\n\n**`sring` optimization results in stricter canonicalization and downstream test changes**\n\n### Body\n\n**Description**\nI have been working on optimizing `sring` (sparse ring construction) to avoid the overhead of `expand()` for standard inputs. The new implementation constructs the ring directly from the expression tree and falls back to the generalized method only when necessary.\n\n**Benchmarks**\nThe performance improvement is significant (approx. **17x speedup** on standard polynomial inputs).\n\n**The Issue**\nThe improved robustness of the sparse ring constructor causes it to more eagerly decompose expressions that the old implementation handled lazily (specifically regarding non-commutative symbols and certain complex coefficients).\n\nThis has caused failures in `polytools`, `physics.control`, and `solvers.ode` because the functions are now returning **fully expanded/simplified results** where they previously returned partially factored or unsimplified forms.\n\n**Examples**\n\n1. **`cancel()` with non-commutative symbols:**\n* **Input:** `cancel(A*(x**2 - 1)/(x + 1))` where `A` is non-commutative.\n* **Old Behavior:** `A*(x - 1)` (Lazy/Factored)\n* **New Behavior:** `x*A - A` (Expanded/Canonical)\n*  The new behavior correctly treats `A` and `x` as ring generators and performs the arithmetic fully.\n\n\n2. **`physics.control`:**\nTransfer function matrices are now returning fully expanded numerators/denominators instead of factored forms.\n\n**Proposal**\nI believe the new output is mathematically correct and represents a better canonical form for a CAS. The failures appear to be tests relying on specific implementation artifacts of the slower `sring`.\n\nI plan to update these downstream tests to match the new, optimized output.\n\nThis is in reference to PR #28973"
+}

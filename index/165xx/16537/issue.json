@@ -1,0 +1,16 @@
+{
+  "number": 16537,
+  "title": "Plotting geometrical identities using plotting module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry",
+    "plotting"
+  ],
+  "created_at": "2019-04-02T07:37:49Z",
+  "updated_at": "2019-08-19T17:20:34Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/16537",
+  "body": "Plotting module currently is capable of plotting geometries like line, circle and ellipse as described [here](https://docs.sympy.org/latest/modules/plotting.html#plotting-geometric-entities) in the documentation.\nBut I am not able to get the output.\n```\nIn [1]: p = Plot(axes='label_axes=True')\n\nIn [2]: c = Circle(Point(0,0), 1)\n\nIn [3]: t = c.tangent_line(c.random_point())\n\nIn [4]: p[0] = c\n\nIn [5]: p[1] = t\n```\nDo we have to use `p.show()` after this or something else that has to be done here?\nSince `p.show()` produces an error here.\n\nping @Krastanov @moorepants "
+}

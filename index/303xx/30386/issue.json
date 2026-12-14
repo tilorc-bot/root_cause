@@ -1,0 +1,13 @@
+{
+  "number": 30386,
+  "title": "wrong result: `function_range(cos(x) * cos(4 * x), x, S.Reals)`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-09-02T08:49:52Z",
+  "updated_at": "2026-10-26T15:13:41Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/30386",
+  "body": "sympy commit hash: 48b80f446e32c88b60a79f0fce01b90e9cdd5703\n\n---\n\n```python\nIn [1]: from sympy.calculus.util import function_range\n\nIn [2]: function_range(cos(x) * cos(4 * x), x, S.Reals).inf.evalf(6)\nOut[2]: -0.726955\nexpected result = -1.00000\n```\n\n---\n\nOther comments:\n\n```python\nIn [3]: (cos(x) * cos(4 * x)).subs(x, pi)\nOut[3]: -1\n```\n\n---\n\nhttps://github.com/sympy/sympy/issues/30386 and https://github.com/sympy/sympy/issues/30401 share the same root cause.\n\n"
+}

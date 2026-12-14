@@ -1,0 +1,15 @@
+{
+  "number": 23206,
+  "title": "Evalf does not evaluate some parts of expression",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2022-03-04T09:19:45Z",
+  "updated_at": "2022-09-21T22:30:46Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/23206",
+  "body": "When calling evalf on sympified expression, some parts of the expression does not get evaluated.\n```\n>>> sympy.sympify('(acot(x*log(2)))').evalf(10)\nacot(x*log(2))\n>>> sympy.sympify('(x*log(2))').evalf(10)\n0.6931471806*x\n>>> sympy.sympify('(acot(x*log(2)))').evalf(10, {'x': 1})\n0.9646843921\n```\nIs there a way how to evaluate all the sub-expressions such as to convert `log(2)` to float?\nThanks\n\n\n"
+}

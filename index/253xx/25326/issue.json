@@ -1,0 +1,16 @@
+{
+  "number": 25326,
+  "title": "Restrict Inputs to only valid Transfer Functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "physics.control"
+  ],
+  "created_at": "2023-07-05T12:44:13Z",
+  "updated_at": "2025-12-02T08:05:26Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/25326",
+  "body": "Adding from #23247 .\nRight now the `TransferFunction ` class allows any expression to be input as a transfer function.\nFor linear systems without delays it is well known that inputs for numerator and denominator in a transfer function must be a valid polynomial . It is mentioned in the docstring for `TransferFunction` class itself. ( Even MATLAB and python-control enforce this by taking a list of coefficients as inputs)\n```\nRaises\n    ======\n\n    TypeError\n        When ``var`` is not a Symbol or when ``num`` or ``den`` is not a\n        number or a polynomial.\n```\nBut SymPy accepts inputs like -\n```\n>>> t = TransferFunction(sin(s)**sin(s),s,s)  \n>>> t = TransferFunction(2**s,1,s)    \n```\nThe motivation for this could be that we want to allow time delay. \nA transfer function is created using the Laplace transform on the time domain and there is no function in the time domain that can give the examples I mention (not a possible syntax of transfer functions which can be checked using an `inverse_laplace_transform() `on these functions). I went through the MATLAB documentation on time delay and it's not feasible to make functions like these in MATLAB.\n\n I think we could do it like MATLAB (only allow time delay when a delay argument is given) - \n```\n>> G = tf([1],[1 10],'InputDelay',2.1)\n\nG =\n                  1\n  exp(-2.1*s) * ------\n                s + 10\n```\nOtherwise catch if not polynomial with something like this - \n```\n+        if (num.is_polynomial(var) is not True or den.is_polynomial(var) is not True):\n+            raise TypeError(\"Numerator and Denominator of TransferFunction must be a polynomial\")\n```"
+}

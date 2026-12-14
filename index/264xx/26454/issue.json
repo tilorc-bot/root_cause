@@ -1,0 +1,13 @@
+{
+  "number": 26454,
+  "title": "Add sympy.tau",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-04-04T03:49:50Z",
+  "updated_at": "2024-07-11T12:31:35Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/26454",
+  "body": "Many prefer to use [tau](https://en.wikipedia.org/w/index.php?title=Turn_(angle)&oldformat=true#Tau_proposals) instead of pi for represent angular units and it's already in Python's math module as `math.tau`. Having a symbolic representation for this would be nice. It is a simple addition, but one that would improve quality of life.\n\n"
+}

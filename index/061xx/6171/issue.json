@@ -1,0 +1,17 @@
+{
+  "number": 6171,
+  "title": "Limit of a piecewise function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "series"
+  ],
+  "created_at": "2012-02-14T22:39:13Z",
+  "updated_at": "2021-11-19T00:51:41Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6171",
+  "body": "```\nI get an error when trying to evaluate the limit of a piecewise function. The following code,\n\n> from sympy import *\n> x = symbols('x')\n> f1 = Piecewise((0, x<0), (1, True))\n> f1.limit(x, 0)\n\nproduces error \n\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"C:\\Python26\\lib\\site-packages\\sympy\\core\\expr.py\", line 1722, in limit\n    return limit(self, x, xlim, dir)\n  File \"C:\\Python26\\lib\\site-packages\\sympy\\series\\limits.py\", line 192, in limit\n    r = gruntz(e, z, z0, dir)\n  File \"C:\\Python26\\lib\\site-packages\\sympy\\series\\gruntz.py\", line 688, in gruntz\n    r = limitinf(e0, z)\n  File \"C:\\Python26\\lib\\site-packages\\sympy\\core\\cache.py\", line 101, in wrapper\n    func_cache_it_cache[k] = r = func(*args, **kw_args)\n  File \"C:\\Python26\\lib\\site-packages\\sympy\\series\\gruntz.py\", line 469, in limitinf\n    e = e.rewrite('tractable', deep=True)\n  File \"C:\\Python26\\lib\\site-packages\\sympy\\core\\basic.py\", line 1186, in rewrite\n    return self._eval_rewrite(None, rule, **hints)\n  File \"C:\\Python26\\lib\\site-packages\\sympy\\core\\function.py\", line 508, in _eval_rewrite\n    args = [ a._eval_rewrite(pattern, rule, **hints) for a in self.args ]\n  File \"C:\\Python26\\lib\\site-packages\\sympy\\core\\function.py\", line 508, in _eval_rewrite\n    args = [ a._eval_rewrite(pattern, rule, **hints) for a in self.args ]\nAttributeError: 'bool' object has no attribute '_eval_rewrite'\n\nThis error also appears if direction is specified explicitly, i.e. \n\n> f1.limit(x, 0, '-')\n> f1.limit(x, 0, '+')\n\nBy the way, the Heaviside function from the special functions module works properly:\n\n> fH = functions.special.delta_functions.Heaviside(x)\n> fH.limit(x, 0, '+') # gives 1\n> fH.limit(x, 0, '-') # gives 0\n\n\nWith best regards, Anton Travleev.\n```\n\nOriginal issue for #6171: http://code.google.com/p/sympy/issues/detail?id=3072\nOriginal author: https://code.google.com/u/116532529886613589754/\n"
+}

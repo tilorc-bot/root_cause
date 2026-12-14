@@ -1,0 +1,15 @@
+{
+  "number": 12593,
+  "title": "Handling of attributes not in args",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2017-04-27T12:18:47Z",
+  "updated_at": "2019-03-09T00:44:39Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/12593",
+  "body": "Optional attributes are not well suited to be stored in `args` (e.g. as `None`), as an alternative one may directly add attributes to objects. Currently, however, these attributes are lost during reconstruction of objects:\n```\n>>> from sympy import IndexedBase, Symbol\n>>> A = IndexedBase('A', strides=(3,4), offset=2)\n>>> from sympy import ccode\n>>> i, j = [Symbol(n, integer=True) for n in 'ij']\n>>> ccode(A[i, j])\n'A[3*i + 4*j + 2]'\n>>> _a, _b = Symbol('A'), Symbol('B')\n>>> assert _a is A.label\n>>> A2 = A.subs(_a, _b).subs(_b, _a)\n>>> A2.strides\n>>> A.strides\n(3, 4)\n```\nThis should ideally \"just work\". See #12490 for some discussion on this particular case, and https://groups.google.com/forum/#!topic/sympy/VVaDc-yFtlQ\nfor a discussion about the general case."
+}

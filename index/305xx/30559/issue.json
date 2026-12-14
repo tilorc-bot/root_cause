@@ -1,0 +1,13 @@
+{
+  "number": 30559,
+  "title": "polys: `modgcd_bivariate(-(x**3) * y + x**3 - 2 * x**2 * y**3 + 2 * x**2 * y**2, x**3 * y**3 - x**3 * y**2)` hangs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-09-22T07:20:38Z",
+  "updated_at": "2026-11-01T06:11:01Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30559",
+  "body": "sympy commit hash: fe6ffa53d1464e4ac139088b178e61cb645eb30a (current master)\n\n---\n\n```python\nIn [1]: from sympy.polys.modulargcd import modgcd_bivariate\n\nIn [2]: from sympy.polys import ring, ZZ\n\nIn [3]: R, x, y = ring('x, y', ZZ)\n\nIn [4]: modgcd_bivariate(-(x**3) * y + x**3 - 2 * x**2 * y**3 + 2 * x**2 * y**2, x**3 * y**3 - x**3 * y**2)\n```\n\nhangs.\n\n---\n\nExpected:\n\n```python\n(x**2*y - x**2, -x - 2*y**2, x*y**2)\n```\n"
+}

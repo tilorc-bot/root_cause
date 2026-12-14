@@ -1,0 +1,15 @@
+{
+  "number": 21352,
+  "title": "Using greek characters for variable/vector names in CoordSys3D",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "vector"
+  ],
+  "created_at": "2021-04-19T03:39:29Z",
+  "updated_at": "2025-01-09T18:56:24Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/21352",
+  "body": "Title kinda says it all. Im wondering if there is a secret method I haven't found to assign nice tex greek characters to the Coordinate system variable/vector names rather than strings? "
+}

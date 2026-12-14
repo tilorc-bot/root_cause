@@ -1,0 +1,15 @@
+{
+  "number": 20508,
+  "title": "chop=True fails",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2020-11-29T20:24:40Z",
+  "updated_at": "2021-03-24T15:48:33Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/20508",
+  "body": "`expr = 1 - 2599402315578607351874130677842269755310839873959414220727158735539507017942892236476143063300198923013*exp(-72)/210009101445313243150422734555602162243374823147868865611347198486328125`\n\n`expr.evalf(chop=True)` return `1`, while `expr.evalf()` returns `0.334063701698914`"
+}

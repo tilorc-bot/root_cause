@@ -1,0 +1,15 @@
+{
+  "number": 7376,
+  "title": "powsimp(sqrt(x)/sqrt(y), force=True) does not work",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2014-04-06T23:24:29Z",
+  "updated_at": "2019-11-02T12:32:26Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/7376",
+  "body": "I would expect `powsimp(sqrt(x)/sqrt(y), force=True)` to give `sqrt(x/y)`.\n"
+}

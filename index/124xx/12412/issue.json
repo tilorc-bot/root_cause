@@ -1,0 +1,15 @@
+{
+  "number": 12412,
+  "title": "Poly(..).as_dict() different keys for expr and expr.n()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2017-03-24T19:57:51Z",
+  "updated_at": "2019-03-11T00:35:06Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/12412",
+  "body": "```python\n>>> s = x*cos(30) + y*cos(60) - 10*cos(15)\n>>> Poly(s).as_dict()\n{(1, 0, 0, 1, 0): 1, (0, 1, 0, 0, 1): 1, (0, 0, 1, 0, 0): -10}\n>>> Poly(s.n()).as_dict()\n{(0, 1): -0.952412980415156, (1, 0): 0.154251449887584, (0, 0): 7.59687912858821}\n\n```\n"
+}

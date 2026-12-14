@@ -1,0 +1,15 @@
+{
+  "number": 28404,
+  "title": "parse_latex_lark gets ambiguity when parsing \"\\sin{x} + 5\"",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing.latex"
+  ],
+  "created_at": "2025-09-16T07:30:34Z",
+  "updated_at": "2025-10-25T22:02:57Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/28404",
+  "body": "When I tried to parse `\\sin{x} + 5`, the `parse_latex_lark()` returned like:\n```\n>>> parse_latex_lark(\"\\sin{x} + 5\")\nTree('_ambig', [sin(x + 5), sin(x) + 5])\n```\nBut for math operator commands like `\\sin` and `\\exp`, the variables inside can be limited well by braces and parentheses.\n\nI checked the lark file `grammar.lark`, functions above are written as:\n```\n338    exponential: FUNC_EXP _expression\n356    sin: FUNC_SIN _expression\n```\nhowever, `\\sqrt` is written as:\n```\n346    square_root: FUNC_SQRT group_curly_parentheses\n347        | FUNC_SQRT group_square_brackets group_curly_parentheses\n```\n\nSo maybe, (I don't know Lark at all,) `\\sin` can be written as:\n```\nsin: FUNC_SIN (group_curly_parenthese | group_round_parenthese)\n```\nto deal with such problems?"
+}

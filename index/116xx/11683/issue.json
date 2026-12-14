@@ -1,0 +1,15 @@
+{
+  "number": 11683,
+  "title": "Point(1) in Interval(0, 2) == False ? - Fails in 1 dim",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2016-09-30T03:16:03Z",
+  "updated_at": "2020-04-06T19:35:12Z",
+  "closed_at": null,
+  "comments": 23,
+  "url": "https://github.com/sympy/sympy/issues/11683",
+  "body": "Hi, here a little weird thing\n\n```\n>>> Point(1) in Interval(0, 2)\nFalse\n>>> Point(1, 1) in Interval(0, 2)*Interval(0, 2)\nTrue\n```\n\nas you can see Point works fine in 2 dims, but in 1 we get that.\n\nThx. Cya.\n"
+}

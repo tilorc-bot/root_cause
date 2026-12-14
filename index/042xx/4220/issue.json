@@ -1,0 +1,15 @@
+{
+  "number": 4220,
+  "title": "Add Azimut (North-Orientation) to sympy.geometry.Polygon",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2008-09-24T07:02:57Z",
+  "updated_at": "2021-04-25T00:00:59Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/4220",
+  "body": "bc.. Hi, nice program so far ^^\n\nI would like to see (like 'angles', but oriented to North) azimuths for\npolygons. It is possible to use the Polygon.angles function but with this\nline instead: \n\nang = Line.angle_between(Line(b, Point(1000000000,b[1])), Line(b, c))\n\nthis creates a 'virtual' line to north (thats just a workaround) and\ncalculates the angle between north and Point c.\n\nBut there is one problem: It should count the angle value clockwise, but it\ndoesn't.\n\nThanks, Christian Karrié\n\np. Original issue for \"#4220\":https://github.com/sympy/sympy/issues/4220: \"http://code.google.com/p/sympy/issues/detail?id=1121\":http://code.google.com/p/sympy/issues/detail?id=1121\n\np. Original author: \"https://code.google.com/u/101011243865962552651/\":https://code.google.com/u/101011243865962552651/\n"
+}

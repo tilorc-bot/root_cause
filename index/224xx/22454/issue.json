@@ -1,0 +1,16 @@
+{
+  "number": 22454,
+  "title": "Relational should not compare Expr with Relational",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "core.relational"
+  ],
+  "created_at": "2021-11-09T23:09:49Z",
+  "updated_at": "2021-11-13T03:10:58Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/22454",
+  "body": "This is from SO:\nhttps://stackoverflow.com/questions/69902290/how-can-i-solve-a-sympy-equation-with-multiple-equals\n\nIt seems that Relational allows nested Relationals but this should probably be an error:\n```python\nIn [26]: x, y, z = symbols('x, y, z')\n\nIn [27]: eq1 = Eq(x, y)\n\nIn [28]: eq2 = Eq(eq1, z)\n\nIn [29]: eq2\nOut[29]: x = y = z\n\nIn [30]: eq2.lhs\nOut[30]: x = y\n\nIn [31]: eq2.rhs\nOut[31]: z\n\nIn [32]: srepr(eq2)\nOut[32]: \"Equality(Equality(Symbol('x'), Symbol('y')), Symbol('z'))\"\n```\nThe printed result in `Out[29]` suggests that this is a chained equality but it is not. It is also a completely invalid equality -> bug in printing.\n\nI think that Eq should be changed to give false when the lhs and the rhs do not have the same kind e.g. a number cannot equal an inequality -> could be fixed in Relational.\n\nThis is somewhat complicated by the fact that Symbol is both Expr and Boolean at the same time but Eq should reject a comparison between Eq and Expr.\n\nThere's clearly also a bug in solve here:\n```python\nIn [33]: solve(eq2, x)\nOut[33]: [y + z]\n\nIn [34]: solve(eq2, y)\nOut[34]: [x - z]\n\nIn [35]: solve(eq2, z)\nOut[35]: [x - y]\n```\nSomething in `solve` should be checking for invalid inputs somewhere."
+}

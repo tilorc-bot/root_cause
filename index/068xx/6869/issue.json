@@ -1,0 +1,15 @@
+{
+  "number": 6869,
+  "title": "nsolve could employ scaling while searching for solution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nsolve"
+  ],
+  "created_at": "2013-04-20T03:35:55Z",
+  "updated_at": "2020-03-07T22:43:23Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6869",
+  "body": "mp is a polynomial with large coefficients\n\n```\n>>> print filldedent(mp)\n\n(x - 15)**16 - 22216*(x - 15)**14 + 184230412*(x - 15)**12 -\n689044484248*(x - 15)**10 + 1067007063010870*(x - 15)**8 -\n385661200155268792*(x - 15)**6 + 35979069569359907692*(x - 15)**4 -\n1171725834641905675624*(x - 15)**2 + 11624829278428085430481\n```\nIt is known to have a root between 100 and 101:\n```\n>>> Poly(mp).intervals()[-1][0]\n(100, 101)\n```\nAlthough this root can be refined with refine_root,\n\n```\n>>> Poly(mp,x).refine_root(100,101,eps=1e-3)\n(9145/91, 9346/93)\n```\nwe can imagine that mp is an arbitrary function, not necessarily a polynomial. \nWhen the bisect method is used with nsolve, an error is raised\n\n```\n>>> nsolve(mp, (100, 101), solver='bisect')\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"sympy\\solvers\\solvers.py\", line 2250, in nsolve\n    return findroot(f, x0, **kwargs)\n  File \"sympy\\mpmath\\calculus\\optimization.py\", line 972, in findroot\n    % (norm(f(*xl))**2, tol))\nValueError: Could not find root within given tolerance. (4.38593e+18 > 2.1684e-19)\nTry another starting point or tweak arguments.\n```\n\nIf we simply scale by a characteristic magnitude near the root of interest, the solution is found\n\n```\n>>> nsolve(mp/abs(mp.subs(x,100)), (100, 101), solver='bisect')\nmpf('100.49450956304526')\n```\n\n\n==> perhaps nsolve could use some sort of scaling heuristic or (if bisect is only using a \nfunction norm, perhaps it could use a norm in x so that if either the value of the function \nor the uncertainty in the x-value falls below a given value then the solution is returned.\n\nOriginal issue for #6869: http://code.google.com/p/sympy/issues/detail?id=3770\nOriginal author: https://code.google.com/u/117933771799683895267/\n"
+}

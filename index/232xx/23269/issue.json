@@ -1,0 +1,15 @@
+{
+  "number": 23269,
+  "title": "KanesMethod cannot distinguish if a Body is Particle or RigidBody",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "physics.mechanics"
+  ],
+  "created_at": "2022-03-22T13:17:13Z",
+  "updated_at": "2022-09-23T12:28:10Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/23269",
+  "body": "I am using `sympy==1.10` with `python==3.9`.\n\nI am deriving the equation of motion of my system using KanesMethod and Body objects, and some of them represent `Particle`s and the others `RigidBody`:\n\n```\nparticle = Body('p', mass=..., frame=..., masscenter=...)\nbody = Body('b', mass=..., frame=..., masscenter=..., central_inertia=...)\n\nKM = KanesMethod(...)\nKM.kanes_equations([particle, body], [...])\n```\n\nBut the problem is, [`KanesMethod._form_frstar()`](https://github.com/sympy/sympy/blob/37c7a4e7599ae60db3e12012097c175777db2254/sympy/physics/mechanics/kane.py#L338) tries to refer to `body.central_inertia` even though the `body` is a `Particle`. \n\nIt is because the function uses [`isinstance(body, RigidBody)`](https://github.com/sympy/sympy/blob/37c7a4e7599ae60db3e12012097c175777db2254/sympy/physics/mechanics/kane.py#L382) to determine if a `body` is an instance of `RigidBody` or `Particle`. Since [`Body`](https://github.com/sympy/sympy/blob/37c7a4e7599ae60db3e12012097c175777db2254/sympy/physics/mechanics/body.py#L10) class itself inherits both `RigidBody` and `Particle`, both `isinstance(body, RigidBody)` and `isinstance(body, Particle)` are always `true` no matter if it means to represent a `Particle` or `RigidBody`.\n(It seems that the same code is being used in [`get_partial_velocity()`](https://github.com/sympy/sympy/blob/37c7a4e7599ae60db3e12012097c175777db2254/sympy/physics/mechanics/kane.py#L362), too.)\n\nCould you review the issue? If I am using the class in a wrong way, please let me know!"
+}

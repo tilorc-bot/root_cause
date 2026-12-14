@@ -1,0 +1,16 @@
+{
+  "number": 11414,
+  "title": "Strange performance issues with Log",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "external"
+  ],
+  "created_at": "2016-07-20T15:19:00Z",
+  "updated_at": "2019-03-14T00:04:37Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/11414",
+  "body": "I've be running into some strange performance issues with `sympy.log`.  I've tried to reproduce a minimal example but am unable to.\n### How to reproduce\n\nIt should be possible to reproduce this issue in Mathics:\n- checkout revision fd83891ab39cc1fb1b77f20632ab2fd36d1f1551 from https://github.com/mathics/Mathics\n- `python setup.py develop`\n- `python mathics.main.py -e 'x = Times@@Range[5000]; IntegerLength[x] // AbsoluteTiming'` (slowdown seems to occur about 5% of the time so repeat this a few times until it occurs).\n\nThe `IntegerLength` command usually takes 0.1s but when this bug is hit it takes over 200s on my machine.\n### Analysis\n\nI've captured a profile of the issue ([attached prof.txt](https://github.com/sympy/sympy/files/373999/prof.txt)).\n\nDigging into things, the slowdown is due to `<pow>` calls in `_test` in `primetest.py` (called from `round@expr.py`, which calls `_ask@assumptions.py`).\n### Minimal example (does not trigger)\n\nThe offending command (in `mathics/builtin/integer.py`  line `141`) is:\n\n``` python\nresult = sympy.Integer(sympy.log(abs(n), b)) + 1\n```\n\nwhen `n` is a `long` with value equal tothe product of `1 .. 5000`, and `b = 10` is an `int`.\n\nRunning this command in the shell with the same inputs does **not** trigger this bug:\n\n```\n%timeit sympy.Integer(sympy.log(result, 10)) + 1\nThe slowest run took 8.52 times longer than the fastest. This could mean that an intermediate result is being cached.\n1000 loops, best of 3: 1.13 ms per loop\n```\n### Version info:\n\nCPython 2.7.12 (default, Jun 28 2016, 08:31:05)  using SymPy 1.0, mpmath 0.19\n"
+}

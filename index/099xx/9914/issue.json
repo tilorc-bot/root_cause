@@ -1,0 +1,15 @@
+{
+  "number": 9914,
+  "title": "Logic And works but when changed to Xor it will give NameError",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2015-09-13T15:50:17Z",
+  "updated_at": "2019-03-20T23:37:59Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9914",
+  "body": "Here is example code.\n\n```\nfrom sympy import *\n\neq = 'And(term1, term2)'  # This works\neq = 'Xor(term1, term2)'  # This doesn't work\ny = S(eq, locals={'term1': Symbol('term1'), 'term2': Symbol('term2')})\nFF = lambdify(('term1', 'term2'), y)\nvalues = [1, 1]\nxx = FF(*values)\nprint xx\n\nxx = FF(*values)\nFile \"<string>\", line 1, in <lambda>\nNameError: global name 'Xor' is not defined\n```\n"
+}

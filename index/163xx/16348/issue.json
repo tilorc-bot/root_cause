@@ -1,0 +1,15 @@
+{
+  "number": 16348,
+  "title": "convert any type of complex expression to regular form",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2019-03-20T08:42:39Z",
+  "updated_at": "2019-03-22T17:58:08Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/16348",
+  "body": "Is there any possibility to provide a series of function which can convert any form of complex expression in to some typical forms (like Cartesian form or Polar form ) ?\n\nFor example:\n\nReplace helloxxx to correct function name.\n\n```python3\n>>> sympy.hellocart('I^I')\n exp(-pi/2)\n>>> sympy.hellopol('I^I') \n exp(-pi/2)\n# they are the same if the result is real number\n```\n\n```python3\n>>> sympy.hellocart('I^(1/2)') \n sqrt(2)/4+sqrt(2)/4*I\n>>> sympy.hellopol('I^(1/2)')\n exp(pi/4*I)\n```"
+}

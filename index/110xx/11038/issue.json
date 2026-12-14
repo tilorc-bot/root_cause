@@ -1,0 +1,15 @@
+{
+  "number": 11038,
+  "title": "Support cse in the codegen module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.codegen"
+  ],
+  "created_at": "2016-04-20T15:56:48Z",
+  "updated_at": "2017-08-22T14:02:48Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/11038",
+  "body": "All of the code generators need an option to use common sub expression elimination on the expressions.\n\nRelated issues:\n- #11035 \n- Potential fix: https://github.com/sympy/sympy/pull/10486\n"
+}

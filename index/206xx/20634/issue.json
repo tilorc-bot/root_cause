@@ -1,0 +1,15 @@
+{
+  "number": 20634,
+  "title": "Exception for probability with JointRV: pspace is not symbol-like",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2020-12-20T13:15:15Z",
+  "updated_at": "2023-02-28T23:42:24Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/20634",
+  "body": "From SO:\nhttps://stackoverflow.com/questions/65379312/can-sympy-calculate-the-probability-from-a-piecewise-joint-pdf\n\n```python\nfrom sympy import *\nfrom sympy import Indexed, Piecewise, exp, Eq\nfrom sympy.stats import JointRV, P\n\nx1, x2 = (Indexed('x', i) for i in range(1,3))\n\n# Original example:\n# pdf = Piecewise((2 * exp(-x1 - x2), (0 < x1) & (x1 < x2) & (x2 < 10)), (0, False))\n\n# Also shows the same bug:\npdf = exp(-x1**2/2 + x1 - x2**2/2 - S(1)/2)/(2*pi)\n\nX = JointRV('x', pdf)\n\nP(X[1] > 2, Eq(X[0], 1))\n```\nOutput:\n```\nTraceback (most recent call last):\n  File \"q.py\", line 15, in <module>\n    P(X[1] > 2, Eq(X[0], 1))\n  File \"/Users/enojb/current/sympy/sympy/sympy/stats/rv.py\", line 809, in probability\n    return Probability(condition, given_condition).doit(**kwargs)\n  File \"/Users/enojb/current/sympy/sympy/sympy/stats/symbolic_probability.py\", line 105, in doit\n    return Probability(given(condition, given_condition)).doit()\n  File \"/Users/enojb/current/sympy/sympy/sympy/stats/rv.py\", line 698, in given\n    results = solveset(condition, rv)\n  File \"/Users/enojb/current/sympy/sympy/sympy/solvers/solveset.py\", line 2087, in solveset\n    return solveset(f[0], s[0], domain).xreplace(swap)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/basic.py\", line 1139, in xreplace\n    value, _ = self._xreplace(rule)\n  File \"/Users/enojb/current/sympy/sympy/sympy/core/basic.py\", line 1161, in _xreplace\n    return self.func(*args), True\n  File \"/Users/enojb/current/sympy/sympy/sympy/sets/conditionset.py\", line 127, in __new__\n    raise ValueError('`%s` is not symbol-like' % i)\nValueError: `JointPSpace(x, JointDistributionHandmade(Lambda((x[1], x[2]), exp(-x[1]**2/2 + x[1] - x[2]**2/2 - 1/2)/(2*pi)), ProductSet(Reals, Reals)))` is not symbol-like\n```"
+}

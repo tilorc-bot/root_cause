@@ -1,0 +1,16 @@
+{
+  "number": 19352,
+  "title": "[GSoC] Tracking tasks for adding control package",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "physics.control"
+  ],
+  "created_at": "2020-05-18T07:26:01Z",
+  "updated_at": "2024-07-11T18:22:46Z",
+  "closed_at": null,
+  "comments": 33,
+  "url": "https://github.com/sympy/sympy/issues/19352",
+  "body": "These are the following tasks that need to be completed in order to add a control package to SymPy: \n\n- [ ]  Adding `StateSpace` class, with basic functionality and unit tests (+ documentation).\n\n- [x] Adding `TransferFunction`, `Series`, `Parallel`, and `Feedback` classes, with basic functionality and unit tests (+ documentation). \n\n- [ ] Adding `TransferFunctionMatrix` class, with basic functionality and unit tests (+documentation).\n\n- [ ] Adding `root_locus` & `bode` plots along with documentation.\n\nHere's the list of functionality that should be implemented: \nhttps://github.com/sympy/sympy/pull/19390#discussion_r429689296\n\nBase PRs:\n1. https://github.com/sympy/sympy/pull/18436\n2. https://github.com/sympy/sympy/pull/17866\n\n\n\nOpen PRs:\n* Add `TransferFunctionMatrix` class in physics.control #19761\n \n \nMerged PRs:\n* Add `TransferFunction`, `Series`, `Parallel`, and `Feedback` classes for control package. #19390 \n* Add other useful methods in `TransferFunction` class #19896"
+}

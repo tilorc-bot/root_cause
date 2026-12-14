@@ -1,0 +1,15 @@
+{
+  "number": 13629,
+  "title": "bug in rsolve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.rsolve"
+  ],
+  "created_at": "2017-11-20T15:42:52Z",
+  "updated_at": "2019-02-27T22:31:21Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/13629",
+  "body": "see https://trac.sagemath.org/ticket/24243\n\n(sorry I don't know how to execute the corresponding SymPy commands, but it should be easy to reproduce in SymPy)"
+}

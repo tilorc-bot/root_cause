@@ -1,0 +1,13 @@
+{
+  "number": 30573,
+  "title": "Please add Espresso algorithm in sympy.logic.boolalg",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-09-24T00:55:43Z",
+  "updated_at": "2026-09-24T19:54:21Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/30573",
+  "body": "For the project I am doing, I might need to minimize 7-15 Boolean variables at a time. [[Here is the exact code](https://github.com/BandhanPramanik/taravinyas-sympy/blob/main/bengali%2Fbengali-consonants.py). Note Line 37.]\n\n`sympy.logic.boolalg.simplify_logic()` uses QM and is amazing, however, the delay becomes excruciating as we deal with an expression of 10 variables. It takes atleast one minute to complete `simplify_logic()` in those cases.\n\nIt would be genuinely great if Espresso is considered."
+}

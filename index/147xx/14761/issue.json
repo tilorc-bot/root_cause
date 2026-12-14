@@ -1,0 +1,16 @@
+{
+  "number": 14761,
+  "title": "nsimplify() not consistent when applied to products and matrices",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "simplify"
+  ],
+  "created_at": "2018-05-31T18:44:00Z",
+  "updated_at": "2019-02-10T01:02:09Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14761",
+  "body": "Sometimes, when applied to something like `symbolic_var * number`, `nsimplify()` fails to simplify to a \"adequate\" result, although without a var it does fine:\n\n```python\nfrom sympy import *\nvar('h')\nnsimplify(N(sqrt(3))) # sqrt(3) as expected\nnsimplify(h*N(1/2)) # h/2 as expected\nnsimplify(h*N(sqrt(3))) # huge rational by h\n```"
+}

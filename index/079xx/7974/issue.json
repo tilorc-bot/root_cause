@@ -1,0 +1,16 @@
+{
+  "number": 7974,
+  "title": "Add convenience class for saving/loading a set of sympy expressions  in human readable format.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "utilities"
+  ],
+  "created_at": "2014-09-04T16:36:22Z",
+  "updated_at": "2019-03-24T02:59:24Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/7974",
+  "body": "Pickle does work if you are careful, but it isn't human readable and often there are issues when loading expressions that are tricky to new users. I wrote a quick convenience class to automate this. I'd like to hear your thoughts if this should be included in sympy.\n\n``` python\nimport re\nimport sympy\n\n\nclass SympyDict(dict):\n    \"\"\"\n    This saves a dictonary of sympy expressions to a file\n    in human readable form.\n    >>> a, b = sympy.symbols('a, b')\n    >>> d = SympyDict({'a':a, 'b':b})\n    >>> d.save('name.sympy')\n    >>> del d\n    >>> d2 = SympyDictd.load('name.sympy')\n    \"\"\"\n\n    def __init__(self, *args, **kwargs):\n        super(SympyDict, self).__init__(*args, **kwargs)\n\n    def __repr__(self):\n        d = dict(self)\n        for key in d.keys():\n            d[key] = sympy.srepr(d[key])\n        # regex is just used here to insert a new line after\n        # each dict key, value pair to make it more readable\n        return re.sub('(: \\\"[^\"]*\\\",)', r'\\1\\n',  d.__repr__())\n\n    def save(self, file):\n        with open(file, 'wb') as savefile:\n            savefile.write(self.__repr__())\n\n    @classmethod\n    def load(cls, file_path):\n        with open(file_path, 'r') as loadfile:\n            exec('d =' + loadfile.read())\n        d = locals()['d']\n        for key in d.keys():\n            d[key] = sympy.sympify(d[key])\n        return cls(d)\n```\n\nThis is what the saved human readable form looks like for a more complicated example:\n\n```\n{'A': \"MutableDenseMatrix([[Integer(0), Integer(1)], [Mul(Symbol('g'), Pow(Symbol('l'), Integer(-1)), cos(Function('theta')(Symbol('t')))), Integer(0)]])\",\n 'tau': \"Function('tau')\",\n 'B': \"MutableDenseMatrix([[Integer(0)], [Mul(Pow(Symbol('l'), Integer(-2)), Pow(Symbol('m'), Integer(-1)))]])\",\n 'g': \"Symbol('g')\",\n 'rhs': \"MutableDenseMatrix([[Derivative(Function('theta')(Symbol('t')), Symbol('t'))], [Mul(Pow(Symbol('l'), Integer(-2)), Pow(Symbol('m'), Integer(-1)), Add(Mul(Symbol('g'), Symbol('l'), Symbol('m'), sin(Function('theta')(Symbol('t')))), Function('tau')(Symbol('t'))))]])\",\n 'm': \"Symbol('m')\",\n 'l': \"Symbol('l')\",\n 'u_vect': \"MutableDenseMatrix([[Function('tau')(Symbol('t'))]])\",\n 'x_vect': \"MutableDenseMatrix([[Function('theta')(Symbol('t'))], [Derivative(Function('theta')(Symbol('t')), Symbol('t'))]])\",\n 'theta': \"Function('theta')\"}\n```\n"
+}

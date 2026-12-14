@@ -1,0 +1,17 @@
+{
+  "number": 5643,
+  "title": "Matrix(...)[i] for non-vector matrices should not be supported.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2011-07-06T05:06:41Z",
+  "updated_at": "2021-11-19T00:51:40Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/5643",
+  "body": "```\nMatrix(...)[i] for non-vector matrices should not be supported, for i being an index or a slice.\nIt is currently implemented in the Matrix class, but it doesn't seem to be very useful.\n\nCurrently, \n\nIn [1]: A = randMatrix(5,5)\n\nIn [2]: A\nOut[2]: \n⎡17  11  2   66  93⎤\n⎢                  ⎥\n⎢69  99  38  5   88⎥\n⎢                  ⎥\n⎢98  84  69  16  31⎥\n⎢                  ⎥\n⎢74  16  4   36  6 ⎥\n⎢                  ⎥\n⎣61  22  11  78  26⎦\n\nIn [3]: A[2:7]\nOut[3]: [2, 66, 93, 69, 99]\n\nOut[3] does not make any elegant sense, IMO.\n```\n\nOriginal issue for #5643: http://code.google.com/p/sympy/issues/detail?id=2544\nOriginal author: https://code.google.com/u/107298455532294735855/\nOriginal owner: https://code.google.com/u/107298455532294735855/\n"
+}

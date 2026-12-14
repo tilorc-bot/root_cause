@@ -1,0 +1,18 @@
+{
+  "number": 4719,
+  "title": "Derivative operator",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "calculus",
+    "functions",
+    "imported"
+  ],
+  "created_at": "2009-08-29T10:19:50Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 62,
+  "url": "https://github.com/sympy/sympy/issues/4719",
+  "body": "```\nMost CAS's let you represent things like f(0), f'(0), f''(0), and so on, but SymPy only has support for \nthe first.  We should enable an option in the derivative of a function evaluated at a point.  I don't \nknow what the best syntax would be, probably some argument to diff, like point = 0, or point = (1, \n2, 3) for something like f'(1, 2, 3).  Not much would need to be implemented.  You just need a way \nto access the point in the Derivative class and Derivative needs to know to subs the point if it is \nevaluated.\n```\n\nOriginal issue for #4719: http://code.google.com/p/sympy/issues/detail?id=1620\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #3696, #4720, #4759\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

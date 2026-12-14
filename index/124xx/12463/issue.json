@@ -1,0 +1,17 @@
+{
+  "number": 12463,
+  "title": "dummify argument in lambdify should be smarter",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "Easy to Fix",
+    "codegen",
+    "utilities.lambdify"
+  ],
+  "created_at": "2017-03-30T22:22:29Z",
+  "updated_at": "2026-03-30T12:17:00Z",
+  "closed_at": null,
+  "comments": 18,
+  "url": "https://github.com/sympy/sympy/issues/12463",
+  "body": "The default option in `lambdify` is dummy=True, which is handles names that aren't valid Python identifiers, like functions, or symbols with weird symbols in them. \n\nHowever, this option breaks introspection for the lambdified function.\n\n```py\n>>> x, y = symbols('x, y')\n>>> f = lambdify((x, y), x + y**2)\n>>> help(f)\n```\n\nShows\n\n```\nHelp on function <lambda> in module numpy:\n\n<lambda> lambda _Dummy_123, _Dummy_124\n    Created with lambdify. Signature:\n\n    func(x, y)\n\n    Expression:\n\n    x + y**2\n```\n\nWhereas with \n\n```py\n>>> f = lambdify((x, y), x + y**2, dummify=False)\n>>> help(f)\n```\n\nyou get\n\n```\nHelp on function <lambda> in module numpy:\n\n<lambda> lambda x, y\n    Created with lambdify. Signature:\n\n    func(x, y)\n\n    Expression:\n\n    x + y**2\n```\n\nI think the default should be to dummify only if the names are not valid Python identifiers. "
+}

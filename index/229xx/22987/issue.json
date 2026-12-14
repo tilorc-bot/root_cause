@@ -1,0 +1,19 @@
+{
+  "number": 22987,
+  "title": "Incorrect behavior of quaternionic matrices",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "algebras",
+    "matrices",
+    "printing",
+    "printing.latex",
+    "printing.pretty"
+  ],
+  "created_at": "2022-02-01T14:45:14Z",
+  "updated_at": "2025-01-02T16:21:26Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/22987",
+  "body": "The code\n```\nfrom sympy import *\ninit_printing(use_unicode=True)\nq0, q1, q2, q3 = symbols('q0 q1 q2 q3')\nq = Quaternion(q0, q1, q2, q3)\nM = Matrix([[ 1, q], [0, 1]])\nN = M*M\nN\n```\nshould create a Matrix([[ 1, 2q], [0, 1]]), but the result is a Matrix([[ 1, 2q0 + q1*i + q2*j + q3*k], [0, 1]]), which is wrong. What's the matter?"
+}

@@ -1,0 +1,13 @@
+{
+  "number": 24671,
+  "title": "Producing wrong result of a Matrix with quantum operators on applying transpose ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-02-06T19:02:53Z",
+  "updated_at": "2023-02-08T22:41:45Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/24671",
+  "body": "When we transpose a matrix with quantum operators we get \n``` python \n>>> from sympy import *\n>>> from sympy.physics.quantum import Operator\n>>> U = Operator('U')\n>>> A = Matrix([[0, U], [0, 0]])\n>>> A.transpose()\n```\nCurrent behavior: `Matrix([[0, 0],[U, 0]])`\nExpected behaviour: `Matrix([[0, 0],[U.T, 0]])` where U.T is transpose of `U`\n\n\n\n\n"
+}

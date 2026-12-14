@@ -1,0 +1,13 @@
+{
+  "number": 26279,
+  "title": "Can't print vector.outer() products",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-02-26T22:11:38Z",
+  "updated_at": "2025-08-25T08:17:37Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/26279",
+  "body": "Printing anything involving vector.outer() products fails. \n```\nfrom sympy.vector import CoordSys3D\nN = CoordSys3D('N')\nAv = 1*N.i\nAv.outer(Av)\n```\nResults in output as raw text, highlighted yellow in red font: \n```\\displaystyle \\left(\\mathbf{\\hat{i}_{N}}{\\middle|}\\mathbf{\\hat{i}_{N}}\\right)```\n\nAll other printed output succeeds. Tested in latest JupyterLab and Sympy Live"
+}

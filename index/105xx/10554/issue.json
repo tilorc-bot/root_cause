@@ -1,0 +1,16 @@
+{
+  "number": 10554,
+  "title": "codegen for Rust",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "utilities.codegen"
+  ],
+  "created_at": "2016-02-08T16:00:26Z",
+  "updated_at": "2016-02-09T15:42:27Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/10554",
+  "body": "We have codegen for C, Fortran, Octave, now. Then, I wanna add a codegen for [Rust](https://www.rust-lang.org/) which is a new system programming language. \n\nAs I notice the merge of symcc is still going https://github.com/sympy/sympy/pull/10486, maybe I should wait for it to be finished. (I have tried a little bit of codegen for Rust on my local repo, though)\n\n(I also want to have a codegen for [Julia](http://julialang.org/), related topic has been discuss in https://github.com/jverzani/SymPy.jl/issues/60, maybe someone will do that part.)\n"
+}

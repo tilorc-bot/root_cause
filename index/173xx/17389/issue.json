@@ -1,0 +1,15 @@
+{
+  "number": 17389,
+  "title": "Casting an array to a matrix with the constructor has a problem",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2019-08-12T14:05:05Z",
+  "updated_at": "2019-08-12T21:07:20Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17389",
+  "body": "In order to cast a two dimension `Array` to a `Matrix`, there is an implemented funciton `tomatrix()` in `Array` module. However, if we pass directly the sympy's `Array` to the constructor of `Matrix`, there will be a little problem:\n```python\n>>> from sympy import Array, MutableDenseMatrix\n>>> a = Array(range(24)).reshape(2, 3, 4)\n>>> b = MutableDenseMatrix(a)\n>>> b\nIndexError: list index out of range\n```\nI think that the object `b` should not be successfully initialized in the first place because the rank of `a`  is 3. Maybe adding a case in the constructor of `Matrix` about `Array` objects and calling the `tomatrix()` function will help."
+}

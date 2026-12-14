@@ -1,0 +1,13 @@
+{
+  "number": 26760,
+  "title": "Discussion regarding using Feedback with StateSpace.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-07-02T15:05:10Z",
+  "updated_at": "2024-07-05T06:22:05Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26760",
+  "body": "Currently `Feedback` is inherited from `TransferFunction` class. Which was changed after merging https://github.com/sympy/sympy/pull/26293.\nAs this PR solves the issue #26161\n \n```python\nclass Feedback(TransferFunction):\n```\n\nFor using it with `StateSpace` should I change the parent class of `Feedback` to `SISOLinearTimeInvariant` ?"
+}

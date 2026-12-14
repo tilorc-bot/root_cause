@@ -1,0 +1,15 @@
+{
+  "number": 7109,
+  "title": "integrate(sqrt(a**2/(a**2-x**2)), x) can't do it",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2013-09-09T10:10:58Z",
+  "updated_at": "2019-04-16T01:29:23Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7109",
+  "body": "```\n>>> var(\"x a\")\n(x, a)\n>>> integrate(sqrt(a**2/(a**2-x**2)), x)\n⌠                   \n⎮       _________   \n⎮      ╱     2      \n⎮     ╱     a       \n⎮    ╱   ───────  dx\n⎮   ╱     2    2    \n⎮ ╲╱     a  - x     \n⌡\n```\n\nOriginal issue for #7109: http://code.google.com/p/sympy/issues/detail?id=4010\nOriginal author: https://code.google.com/u/104039945248245758823/\n"
+}

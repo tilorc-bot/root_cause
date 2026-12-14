@@ -1,0 +1,16 @@
+{
+  "number": 20003,
+  "title": "[Suggestion] New relation design which is compatible with assumptions module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "core"
+  ],
+  "created_at": "2020-08-26T16:51:01Z",
+  "updated_at": "2020-12-27T21:17:30Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/20003",
+  "body": "Equality, inequality, and every other binary relations are [finitary relation](https://en.wikipedia.org/wiki/Finitary_relation). Unary predicate, which is finitary relation as well, is implemented as `Predicate` and `AppliedPredicate` in `assumptions` module.  \n\nI suggest that every other finitary relation can follow this design. Equality symbol, for instance, can be implemented as instance of `Relation` (just as map is being implemented as instance in #19953),  and equation can be instance of `AppliedRelation`.\n\nAlso, API between assumption module and `AppliedRelation` can be established so that both can enjoy each other's rich functionalities. Here is what I am thinking about:\n\n```python\n>>> eq = Equality() # may be implemented as singleton\n>>> eq\n=\n>>> eqn = eq(x+1, y+1)\n>>> eqn\nx + 1 = y + 1\n>>> srepr(eqn)\nAppliedRelation(Equality(), (Add(Symbol('x'), Integer(1)), Add(Symbol('y'), Integer(1)))\n\n>>> print(ask(eqn)) # None, since truth value cannot be determined\nNone\n>>> with assuming(eq(x, y)):\n...     print(ask(eqn)) # with assuming x = y, it is true that x+1 = y+1\nTrue\n```\n\nAnother example:\n\n```python\n>>> gt = GreaterThan()\n>>> gt\n>\n>>> gt(y, 1)\ny > 1\n\n>>> with assuming(gt(y, 1)):\n...     print(refine(sqrt((y-1)**2)))\ny - 1\n```\n\nMy group is planning to start working on this in next month. Before that, I would like to have some opinions and suggestions."
+}

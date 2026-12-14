@@ -1,0 +1,18 @@
+{
+  "number": 5397,
+  "title": "Iterative methods to solve Ax = B",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "Needs Decision",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2011-04-23T20:50:36Z",
+  "updated_at": "2015-04-17T16:58:13Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/5397",
+  "body": "```\nSympy currently doesn't have iterative methods to solve Ax=B.\nThe methods are essentially numerical, though. What is the right place for them ?\nThe methods are easy to implement. Should not take more than 1-2 days to implement each.\n\nAccording to me, sympy/matrices should be independent from any another sources. Symbolic and Numeric algorithms should both be in sympy/matrices/matrices.py\nThat is what I see in sympy/matrices future.\n\nSo, the question to the community is,\n\n1) Is this vision justified, that of symbolic+numeric algorithms both in sympy/matrices ?\n\n2) Are iterative methods important enough for Sympy ? \n\n[0] http://en.wikipedia.org/wiki/Jacobi_method [1] http://en.wikipedia.org/wiki/Gauss%E2%80%93Seidel_method [2] http://en.wikipedia.org/wiki/Successive_over-relaxation\n```\n\nOriginal issue for #5397: http://code.google.com/p/sympy/issues/detail?id=2298\nOriginal author: https://code.google.com/u/107298455532294735855/\nOriginal owner: https://code.google.com/u/107298455532294735855/\n"
+}

@@ -1,0 +1,18 @@
+{
+  "number": 4688,
+  "title": "maxima wrapper implemented",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Needs Better Patch",
+    "imported",
+    "parsing"
+  ],
+  "created_at": "2009-08-10T13:27:48Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/4688",
+  "body": "```\nThe \"maxima2\" branch at: http://github.com/certik/sympy/tree/maxima2 implements maxima wrapper. From the Maxima class docstring:\n\n    \"\"\"\n    Pexpect wrapper to the Maxima executable.\n\n    Examples:\n\n    >>> from sympy.parsing.maxima_wrapper import Maxima\n    >>> m = Maxima()\n    >>> m.run_command(\"factor(8);\")\n    2^3\n    >>> m.run_command(\"factor(x^2 + 2*x*y + y^2);\")\n    (y+x)^2\n\n    >>> from sympy import symbols, sin\n    >>> x, y = symbols(\"x y\")\n    >>> m.factor(x**2 + 2*x*y + y**2)\n    (x + y)**2\n    >>> m.integrate(sin(x)**2, x)\n    x/2 - sin(2*x)/4\n    >>> m.integrate(x**2, x, -1, 1)\n    2/3\n\n    \"\"\"\n\n\nFabian, could you please check that it works on Mac?\n```\n\nOriginal issue for #4688: http://code.google.com/p/sympy/issues/detail?id=1589\nOriginal author: https://code.google.com/u/104039945248245758823/\nOriginal owner: https://code.google.com/u/104039945248245758823/\n"
+}

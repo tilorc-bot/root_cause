@@ -1,0 +1,15 @@
+{
+  "number": 7882,
+  "title": "weak_normalizer applies wrong multiplicities",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2014-08-17T16:32:23Z",
+  "updated_at": "2026-09-30T03:51:55Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/7882",
+  "body": "Given an element f of a differential field k(t), `weak_normalizer` aims to\nconstruct a polynomial q in k[t] whose roots are the simple poles of f\nhaving positive integer residues the multiplicity of the root being\nequal to the residue.\nThen Dq/q will have the same residues, so these poles will no longer exist\nin the difference f - Dq/q.\nThis is not what happens.\n\n```\nfrom sympy import Poly\nfrom sympy.integrals.risch import DifferentialExtension\nfrom sympy.integrals.rde import weak_normalizer\nfrom sympy.abc import x, t\n\nDE = DifferentialExtension(extension={'D': [Poly(1, x), Poly(t, t)]})\n\na = Poly(1, t)\nd = Poly(t - 1, t)\nweak_normalizer(a, d, DE)\n\n(Poly(t - 1, t, domain='ZZ'),\n (Poly(-1, t, domain='ZZ'), Poly(1, t, domain='ZZ')))\n```\n\nThis is correct. a/d has a simple pole at t = 1 with residue 1/t = 1.\nq = t - 1 has a simple root at t = 1. No pole remains in the result.\n\n```\na = Poly(2, t)\nweak_normalizer(a, d, DE)\n\n(Poly(t - 1, t, domain='ZZ'),\n (Poly(-t + 2, t, domain='ZZ'), Poly(t - 1, t, domain='ZZ')))\n```\n\nThis is incorrect. The residue is 2 but we still get q = t - 1 with\nmultiplicity 1. In the result t - 1 is left in the denominator.\n\n```\na = Poly(-1, t)\nd = Poly(t + 1, t)\nweak_normalizer(a, d, DE)\n\n(Poly(t + 1, t, domain='ZZ'),\n (Poly(-1, t, domain='ZZ'), Poly(1, t, domain='ZZ')))\n```\n\nThis is correct. a/d has the residue -1/t = 1 at t = -1. q = t + 1 has\na simple zero and the result has no pole.\n\n```\na = Poly(2, t)\nd = Poly(t**2 - 1, t)\nweak_normalizer(a, d, DE)\n\n(Poly(t**4 - 2*t**2 + 1, t, domain='ZZ'),\n (Poly(-4*t**2 + 2, t, domain='ZZ'), Poly(t**2 - 1, t, domain='ZZ')))\n```\n\n2/(t^2 - 1) = 1/(t-1) - 1/(t+1) has two simple poles with residue 1.\nHowever, q = (t^2 - 1)^2 has two double zeroes. t^2 - 1 remains in\nthe denominator of the result. (The result is actually weakly\nnormalized though not what was expected as the residues are now\n1 - 2 = -1.)\n\nThese examples show what is going on. The multiplicities of the\nroots of q are not determined by the residues but by the number of\npoles with the same residue value. The residues are the zeroes of\nthe Rothstein-Trager resultant, and `real_roots` lists them with\nmultiplicities. `real_roots` should be replaced with a method that\nonly produces one copy of each root. The corresponding multiplicity\nis then the residue.\n"
+}

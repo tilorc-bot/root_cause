@@ -1,0 +1,16 @@
+{
+  "number": 24838,
+  "title": "sympy.core.sympify.SympifyError: SympifyError.  version 1.11.1 on Python 3.10.9",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.risch"
+  ],
+  "created_at": "2023-03-03T16:58:44Z",
+  "updated_at": "2023-10-08T03:17:47Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/24838",
+  "body": "Is this  a known problem? On Linux:\n\n```\n>python\nPython 3.10.9 (main, Dec 19 2022, 17:35:49) [GCC 12.2.0] on linux\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\n>>> from sympy import *\n>>> x= symbols('x ')\n>>> integrate(exp(x+exp(x))+exp(x-exp(x)),x)\n\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/home/me/.local/lib/python3.10/site-packages/sympy/integrals/integrals.py\", line 1567, in integrate\n    return integral.doit(**doit_flags)\n  File \"/home/me/.local/lib/python3.10/site-packages/sympy/integrals/integrals.py\", line 612, in doit\n    antideriv = self._eval_integral(\n  File \"/home/me/.local/lib/python3.10/site-packages/sympy/integrals/integrals.py\", line 955, in _eval_integral\n    result, i = risch_integrate(f, x, separate_integral=True,\n  File \"/home/me/.local/lib/python3.10/site-packages/sympy/integrals/risch.py\", line 1829, in risch_integrate\n    ans, i, b = integrate_hyperexponential(fa, fd, DE, conds=conds)\n  File \"/home/me/.local/lib/python3.10/site-packages/sympy/integrals/risch.py\", line 1584, in integrate_hyperexponential\n    i = p - (qd*derivation(qa, DE) - qa*derivation(qd, DE)).as_expr()/\\\n  File \"/home/me/.local/lib/python3.10/site-packages/sympy/integrals/risch.py\", line 928, in derivation\n    r += (d.as_expr()*pv.diff(v).as_expr()).as_poly(t)\n  File \"/home/me/.local/lib/python3.10/site-packages/sympy/polys/polytools.py\", line 70, in wrapper\n    g = _sympify(g)\n  File \"/home/me/.local/lib/python3.10/site-packages/sympy/core/sympify.py\", line 529, in _sympify\n    return sympify(a, strict=True)\n  File \"/home/me/.local/lib/python3.10/site-packages/sympy/core/sympify.py\", line 388, in sympify\n    raise SympifyError(a)\nsympy.core.sympify.SympifyError: SympifyError: None\n\n\n```\n\nChanging the minus sign to plus sign, the crash goes away\n\n```\n>>> integrate(exp(x+exp(x))+exp(x+exp(x)),x)\n2*exp(exp(x))\n\n```\n\nbtw, the result should have been `2*sinh(exp(x))` for the case where it crashes (i.e. with the minus sign in the second term). \n\n--Nasser\n"
+}

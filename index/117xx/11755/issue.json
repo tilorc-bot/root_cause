@@ -1,0 +1,15 @@
+{
+  "number": 11755,
+  "title": "Limit in Multivar don't is calculated correctly - limit(x*y, x, oo)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2016-10-23T02:29:33Z",
+  "updated_at": "2022-03-09T12:46:43Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/11755",
+  "body": "Hi, well actually the limit function works nice with 1 var function, but with multivar is returning other thing, first an example, and technically this issue is valid to any func woth more than 2 vars, (>=2):\n\n```\n>>> x, y=symbols(\"x y\")\n>>> limit(x*y, x, oo)\noo*sign(y)\n```\n\nSo, if you don't know what represent `y` you can't know the limit, because you don't know the relation or tendency, an example, what happen if y is 0?, the limit is 0 then the result is incorrect, i recommend in this cases return the same expression like an integral it can't be calculated, and wait to get a correct expression to be calculated with a `.doit()` like:\n\n```\n>>> a = limit(x*y, x, oo)\nlimit(x*y, x, oo)\n>>> limit(a, y, 0)\nlimit(limit(x*y, x, oo), y, 0)\n>>> a.subs({y: 0})\n0\n>>> limit(a, y, 3)\noo\n>>> b = a.subs({y: 1/x^2})\nlimit(x/x^2, x, oo)\n>>> b.doit()\n0\n>>> a.subs({y: 2/x}).doit()\n2\n```\n\nThx. Cya.\n"
+}

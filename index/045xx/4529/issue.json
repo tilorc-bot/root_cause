@@ -1,0 +1,17 @@
+{
+  "number": 4529,
+  "title": "windowserror [126] plot",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "plotting"
+  ],
+  "created_at": "2009-05-23T06:23:28Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/4529",
+  "body": "```\nhello\nwinxp sp3 here. cannot plot anything. my session:\n\n\nc:\\TEMP\\examples\\beginner>python --version\nPython 2.5.4\n\nc:\\TEMP\\examples\\beginner>plotting_nice_plot.py\nTraceback (most recent call last):\n  File \"c:\\TEMP\\examples\\beginner\\plotting_nice_plot.py\", line 18, in <module>\n    main()\n  File \"c:\\TEMP\\examples\\beginner\\plotting_nice_plot.py\", line 15, in main\n    Plot(fun1, fun2, fun3, [x, -0.00, 12.4, 40], [y, 0.1, 2, 40])\n  File \"D:\\msys\\opt\\python\\Lib\\site-packages\\sympy\\plotting\\__init__.py\",\nline 10, in Plot\n    import plot\n  File \"D:\\msys\\opt\\python\\Lib\\site-packages\\sympy\\plotting\\plot.py\", line\n12, in <module>\n    from plot_axes import PlotAxes\n  File \"D:\\msys\\opt\\python\\Lib\\site-packages\\sympy\\plotting\\plot_axes.py\",\nline 2, in <module>\n    from pyglet import font\n  File\n\"D:\\msys\\opt\\python\\Lib\\site-packages\\sympy\\thirdparty\\pyglet\\pyglet\\font\\__init__.py\",\nline\n80, in <module>\n    from pyglet import image\n  File\n\"D:\\msys\\opt\\python\\Lib\\site-packages\\sympy\\thirdparty\\pyglet\\pyglet\\image\\__init__.py\",\nline 1978, in <module>\n    _codecs.add_default_image_codecs()\n  File\n\"D:\\msys\\opt\\python\\Lib\\site-packages\\sympy\\thirdparty\\pyglet\\pyglet\\image\\codecs\\__init__.py\",\nline 165, in add_default_image_codecs\n    import pyglet.image.codecs.gdiplus\n  File\n\"D:\\msys\\opt\\python\\Lib\\site-packages\\sympy\\thirdparty\\pyglet\\pyglet\\image\\codecs\\gdiplus.py\",\nline 52, in <module>\n    mapi32 = windll.mapi32\n  File \"D:\\msys\\opt\\python\\lib\\ctypes\\__init__.py\", line 423, in __getattr__\n    dll = self._dlltype(name)\n  File \"D:\\msys\\opt\\python\\lib\\ctypes\\__init__.py\", line 348, in __init__\n    self._handle = _dlopen(self._name, mode)\nWindowsError: [Error 126] The specified module could not be found\n```\n\nOriginal issue for #4529: http://code.google.com/p/sympy/issues/detail?id=1430\nOriginal author: https://code.google.com/u/spconv@gmail.com/\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 18806,
+  "title": "Matrix - Matrix exponential ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Could Close",
+    "matrices"
+  ],
+  "created_at": "2020-03-09T12:10:17Z",
+  "updated_at": "2021-01-04T06:46:17Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/18806",
+  "body": "Sympy probably doesn't support this https://en.wikipedia.org/wiki/Matrix_exponential#Matrix-matrix_exponentials\nIt should be easy to implement. Only question is that should this be a  different function or can be included in  `pow` function. "
+}

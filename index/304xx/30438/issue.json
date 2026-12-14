@@ -1,0 +1,13 @@
+{
+  "number": 30438,
+  "title": "`manualintegrate` / wrong result: `integrate(sqrt((a*x + b)/(c*x + d)), x, manual=True)`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-09-08T05:28:10Z",
+  "updated_at": "2026-11-26T12:05:12Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/30438",
+  "body": "sympy commit hash: 3cbbd286f761fce70f38a94d982b6f485cfd4fd3 (current master)\n\n---\n\n```python\nIn [1]: x, a, b, c, d = symbols('x a b c d')\n\nIn [2]: f = sqrt((a*x + b)/(c*x + d))\n\nIn [3]: F = integrate(f, x, manual=True)\n\nIn [4]: N(f.subs({x: 4, a: 1, b: 0, c: 0, d: 1}), 6) - N(diff(F, x).subs({x: 4, a: 1, b: 0, c: 0, d: 1}), 6)\nOut[4]: 2.00000\n```\n\n---\n\nExpected = 0"
+}

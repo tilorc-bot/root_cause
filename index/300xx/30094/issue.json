@@ -1,0 +1,13 @@
+{
+  "number": 30094,
+  "title": "feature request: `X = Normal('X', 0, 1); x = Symbol('x', real=True); density(Abs(X))(x)`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-07-18T03:56:36Z",
+  "updated_at": "2026-12-12T05:53:51Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30094",
+  "body": "sympy commit hash: c0a595d78fb2a2c4b0dfa7f2ee720fde84918c6c\npython version: 3.12.3\nOS: Ubuntu 24.04.4 LTS\n\n```python\nIn [1]: from sympy.stats import Normal, density\n\nIn [2]: X = Normal('X', 0, 1)\n\nIn [3]: x = Symbol('x', real=True)\n\nIn [4]: density(Abs(X))(x)\n---------------------------------------------------------------------------\nValueError                                Traceback (most recent call last)\nCell In[4], line 1\n----> 1 density(Abs(X))(x)\n\nFile ~/sympy/sympy/stats/rv.py:946, in density(expr, condition, evaluate, numsamples, **kwargs)\n    942 if numsamples:\n    943     return sampling_density(expr, condition, numsamples=numsamples,\n    944             **kwargs)\n--> 946 return Density(expr, condition).doit(evaluate=evaluate, **kwargs)\n\nFile ~/sympy/sympy/stats/rv.py:893, in Density.doit(self, evaluate, **kwargs)\n    891 if isinstance(pspace(expr), CompoundPSpace):\n    892     kwargs['compound_evaluate'] = evaluate\n--> 893 result = pspace(expr).compute_density(expr, **kwargs)\n    895 if evaluate and hasattr(result, 'doit'):\n    896     return result.doit()\n\nFile ~/sympy/sympy/stats/crv.py:539, in SingleContinuousPSpace.compute_density(self, expr, **kwargs)\n    537         gs = gs.args[1]\n    538 if not gs.is_FiniteSet:\n--> 539     raise ValueError(\"Can not solve %s for %s\" % (expr, self.value))\n    540 fx = self.compute_density(self.value)\n    541 fy = sum(fx(g) * abs(g.diff(y)) for g in gs)\n\nValueError: Can not solve Abs(X) for X\n```\n\nexpected result:\n\n```python\nPiecewise((sqrt(2 / pi) * exp(-(x**2) / 2), x >= 0), (0, True))\n```\n"
+}

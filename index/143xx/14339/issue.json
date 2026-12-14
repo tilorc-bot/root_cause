@@ -1,0 +1,15 @@
+{
+  "number": 14339,
+  "title": "Power series of a matrix variable",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2018-02-26T06:54:09Z",
+  "updated_at": "2019-02-26T02:44:28Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/14339",
+  "body": "The exponential function accepts a square matrix as an argument , sin and log don't\nA matrix can be the argument of any power series\nIt will converge when all of the eigenvalues are inside the disc of convergence"
+}

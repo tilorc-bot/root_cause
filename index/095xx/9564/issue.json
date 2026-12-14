@@ -1,0 +1,17 @@
+{
+  "number": 9564,
+  "title": "MatrixSymbol can not be simplified",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "matrices.expressions",
+    "simplify"
+  ],
+  "created_at": "2015-06-23T19:31:37Z",
+  "updated_at": "2019-03-21T10:02:22Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/9564",
+  "body": "```\nfrom sympy import MatrixSymbol, simplify\n\nn = 4\nx = MatrixSymbol('x', n, 1)\nxs = MatrixSymbol('x_s', n, 1)\nA = MatrixSymbol('A', n, n)\nsimplify(A*(x+xs)-A*xs)\n```\n\nThe last result is A_(x + x_s) + (-1)_A*x_s\nHow can I get A \\* x?\n"
+}

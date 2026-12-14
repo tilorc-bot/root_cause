@@ -1,0 +1,15 @@
+{
+  "number": 10609,
+  "title": "random variables",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2016-02-16T20:34:53Z",
+  "updated_at": "2019-03-20T09:27:26Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/10609",
+  "body": "I believe this is a bug:\n\n```\nmichal@mephist:~$ python\nPython 2.7.10 (default, Oct 14 2015, 16:09:02) \n[GCC 5.2.1 20151010] on linux2\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\n>>> from sympy.stats import Uniform, E\n>>> X = Uniform('x', -1,1)\n>>> Y = Uniform('y', -1,1)\n>>> Z = (X**2 + Y**2)**0.5\n>>> Z\n(x**2 + y**2)**0.5\n>>> E(Z)\n0\n```\n\nalso when I tried this:\n\n```\nmichal@mephist:~$ python\nPython 2.7.10 (default, Oct 14 2015, 16:09:02) \n[GCC 5.2.1 20151010] on linux2\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\n>>> from sympy.stats import Uniform, E\n>>> from sympy import sqrt\n>>> X = Uniform('x', -1,1)\n>>> Y = Uniform('y', -1,1)\n>>> Z = sqrt(X**2+Y**2)\n>>> Z\nsqrt(x**2 + y**2)\n>>> E(Z)\n```\n\nconsole did not give any answer (computer was calculating with 100% of CPU but it last longer than 10 minutes (Intel(R) Pentium(R) Dual  CPU  T2390  @ 1.86GHz, 2GB RAM)\n"
+}

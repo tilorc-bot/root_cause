@@ -1,0 +1,15 @@
+{
+  "number": 29305,
+  "title": "Optimize space complexity of PowerSet iterator",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2026-03-03T05:31:40Z",
+  "updated_at": "2026-04-08T16:44:50Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/29305",
+  "body": "\n Issue: Optimize space complexity of PowerSet iterator\n \n Current Behavior:\n - The __iter__ method in PowerSet stores all previously generated subsets in a list (`found`). For a finite set of size n, this requires storing\n    2^n subsets in memory.\n \n  Problem:\n * This leads to O(2^n) space complexity, which is unnecessary since  the method is a generator and could yield subsets lazily without storing all   intermediate results.\n\n \n  Proposed Improvement:\n   * Refactor the iterator to generate subsets using a bitmask-based approach or itertools-like combinatorial generation.\n\n  Expected Benefits:\n * Reduce auxiliary space from O(2^n) to O(n)\n * Improve scalability for larger finite sets\n * Maintain lazy evaluation semantics\n "
+}

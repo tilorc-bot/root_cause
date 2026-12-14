@@ -1,0 +1,15 @@
+{
+  "number": 27031,
+  "title": "`getO()` does not return a result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2024-09-04T00:13:36Z",
+  "updated_at": "2026-03-14T13:19:40Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/27031",
+  "body": "As discussed [here](https://github.com/sympy/sympy/pull/26951#issuecomment-2325308011)  the `getO()` is not able to extract order terms from an expression like as follows:\n```python3\nIn [42]: term = (1 + O(x))*exp(x)\n\nIn [43]: term.getO() #returns none\n\n```\nthis basically happens when the an Order term is present in a product it seems."
+}

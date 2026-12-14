@@ -1,0 +1,15 @@
+{
+  "number": 18845,
+  "title": "Generalize grover algorithm for an unknown function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.quantum"
+  ],
+  "created_at": "2020-03-12T17:01:26Z",
+  "updated_at": "2020-03-12T17:01:26Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/18845",
+  "body": "Please see https://github.com/sympy/sympy/pull/15179 and implement the ideas by checking out the PR locally on your system.\nYou may refer, https://blog.scottlowe.org/2015/09/04/checking-out-github-pull-requests-locally/ for help.\n"
+}

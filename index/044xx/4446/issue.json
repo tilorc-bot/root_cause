@@ -1,0 +1,17 @@
+{
+  "number": 4446,
+  "title": "creating lambda evaluator failed",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "plotting"
+  ],
+  "created_at": "2009-03-25T20:57:24Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/4446",
+  "body": "bc.. V 6.5\nthe following code Crash:\n- cannot do a correct loop to display 1000 circle : why catch an exception ?\n  -the labels of the second plot \"p2\" are not correcly displayed \n\nWarning: creating lambda evaluator failed. Falling back on sympy subs\nevaluator.\nWarning: creating lambda evaluator failed. Falling back on sympy subs\nevaluator.\nUncaught exception in event loop: valeur non valide\n\nfrom sympy.geometry.point import Point\nfrom sympy.geometry.ellipse import Circle\nfrom sympy import *\n\np = Plot(axes='label_axes=True', visible=False)\n\nfor i in range (10):\n  try:\n      c=  Circle(Point(0,0), i)\n      p[i] = c\n  except Exception, err:\n      print str(err)\n\np.show()\n\np2 = Plot(axes='label_axes=True')\n\nc = Circle(Point(0,0), 1)\nt = c.tangent_line(c.random_point())\np2[0] = c\np2[1] = t\n\np. Original issue for \"#4446\":https://github.com/sympy/sympy/issues/4446: \"http://code.google.com/p/sympy/issues/detail?id=1347\":http://code.google.com/p/sympy/issues/detail?id=1347\n\np. Original author: \"https://code.google.com/u/102679851029648305776/\":https://code.google.com/u/102679851029648305776/\n"
+}

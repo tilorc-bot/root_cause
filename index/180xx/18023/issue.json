@@ -1,0 +1,15 @@
+{
+  "number": 18023,
+  "title": "Add IVPSolution to represent solution of initial value problems",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2019-12-08T23:21:53Z",
+  "updated_at": "2020-03-12T14:22:20Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/18023",
+  "body": "I wonder if it would be good to add an object that represents the solution of an ODE initial value problem. This would be in some ways analogous to `RootOf` which is used for roots of polynomials that are not expressible analytically.\n\nSo e.g. given the ODE `Eq(f(x).diff(x), x)` and initial condition `Eq(f(x), 0)` we can define the object `IVPSolution(t, (Eq(f(x).diff(x), x),), (Eq(f(x), 0))` which mathematically represents `f(t)` where `f` is the solution of the initial value problem. In this example we would have `f(t) = exp(t)` so e.g. `f(1) = E`.\n\nThen we could do\n```julia\nIn [20]: ft = IVPSolution(t, (Eq(f(x).diff(x), x),), (Eq(f(x), 0)))                                                               \n\nIn [21]: ft.evalf(subs={t:1})\nOut[21]: 2.71828182845905\n```\n\nThe idea would be that `dsolve` with initial conditions could return an `IVPSolution` object when it is unable to find an analytic solution to an initial value problem. Then the resulting object could be used with `subs`, `evalf` or `lambdify` for further work. With `lambidfy` it could use other numeric libraries like `scipy` to numerically integrate the ODEs. With `evalf` it could do a limited evaluation at a single value of `t`. When passed to `lambdify` or used with `evalf` this object should behave exactly as an analytic solution from `dsolve` would.\n\nI think that this could make the bridge between SymPy and numeric code for working with ODEs more straight-forward. This idea is partly inspired by https://github.com/sympy/sympy/pull/17866#discussion_r344445364"
+}

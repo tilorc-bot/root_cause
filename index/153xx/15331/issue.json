@@ -1,0 +1,17 @@
+{
+  "number": 15331,
+  "title": "Create SVG images to replace beam ascii art",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "Easy to Fix",
+    "physics.continuum_mechanics"
+  ],
+  "created_at": "2018-10-03T01:20:08Z",
+  "updated_at": "2026-11-23T13:02:51Z",
+  "closed_at": null,
+  "comments": 45,
+  "url": "https://github.com/sympy/sympy/issues/15331",
+  "body": "See: https://docs.sympy.org/dev/modules/physics/continuum_mechanics/beam_problems.html\n\nIt would be nicer if each beam ascii diagram was replaced with a nicer looking SVG diagram. Example diagrams can be found in solid mechanics textbooks."
+}

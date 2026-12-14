@@ -1,0 +1,15 @@
+{
+  "number": 26275,
+  "title": "Maybe an improvement for simplify() function.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2024-02-25T14:01:34Z",
+  "updated_at": "2024-03-12T16:18:06Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/26275",
+  "body": "The code \n\n```\nfrom sympy import Function, dsolve, Eq, Derivative, symbols, simplify\nfrom sympy.abc import t\n\ny = Function('y')\n\n# Define the differential equation\node = Derivative(y(t), t, t) + 3/(2*t)*Derivative(y(t), t) + y(t)/(4*t**3)\n\nySol = dsolve(ode, y(t))\n\nprint(simplify(ySol))\n```\n\noutput\n```\nEq(y(t), sqrt(2)*(C1*cos(1/sqrt(t)) - C2*sin(1/sqrt(t)))/(sqrt(pi)*t**(1/4)*sqrt(-1/sqrt(t))))\n```\n\nThe part \"t**(1/4)*sqrt(-1/sqrt(t))\" not seems good.\n\nI think\n```\nC2*cos(1/t^(1/2)) + C1*sin(1/t^(1/2))\n```\nis better.\n\nSo maybe simplify() needs some improvement."
+}

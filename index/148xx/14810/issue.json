@@ -1,0 +1,15 @@
+{
+  "number": 14810,
+  "title": "replace yields wrong result for Subs if encountered in Add",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2018-06-19T18:10:21Z",
+  "updated_at": "2019-02-09T02:25:52Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14810",
+  "body": "First of all, sorry for the cumbersome title; Consider the following rather dumb case:\n```\nimport sympy as sp\na, b, c = sp.symbols(\"a b c\")\nexpr = sp.Subs(a, a, b)\n```\nAs one would expect, `expr.replace(a, c)` correctly yields `Subs(c, (c,), (b,))` . However, if the object of interest is an `Add` instance as in\n```\nexpr2 = sp.Subs(a, a, b) + 1\n```\na call to `expr2.replace(a, c)` yields `Subs(c, (_Dummy_19,), (b,)) + 1` .\n\n**Traceback**\nAs it occurs  to me, the work here is mostly done in `Basic._xreplace` which correctly substitutes the dummy symbols and rebuilds the `Subs`expression. However, once it is time to rebuild the `Add` term, the call to `self.func(*args)` (line 1125 in basic.py) somehow returns self.\n\nTracing the issue into the cache, somewhere `Subs.__eq__(self, other)` is called, whereby\n```\nself = Subs(_Dummy_18, (_Dummy_19,), (b,))\nother = Subs(_Dummy_18, (c,), (b,)) .\n```\nSince only the `_expr` attributes are compared, they are decided to be equal and thus, the original, non-substituted object is returned.\n\n**Solution**\nOne obvious solution would be to extend the equality check of `Subs` to all parameters, if this is going in the right direction I would be happy to submit a PR for this issue."
+}

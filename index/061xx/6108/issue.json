@@ -1,0 +1,17 @@
+{
+  "number": 6108,
+  "title": "MathJax math at SymPy Live does not have right-click menu options",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "SymPy Live",
+    "imported"
+  ],
+  "created_at": "2012-01-17T11:34:21Z",
+  "updated_at": "2021-11-19T00:51:41Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/6108",
+  "body": "```\nThe math at live.sympy.org made with the LaTeX printer should have a menu of options that comes up when you right click on it (like the mathjax math in our docs does).\n```\n\nOriginal issue for #6108: http://code.google.com/p/sympy/issues/detail?id=3009\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

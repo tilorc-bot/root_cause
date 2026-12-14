@@ -1,0 +1,15 @@
+{
+  "number": 25327,
+  "title": "add name attribute to defined functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2023-07-05T14:31:08Z",
+  "updated_at": "2023-07-18T03:47:46Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/25327",
+  "body": "From [here](https://stackoverflow.com/questions/59853725/sympy-get-symbol-name/59862015#59862015) \n```python\n>>> s=Symbol('s');f=Function('f');a=f(s);b=tan(s)\n>>> s.name\n's'\n>>> f.name\n'f'\n>>> a.func.name\n'f'\n>>> str(b.func)\n'tan'\n```\nShould we have a `name` attribute for defined functions so `tan(x).func.name` would give `tan`?"
+}

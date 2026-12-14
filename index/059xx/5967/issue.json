@@ -1,0 +1,16 @@
+{
+  "number": 5967,
+  "title": "Create XFAIL tests for open issues",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported"
+  ],
+  "created_at": "2011-11-26T16:31:01Z",
+  "updated_at": "2021-11-19T00:51:41Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/5967",
+  "body": "```\nWe should have more XFAIL tests for open issues, so that we can see if they start working.\n\nAny ideas on what the specifics should be for a Code-In task?\n```\n\nOriginal issue for #5967: http://code.google.com/p/sympy/issues/detail?id=2868\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

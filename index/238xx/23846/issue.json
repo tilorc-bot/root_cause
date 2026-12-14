@@ -1,0 +1,16 @@
+{
+  "number": 23846,
+  "title": "Integral of exp(-1/x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.definite"
+  ],
+  "created_at": "2022-07-28T02:36:43Z",
+  "updated_at": "2026-01-07T12:10:22Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/23846",
+  "body": "The floating-point approximation of $\\displaystyle\\int_0^t \\mathrm{e}^{-1/x} \\mathrm{d}\\\\\\!x$ is given with an imaginary term even though the function is real-valued.\n\n```\n>>> integrate(exp(-1/x), (x, 0, t))\nt*exp(-1/t) + Ei(exp_polar(I*pi)/t)\n>>> _.n(subs={t: 1})\n0.148495506775922 + 3.14159265358979*I\n```\n\nAlso, the definite integral from anything negative to anything non-negative should not converge.\n\n```\n>>> integrate(exp(-1/x), (x, -1, 0))\nE - Ei(-exp_polar(I*pi))\n>>> _.n()\n0.823164012103109\n```\n\nVersion: SymPy 1.10.1 (Python 3.10.4-64-bit)"
+}

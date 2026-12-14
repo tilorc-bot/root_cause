@@ -1,0 +1,15 @@
+{
+  "number": 8832,
+  "title": "Comparing a symbol with a matrix symbol",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices.expressions"
+  ],
+  "created_at": "2015-01-16T10:20:44Z",
+  "updated_at": "2019-03-22T22:37:02Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/8832",
+  "body": "We don't have any assumption `is_matrix`, neither in the old nor in the new assumptions system. I guess it is like that since we have a different class for these: `MatrixSymbol`, which is not even a subclass of `Symbol`. In this case, I'd expect that one will not be able to compare instances of the classes `Symbol` and `MatrixSymbol`. However,\n\n``` python\n>>> x = Symbol('x', real=True)\n>>> A = MatrixSymbol('A', 2, 3)\n>>> x < A\nx < A\n```\n\nThis should probably raise an error instead; which error? This is discussed briefly in #8830.\n\nThis also leads to the following error:\n\n``` python\n>>> solve(x < A)\n```\n\nraises\n\n``` pytb\nTraceback (most recent call last):\n  File \"<ipython-input-11-59ba69b135ec>\", line 1, in <module>\n    solve(x<A)\n  File \"sympy/solvers/solvers.py\", line 695, in solve\n    return reduce_inequalities(f, symbols=symbols)\n  File \"sympy/solvers/inequalities.py\", line 553, in reduce_inequalities\n    i = i.func(i.lhs.as_expr() - i.rhs.as_expr(), 0)\nAttributeError: 'MatrixSymbol' object has no attribute 'as_expr'\n```\n"
+}

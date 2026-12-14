@@ -1,0 +1,16 @@
+{
+  "number": 22988,
+  "title": "Evalf and round odd behaviour",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "polys"
+  ],
+  "created_at": "2022-02-01T16:15:28Z",
+  "updated_at": "2022-02-03T12:38:37Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/22988",
+  "body": "`round_fun = lambda n: n.round(15)`\n\nSuppose I have the following simple polynomial:\n```\npoly=S.One * 88341*x**2/100000\nevaled = poly.evalf(n=25)\n(evaled.xreplace({f: round_fun(f) for f in evaled.atoms(Float)})).as_poly()\n```\nThe output is `Poly(0.88341*x**2, x, domain='RR')`.\n\nBut for the following poly:\n```\npoly=S.One * 88341*x**2/100000 - S.One*688*x*y/125 + S.One*2439*x/312500 + S.One*643*y**2/50 - S.One*29013*y/3125 + S.One*9766278/1953125\nevaled = poly.evalf(n=25)\n(evaled.xreplace({f: round_fun(f) for f in evaled.atoms(Float)})).as_poly()\n```\nthe output is `Poly(0.88341000000000003*x**2 - 5.504*x*y + 0.0078048000000000006*x + 12.86*y**2 - 9.28416*y + 5.000334336, x, y, domain='RR')`.\n\nNotice 0.88341000000000003 instead of 0.88341.\n\nWhy is that and how to avoid it?\n"
+}

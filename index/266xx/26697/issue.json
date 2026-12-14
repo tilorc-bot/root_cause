@@ -1,0 +1,15 @@
+{
+  "number": 26697,
+  "title": "`pde_separate_mul` returns `None`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.pdsolve"
+  ],
+  "created_at": "2024-06-12T17:01:30Z",
+  "updated_at": "2024-06-12T17:39:42Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/26697",
+  "body": "I am using `pde_separate_mul` to solve some problems in electrodynamics. However, the function sometimes just returns nothing without giving an error or warning.\n\nHere's a code example:\n\n```\nimport sympy as sp\nfrom sympy.vector import CoordSys3D, laplacian\n\nS = CoordSys3D('S', transformation='cylindrical', variable_names=('r', 'θ', 'z'), vector_names=('e_r', 'e_θ', 'e_z'))\nV0, a = sp.symbols('V_0 a', positive=True)\n\nR = sp.Function('R')\nT = sp.Function('T')\nV = sp.Function('V')\n\nr = sp.symbols('r', positive=True)\nθ = sp.symbols('θ', real=True)\nV_eq = laplacian(V(S.r, S.θ)).subs(S.r,r).subs(S.θ,θ)\nV_sol = sp.pde_separate_mul(V_eq, V(r, θ), [R(r), T(θ)])\n```\n\nThe output of `V_sol` in this example is `None`"
+}

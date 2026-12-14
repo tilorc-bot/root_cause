@@ -1,0 +1,18 @@
+{
+  "number": 6562,
+  "title": "update the \"plotting capabilities\" wiki page and generally the plotting documentation.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "Enhancement",
+    "imported",
+    "plotting"
+  ],
+  "created_at": "2012-10-30T03:08:25Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/6562",
+  "body": "```\nhttps://github.com/sympy/sympy/wiki/Plotting-capabilities A number of tasks:\n\n - finish/update the sections **after** and **before** the table, **not** the table itself\n\n - add screenshots to the table (except where we do not implement the functionality)\n\n - update the table, especially the outdated api calls (images are part of the previous task)\n```\n\nOriginal issue for #6562: http://code.google.com/p/sympy/issues/detail?id=3463\nOriginal author: https://code.google.com/u/100157245271348669141/\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 7702,
+  "title": "Random test failures",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "stats"
+  ],
+  "created_at": "2014-07-06T18:33:26Z",
+  "updated_at": "2019-04-07T19:36:25Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/7702",
+  "body": "For the last week or so there have been random build failures on travis around two tests.  For example, in #7688 without changing any code in either the master or PR the following two tests went from failing to passing by simply rerunning\n\n``` python\n________________________ sympy.stats.crv_types.Uniform _________________________\nFile \"/home/travis/virtualenv/python3.4.0/lib/python3.4/site-packages/sympy/stats/crv_types.py\", line 2217, in sympy.stats.crv_types.Uniform\nFailed example:\n    cdf(X)(z)\nExpected:\n    -a/(-a + b) + z/(-a + b)\nGot:\n    z/(-a + b) - Min(a, z)/(-a + b)\n===== tests finished: 2790 passed, 1 failed, 14 skipped, in 300.54 seconds =====\n```\n\n``` python\n__________________ sympy/logic/tests/test_boolalg.py:test_Xor __________________\n  File \"/home/travis/virtualenv/python3.4.0/lib/python3.4/site-packages/sympy/logic/tests/test_boolalg.py\", line 71, in test_Xor\n    assert Xor(True, False, False, A, B) == ~Xor(A, B)\nAssertionError\n tests finished: 2961 passed, 1 failed, 90 skipped, 272 expected to fail, \n1 expected to fail but passed, in 1883.65 seconds \n```\n\nThese somewhat random failures are could be due to some kind of caching bug.\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 30688,
+  "title": "track condition on denominators introduced during `reduce_inequalities`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.inequalities"
+  ],
+  "created_at": "2026-10-06T18:56:22Z",
+  "updated_at": "2026-10-08T12:24:54Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30688",
+  "body": "In `reduce_inequalities` there is a test that any factor to be removed from one side of an ordered relational must have the sign as not registering None for both positive and negative. So that prevents division by `y` in \n```python\n>>> solve(x*y<1,x)\nx*y < 1\n```\nBut it allows it for the case\n```python\n>>> var('x y')\n(x, y)\n>>> reduce_inequalities(Ge(x**2*y + y, 1),y)\n(-oo < y) & (y <= 1/(x**2 + 1))\n```\nbecause all symbols were replaced with real values at the outset.\n\nThis raises two issues: \n1) why assume symbols must be real\n2) fix the divisor suitability test\n\nIf instead of testing that divisor `a` not given None for both positive and negative checks we change it to\n```python\nif (a.is_zero is not False or\n        ie.rel_op not in ('!=', '==') and\n        a.is_positive is not True and\n        a.is_negative is not True):\n    e = ef\n    a = S.One\n```\nor (I think clearer)\n```python\ncan_divide = (\n    a.is_zero is False and\n    (\n        ie.rel_op in ('!=', '==') or\n        a.is_positive is True or\n        a.is_negative is True\n    )\n)\n\nif not can_divide:\n    e = ef\n    a = S.One\n```\n\nThen master gives\n```\n>>> reduce_inequalities(Ge(x**2*y + y, 1),y)\ny*(x**2 + 1) >= 1\n```\n*But* I suspect that the expectation of `reduce_inequalities` is that it would isolate the symbol of interest and append conditions for which it was found. So the better thing to do, perhaps, is to solve with conditions:\n\n```\n(((x**2 + 1 > 0) & (y >= 1/(x**2 + 1))) |\n((x**2 + 1 < 0) & (y <= 1/(x**2 + 1)))) & Ne(x**2+1,0)\n```\nWith further resolution/reduction, could give `(y >= 1/(x**2 + 1)) & Ne(x, I) & Ne(x, -I)`. If `reduce_inequalities` does not do this then perhaps a layer above that should handle it like `solve_inequalites`?\n\ncf #25627"
+}

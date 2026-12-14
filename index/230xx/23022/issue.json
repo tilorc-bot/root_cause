@@ -1,0 +1,15 @@
+{
+  "number": 23022,
+  "title": "make a simple function for retrieving dimensions from an expression with units",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.units"
+  ],
+  "created_at": "2022-02-05T15:06:59Z",
+  "updated_at": "2022-12-04T11:31:13Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/23022",
+  "body": "```python\n>>> from sympy.physics.units import *\n>>> pv_rt =3*atm*100*inch**3/R/(200*K)\n>>> UnitSystem.get_unit_system(\"SI\").get_dimensional_expr(pv_rt)\n                          3         \namount_of_substance*length *pressure\n------------------------------------\n               energy   \n```\nIt seems like there should be a simple function like `dimensions(expr, sys=\"SI\")` to get this information.\n\nI also wonder if there should be some improvements to allow dimesions/units to be simplified and not just made canonical (like is done now).\n```\ndef quantity_simplify(expr):\n    \"\"\"Return an equivalent expression in which prefixes are replaced\n    with numerical values and all units of a given dimension are the\n    unified in a canonical manner.\n```\nSuch a function would not be trivial (since there are many ways an expression could be re-written) but it would allow something like the dimensions of `pv_rt` to be simplified to `amount_of_substance`."
+}

@@ -1,0 +1,13 @@
+{
+  "number": 30586,
+  "title": "Abs.as_leading_term crashes when the argument has a nested Abs inside it",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-09-25T10:31:17Z",
+  "updated_at": "2026-09-25T10:43:28Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/30586",
+  "body": "Hey, found this while working on the Min/Max limits fix in #30569.\n\nAbs doesn't have an _eval_as_leading_term method, so if you nest an Abs inside another Abs, it just blows up:\n\nfrom sympy import Abs, symbols\nx = symbols('x', real=True)\nAbs(x**2 - Abs(x)).as_leading_term(x)\n# NotImplementedError: Abs has no _eval_as_leading_term routine\n\nThis actually bites you in real code, not just this toy example. Min/Max with 3 or more arguments builds itself as Min(Min(a, b), c), and when you .rewrite(Abs) that, you end up with an Abs nested inside another Abs:\n\nfrom sympy import Min, limit, oo\nMin(x, x**2, x**3).rewrite(Abs)\n# x**3/4 + x**2/4 + x/2 - Abs(x**3 - x**2)/4\n#   - Abs(x**3/2 + x**2/2 - x - Abs(x**3 - x**2)/2)/2\n\nlimit(Min(x, x**2, x**3), x, 0)          # NotImplementedError\nlimit(Min(x, x**2, x**3), x, 0, dir='+') # NotImplementedError\nlimit(Min(x, x**2, x**3), x, oo)         # NotImplementedError\nlimit(Min(x, x**2, x**3), x, 0, dir='-') # 0  — works?! so it's inconsistent too\n\nHeads up — this isn't actually caused by #30569, it's a pre-existing bug. I checked nd it reproduces the exact same way on plain SymPy 1.14.0, no Min/Max needed at all. #30569 just happens to be what makes people run into it, since 3-argument Min/Max is a pretty normal thing to write.\n\nWould be great if Abs had a proper _eval_as_leading_term, at least for the case where it can figure out the sign of its own argument (even recursively through another Abs). That'd fix limit(Min(x, x**2, x**3), x, 0) giving 0 cleanly from either direction and at infinity too.\n\nTested on SymPy master / 1.15.0.dev (the branch with #30569 on it), but again — not dependent on it."
+}

@@ -1,0 +1,13 @@
+{
+  "number": 25720,
+  "title": "allow rewrite of `atrig(trig(x))` to Piecewise or allow handling of parameterized expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-09-22T17:19:05Z",
+  "updated_at": "2023-09-22T17:20:21Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/25720",
+  "body": "Motivated by the inability to replace `acos(sin(t))` with `pi/2 - t` in , it would be nice to have the ability to rewrite such expressions in terms of Piecewise, e.g.\n```python\n>> acos(sin(x)).rewrite(Piecewise)\nPiecewise(\n(-x + pi/2 + 2*pi*k, And(x >= -pi+2*pi*k, x < pi/2 + 2*pi*k)),\n(x - pi/2 + 2*pi*k, And(x>=pi/2+2*pi*k, x<pi/2 + pi + 2*pi*k)))\n>>> _.subs(k,0).subs(x,1)\n-1 + pi/2\n```\nThe problem with this is that the introduced `k` should be a Dummy, but then accessing it is difficult. Perhaps we need a Parameterized class which stores the variables introduced as well as the expression.\n```\n>> Param(pi/2 + Dummy('n')*pi, Dummy('n'))\n>>_.subs(_.p[0], 1)\n3*pi/2\n```\nWe could fake this with Subs by adding a method `period`\n```\n>>> n = Dummy('n'); s = Subs(pi/2 + n*pi, n, n); s\nSubs(_n*pi + pi/2, _n, _n)\n```\nDoing `doit` will bury the Dummy in the expression, but doing `period(1)` will do\n```python\ndef period(self, k, v=None):\n    e, x, V = list(self.args)\n    assert len(V) == 1 or v is not None\n    v = v or 0\n    assert v < len(V) or -v <= len(V)\n    ek = e.xreplace(x[v], k)\n    x.pop(v)\n    V.pop(v)\n    if not V:\n        return ek\n    return self.func(ek, x, V)\n\n>>> period(s, 1)\n3*pi/2\n```\nAnother possibility would be to require that parameters are matched by name and then the v index is not necessary. So `s.period(k=1)` would look for paremter named k and set the value to 1. Note: `Dummy('k').name == 'k'`"
+}

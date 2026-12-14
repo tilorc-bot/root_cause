@@ -1,0 +1,17 @@
+{
+  "number": 7224,
+  "title": "Issues with Bessel functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series",
+    "solvers",
+    "solvers.dsolve"
+  ],
+  "created_at": "2013-12-10T07:48:20Z",
+  "updated_at": "2020-03-08T00:14:39Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/7224",
+  "body": "I am using version 0.7.2 and have identified three problems involving the  Bessel functions. These were found in association with trying to solve the ODE -y\"/2+y/x=0 \n\n-----------------------------------------------------------------------\n\n1) sympy appears to be unable to solve this ODE. \n```\nfrom sympy import *\nx = Symbol('x')\ny = Function('y')\ndsolve(-Derivative(y(x),x,x)/2+y(x)/x,y(x))\n```\n```\nTraceback (most recent call last):\n  File \"<input>\", line 1, in <module>\n  File \"/usr/lib/python2.7/dist-packages/sympy/solvers/ode.py\", line 528, in dsolve\n    raise NotImplementedError(\"dsolve: Cannot solve \" + str(eq))\nNotImplementedError: dsolve: Cannot solve -Derivative(y(x), x, x)/2 + y(x)/x\n```\nMathematica gives the two solutions, which I will denote as y1,y2 as \n```\ny1 = sqrt[x] BesselI[1,sqrt[8x]]\ny2 = sqrt[x] BesselK[1,sqrt[8x]]\n```\n----------------------------------------------------------------------\n\n2) sympy seems to have a problem with taking the following limit\n\nlimit(x*diff(y1,x,x)/y1,x,0) # This should equal 2 for any x>=0\n\nsympy returns -oo (same for y2)\n\nYou do get the right answer using\n\nlimit(x*diff(a1,x,x)/a1,x,1).evalf() # this returns 2\n\nlimit(x*diff(a1,x,x)/a1,x,1e-16).evalf() # this is off by about 5%\n\n3) lambdify has trouble with Bessel functions when running a script. \n\nThe following code works fine in bpython\n\n```\nimport sympy as sy\nimport numpy as np\n\nif __name__ == '__main__':\n\n    x = sy.Symbol('x')\n    y = sy.exp(x)\n    z = sy.besselj(1,x)\n    print(y)\n    print(z)\n\n    Y = sy.lambdify(x,y,'numpy')\n\n    print(Y(0))\n\n    Z = sy.lambdify(x,z,'numpy')\n\n    print(Z(0))\n\nHowever, if I save the script (attached) and run it the output is\n\nexp(x)\nbesselj(1, x)\n1.0\nTraceback (most recent call last):\n  File \"lambidfy_bessel.py\", line 18, in <module>\n    print(Z(0))\n  File \"<string>\", line 1, in <lambda>\nNameError: global name 'besselj' is not defined\n```\n\nOriginal issue for #7224: http://code.google.com/p/sympy/issues/detail?id=4125\nOriginal author: https://code.google.com/u/103073311122698598373/\n"
+}

@@ -1,0 +1,13 @@
+{
+  "number": 30375,
+  "title": "Improve post-processing of rewrites in manualintegrate",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-08-31T15:52:43Z",
+  "updated_at": "2026-09-03T21:44:21Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/30375",
+  "body": "Currently the rewriting code lies at the end as:\n\n```python\n    # If we got Piecewise with two parts, put generic first\n    if isinstance(result, Piecewise) and len(result.args) == 2:\n        cond = result.args[0][1]\n        if isinstance(cond, Eq) and result.args[1][1] == True:\n            result = result.func(\n                (result.args[1][0], Ne(*cond.args)),\n                (result.args[0][0], True))\n    # Factor terms like erf(x)*sin(x) that may have been expanded\n    def _has_erf_trig_mul(expr):\n        for sub in expr.find(Mul):\n            if sub.has(erf, erfc, erfi) and sub.has(sin, cos, sinh, cosh):\n                return True\n        return False\n    if _has_erf_trig_mul(f) and _has_erf_trig_mul(result):\n        result = factor_terms(result)\n```\n\nThe Piecewise parts could only be relevant if we called rules including `PiecewiseRule` or `_add_degenerate_steps`. The erf/trig parts could only be relevant if `trig_cmplx_exp_rule` was called. I believe it is not immediately obvious why such code exists this way for a new reader and in my opinion this is architecturally not sound. The reason post-processing is written this way is because there used to be no way to check if a rule was called. However, now in the new `manualintegrate` architecture such task could be done easily and more cleanly. We could pass flags to the manual integration solver class `IntegrationSolver` through yield statements with a new named tuple. The desired approach is to be general and extensible for future rules if any other flags were needed for whatever reason, not just post-processing.\n\n@asmeurer @Upabjojr "
+}

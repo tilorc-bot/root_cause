@@ -1,0 +1,17 @@
+{
+  "number": 5512,
+  "title": "Printing performance (_compare_pretty)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "printing"
+  ],
+  "created_at": "2011-05-23T01:09:52Z",
+  "updated_at": "2015-04-17T16:58:14Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/5512",
+  "body": "```\nI had a performace problem when generating some code, profiled, and found that 60% of total run time was spent in basic.py:254 _compare_pretty(). Turning off this check sped up ccode() from 18 to 3.8 seconds in my test. Since I don't need to read the generated code, I would like a way to turn it off.\n\nIf you like, I can write a patch for this, but I'd like suggestions on how the configuration should be managed.\n```\n\nOriginal issue for #5512: http://code.google.com/p/sympy/issues/detail?id=2413\nOriginal author: https://code.google.com/u/107978208786843979508/\n"
+}

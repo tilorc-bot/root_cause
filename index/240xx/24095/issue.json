@@ -1,0 +1,15 @@
+{
+  "number": 24095,
+  "title": "regression in lambdify: module=['scipy'] ignored for sqrt",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2022-09-28T17:37:55Z",
+  "updated_at": "2023-12-19T13:08:38Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/24095",
+  "body": "sympy 1.11 has a regression where despite calling lambdify with the module=['scipy'] option, the sqrt function is nonetheless taken from numpy, thus breaking code for complex numbers (sympy <=1.10.x worked just fine in this regard).\n\nHere is a mwe:\n***\nimport sympy as sp\nx = sp.symbols('x')\nf = sp.lambdify(x,sp.sqrt(x),modules=[\"scipy\"])\nf(-2)\n\\<lambdifygenerated-3\\>:2: RuntimeWarning: invalid value encountered in sqrt\n  return sqrt(x)\n***\nThe problem is seen here:\n***\n?f\nSignature: f(x)\nDocstring:\nCreated with lambdify. Signature:\n\nfunc(x)\n\nExpression:\n\nsqrt(x)\n\nSource code:\n\ndef _lambdifygenerated(x):\n    return sqrt(x)\n\n\nImported modules:\n\nfrom numpy import sqrt\n***\nNote how sqrt is imported from numpy under  \"imported modules\" (this was not the case in sympy 1.10).\nThis should not happen with the modules=[\"scipy\"] option.\n\nCurrent workaround:\n***\nimport scipy\nf = sp.lambdify(x,sp.sqrt(x),modules=[\"scipy\",{'sqrt':scipy.sqrt}])\nf(-2)\nOut[7]: 1.4142135623730951j\n***\n\n"
+}

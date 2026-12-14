@@ -1,0 +1,16 @@
+{
+  "number": 21292,
+  "title": "Comparison of matrices and arrays",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "tensor"
+  ],
+  "created_at": "2021-04-11T14:13:06Z",
+  "updated_at": "2021-04-11T16:44:07Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21292",
+  "body": "Should the operator `==` return `True` when comparing a matrix and an array object of the same dimensions and elements?\n\nCurrently, it's behaving like:\n```python\nIn [2]: M = eye(3)\n\nIn [3]: A = Array(M)\n\nIn [4]: M == A\n\nIn [5]: A == M\nOut[5]: False\n\nIn [6]: A\nOut[6]:\n⎡1  0  0⎤\n⎢       ⎥\n⎢0  1  0⎥\n⎢       ⎥\n⎣0  0  1⎦\n\nIn [7]: M\nOut[7]:\n⎡1  0  0⎤\n⎢       ⎥\n⎢0  1  0⎥\n⎢       ⎥\n⎣0  0  1⎦\n```"
+}

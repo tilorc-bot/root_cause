@@ -1,0 +1,15 @@
+{
+  "number": 16176,
+  "title": "retain function assumptions when replacing them with symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2019-03-06T01:04:37Z",
+  "updated_at": "2019-03-06T11:49:48Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/16176",
+  "body": "Sometimes in solvers and differentiation code, something like the following happens:\n\n```python\nif not x.is_Symbol:\n    d = Dummy()\n    eq = eq.subs(x, d)\n```\nIt might be worth considering retention of the assumptions. I am not sure of an easy way to do this, however. Maybe a function that would do something like the following would be useful.\n```python\nfrom sympy.core.assumptions import _assume_defined\nassumptions = {}\nfor a in _assume_defined:\n    k = 'is_' + a\n    ai = getattr(x, k, None)\n    assumptions[k] = ai\nassumptions['is_scalar'] = v.is_scalar  # I'm not sure what others aren't part of the assumption system...\nd = Dummy(**assumptions)\n```\n\nI am just leaving this here as an idea. Maybe it's not necessary because after working with the dummy symbol, the real expressions are returned and any simplification can happen then."
+}

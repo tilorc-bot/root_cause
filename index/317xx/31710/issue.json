@@ -1,0 +1,16 @@
+{
+  "number": 31710,
+  "title": "Support sparse computational basis-state mappings for quantum gates",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "physics.quantum"
+  ],
+  "created_at": "2026-12-11T19:20:04Z",
+  "updated_at": "2026-12-11T23:09:01Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/31710",
+  "body": "PR #1872 proposed specifying quantum gates directly through computational basis-state mappings rather than explicit matrices.\n\nAlthough `UGate` now supports arbitrary unitary matrices, a mapping-based representation would avoid constructing exponentially large matrices when the mapping is sparse.\n\nSuch a gate should:\n\n- Support arbitrary permutations of basis states with optional unit-modulus phase factors.\n- Validate that the mapping defines a unitary transformation.\n- Leave unspecified basis states unchanged.\n- Apply mappings directly with `qapply`, constructing the matrix representation only when requested.\n\nThe existing quantum gate framework should be used rather than reviving the implementation in #1872."
+}

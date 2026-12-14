@@ -1,0 +1,18 @@
+{
+  "number": 5350,
+  "title": "quantum.spin.J?Ket ambiguous printing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "physics.quantum",
+    "printing"
+  ],
+  "created_at": "2011-03-31T06:46:01Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/5350",
+  "body": "When using both JzKet and JxKet with the same j and m arguments the output for both is |j,m>. It's messy and hard to read/understand the output.\n\nIt's worse when working with 1/2 spin systems as one needs J_xyz_Ket(1/2,+-1/2) and for all 6 of those kets there are only two output strings |1/2,1/2> and |1/2,-1/2>.\n\nAnd if I want for some reason u=JzKet(1/2,1/2) + JxKet(1/2,1/2) the output will be the unhelpful |1/2,1/2> + |1/2,1/2>.\n\nMaybe there should be a way to change the content of the brackets for any quantum.State (or quantum.Ket) independently?\n\nOriginal issue for #5350: http://code.google.com/p/sympy/issues/detail?id=2251\nOriginal author: https://code.google.com/u/100157245271348669141/\n"
+}

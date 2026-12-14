@@ -1,0 +1,15 @@
+{
+  "number": 16793,
+  "title": "solveset is perhaps oversimplifying",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2019-05-09T05:35:44Z",
+  "updated_at": "2019-05-16T18:22:06Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/16793",
+  "body": "When computing a solution for a surd within a numerical expression, `solveset` appears to add in factoring of the surd. This can add a lot of time when the argument is large. `solve` does not do so and returns much more quickly with an unsimplified surd:\n```\n>>> solve(z,surds[0])\n[-sqrt(494780809584713239924897123795467407048970073445360407198353838952892466)\n, sqrt(494780809584713239924897123795467407048970073445360407198353838952892466)\n]\n>>> solveset(z,surds[0])\n{-3253006644823572288469*sqrt(46756602478563333774770976706), 325300664482357228\n8469*sqrt(46756602478563333774770976706)}\n\n>>> nfloat(_)\n{-7.03406574880213e+35, 7.03406574880213e+35}\n>>> nfloat(surds[0])\n7.03406574880213e+35\n>>> surds[0].args[0]\n494780809584713239924897123795467407048970073445360407198353838952892466\n>>> factorint(_)\n{2: 1, 19: 1, 445187: 1, 4274029139: 2, 761110076471: 2, 2763865313521315866601: 1}\n```\nSo solveset factored out the squares:\n```\n>>> 4274029139*761110076471\n3253006644823572288469\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 19027,
+  "title": "Extend ntheory.digits for negative base",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ntheory"
+  ],
+  "created_at": "2020-03-30T16:13:01Z",
+  "updated_at": "2020-03-30T17:12:49Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19027",
+  "body": "https://en.wikipedia.org/wiki/Negative_base\n\nThe idea is, so far as sympy's `digits` allows only positive digits, it can be extended to negative base as well.\nHowever, I think that the current design of `digits` doesn't allow such extension because it already reserves the first digit to be positive\n\n```python3\ndef negabase_digits(n, b):\n    digits = []\n    while n:\n        n, r = divmod(n, -b)\n        if r < 0:\n            n, r = n + 1, r + b\n        digits.append(r)\n    digits.reverse()\n    return digits\n\nnegabase_digits(146, 3)\n```\n\nI see there were so many ways to represent negative integers\n\n- Radix complement (Generalization of two's complement for binary numbers)\n- Diminished Radix Complement (Generalization of one's complement for binary numbers)\n- Magnitude-Sign representation (This can be closest to what ntheory.digits is using for now)\n- Offset Radix \n- much more\n\nSo some people may be interested in refactoring the whole topic "
+}

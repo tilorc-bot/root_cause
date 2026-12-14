@@ -1,0 +1,13 @@
+{
+  "number": 29576,
+  "title": "Limit of x*(sin(x + 1/x) - sin(x)) incorrectly diverges instead of remaining bounded",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-03-28T11:08:27Z",
+  "updated_at": "2026-03-28T11:08:44Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29576",
+  "body": "## Description\n\nSymPy appears to give an incorrect result when evaluating the limit of a scaled oscillatory difference.\n\nFor example:\n'''\nfrom sympy import Symbol, oo, sin, limit\n\nx = Symbol(‘x’, real=True)\n\nexpr = x * (sin(x + 1/x) - sin(x))\nprint(limit(expr, x, oo))\n\n'''\n\n## Observed behavior\n\noo * sign(AccumBounds(-2, 2))\n\n\n## Expected behavior\n\nUsing the small-angle approximation:\n\nsin(x + 1/x) - sin(x) ≈ (1/x)*cos(x)\n\nMultiplying by x:\n\nx * (sin(x + 1/x) - sin(x)) ≈ cos(x)\n\nSince cos(x) oscillates between -1 and 1, the expression remains bounded. So the expected result is:\n\nAccumBounds(-1, 1)\n\n\n## Possible cause\n\nThis behavior appears to result from the inner expression being evaluated using AccumBounds independently, losing the correlation between sin(x + 1/x) and sin(x).\n\nWhen this uncorrelated bound is then multiplied by x, the lack of structural dependency tracking leads to an incorrect unbounded result.\n\n\n## Possible direction\n\nThis may require improving how AccumBounds interact with scaling operations, or preserving the structure of oscillatory expressions before applying bounding rules.\n\nOne possible direction is to avoid treating the inner difference as independent bounds and instead preserve symbolic correlation between terms before applying limit heuristics.\n"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 5341,
+  "title": "A general way to describe and test for singularities is needed",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "functions",
+    "imported"
+  ],
+  "created_at": "2011-03-28T22:17:13Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/5341",
+  "body": "A few issues require more convenient ways to test function for singularities. issue #5299 limit sin(oo) ) issue #5196 the vakue of sin(oo) issue #4004 series issue #4215 integral on the segment with singular issue #4157 Classifying formulas\n\nFormally, now in Sympy the `oo` has a singularity behavior in SymPy now,\nAnd somehow is used for this aims.\n\n\nAlso things offered about Singularity class that allow to transit of `oo` through e.g. `sin()` function (with morphing of infinite discontinuity Singularity to \"interval\" Singularity).\n\nNow these use-cases are shaped:\n - test expression of singularity  at point and detect its kind.\n - find singulars on the segment\n\n\nLinks about singularity: http://en.wikipedia.org/wiki/Mathematical_singularity http://en.wikipedia.org/wiki/Classification_of_discontinuities http://www.wolframalpha.com/input/?i=limit%28sin%28x%29%2C+x%2C+oo%29\n\nOriginal issue for #5341: http://code.google.com/p/sympy/issues/detail?id=2242\nOriginal author: https://code.google.com/u/109448925098397033296/\nReferenced issues: #4004, #5299, #5196, #4157, #4215\nOriginal owner: https://code.google.com/u/109448925098397033296/\n"
+}

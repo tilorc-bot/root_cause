@@ -1,0 +1,13 @@
+{
+  "number": 25316,
+  "title": "Can't compute roots of y**3 - 6*y**2 + 11.25*y-6.25",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-07-03T04:05:03Z",
+  "updated_at": "2023-07-03T11:02:55Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25316",
+  "body": "When calculating the roots of `y**3 - 6*y**2 + 11.25*y-6.25`, sympy throws the error:\n\n```\nTraceback (most recent call last):\n  File \"/home/censored/.local/lib/python3.10/site-packages/sympy/polys/polytools.py\", line 3695, in nroots\n    roots = mpmath.polyroots(coeffs, maxsteps=maxsteps,\n  File \"/home/censored/.local/lib/python3.10/site-packages/mpmath/calculus/polynomials.py\", line 196, in polyroots\n    raise ctx.NoConvergence(\"Didn't converge in maxsteps=%d steps.\" \\\nmpmath.libmp.libhyper.NoConvergence: Didn't converge in maxsteps=50 steps.\n\nDuring handling of the above exception, another exception occurred:\n\n\nTraceback (most recent call last):\n  File \"/home/censored/.local/lib/python3.10/site-packages/sympy/polys/polytools.py\", line 3705, in nroots\n    roots = mpmath.polyroots(coeffs, maxsteps=maxsteps,\n  File \"/home/censored/.local/lib/python3.10/site-packages/mpmath/calculus/polynomials.py\", line 196, in polyroots\n    raise ctx.NoConvergence(\"Didn't converge in maxsteps=%d steps.\" \\\nmpmath.libmp.libhyper.NoConvergence: Didn't converge in maxsteps=50 steps.\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/home/censored/.local/lib/python3.10/site-packages/sympy/polys/polyroots.py\", line 1086, in roots\n    for r in f.nroots():\n  File \"/home/censored/.local/lib/python3.10/site-packages/sympy/polys/polytools.py\", line 3710, in nroots\n    raise NoConvergence(\nmpmath.libmp.libhyper.NoConvergence: convergence to root failed; try n < 15 or maxsteps > 50\n```"
+}

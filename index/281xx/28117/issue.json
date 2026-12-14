@@ -1,0 +1,13 @@
+{
+  "number": 28117,
+  "title": "Telescope hinges in Column module",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-06-05T08:58:03Z",
+  "updated_at": "2025-06-05T08:58:03Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/28117",
+  "body": "In this issue, the problem surrounding telescope hinges will be described. Telescope hinges are hinges where the column is free to move in the axial direction. This leads to a new unknown, u_s, the column is free to move at the location of the hinge. This new unknown also comes with a new boundary condition, the axial force at location s has to be zero. A schematization of a telescope hinge applied to a 1D column object is shown below:\n\n![Image](https://github.com/user-attachments/assets/6f30b7a7-344e-40e9-b486-eccd3a29a23c)\n\nThe influence of a telescope hinge can be applied to the load equation through a singularity function of order -2:\n\n$$\nu_s * &lang; x - S &rang; ^{-2}\n$$\n\n@tom-van-woudenberg"
+}

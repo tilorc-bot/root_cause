@@ -1,0 +1,15 @@
+{
+  "number": 22178,
+  "title": "Improvements in Sum.doit() for functions having the +/- operator .",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2021-09-29T07:37:36Z",
+  "updated_at": "2021-10-01T01:54:13Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/22178",
+  "body": "While trying to approach another issue(#14410) , I realized that Sum.doit() doesn't work as expected and certainly needs improvements to solve a couple of issues I browsed through .\n\n1) `Sum.doit()` for functions having the  +/-  operator doesn't always give expected outputs, for eg\n```\n>>> Sum((3+x) , (x,1,oo)).doit()\noo\n>>> Sum((3-x) , (x,1,oo)).doit()\nSum(3 - x, (x, 1, oo))\n>>> Sum((3-x) , (x,4,oo)).doit()\n-oo\n```\nAt first look this indicates  that maybe `doit`  is checking for the first term whether +ve/-ve and then returns `oo/-oo` accordingly .But the next example shows that might not be the case \n\n```\n>>> Sum( x**2 - x**3, (x,1,oo)).doit()\n-oo\n>>> Sum( x**2 - x**3, (x,0,oo)).doit()\nSum(-x**3 + x**2, (x, 0, oo))\n>>> Sum( x**2 - x**3, (x,-1,oo)).doit()\nSum(-x**3 + x**2, (x, -1, oo))\n```\n\nThis example shows that if there's a possibility to get both +ve and -ve terms from the Sum ,then `Sum.doit()` doesn't perform as expected and the first intuition is probably not correct .\n\n2) An alternating series passed inside Sum either with or without  the +/- operators  eg `Sum(((-1)**x *(x**2 + 1)/x) , (x,1,oo))`  or  `Sum((3 + (-1)**x *(x**2 + 1)/x) , (x,1,oo))`  which would eventually diverge should be returning `None `cause this would oscillating between +oo and -oo eventually . As of now this is yet to be implemented\n```\n>>> Sum(((-1)**x *(x**2 + 1)/x) , (x,1,oo)).doit()\nSum((-1)**x*(x**2 + 1)/x, (x, 1, oo))\n>>> Sum((3 + (-1)**x *(x**2 + 1)/x) , (x,1,oo)).doit()\nSum((-1)**x*(x**2 + 1)/x + 3, (x, 1, oo))\n``` "
+}

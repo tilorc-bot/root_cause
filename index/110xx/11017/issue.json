@@ -1,0 +1,15 @@
+{
+  "number": 11017,
+  "title": "Make integrate(1/(1-x), x) give -log(1 - x) instead of -log(x - 1)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2016-04-15T17:49:04Z",
+  "updated_at": "2017-06-19T12:51:36Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/11017",
+  "body": "Hi,\n\nI can't tell if this has already been reported, but when running this system:\n\n```\npip freeze | egrep \"jupyter|notebook|sympy|ipython\"\nipython==4.0.1\nipython-genutils==0.1.0\njupyter==1.0.0\njupyter-client==4.1.1\njupyter-console==4.0.3\njupyter-core==4.0.6\nnotebook==4.0.6\nsympy==1.0\n```\n\nAnd inputing the following:\n\n```\nx = symbols('x')\ny = integrate(1/(1-x),x)\nprint(y)\n```\n\nThe output is\n`-log(x - 1)`\n\nwhen the expected output is \n`-log(1 - x)`\n"
+}

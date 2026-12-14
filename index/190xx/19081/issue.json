@@ -1,0 +1,15 @@
+{
+  "number": 19081,
+  "title": "Request for the addition of cubic equations in diophantine solver",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.diophantine"
+  ],
+  "created_at": "2020-04-06T13:18:56Z",
+  "updated_at": "2020-04-11T13:29:17Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19081",
+  "body": "Currently the diophantine equation solver works fine with linear equations, and quadratic equations. But I think it will be much more complete if there was a solver for cubic equation too. As far as I can tell there is a way to solve a cubic diophantine equation as described in this [article](https://mathworld.wolfram.com/DiophantineEquation3rdPowers.html)."
+}

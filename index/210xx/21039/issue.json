@@ -1,0 +1,15 @@
+{
+  "number": 21039,
+  "title": "Wrong result with `print(floor((sqrt(2)/(541131238821888000 - 382637568482834149*sqrt(2)))))`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2021-03-05T03:48:11Z",
+  "updated_at": "2021-03-15T13:54:31Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21039",
+  "body": "Code:\n\n```python\nimport sympy\nimport sys\nfrom sympy import floor, sqrt\nprint(sys.version)\nprint(sympy.__version__)\nprint(floor((sqrt(2)/(541131238821888000 - 382637568482834149*sqrt(2))).simplify()))\nprint(int((sqrt(2)/(541131238821888000 - 382637568482834149*sqrt(2))).simplify()))\nprint(int((sqrt(2)/(541131238821888000 - 382637568482834149*sqrt(2)))))\nprint(((sqrt(2)/(541131238821888000 - 382637568482834149*sqrt(2)))).n())\nprint(((sqrt(2)/(541131238821888000 - 382637568482834149*sqrt(2)))).evalf(100))\nprint(floor((sqrt(2)/(541131238821888000 - 382637568482834149*sqrt(2)))))\n```\n\nOutput:\n\n```\n3.9.2 (default, Feb 20 2021, 18:40:11) \n[GCC 10.2.0]\n1.7.1\n1401\n1401\n1401\n1401.95502034590\n1401.955020345904723975480407095776828061872303254213405100639865470667439821359906139170413293151507\n1402\n```\n\nThe last one is wrong.\n\n------\n\nMore debugging:\n\n```\nre_im\n-1402 + re(sqrt(2)/(541131238821888000 - 382637568482834149*sqrt(2)))\n\nre_im.n()\n-0.0449796540952760\n\nevalf(re_im, 10, {})\n((0, mpz(291), -7, 9), None, 11, None)\n\nto_str(evalf(re_im, 10, {})[0], 20)\n'2.2734375'\n\ncomplex_accuracy(evalf(re_im, 10, {})[0])\n9\n```\n\nThe issue is with the incorrect accuracy value returned by `evalf`."
+}

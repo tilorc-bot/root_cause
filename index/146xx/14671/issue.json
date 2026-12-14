@@ -1,0 +1,16 @@
+{
+  "number": 14671,
+  "title": "Performance regression in lambdify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "utilities.lambdify"
+  ],
+  "created_at": "2018-04-29T14:39:24Z",
+  "updated_at": "2019-11-28T23:57:59Z",
+  "closed_at": null,
+  "comments": 29,
+  "url": "https://github.com/sympy/sympy/issues/14671",
+  "body": "Offending PRs:\n\n- https://github.com/sympy/sympy/pull/11312\n- https://github.com/sympy/sympy/pull/12808\n- https://github.com/sympy/sympy/pull/13822\n\nBenchmarks:\n\n- http://www.moorepants.info/misc/sympy-asv/#lambdify.TimeLambdifyEvaluate.time_lambdify_evaluate\n- http://www.moorepants.info/misc/sympy-asv/#lambdify.TimeLambdifyCreation.time_lambdify_create"
+}

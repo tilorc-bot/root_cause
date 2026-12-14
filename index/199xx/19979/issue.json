@@ -1,0 +1,15 @@
+{
+  "number": 19979,
+  "title": "End of GSoC 2020: code quality checks for sympy.stats",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2020-08-18T07:08:55Z",
+  "updated_at": "2020-12-12T14:54:29Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19979",
+  "body": "Issue to keep track of code quality checks to perform on `sympy.stats` before the end of GSoC 2020.\n\n- [ ] check that every newly created class works with `P`, `E`, `var`, `cov`, `moment`, ...\n- [ ] check that every newly created class works with `.rewrite(Integral)`, `.rewrite(Sum)`.\n- [ ] check that conditional expressions work on `P`, `E`, `var`, `cov`, ... for every newly defined class."
+}

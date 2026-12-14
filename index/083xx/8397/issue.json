@@ -1,0 +1,15 @@
+{
+  "number": 8397,
+  "title": "-x + 1 == -x - 1 and -x == -x and KeyError on nsolve",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nsolve"
+  ],
+  "created_at": "2014-11-06T22:02:29Z",
+  "updated_at": "2025-02-06T12:35:48Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/8397",
+  "body": "``` python\nIn [14]: eq = Eq(-x, -x)\n\nIn [15]: eq\nOut[15]: True\n\nIn [16]: isinstance(eq, boolalg.BooleanAtom)\nOut[16]: True\n```\n\nbut\n\n``` python\nIn [17]: eq = Eq(-x - 1, -x + 1)\n\nIn [18]: eq\nOut[18]: -x - 1 == -x + 1\n```\n\nbut\n\n``` python\nIn [13]: eq = Eq(-1, 1)\n\nIn [14]: eq\nOut[14]: False\n\nIn [15]: isinstance(eq, boolalg.BooleanAtom)\nOut[15]: True\n```\n\nand exception\n\n``` python\nIn [19]: nsolve(Eq(-x - 1, -x + 1), 10)\n---------------------------------------------------------------------------\nKeyError                                  Traceback (most recent call last)\npython2.7/site-packages/django/core/management/commands/shell.pyc in <module>()\n----> 1 nsolve(eq, 10)\n\nsympy/solvers/solvers.pyc in nsolve(*args, **kwargs)\n   2469         syms = f.free_symbols\n   2470         if fargs is None:\n-> 2471             fargs = syms.copy().pop()\n   2472         if not (len(syms) == 1 and (fargs in syms or fargs[0] in syms)):\n   2473             raise ValueError(filldedent('''\n\nKeyError: 'pop from an empty set'\n```\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 23481,
+  "title": "Unevaluated matrix multiplication",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "evaluate",
+    "matrices.expressions"
+  ],
+  "created_at": "2022-05-10T18:49:16Z",
+  "updated_at": "2022-06-18T18:34:55Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23481",
+  "body": "I wanted to print an expression unsimplified and simplified, Left hand side = Right hand side, so I thought I would use this:\n```py\nfrom sympy import *\nimport IPython.display as disp\n\nA = Matrix([[1,2],[3,4]])\nB = Matrix([[5,6],[7,8]])\nwith evaluate(False):\n    disp.display(A*B)#prints the simplified expression which is not good\n```\nI can of course convert each matrix to latex and stitch them together to form the left hand side but I wanted to see if there's a way to do it in a much more automated way.\nAlso it would completely break if you use complex numbers in the matrix elements, using the latest version (1.10.1)"
+}

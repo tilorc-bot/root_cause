@@ -1,0 +1,16 @@
+{
+  "number": 23675,
+  "title": "Improve manual integration for rational function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.manualintegrate"
+  ],
+  "created_at": "2022-06-24T01:49:36Z",
+  "updated_at": "2022-06-25T17:01:10Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/23675",
+  "body": "Rational function always has closed-form integral. However, manual integration in SymPy has several problems:\n1. Too slow for simple form, and has complicated steps and result\n```py\nIn [1]: from sympy import *\n\nIn [2]: x = Symbol(\"x\")\n\nIn [3]: %timeit integrate((x+2)/((x+3)*(x-4)), manual=True)\n4.52 s ± 34.7 ms per loop (mean ± std. dev. of 7 runs, 1 loop each)\n\nIn [4]: integrate((x+2)/((x+3)*(x-4)), manual=True)\nOut[4]: 5*log(2*x - 8)/14 - 5*log(2*x + 6)/14 + log(7*x + (x - 4)**2 - 28)/2\n```\nFor steps see https://sympy-beta.vercel.app/input/(x+2)%2F((x+3)*(x-4))\n\n2. Not able to integrate slightly more complicated expression\n```py\nIn [5]: integrate(1 / (x**2 + 2 * x + 2) ** 2, manual=True)\nOut[5]: Integral((x**2 + 2*x + 2)**(-2), x)\n\nIn [6]: integrate(x / (x**2 + 2 * x + 2) ** 2, manual=True)\nOut[6]: Integral(x/(x**2 + 2*x + 2)**2, x)\n```\n3. Not able to integrate expression with quartic denominator\n```py\nIn [7]: integrate(1 / (x**4 + 1), manual=True)\nOut[7]: Integral(1/(x**4 + 1), x)\n```\n4. Not able to integrate expression with quintic denominator\n```py\nIn [8]: integrate(1/(x**5+x+3), manual=True)\nOut[8]: Integral(1/(x**5 + x + 3), x)\n```\nWolfram Alpha has a beautiful result https://www.wolframalpha.com/input?i=integrate+1%2F%28x**5%2Bx%2B3%29"
+}

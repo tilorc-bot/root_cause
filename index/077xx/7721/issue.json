@@ -1,0 +1,15 @@
+{
+  "number": 7721,
+  "title": "integrate(sqrt((3*x+1)/x), x) can't do it",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2014-07-09T16:19:49Z",
+  "updated_at": "2014-07-16T18:57:07Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/7721",
+  "body": "It returns the integral unevaluated:\n\n```\nIn [1]: integrate(sqrt((3*x+1)/x), x)\nOut[1]: \n⌠                 \n⎮     _________   \n⎮    ╱ 3⋅x + 1    \n⎮   ╱  ───────  dx\n⎮ ╲╱      x       \n⌡                 \n```\n\nThis was tested with the latest master (f5d21222df18cfd5e750337a086dc7feecb165e4).\n"
+}

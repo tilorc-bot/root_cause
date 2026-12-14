@@ -1,0 +1,13 @@
+{
+  "number": 26401,
+  "title": "WedgeProduct giving wrong output",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-03-25T00:46:23Z",
+  "updated_at": "2024-04-04T00:14:59Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/26401",
+  "body": "### Details\nThis is regarding the question arose in sympy mailing-list, \n```\nfrom sympy.diffgeom import WedgeProduct\nfrom sympy.diffgeom.rn import R2_r\n\ne_x,e_y = R2_r.base_vectors()\ndx,dy = R2_r.base_oneforms()\nprint(WedgeProduct(dx, dy)(e_x, e_y, 2*e_x))\n```\n\nThis outputs -2 as the answer. Clarify the solution."
+}

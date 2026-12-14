@@ -1,0 +1,15 @@
+{
+  "number": 21289,
+  "title": "test results when there is a recursion error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing"
+  ],
+  "created_at": "2021-04-11T02:30:44Z",
+  "updated_at": "2021-04-11T20:07:34Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21289",
+  "body": "Is it possible to print the failing test results *after* the recursion error dump (or to suppress the same)? I always dread seeing the `....E....` show up when running the test script because I know that any other errors will scroll off my screen-recallable history."
+}

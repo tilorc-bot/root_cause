@@ -1,0 +1,15 @@
+{
+  "number": 17181,
+  "title": "Add sympy/__main__.py",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised"
+  ],
+  "created_at": "2019-07-12T22:14:08Z",
+  "updated_at": "2019-07-13T23:27:54Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/17181",
+  "body": "It should call isympy. This will make `python -m sympy` work. \n\nThe one problem is that currently isympy has to not import sympy so that it can set some environment variables first (like for the cache or the ground types flags). I don't know if this is possible with `__main__.py`. So we should either figure out a way to do that, or else make it so those options can be changed after sympy has been imported. "
+}

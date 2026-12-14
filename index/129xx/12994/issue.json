@@ -1,0 +1,16 @@
+{
+  "number": 12994,
+  "title": "count_ops() does not work with Piecewise",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "functions"
+  ],
+  "created_at": "2017-07-18T19:54:39Z",
+  "updated_at": "2019-03-06T01:26:18Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/12994",
+  "body": "copied from\n\nhttps://stackoverflow.com/questions/45156771/count-ops-error-anaconda3-lib-site-packages-sympy-core-function-py\n\n>python\nPython 3.6.1 |Anaconda custom (64-bit)| (default, May 11 2017, 13:09:58) \n[GCC 4.4.7 20120313 (Red Hat 4.4.7-1)] on linux\n\n>>> from sympy import *\n>>> x,n,a=symbols('x n a')\n>>> integrand=x**n*ln(a*x)\n>>> anti=integrate(integrand,x)\n>>> anti\n\nPiecewise((None, Eq(n, -1)), (n*x*x**n*log(a)/(n**2 + 2*n + 1) + \n  n*x*x**n*log(x)/(n**2 + 2*n + 1) + x*x**n*log(a)/(n**2 + 2*n + 1) + \n  x*x**n*log(x)/(n**2 + 2*n + 1) - x*x**n/(n**2 + 2*n + 1), True))\n\n>>> leafCount = count_ops(anti)\n\nGives\n\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/home/me/anaconda3/lib/python3.6/site-packages/sympy/core/function.py\", line 2473, in count_ops\n    if a.is_Rational:\nAttributeError: 'NoneType' object has no attribute 'is_Rational'\n\nIs it possible to make count_ops() work with Piecewise?\n"
+}

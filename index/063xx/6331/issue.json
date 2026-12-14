@@ -1,0 +1,17 @@
+{
+  "number": 6331,
+  "title": "Problem getting eigenvector resolution of matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2012-04-20T05:48:26Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/6331",
+  "body": "Following this suggestion ( http://stackoverflow.com/a/6879889 ) I've tried to use sympy to (numerically) get the eigenvalues of a matrix. Here's some code that reproduces (some of) my problems. It's not exactly what I did but it conforms to the suggestion at stackoverflow.com (I don't understand why 'data' is originally defined using the SingletonRegistry class but that's another story; copying that didn't seem to help):\n\n```\nPython 2.6.5 ( r265 :79063, Feb 28 2011, 21:55:45) \n[GCC 4.1.2 20080704 (Red Hat 4.1.2-50)] on linux2\n> from sympy import exp, N, S\n> from sympy.matrices import Matrix\n> data= [[S(\"-0.0107018068735\"),S(\"0.0107018068734692\"),S(\"0.0\"),S(\"0.0\"),S(\"0.0\")],[S(\"1000000\"),S(\"-2000000.00000\"),S(\"1000000\"),S(\"0.0\"),S(\"0.0\")],[S(\"0.0\"),S(\"520562.928745815\"),S(\"-1520562.92875\"),S(\"1000000\"),S(\"0.0\")],[S(\"0.0\"),S(\"0.0\"),S(\"0.207438741238170\"),S(\"-1000000.20744\"),S(\"1000000\")],[S(\"0.0\"),S(\"0.0\"),S(\"0.0\"),S(\"51101.7671153520\"),S(\"-51101.7671154\")]]\n> m=Matrix(data)\n> ex=m.applyfunc(lambda x:N(x, 50)) #doesn't work for any precision\n> ex=ex.transpose() #ignore this; it has to do with the meaning of the matrix\n> vecs=ex.eigenvects()\n> vecs\n[]\n```\n\n(You can hear the crickets chirping...)\n\nI know that's a wrong result because I can evaluate the same matrix (attached) with Octave and the results make sense:\n\n```\n> m=load('matrix.dat');\n> [evecs,evals]=eig(m'); %\n> diag(evals)\nans =\n  -2.5206e+06\n  -1.0511e+06\n  -1.0000e+06\n  -6.9588e-08\n  -6.3287e-03\n```\n\nUnfortunately, for some of the matrices I'm working with I exceed the numerical precision of Octave and get complex eigenvalues and junk. So I need either 128-bit floats or an arbitrary precision library, which is what brought me to sympy.\n\nRyan\n\nOriginal issue for #6331: http://code.google.com/p/sympy/issues/detail?id=3232\nOriginal author: https://code.google.com/u/100417449560160296248/\n"
+}

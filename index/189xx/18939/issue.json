@@ -1,0 +1,16 @@
+{
+  "number": 18939,
+  "title": "Bug: Solveset with piecewise constant functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers",
+    "solvers.solveset"
+  ],
+  "created_at": "2020-03-23T16:03:20Z",
+  "updated_at": "2020-06-03T19:10:56Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/18939",
+  "body": "Hi! I couldn't find a procedure to call for inverting a specified real-valued function.\nFor inverting I mean that it should return the different branches of the inverse, i.e. if I would ask it to invert $f(x) = x^2$ I would like to have returned $(g_1(y) = \\sqrt{y}, y \\in [0, \\infty])$ and $(g_2(y) = - \\sqrt{y}, y \\in [0, \\infty])$.\n\nThe \"trick\" of using solveset as in\n```python\nfrom sympy import *\nx, y = var(\"x y\", real=True)\nsolveset(y - f(x), x, Reals)\n```\nseems not to specify the validity domain of the returned functions (i.e. in the example above does not return the result as Image(x -> sqrt(x), [0, \\infty]) but only returns sqrt(x), sqrt(-x)).\n\nMoreover it also appears to have major difficulties in dealing with the inversion of piecewise constant functions, such as the Heaviside function:\n```python\nH = Lambda(x, Max(x, 0).diff(x))\nsolveset(y - H(x), x, Reals)\n```\nreturns emptyset, while I would expect it to return a piecewise definition such as:\n- If y = 0, then (-\\infty, 0]\n- If y = 1, then (0, \\infty)\n- Otherwise, Emptyset\n\nIs there any function that does this that I have overlooked? How difficult would it be to integrate such functionality (returning more appropriate information from solveset in functional form) into sympy?"
+}

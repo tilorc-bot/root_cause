@@ -1,0 +1,16 @@
+{
+  "number": 2995,
+  "title": "Add cardinality to sets",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "sets"
+  ],
+  "created_at": "2014-03-04T05:32:07Z",
+  "updated_at": "2021-04-17T00:32:11Z",
+  "closed_at": null,
+  "comments": 19,
+  "url": "https://github.com/sympy/sympy/issues/2995",
+  "body": "Sets of discrete elements should know how many elements they contain.  This is relevant for `FiniteSet, ProductSet, Integers, Naturals, Range` and probably others that I'm forgetting.  Probably all non-iterable sets should have cardinality `oo`.  \n"
+}

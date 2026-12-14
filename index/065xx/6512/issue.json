@@ -1,0 +1,17 @@
+{
+  "number": 6512,
+  "title": "Make the inputs editable at gamma.sympy.org",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "SymPy Gamma",
+    "imported"
+  ],
+  "created_at": "2012-10-02T14:00:39Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/6512",
+  "body": "```\nAt SymPy Gamma, it gives a bunch of boxes for the various things, but they all use preset values (like series(expr, x, 0, 10)).  It would be cool if you could just click on one of the boxes and edit the input, so e.g., if you wanted series(expr, x, 1, 20), you could just change it.\n```\n\nOriginal issue for #6512: http://code.google.com/p/sympy/issues/detail?id=3413\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

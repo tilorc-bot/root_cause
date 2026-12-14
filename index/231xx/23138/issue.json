@@ -1,0 +1,17 @@
+{
+  "number": 23138,
+  "title": "Regression in sympy 1.9 (inversion of polar and spherical coordinates)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "solvers.nonlinsolve",
+    "solvers.solve"
+  ],
+  "created_at": "2022-02-21T08:12:36Z",
+  "updated_at": "2022-02-21T17:15:59Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/23138",
+  "body": "Before version 1.9, inverting the equations defining the polar or spherical coordinates gives the correct and simple result for the radius and almost correct results for the angles. In sympy 1.9, the polar coordinates are inverted correctly by `solve` including the angle, however, the form of the radius is very strange. In addition, the `solve` method is never ending on the spherical coordinates.\n\nThis behavior was induced by the commit fb00b3f998d7c807c6678a8a76107cb637982552.\n\nConsider the code\n\n```python\nimport sympy as sp\nprint(sp.__version__)\n\nx, y, z, t, p = sp.symbols(r\"x y z \\theta \\varphi\", real=True)\nr = sp.symbols(\"r\", real=True, positive=True)\n\neq1 = [r*sp.cos(p) - x,r*sp.sin(p) - y]\nsol1 = sp.solve(eq1, (r,p))\n#sol1 = sp.nonlinsolve(eq1, (r,p))\nprint(sol1)\n\neq2 = [r*sp.cos(p)*sp.sin(t) - x, r*sp.sin(p)*sp.sin(t) - y, r*sp.cos(t) - z]\nsol2 = sp.solve(eq2, (r,t,p))\n#sol2 = sp.nonlinsolve(eq2, (r,t,p))\nprint(sol2)\n```\n\nWhen on on ec0766f2e3675d302df9990fc50106343b12a39e, this code displays\n```python\n1.9.dev\n[(sqrt(x**2 + y**2), asin(y/sqrt(x**2 + y**2)))]\n[(sqrt(x**2 + y**2 + z**2), acos(z/sqrt(x**2 + y**2 + z**2)), asin(y/sqrt(x**2 + y**2)))]\n```\nwhich is good for the radius, and not full correct (depending on the quadrants) for the angles.\n\nWhen on fb00b3f998d7c807c6678a8a76107cb637982552, the code neve ends for the spherical case, and displays\n```python\n1.9.dev\n[((-x**2 + x*sqrt(x**2 + y**2) - y**2)/(x - sqrt(x**2 + y**2)), -2*atan((x - sqrt(x**2 + y**2))/y)), (-(x**2 + x*sqrt(x**2 + y**2) + y**2)/(x + sqrt(x**2 + y**2)), -2*atan((x + sqrt(x**2 + y**2))/y))]\n```\nwhich is fully correct (including the angle), but not simple for the radius...\n\nAs a remark, the `nonlinsolve` gives useless result in these cases.\nI known solving such equations algorithmically for the angles is very tricky... However, it would be good if at least the radius is solved correctly with the simplest expression."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 26220,
+  "title": "parse_latex fails on \"d \\cdot 2\"",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing.latex"
+  ],
+  "created_at": "2024-02-11T21:25:14Z",
+  "updated_at": "2024-02-28T09:01:04Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/26220",
+  "body": "Not sure why this is happening:\n```\n>>> from sympy.parsing.latex import parse_latex\n>>> parse_latex(r\"c \\cdot 2\")\nc*2\n>>> parse_latex(r\"2 \\cdot d\") \n2*d\n>>> parse_latex(r\"d \\cdot 2\") \ndcdot*2\n```\n\nAny ideas?\n"
+}

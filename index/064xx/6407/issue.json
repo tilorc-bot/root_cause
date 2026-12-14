@@ -1,0 +1,17 @@
+{
+  "number": 6407,
+  "title": "integrate a derivative with a substituted argument",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2012-06-27T02:28:08Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/6407",
+  "body": "```\nDefining\nf = symbols('f', cls=Function)\nt, x = symbols('t x')\n\nSympy is not able to apply the fundamental theorem of calculus when the integrand is a derivative with a substituted argument.\n(bug report related to https://groups.google.com/d/topic/sympy/v7XTpoxWqEc/discussion )\n\nAs pointed out by Aaron, \n>>> integrate(f(t).diff(t), (t, 0 , x))\nworks fine and gives (f(x) - f(0)), while  \n\n>>> integrate(subs(f(x).diff(x), x), x, x - t), (t, 0, x)))\nshould also be supported by integrate since the answer (f(x) - f(0)) is computable\n\n\nBest,\nPierre\n```\n\nOriginal issue for #6407: http://code.google.com/p/sympy/issues/detail?id=3308\nOriginal author: https://code.google.com/u/106969333070346612002/\n"
+}

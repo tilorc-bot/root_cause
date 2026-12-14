@@ -1,0 +1,13 @@
+{
+  "number": 25027,
+  "title": "[plotting.plot, physics.continuum_mechanics] Add ticks to plotting function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-04-04T08:51:00Z",
+  "updated_at": "2023-04-20T21:02:47Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25027",
+  "body": "### Improving the quality of the plots\n\nIt would be great if we could see a few special points like (discontinuous, non-differentiable, maximum and minimum) points being pinned in the plots. \nSomething like the matplotlib function:\n`matplotlib.axes.Axes.set_xticks() Function`\n`matplotlib.axes.Axes.set_yticks() Function`\n\nIf this is implemented, we will be able to view the points where the shear force/bending moment is maximum in the beams.\nRight now, the plots do not show them and it is difficult to make out the important points without printing them separately.\n\n**Example:**\n![Wrong_plot](https://user-images.githubusercontent.com/95158195/229739008-41b837e3-abba-48d9-9d08-82d082f2f7a8.png)\n\nThe maximum is supposed to be 12 and the minimum is supposed to be 18.\n\n\n\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 14315,
+  "title": "The validity of the relation expr == expr.func(*expr.args)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "matrices"
+  ],
+  "created_at": "2018-02-23T19:50:24Z",
+  "updated_at": "2019-02-26T02:49:28Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/14315",
+  "body": "[SymPy Tutorial](http://docs.sympy.org/latest/tutorial/manipulation.html#recursing-through-an-expression-tree) says in part: \n\n> Every object in SymPy has two very important attributes, func, and args.\n\n> Every well-formed SymPy expression must either have empty args or satisfy `expr == expr.func(*expr.args)`. \n\nNeither is true when `expr = Matrix([[1, 2], [3, 4]])`, as Matrix has neither func nor args attributes. Matrix does not inherit from Basic. There may be other exceptions too. I see two ways to go about this.\n\n1. Amend the tutorial to say there are exceptions to the stated rules (and maybe list the exceptions?)\n2. Implement func and args for SymPy objects that do not inherit from Basic (what are these objects?). "
+}

@@ -1,0 +1,16 @@
+{
+  "number": 23322,
+  "title": "make order of solving equations more judicious",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.nonlinsolve",
+    "solvers.solve"
+  ],
+  "created_at": "2022-04-05T13:25:20Z",
+  "updated_at": "2025-08-03T18:26:29Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/23322",
+  "body": "The complexity of the solution one gets from `solve` and `nonlinsolve` for a series of equations depends on the order that the variables are presented. Would it be better to make the result canonical? Would it be better to pick a canonical order that is more likely to give smaller results? e.g. `x` appearing linearly in only one equation should be solved last with the values of `d` and `p` determined from the other equations.\n```python\nvar('d p x k')\ni = (d + p - x, d**2 + k**2 - y**2, -k**2 - p**2 + z**2)\ns = [d, p, x]\nfor pr in permutations(s): (pr,count_ops(nonlinsolve(i,pr)))\n\n((d, p, x), 494)\n((d, x, p), 89)\n((p, d, x), 494)\n((p, x, d), 89)\n((x, d, p), 89)\n((x, p, d), 89)\n```\nAlthough these equations represent a connected system, `x` only appears in one equation. So a finer separation of equations to solve might entail removing equations in which a variable appears in only one equation and solve those last using values determined from the equations which must be solved simultaneously."
+}

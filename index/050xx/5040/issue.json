@@ -1,0 +1,17 @@
+{
+  "number": 5040,
+  "title": "Objects that know how to combine themselves",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "core",
+    "imported"
+  ],
+  "created_at": "2010-05-16T09:43:11Z",
+  "updated_at": "2021-11-19T00:51:38Z",
+  "closed_at": null,
+  "comments": 23,
+  "url": "https://github.com/sympy/sympy/issues/5040",
+  "body": "This is related to issue #5007 .  When I met with Ondrej last summer, we worked on a core where \nobjects knew how to combine themselves with respect to Mul and Add.  See the handler branch at http://github.com/certik/sympyx/ .  The idea originally stemmed from issue #4435 , but we soon \ndiscovered that it also simplifies the logic for things like O() (the order function), and oo, which \ncombine abnormally with respect to Mul and Add.  This could also be useful for issue #5039 , so that \nthe units could tell Mul that they need to stay together without Mul explicitly having to know about \nunits.  Right now, Mul.flatten is cluttered with code for handling all these things, and the only way \nto handle additional classes is to either completely separate them from Basic (as with Poly), or to \nadd more special case code in Mul.flatten.  \n\nAnyway, if we ever rework the core as suggested in issue #5007 or elsewhere, we should also look \ninto doing this too.\n\nOriginal issue for #5040: http://code.google.com/p/sympy/issues/detail?id=1941\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #4435, #5039, #5007\n"
+}

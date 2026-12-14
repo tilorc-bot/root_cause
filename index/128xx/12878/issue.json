@@ -1,0 +1,15 @@
+{
+  "number": 12878,
+  "title": "How can I know what rules are used to simplify a expression?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2017-07-03T09:29:20Z",
+  "updated_at": "2019-03-06T01:53:55Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/12878",
+  "body": "expr = sympify('(sin(a))^2 + (cos(a))^2')\nexpr = simplify(expr)\nprint(expr) # 1\n\nI have a lot of expressions to simplify, such as '(sin(a))^2 + (cos(a))^2', but how can I know what rules are used to simplify a expression?\n\n I appreciate your help! Thank you!"
+}

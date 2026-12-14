@@ -1,0 +1,17 @@
+{
+  "number": 5514,
+  "title": "Poly(x, x) * I != I * Poly(x, x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "polys"
+  ],
+  "created_at": "2011-05-23T15:19:31Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/5514",
+  "body": "```\nIn [1]: Poly(x, x) * I\nOut[1]: Poly(I*x, x, domain='EX')\n\nIn [2]: I * Poly(x, x) \nOut[2]: ⅈ⋅Poly(x, x, domain='ZZ')\n```\n\nOriginal issue for #5514: http://code.google.com/p/sympy/issues/detail?id=2415\nOriginal author: https://code.google.com/u/101272611947379421629/\nOriginal owner: https://code.google.com/u/101272611947379421629/\n"
+}

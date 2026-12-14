@@ -1,0 +1,15 @@
+{
+  "number": 11034,
+  "title": "Matrix has no attribute count",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2016-04-19T23:07:40Z",
+  "updated_at": "2019-03-17T07:12:00Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/11034",
+  "body": "Matrix does not support http://docs.sympy.org/dev/modules/core.html#sympy.core.basic.Basic.count\n"
+}

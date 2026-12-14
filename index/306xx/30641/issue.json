@@ -1,0 +1,13 @@
+{
+  "number": 30641,
+  "title": "Can mrv() handle functions with multiple varying arguments?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-01T06:06:54Z",
+  "updated_at": "2026-10-01T06:25:36Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30641",
+  "body": "The generic Function branch in `mrv()` raises `NotImplementedError` when more than one argument has a non-empty MRV set. For example, on commit `2d283a82`:\n\n```python\nfrom sympy import Symbol, exp, erf2, limit, oo\n\nx = Symbol('x', positive=True)\nlimit(exp(x)*erf2(exp(-x), 2*exp(-x)), x, oo)\n```\n\nThis raises:\n\n```\nNotImplementedError: MRV set computation for functions in several variables not implemented.\n```\n\nThe expected limit is `2/sqrt(pi)`, since `erf2(t, 2*t)` has leading term `2*t/sqrt(pi)` near zero.\n\nAdd and Mul already use `mrv_max1()` to merge MRV sets and reconcile dummy substitutions. Would it make sense to use the same machinery across function arguments, carrying the rewritten arguments in a `Tuple` and rebuilding the function afterward?\n\nWhat I'm unsure about is whether this would preserve the assumptions of the existing Function fallback. Consistent substitutions are one part of it, but the outer function still needs suitable series support.\n\nAre there known cases where this approach would give an incorrect result, or particular cases that should be tested before attempting a patch?\n\nRelated: #5415 contains historical examples of this restriction, and the series example in #26096 still encounters it. "
+}

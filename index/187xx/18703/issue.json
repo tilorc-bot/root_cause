@@ -1,0 +1,15 @@
+{
+  "number": 18703,
+  "title": "Bug in QQ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2020-02-21T17:46:02Z",
+  "updated_at": "2020-02-22T09:48:53Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/18703",
+  "body": "![QQ](https://user-images.githubusercontent.com/41710346/75057860-eeeb1980-54ff-11ea-945f-2b2d3ff46ff6.png)\nThis is working fine in Sympy live. Is this currently working  properly  in current master?\n"
+}

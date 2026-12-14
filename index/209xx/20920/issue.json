@@ -1,0 +1,15 @@
+{
+  "number": 20920,
+  "title": "For certain functions, convexity can't be determined or gives wrong results",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus"
+  ],
+  "created_at": "2021-02-07T09:57:14Z",
+  "updated_at": "2022-07-10T15:56:25Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/20920",
+  "body": "1. When a function is piecewise or involves Min or Max, SymPy's `is_convex` method can fail to find that function's convexity.\n\n    For example, the following concave functions cause `is_convex` to fail:\n\n    `Min(S.Half, x)`, `Min(x, 1-x)`, `Min(x, 1-x)/2`.\n\n    This is perhaps because their second derivatives involve `DiracDelta`, and at certain points of the function,\n`DiracDelta` can't be evaluated, which causes trouble when finding the function's convexity.\n\n    The issue is related to #20881.\n\n2. Also, for other functions, a recursion depth error occurs even for relatively trivial functions.  Examples include the concave function `sqrt(1-x**2)` and `sqrt(x)`.\n"
+}

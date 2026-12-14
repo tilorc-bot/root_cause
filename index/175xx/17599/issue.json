@@ -1,0 +1,16 @@
+{
+  "number": 17599,
+  "title": "Add anchors to the docstring level headers in the docs",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "GSoD"
+  ],
+  "created_at": "2019-09-09T20:42:31Z",
+  "updated_at": "2020-03-23T17:49:12Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/17599",
+  "body": "Right now the headers in Sphinx for things like \"examples\", \"parameters\", and so on are just printed in bold. It would be better if they were larger, so they actually looked like headers. It would also be nice if they had anchors like real headers. \n\nCC @sympy/gsod "
+}

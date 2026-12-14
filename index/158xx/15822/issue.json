@@ -1,0 +1,15 @@
+{
+  "number": 15822,
+  "title": "Sympy still gives the equation of evolute of the ellipse when the ellipse is degenerate",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2019-01-21T22:04:33Z",
+  "updated_at": "2020-10-29T04:23:15Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/15822",
+  "body": "![image](https://user-images.githubusercontent.com/42106787/51499882-f1a5a780-1df1-11e9-94b3-a2bb1a6709c7.png)\nAbove is the standard equation of an ellipse with `Center(x1,y1)` since the eccentricity of an ellipse is in `[0,1)` but if any of `a` and `b` is equal to `0` ellipse is not defined and we cannot make an ellipse.\nSo my issues are:\n\n#### (1) Why in PR #7614 which is to find evolute of the ellipse gives the equation of evolute if either of `a` and `b` is `0` means the evolute of ellipse returns an imaginary equation.\n\n```\n>>> from sympy import *\n>>> e1 = Ellipse(Point2D(0, 0), 1, 0)\n>>> e1.evolute()\nx**(2/3) - 1\n```\n\nabove code has `a = 0`\n\n```\n>>> from sympy import *\n>>> e2 = Ellipse(Point2D(0, 0), 0, 1)\n>>> e2.evolute()\ny**(2/3) - (-1)**(2/3)\n```\n\nabove code has `b = 0`\n\n#### (2) I also want to know that if both `a` and `b` are equal, not equal to `0` means circle why it raises `NotImplementedError` means it can return an imaginary equation of evolute of the circle because the circle is also the type of ellipse.\n\n```\n>>> from sympy import *\n>>> c1 = Circle(Point2D(0, 0), 1)\n>>> c1.evolute()\nNotImplementedError\n```\n"
+}

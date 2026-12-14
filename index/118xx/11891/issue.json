@@ -1,0 +1,15 @@
+{
+  "number": 11891,
+  "title": "SymPy cannot integrate spherical bessel functions, but it can integrate bessel functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2016-12-01T18:36:36Z",
+  "updated_at": "2019-04-25T14:50:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/11891",
+  "body": "The following example demonstrates a situation in which SymPy cannot integrate `x^n jn(ell, x)` unless it is expressed in terms of `besselj()`:\n\n    #!/usr/bin/env python3\n\n    from sympy import *\n\n\n    def sphbesj(ell, x):\n        return sqrt(pi/2/x) * besselj(ell + 1/S(2), x)\n\n\n    def int_jl_xn():\n        x = symbols('x', real=True, positive=True)\n        ell = symbols('ell', integer=True, positive=True)\n        n = symbols('n')\n\n\n        # using jn:\n        expr = jn(ell, x) * x**n\n\n        print(\"integrand:\")\n        pprint(expr)\n\n        I = integrate(expr, (x, 0, oo))\n        print(\"integral:\")\n        pprint(I)\n\n\n        # using besselj:\n        expr = sphbesj(ell, x) * x**n\n\n        print(\"integrand:\")\n        pprint(Eq(expr, simplify(expr)))\n\n        I = integrate(expr, (x, 0, oo))\n        print(\"integral:\")\n        pprint(I)\n\n\n    int_jl_xn()\n\nIt should be able to do the integral in either case, possibly by doing the rewriting in terms of `besselj()` automatically."
+}

@@ -1,0 +1,18 @@
+{
+  "number": 24060,
+  "title": "Nonlinsolve wrong solution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "solvers",
+    "solvers.nonlinsolve",
+    "solvers.solve"
+  ],
+  "created_at": "2022-09-15T08:41:38Z",
+  "updated_at": "2022-10-04T12:37:22Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/24060",
+  "body": "Hello, \n\nI would like to automatise the resolution of this kind of equations (and increase litle by litle the number of variables) :\n\n```\na*exp(-b*90)=33\na*exp(-b*92)=66\n```\nI first tried this with one equation and it worked:\n\n```\nimport sympy as sym\nfrom sympy import solveset, S\nfrom sympy.abc import x\nfrom sympy import Symbol\n\na = symbols('a')\neq=sym.Eq(sym.exp(a*90),33)\nsolveset(eq,a,domain=S.Reals)\n```\n\nThen I tried this but it didn’t work :\n\n```\na,b = symbols('a,b')\neq1 = sym.Eq(a*sym.exp(-b*90),33)\neq2 = sym.Eq(a*sym.exp(-b*92),66)\nresult=sym.solveset([eq1,eq2],(a,b),domain=S.Reals)\n\n```\nI get the following error, I guess the exponential is the problem?\n\n```\nValueError                                Traceback (most recent call last)\nInput In [59], in <cell line: 9>()\n      7 eq1 = sym.Eq(a*sym.exp(-b*90),33)\n      8 eq2 = sym.Eq(a*sym.exp(-b*92),66)\n----> 9 result=sym.solveset([eq1,eq2],(a,b),domain=S.Reals)\n\nFile C:\\ProgramData\\Anaconda\\lib\\site-packages\\sympy\\solvers\\solveset.py:2178, in solveset(f, symbol, domain)\n   2175     return S.EmptySet\n   2177 if not isinstance(f, (Expr, Relational, Number)):\n-> 2178     raise ValueError(\"%s is not a valid SymPy expression\" % f)\n   2180 if not isinstance(symbol, (Expr, Relational)) and  symbol is not None:\n   2181     raise ValueError(\"%s is not a valid SymPy symbol\" % (symbol,))\n\nValueError: [Eq(a*exp(-90*b), 33), Eq(a*exp(-92*b), 66)] is not a valid SymPy expression\n\n```\nThen I tried :\n\n```\nimport sympy as sym\nfrom sympy import symbols, nonlinsolve\n\na, b = symbols('a, b', real=True)\neq1 = sym.Eq(a*sym.exp(-b*90),33)\neq2 = sym.Eq(a*sym.exp(-b*92),66)\n\nsol = nonlinsolve([eq1,eq2],[a,b])\nprint(sol)\n\n```\nI get\n\n`{(NaN, NaN),(33𝑒90𝑖(2𝑛𝜋+𝜋)35184372088832, {𝑖(2𝑛𝜋+𝜋)+log(2⎯⎯√2)|||||𝑛∈ℤ}),(33𝑒180𝑛𝑖𝜋35184372088832, {2𝑛𝑖𝜋+log(2⎯⎯√2)|||||𝑛∈ℤ})}\n`\n\nHowever I want real solutions and if I solve if by hand, i get a= 33*2**(-45) and b= -ln(2)/2. I don't understand why I don't get this solution when computed. \n\nI checked if the manual solution belongs to the computed solution but I get `false`. \n```\nsol_byhand=(33*2**(-45),-sym.log(2)/2)\nsol_byhand in sol\n```\nIs it normal? It was suggested [here to raise an issue](https://stackoverflow.com/questions/73698509/resolution-of-multiple-equations-with-exponential?noredirect=1#comment130174276_73698509).\n\nThanks for reading\n"
+}

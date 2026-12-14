@@ -1,0 +1,15 @@
+{
+  "number": 23351,
+  "title": "There isn't solution of the equation x^2*(2 - x)*y'' + 2*x*y' - 2*y = e^(-x)*x^2*(2 - x)^2 in sympy, but wolfram has",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2022-04-11T13:37:51Z",
+  "updated_at": "2022-04-13T18:39:13Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23351",
+  "body": "\nEquation:\n```\nx^2*(2 - x)*y'' + 2*x*y' - 2*y = e^(-x)*x^2*(2 - x)^2\n```\n\nSympy 1.10.1:\n\n```python\nTraceback (most recent call last):\n  File \"test_diffeq.py\", line 14, in <module>\n    sol = dsolve(eq, y(x))\n  File \"/home/kontrolnaya_rabota_ru/workenv/test_sympy_1101/lib/python3.8/site-packages/sympy/solvers/ode/ode.py\", line 640, in dsolve\n    return _helper_simplify(eq, hint, hints, simplify, ics=ics)\n  File \"/home/kontrolnaya_rabota_ru/workenv/test_sympy_1101/lib/python3.8/site-packages/sympy/solvers/ode/ode.py\", line 669, in _helper_simplify\n    sols = solvefunc.get_general_solution()\n  File \"/home/kontrolnaya_rabota_ru/workenv/test_sympy_1101/lib/python3.8/site-packages/sympy/solvers/ode/single.py\", line 296, in get_general_solution\n    return self._get_general_solution(simplify_flag=simplify)\n  File \"/home/kontrolnaya_rabota_ru/workenv/test_sympy_1101/lib/python3.8/site-packages/sympy/solvers/ode/single.py\", line 920, in _get_general_solution\n    raise NotImplementedError(\"The given ODE \" + str(eq) + \" cannot be solved by\"\nNotImplementedError: The given ODE Derivative(y(x), x) - (x**2*(x - 2)*exp(x)*Derivative(y(x), (x, 2)) + x**2*(x**2 - 4*x + 4) + 2*y(x)*exp(x))*exp(-x)/(2*x) cannot be solved by the factorable group method\n\n```\n\nWolfram:\nhttps://www.wolframalpha.com/input?i=x%5E2*%282+-+x%29*y%27%27+%2B+2*x*y%27+-+2*y+%3D+e%5E%28-x%29*x%5E2*%282+-+x%29%5E2"
+}

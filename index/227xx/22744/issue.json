@@ -1,0 +1,15 @@
+{
+  "number": 22744,
+  "title": "Printing x*conj(x) as mag(x)^2",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2021-12-22T17:23:13Z",
+  "updated_at": "2022-01-03T18:24:19Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/22744",
+  "body": "Is there a way to simplify an expression such as x*conj(x) to mag(x)^2 automatically? Or when printing at least?\n\n\nAlso, is there a way to simplify x+conj(x) as 2*Re{x} and x-conj(x) as 2j*Im{x}?\n\n\nAlso, can Sympy identify the above with multiple variables? For example:\nx*conj(y) + conj(x)*y = 2*Re{x*conj(y)} OR x*conj(y) - conj(x)*y = 2j*Im{x*conj(y)}\n\n\nI'm thinking this is outside the scope of Sympy's simplification but thought I would ask regardless.\n\n\nBonus points if you can tell me how to print with \"j\" instead of the default \"i\"."
+}

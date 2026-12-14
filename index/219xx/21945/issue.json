@@ -1,0 +1,16 @@
+{
+  "number": 21945,
+  "title": "Definite integrals with DiracDelta at the boundary",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions",
+    "printing"
+  ],
+  "created_at": "2021-08-25T18:55:53Z",
+  "updated_at": "2021-09-21T23:00:23Z",
+  "closed_at": null,
+  "comments": 41,
+  "url": "https://github.com/sympy/sympy/issues/21945",
+  "body": "In SymPy 1.8 we have:\n```python\nIn [1]: Heaviside(x)\nOut[1]: θ(x)\n\nIn [2]: str(Heaviside(x))\nOut[2]: 'Heaviside(x)'\n\nIn [3]: repr(Heaviside(x))\nOut[3]: 'Heaviside(x)'\n```\nHowever master gives:\n```python\nIn [1]: Heaviside(x)\nOut[1]: θ(x)\n\nIn [2]: str(Heaviside(x))\nOut[2]: 'Heaviside(x, 1/2)'\n\nIn [3]: repr(Heaviside(x))\nOut[3]: 'Heaviside(x, 1/2)'\n```\nI expect this comes from #21452\n\n@hanspi42 was this change to printing intentional?\n\nWould it be better to suppress printing the `1/2` as it is the default?"
+}

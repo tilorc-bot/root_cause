@@ -1,0 +1,17 @@
+{
+  "number": 6684,
+  "title": "Replace new assumptions handlers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "assumptions",
+    "imported"
+  ],
+  "created_at": "2013-01-07T06:29:43Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/6684",
+  "body": "```\nCurrently the new assumptions system has handlers for each of the predicates (positive, real, etc....) Each of these handlers have separate static functions for all of the possible classes (Add, Mul, etc....) New classes need to register themselves in the various handlers in sympy/assumptions/handlers.  This design is monolithic and, as new assumptions grows, may become more cluttered.\n\nWhy was this design originally chosen?  I'm not sufficiently familiar with the computational core of assumptions to make any firm suggestions here.\n\nWhat are some alternative organizations of the handler information?  \n\n1. Why not break down the handlers and move the methods into the Basic classes.  E.g. why not move the AskPositiveHandler.Mul function to a Mul.ask_positive(assumptions) method?\n```\n\nOriginal issue for #6684: http://code.google.com/p/sympy/issues/detail?id=3585\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

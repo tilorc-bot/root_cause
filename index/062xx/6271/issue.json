@@ -1,0 +1,18 @@
+{
+  "number": 6271,
+  "title": "KroneckerDelta contains secondquant-specific stuff",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Easy to Fix",
+    "imported",
+    "physics.quantum"
+  ],
+  "created_at": "2012-03-21T17:34:55Z",
+  "updated_at": "2024-03-31T21:17:28Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/6271",
+  "body": "```\nI think it would be better if sympy.functions didn't have any secondquant-specific code. So, secondquant should subclass KroneckerDelta (maybe it's OK to give the subclass the same name?) and all the secondquant methods like is_above_fermi, _get_preferred_index, etc. should be moved there.\n```\n\nOriginal issue for #6271: http://code.google.com/p/sympy/issues/detail?id=3172\nOriginal author: https://code.google.com/u/101272611947379421629/\n"
+}

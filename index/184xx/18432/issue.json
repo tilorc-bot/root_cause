@@ -1,0 +1,15 @@
+{
+  "number": 18432,
+  "title": "numba jit cache=True on lambdified sympy expression",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2020-01-22T09:59:09Z",
+  "updated_at": "2020-01-25T01:31:08Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/18432",
+  "body": "I am evaluating a big sympy generated expression to solve and ODE. I have been able to accelerate it by applying numba.jit to the lambdified expression. However, as the the compilation of the expression takes a long time I wanted to cache the jitted function. Unfortunately, this step returns an error.\n\nA minimal working example is:\n\n```python\nfrom sympy import symbols, lambdify, sqrt\nimport numpy as np\nfrom numba import jit\n\n\nx, y = symbols('x y')\n\nexpr = sqrt(x**2 + y**2)\n\nprint(\"Evaluated expression: {}\".format(expr))\n\nfun = lambdify((x, y), expr, modules='numpy', dummify=False)\n\nfun_jit = jit(fun, nopython=True)  # works\n# fun_jit = jit(fun, nopython=True, cache=True)  # does not work\n\nN = 10000\nx, y = np.linspace(0, 100, N), np.linspace(0, 100,  N)\n\nprint('lambdify')\nfun(x, y)\nprint('jitted lambdify')\nfun_jit(x, y)\n```\n\nThe error returned is\n\n```\nTraceback (most recent call last):\n  File \"C:\\Users\\xxx\\user_programs\\miniconda3\\envs\\py36_64\\lib\\site-packages\\IPython\\core\\interactiveshell.py\", line 3296, in run_code\n    exec(code_obj, self.user_global_ns, self.user_ns)\n  File \"<ipython-input-15-0a062e456430>\", line 1, in <module>\n    fun_jit = jit(fun, nopython=True, cache=True)\n  File \"C:\\Users\\xxx\\user_programs\\miniconda3\\envs\\py36_64\\lib\\site-packages\\numba\\decorators.py\", line 161, in jit\n    return wrapper(pyfunc)\n  File \"C:\\Users\\xxx\\user_programs\\miniconda3\\envs\\py36_64\\lib\\site-packages\\numba\\decorators.py\", line 179, in wrapper\n    disp.enable_caching()\n  File \"C:\\Users\\xxx\\user_programs\\miniconda3\\envs\\py36_64\\lib\\site-packages\\numba\\dispatcher.py\", line 571, in enable_caching\n    self._cache = FunctionCache(self.py_func)\n  File \"C:\\Users\\xxx\\user_programs\\miniconda3\\envs\\py36_64\\lib\\site-packages\\numba\\caching.py\", line 614, in __init__\n    self._impl = self._impl_class(py_func)\n  File \"C:\\Users\\xxx\\user_programs\\miniconda3\\envs\\py36_64\\lib\\site-packages\\numba\\caching.py\", line 349, in __init__\n    \"for file %r\" % (qualname, source_path))\nRuntimeError: cannot cache function '_lambdifygenerated': no locator available for file '<lambdifygenerated-6>'\n```\n\nMaybe this is more a numba issue, but as I have seen some other lambdify + numba issues here I decided to ask you."
+}

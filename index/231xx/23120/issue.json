@@ -1,0 +1,15 @@
+{
+  "number": 23120,
+  "title": "interactions between finite and infinite quantities",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2022-02-19T14:19:16Z",
+  "updated_at": "2022-02-21T17:45:48Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/23120",
+  "body": "```python\n>>> 1/(var('f', finite=True) + oo)\n1/(f + oo)\n>>> 1/oo\n0\n```\nIf symbolic expressions are finite, it seems like they should disappear when added to `oo`."
+}

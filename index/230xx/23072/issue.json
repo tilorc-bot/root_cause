@@ -1,0 +1,15 @@
+{
+  "number": 23072,
+  "title": "How can I get a Poly's completing the square?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2022-02-13T16:21:15Z",
+  "updated_at": "2022-02-17T17:08:26Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/23072",
+  "body": "Sometimes I want to deal with a poly by completing the square. Whether sympy have this function?\n"
+}

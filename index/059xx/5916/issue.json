@@ -1,0 +1,18 @@
+{
+  "number": 5916,
+  "title": "Make sure all the built-in __methods__ are defined",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Easy to Fix",
+    "core",
+    "imported"
+  ],
+  "created_at": "2011-11-02T10:45:00Z",
+  "updated_at": "2021-11-19T00:51:40Z",
+  "closed_at": null,
+  "comments": 16,
+  "url": "https://github.com/sympy/sympy/issues/5916",
+  "body": "At http://docs.python.org/reference/datamodel.html , it lists all the __methods__ that Python works with (like __int__, __contains__, etc.).  We should go through all of these and make sure they are all defined on Basic, Expr, or whatever relevant subclass, so that we don't have simple bugs like\n```\nIn [72]: long(Integer(3))\n---------------------------------------------------------------------------\nTypeError                                 Traceback (most recent call last)\n/Users/aaronmeurer/Documents/python/sympy/sympy/<ipython-input-72-5fff10d216fd> in <module>()\n----> 1 long(Integer(3))\n\nTypeError: long() argument must be a string or a number, not 'Integer'\n```\nRegarding where they should be defined, stuff that makes sense for any object should go on Basic, stuff that makes sense only on mathematical objects (like `__add__` for example) should go on Expr, and stuff that makes sense only for numbers (like `__int__`) should go in Number.\n\nOriginal issue for #5916: http://code.google.com/p/sympy/issues/detail?id=2817\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

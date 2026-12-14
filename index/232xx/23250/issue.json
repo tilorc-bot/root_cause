@@ -1,0 +1,15 @@
+{
+  "number": 23250,
+  "title": "1.10 Regression: nonlinsolve raises multivariate errors",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solveset"
+  ],
+  "created_at": "2022-03-16T18:13:55Z",
+  "updated_at": "2022-04-03T21:47:13Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/23250",
+  "body": "This code example solves a simple equation using `nonlinsolve`. \n\nWith `sympy` 1.9, this executes correctly with no errors. With version 1.10, the `nonlinsolve` step raises a `NotImplementedError` due to \"multivariate conditions not being supported\". This seems to be due to how the `max` function is parsed in the different versions. \n\n```\n\"\"\"\nSympy version 1.10 nonlinsolve \"multivariate\" issue\n\"\"\"\n\nimport sympy\nimport sympy.solvers\n\nprint(f\"SymPy version : {sympy.__version__}\")\n\n# Equation to solve is y = x(z) + max(1 - a/b, 0) * z for z in terms of x(a) and max(...)\n\nexpression = \"x(a) + max(1 - a / b, 0) * z\"\ny = sympy.symbols('y')\nsym_expression = sympy.sympify(expression)\n\nequation = sympy.Eq(y, sym_expression)\n\n# Using solve()\nsolution_solve = sympy.solvers.solve(equation, sympy.Symbol('z'))\nprint(solution_solve)\n\n# Using nonlinsolve() - this works in sympy 1.9, not 1.10\nsolution_nls = sympy.solvers.nonlinsolve([equation], sympy.Symbol('z'))\nprint(solution_nls)\n```\n\nOutput with `sympy` version 1.9:\n\n```\nSymPy version : 1.9\n[(y - x(a))/max((-a + b)/b, 0)]\n{((y - x(a))/max(-a/b + 1, 0),)}\n```\n\nOutput with `sympy` version 1.10:\n\n```\nSymPy version : 1.10\n[(y - x(a))/Max(0, (-a + b)/b)]\nTraceback (most recent call last):\n  File \".../scratch_2.py\", line 23, in <module>\n    solution_nls = sympy.solvers.nonlinsolve([equation], sympy.Symbol('z'))\n  File \"...\\lib\\site-packages\\sympy\\solvers\\solveset.py\", line 3665, in nonlinsolve\n    return _solveset_work(system, symbols)\n  File \"...\\lib\\site-packages\\sympy\\solvers\\solveset.py\", line 3413, in _solveset_work\n    soln = solveset(system[0], symbols[0])\n  File \"...\\lib\\site-packages\\sympy\\solvers\\solveset.py\", line 2216, in solveset\n    rv = solveset(f.xreplace({symbol: x}), x, domain)\n  File \"...\\lib\\site-packages\\sympy\\solvers\\solveset.py\", line 2240, in solveset\n    return _solveset(f, symbol, domain, _check=True)\n  File \"...\\lib\\site-packages\\sympy\\solvers\\solveset.py\", line 1034, in _solveset\n    expr_set_pairs = f.as_expr_set_pairs(domain)\n  File \"...\\lib\\site-packages\\sympy\\functions\\elementary\\piecewise.py\", line 943, in as_expr_set_pairs\n    raise NotImplementedError(filldedent('''\nNotImplementedError: \nmultivariate conditions are not handled.\n\nProcess finished with exit code 1\n\n```"
+}

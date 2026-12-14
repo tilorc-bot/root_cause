@@ -1,0 +1,15 @@
+{
+  "number": 19001,
+  "title": "Characteristic polynomial and other matrix operations over finite fields",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-03-29T05:42:23Z",
+  "updated_at": "2021-03-18T23:36:10Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/19001",
+  "body": "Is there a way to use SymPy to compute a matrix's characteristic polynomial (`charpoly`) over a finite field (such as GF(2))?  If not, can this be added?\n\nThe same applies to other matrix operations."
+}

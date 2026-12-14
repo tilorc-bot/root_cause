@@ -1,0 +1,13 @@
+{
+  "number": 28193,
+  "title": "Integrate Column Module into Structure2D to Enable Full Horizontal Reaction Analysis",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-06-30T06:01:35Z",
+  "updated_at": "2025-06-30T06:02:58Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/28193",
+  "body": "The current Structure2D PR #27130  uses the Beam module—correctly computing vertical reactions and bending moments. However, for horizontal reactions, it uses only a simplified Newton’s law approach and solves for just one horizontal reaction, regardless of the number of support points. This restricts the analysis to trivial cases and limits its ability to model real-world problems with multiple supports.\n\nRecently the Column module has been implemented and ready for review in a separate PR #28138 .and now this can be integrated with Structure2d for horizontal analysis"
+}

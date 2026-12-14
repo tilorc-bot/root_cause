@@ -1,0 +1,15 @@
+{
+  "number": 19543,
+  "title": "rs_series throws TypeError",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2020-06-13T06:38:08Z",
+  "updated_at": "2025-02-28T07:32:06Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/19543",
+  "body": "```python\n>>> from sympy.polys.ring_series import rs_series\n>>> from sympy.abc import a, b\n>>> rs_series(sin(a**QQ(3,7))*exp(a + b**QQ(6,7)), a, 2)\nTraceback (most recent call last):\n  File \"/usr/lib/python3.6/code.py\", line 91, in runcode\n    exec(code, self.locals)\n  File \"<console>\", line 1, in <module>\n  File \"/home/czgdp1807ssd/sympy_project/sympy/sympy/polys/ring_series.py\", line 1997, in rs_series\n    series = _rs_series(expr, series, a, prec)\n  File \"/home/czgdp1807ssd/sympy_project/sympy/sympy/polys/ring_series.py\", line 1926, in _rs_series\n    min_pows[i])\n  File \"/home/czgdp1807ssd/sympy_project/sympy/sympy/polys/ring_series.py\", line 1910, in _rs_series\n    R(a), prec)\n  File \"/home/czgdp1807ssd/sympy_project/sympy/sympy/polys/ring_series.py\", line 1148, in rs_exp\n    return const*rs_exp(p1, x, prec)\n  File \"/home/czgdp1807ssd/sympy_project/sympy/sympy/polys/ring_series.py\", line 1155, in rs_exp\n    for k in range(prec):\nTypeError: 'Rational' object cannot be interpreted as an integer\n```\n\nOriginally reported in https://github.com/sympy/sympy/issues/10191"
+}

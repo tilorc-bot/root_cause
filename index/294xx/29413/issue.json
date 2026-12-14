@@ -1,0 +1,17 @@
+{
+  "number": 29413,
+  "title": "`ask(a + 1 > a, Q.extended_real(a))` wrongly gives True",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "assumptions",
+    "core.relational"
+  ],
+  "created_at": "2026-03-14T18:16:55Z",
+  "updated_at": "2026-06-21T20:27:14Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/29413",
+  "body": "```python\nfrom sympy import ask, Q, oo\nfrom sympy.abc import a\n\nprint(ask(a + 1 > a, Q.extended_real(a))) # True instead of None\n\nprint((oo + 1) > oo) # correctly gives False\n```\n\nIt's a bit counter intuitive, but when `a` is *extended real* rather real, `a + 1 > a` can be false in the case where a=oo or a=-oo. "
+}

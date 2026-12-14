@@ -1,0 +1,18 @@
+{
+  "number": 4300,
+  "title": "\"better\" tan(x**2).diff(x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "calculus",
+    "functions",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2008-11-18T06:14:37Z",
+  "updated_at": "2022-09-21T21:16:12Z",
+  "closed_at": null,
+  "comments": 13,
+  "url": "https://github.com/sympy/sympy/issues/4300",
+  "body": "bc.. Failed example:\n    tan(x**2).diff(x)\nExpected:\n    2_x_cos(x**2)**(-2)\nGot:\n    2_x_(1 + tan(x**2)**2)\n\n[20:11] <ondrej> well, tan(x).diff(x)\n[20:11] <ondrej>             return S.One + self**2\n[20:11] <ondrej> so the fix is trivial in tan.fdiff\n\np. Original issue for \"#4300\":https://github.com/sympy/sympy/issues/4300: \"http://code.google.com/p/sympy/issues/detail?id=1201\":http://code.google.com/p/sympy/issues/detail?id=1201\n\np. Original author: \"https://code.google.com/u/Vinzent.Steinberg@gmail.com/\":https://code.google.com/u/Vinzent.Steinberg@gmail.com/\n"
+}

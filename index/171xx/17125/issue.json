@@ -1,0 +1,15 @@
+{
+  "number": 17125,
+  "title": "Error in automatic construction of symbols when enable doctest as well",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "interactive"
+  ],
+  "created_at": "2019-06-29T00:47:03Z",
+  "updated_at": "2019-06-30T17:30:58Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17125",
+  "body": "# Version:\nsympy - 1.4\nipython - 7.5.0\n\n# Reproduce\n\n```bash\n$ isympy -aid \nTraceback (most recent call last):\n  File \"/usr/bin/isympy\", line 11, in <module>\n    load_entry_point('sympy==1.4', 'console_scripts', 'isympy')()\n  File \"/usr/lib/python3.7/site-packages/isympy.py\", line 339, in main\n    init_session(ipython, **args)\n  File \"/usr/lib/python3.7/site-packages/sympy/interactive/session.py\", line 443, in init_session\n    raise RuntimeError(\"automatic construction of symbols is possible only in IPython 0.11 or above\")\nRuntimeError: automatic construction of symbols is possible only in IPython 0.11 or above\n\n$ isympy -ad\nTraceback (most recent call last):\n  File \"/usr/bin/isympy\", line 11, in <module>\n    load_entry_point('sympy==1.4', 'console_scripts', 'isympy')()\n  File \"/usr/lib/python3.7/site-packages/isympy.py\", line 339, in main\n    init_session(ipython, **args)\n  File \"/usr/lib/python3.7/site-packages/sympy/interactive/session.py\", line 443, in init_session\n    raise RuntimeError(\"automatic construction of symbols is possible only in IPython 0.11 or above\")\nRuntimeError: automatic construction of symbols is possible only in IPython 0.11 or above\n\n\nisympy -id\nTraceback (most recent call last):\n  File \"/usr/bin/isympy\", line 11, in <module>\n    load_entry_point('sympy==1.4', 'console_scripts', 'isympy')()\n  File \"/usr/lib/python3.7/site-packages/isympy.py\", line 339, in main\n    init_session(ipython, **args)\n  File \"/usr/lib/python3.7/site-packages/sympy/interactive/session.py\", line 445, in init_session\n    raise RuntimeError(\"automatic int to Integer transformation is possible only in IPython 0.11 or above\")\nRuntimeError: automatic int to Integer transformation is possible only in IPython 0.11 or above\n\n```\n\nBut when run isympy as `isympy -ai`, it works fine. \n"
+}

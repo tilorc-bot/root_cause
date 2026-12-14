@@ -1,0 +1,15 @@
+{
+  "number": 24481,
+  "title": "apart() fails to work in simple case",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2023-01-08T15:24:04Z",
+  "updated_at": "2023-01-12T17:06:16Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/24481",
+  "body": "In the following example, both expressions have three real roots, but `.apart(s)` only recognizes it in the first case.\n\n```\nfrom sympy import *\ns = symbols('s')\nf1 = (37*s + 300)/((s + 2)*(s**2 + 6*s + 5))\nf2 = (37*s + 300)/((s + 2)*(s**2 + 5.9999*s + 5))\nprint(f1.apart(s))\nprint(f2.apart(s))\n```\n\nOutput:\n\n```\n115/(12*(s + 5)) - 226/(3*(s + 2))\n+ 263/(4*(s + 1))\n\n56.3919214863551*(0.222666679803344*s + 1.0)/(0.166669444490742*s**2 + 1.0*s + 0.833347222453708) \n- 37.6691779451963/(0.5*s + 1.0)\n```\n"
+}

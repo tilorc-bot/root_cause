@@ -1,0 +1,16 @@
+{
+  "number": 13338,
+  "title": "Very large Polynomials multiplication",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "polys"
+  ],
+  "created_at": "2017-09-23T12:39:38Z",
+  "updated_at": "2019-02-28T01:08:19Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/13338",
+  "body": "I need to multiply 2 very large multivariate polynomials P and Q.\n\nThey have 16 variables x1,...x16 and around 2^30 monoms.\n\nWe can write P = sum(i=0..2^32 pi.x1^di1.x2^di2...x16^di16\n\nAll the coefficients pi are less than 64.\nAll the powers dij are less than 32.\n\n\nThe naive polynomial multiplication would do this in O(n^2) which would clearly be difficult to achieve without large computation resources.\n\nWhile using the FFT trick, it can be done in O(n.log(n)) which makes the problem tractable and an almost standard PC.\nI tried to use sympy for this but the polynomial definition would take forever...\n\nWould you have an idea on how I could tacle this problem ?\n\nThanks"
+}

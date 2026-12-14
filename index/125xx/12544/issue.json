@@ -1,0 +1,15 @@
+{
+  "number": 12544,
+  "title": "Sum(cos(1/n) - 1, (n, 1, oo)).is_convergent() returns false",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2017-04-15T13:19:24Z",
+  "updated_at": "2020-05-16T18:31:49Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/12544",
+  "body": "The following code\n\n```\nn = Symbol('n')\nexpr = cos(1/n) - 1\nprint(Sum(expr, (n, 1, oo)).is_convergent())\n\n```\nreturns `False`. This is not correct. Indeed this series has the same behavior of `Sum(1/n**2)`, which is convergent."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 5334,
+  "title": "Default order of hints to dsolve()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2011-03-26T08:34:19Z",
+  "updated_at": "2020-03-07T00:33:05Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/5334",
+  "body": "The default order of hints to dsolve() is given by the allhints variable in ode.py.  Here is an excerpt from the code:\n```\n# This is a list of hints in the order that they should be applied.  That means\n# that, in general, hints earlier in the list should produce simpler results\n# than those later for ODEs that fit both.  This is just based on my own\n# empirical observations, so if you find that *in general*, a hint later in\n# the list is better than one before it, fell free to modify the list.  Note\n# however that you can easily override the hint used in dsolve() for a specific ODE\n# (see the docstring).  In general, \"_Integral\" hints should be grouped\n# at the end of the list, unless there is a method that returns an unevaluatable\n# integral most of the time (which should surely go near the end of the list\n# anyway).\n# \"default\", \"all\", \"best\", and \"all_Integral\" meta-hints should not be\n# included in this list, but \"_best\" and \"_Integral\" hints should be included.\nallhints = (\"separable\", \"1st_exact\", \"1st_linear\", \"Bernoulli\",\n\"1st_homogeneous_coeff_best\", \"1st_homogeneous_coeff_subs_indep_div_dep\",\n\"1st_homogeneous_coeff_subs_dep_div_indep\", \"nth_linear_constant_coeff_homogeneous\",\n\"nth_linear_constant_coeff_undetermined_coefficients\",\n\"nth_linear_constant_coeff_variation_of_parameters\",\n\"Liouville\", \"separable_Integral\", \"1st_exact_Integral\", \"1st_linear_Integral\",\n\"Bernoulli_Integral\", \"1st_homogeneous_coeff_subs_indep_div_dep_Integral\",\n\"1st_homogeneous_coeff_subs_dep_div_indep_Integral\",\n\"nth_linear_constant_coeff_variation_of_parameters_Integral\",\n\"Liouville_Integral\")\n```\nI think the 1st_linear and Bernoulli hints should come before separable and 1st_exact, since they always return solution that are solved for f(x)."
+}

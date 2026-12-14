@@ -1,0 +1,15 @@
+{
+  "number": 13050,
+  "title": "degree of number that is hidden zero",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2017-07-27T03:16:00Z",
+  "updated_at": "2019-03-05T02:49:26Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/13050",
+  "body": "I'm not sure why it is important that `degree(Poly(0, x), x)` be `-oo` but `degree(Poly(1, x), x)` be 0 but I suppose there is some rationale. If there is, then more care should be taken to handle cases where a number is not known to be 0 or not:\n\n```\n>>> p = cos(1)**2+sin(1)**2-1\n>>> Poly(p, x).degree()\n0\n>>> Poly(0, x).degree()\n-oo\n```\n\nPerhaps this should be returned instead: `Piecewise((-oo, Eq(-1 + cos(1)**2 + sin(1)**2, 0)), (0, True))`"
+}

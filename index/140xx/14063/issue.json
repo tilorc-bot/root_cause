@@ -1,0 +1,15 @@
+{
+  "number": 14063,
+  "title": "Codegen: float type and float functions in c",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.codegen"
+  ],
+  "created_at": "2018-02-01T17:15:00Z",
+  "updated_at": "2018-03-16T15:13:34Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/14063",
+  "body": "To get codegen to use float types AND float functions in c I had to do the following:\n\n```python\nfrom sympy.utilities.codegen import codegen, get_code_generator, default_datatypes\nfrom sympy.codegen.ast import real, float32\n\ncg = get_code_generator('c', project='example', standard='c99') #note project must be specified here\ncg.printer.type_aliases[real] = float32 #makes the functions correct (cosf instead of cos)\ndefault_datatypes[\"float\"].cname = \"float\" #makes the data-type correct (float instead of double)\n\ncodegen(\n       \tfunctions,\n\tprefix=\"demo\",\n       \tto_files=True,\n\tcode_gen=cg\n       \t)\n```\n\nIs this the \"right\" way go about this? Could this be an option on codegen to save someone else the pain i the future?\n\nUnrelated rant:\nNo offence to anyone but I found the code to be very convoluted and hard to follow. Figuring this out took me several hours...more likely a personal problem but whew that was annoying."
+}

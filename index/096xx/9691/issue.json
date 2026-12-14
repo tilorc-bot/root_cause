@@ -1,0 +1,16 @@
+{
+  "number": 9691,
+  "title": "allow set of timeout when solving expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "Uncategorised"
+  ],
+  "created_at": "2015-07-18T06:44:55Z",
+  "updated_at": "2024-04-04T16:10:00Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/9691",
+  "body": "I'm currently developing a plugin to allow sympy support inside searx: asciimoo/searx#384.\n\nThe Problem is that this is a web application, and queries like `solve(Eq(cos(x)^2+sin(2*x+pi),tan(1)),x)` are able to DDOS searx instances. To solve this we need a clear way to set a a timeout for calculations.\n\nFor example, SymPy Gamma has the same issue: http://gamma.sympy.org/input/?i=solve%28Eq%28-sin%282*x%29+%2B+cos%28x%29**2%2Ctan%281%29%29%2C+x%29\n"
+}

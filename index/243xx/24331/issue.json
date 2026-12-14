@@ -1,0 +1,15 @@
+{
+  "number": 24331,
+  "title": "Limit of log(z) as z goes to 0 with z complex returns '-oo' instead of 'zoo'",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "limits"
+  ],
+  "created_at": "2022-11-30T23:40:22Z",
+  "updated_at": "2022-12-13T12:48:40Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/24331",
+  "body": "```\nimport sympy as s\nz = s.Symbol('z', complex=True)\n\nstr(s.limit(s.log(z), z, 0))\n```\nOutput is `'-oo'`, it should be `-zoo`. It seems like the assumption is not handled (properly).\n\n```\nimport sympy as s\nz = s.Symbol('z', infinite=True)\n\nstr(s.limit(s.log(z), z, 0))\n```\nreturns `'zoo'`."
+}

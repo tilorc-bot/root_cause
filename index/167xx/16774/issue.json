@@ -1,0 +1,15 @@
+{
+  "number": 16774,
+  "title": "square proportion match has no result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2019-05-03T11:27:50Z",
+  "updated_at": "2019-05-03T18:51:05Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/16774",
+  "body": "```python\n>>> a = Symbol('a')\n>>> a1, b1, c1, d1, a2, b2, c2, d2, c, d, k, p, g, q = symbols('a1 b1 c1 d1 a2 b2 c2 d2 c d k p g q', cls=Wild, exclude=[a])\n>>> solve = (4*a + 3)/(5*a + 12) - (2*a + 9)/(a + 4)\n>>> solve.match((a*a1 + b1)/(a*c1 + d1) + (a*a2 + b2)/(a*c2 + d2))\n```\nreturn None result.\n\nP.S. Add this case to unit tests."
+}

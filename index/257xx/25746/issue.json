@@ -1,0 +1,16 @@
+{
+  "number": 25746,
+  "title": "Sympy stuck on an integral",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "integrals"
+  ],
+  "created_at": "2023-09-29T20:27:01Z",
+  "updated_at": "2023-09-30T11:09:42Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/25746",
+  "body": "Sympy (v. 1.12) gets stuck when calculating this integral\n\n```\nf = sp.sin(4*t)/(2 - sp.cos(2*t)**2)\nsp.integrate(f, (t, sp.Rational(1, 2)*sp.pi, sp.pi))\n``` \n\nHowever it gives the correct result, $0$, of this very similar integral in few seconds\n\n ```\nf = sp.sin(2*t)/(2 - sp.cos(t)**2)\nsp.integrate(f, (t, sp.pi, 2*sp.pi))\n``` "
+}

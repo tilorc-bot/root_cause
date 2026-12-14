@@ -1,0 +1,17 @@
+{
+  "number": 22248,
+  "title": "solve running forever",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "floats",
+    "solvers.solve"
+  ],
+  "created_at": "2021-10-10T05:47:51Z",
+  "updated_at": "2021-10-10T11:13:59Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/22248",
+  "body": "from fractions import Fraction\nfrom pprint import pprint\nfrom sympy import *\nimport numpy as np\n\nx = symbols('x')\n\ng = 9.81; y0 =100;  v0 = 55; m = 80; c = 15\ny = y0 + (m / c) * (v0 + ((m * g) / c)) * (1 - exp(- (c / m) * x)) - ((m * g) / c) * x\nprint('Equation:')\nprint(y)\n\nOutput:\n\nEquation:\n-52.32*x + 672.373333333333 - 572.373333333333*exp(-0.1875*x)\n\nWhen I try to solve this using solve, the program runs forever and don't stop, without any error message.\n\nsolve(y)\n\n\n\n\n"
+}

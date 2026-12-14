@@ -1,0 +1,15 @@
+{
+  "number": 12069,
+  "title": "Two problems with use sets: high cpu time and incorrect answer",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2017-01-20T04:26:01Z",
+  "updated_at": "2019-06-04T00:25:23Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/12069",
+  "body": "Dev version:\n\n```python\nfrom sympy import *\na, b, c, d, e, f, p, q = symbols('a b c d e f p q')\nU = FiniteSet(a, b, c, d, e, f, p, q)\nA = FiniteSet(a, c, e, p)\nB = FiniteSet(b, d, f, p)\nC = FiniteSet(a, d, f, q)\n\nNegative = lambda v: U - v\n\nIntersection((A), (B), (C)) + Negative(Negative((A)) - Negative((B) + (C))) - Intersection((C), Negative((A)), Negative((B)))\n```\n\n```\n{a, b, c, d, e, f, p} U Intersection({a, b, c, d, e, f, p}, Intersection({a, c, e, p}, {d, f} U Intersection({b}, {q})) \\ {q}) U Intersection({a, c, e, p}, Intersection({d, f}, Intersection({a, c, e, p}, {d, f} U Intersection({b}, {q})) \\ Intersection({d, f}, {a, c, e})) U Intersection({b}, {q}, Intersection({a, c, e, p}, {d, f} U Intersection({b}, {q})) \\ Intersection({d, f}, {a, c, e}))) \\ {q}\n\n```\n\nMay be the problem concentrated in intersection code:\n\n```python\n>>> Intersection((A), (B), (C))\nIntersection({a, c, e, p}, {d, f} U Intersection({b}, {q}))\n\n%timeit Intersection((A), (B), (C))\n1 loop, best of 3: 13.4 s per loop\n\n>>> A.intersection(B)\n{p} U Intersection({a, c, e}, {b, d, f})\n>>>\n```"
+}

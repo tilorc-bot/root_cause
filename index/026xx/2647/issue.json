@@ -1,0 +1,15 @@
+{
+  "number": 2647,
+  "title": "Matrix.simplify() does not return self, breaks chain of methods",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2013-12-02T21:28:21Z",
+  "updated_at": "2019-04-28T19:36:59Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/2647",
+  "body": "As the method `.simplify()` of Expressions return the expression itself, it's fairly straightforward to do things like this:\n\n```\nexpr.collect(x).simplify().expand()\n```\n\nHowever, for matrices `.simplify()` does not return `self` so it prevents me from chaining methods. In interactive mode, for example, I need an extra variable to show a simplified matrix. In case there is not a specific purpose for this method to behave like this in this particular case, I suggest that it is consistent with other objects in SymPy.\n"
+}

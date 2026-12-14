@@ -1,0 +1,18 @@
+{
+  "number": 22487,
+  "title": "[integrals] Wrong result for Integral((cos(x**2)-cos(x))/x**2, (x, -oo, oo))",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Wrong Result",
+    "integrals",
+    "integrals.definite",
+    "integrals.meijerg"
+  ],
+  "created_at": "2021-11-13T16:37:39Z",
+  "updated_at": "2026-09-05T18:20:40Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/22487",
+  "body": "<img width=\"462\" alt=\"Screenshot 2021-11-13 at 17 28 54\" src=\"https://user-images.githubusercontent.com/2843147/141651374-5b71b611-565b-45d5-b3b0-3f4870c0b471.png\">\n\nSymPy 1.9\n<img width=\"574\" alt=\"Screenshot 2021-11-13 at 17 35 47\" src=\"https://user-images.githubusercontent.com/2843147/141651568-2380a2e3-871d-4242-be17-d99b8002b105.png\">\n\n\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 23286,
+  "title": "LaTeX spacing around brackets is off",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing.latex"
+  ],
+  "created_at": "2022-03-24T17:25:31Z",
+  "updated_at": "2022-04-02T19:39:29Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/23286",
+  "body": "```python\n>>> from sympy import *\n>>> print(printing.latex(sin(3)))\n\\sin{\\left(3 \\right)}\n```\nIf we now put this into LaTeX:\n```latex\n\\documentclass{article}\n\\begin{document}\n\\[\\sin(3)\\] % comparison\n\\[\\sin{\\left(3 \\right)}\\]\n\\end{document}\n```\nwe get this output:\n![test](https://i.imgur.com/rOgpiIP.png)\nThere is too much space between ‘sin’ and the brackets. [This is caused by `\\left` and `\\right`.](https://tex.stackexchange.com/a/173740/200616) There are some possible solutions discussed [here](https://tex.stackexchange.com/questions/2607/spacing-around-left-and-right/2610#2610). Without extra packages, the most feasible is probably to replace all `\\left(`s with `\\mathopen{}\\left(`s and all `\\right)`s with `\\right)\\mathclose{}`s (and the same with other bracket types). This makes the LaTeX source less human-readable, but it may be possible to mitigate this it by not using automatic bracket sizing in some cases where it is known to be unnecessary."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 22239,
+  "title": "test that function with interactive code examples has an EXAMPLES header",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing"
+  ],
+  "created_at": "2021-10-08T23:25:58Z",
+  "updated_at": "2021-10-08T23:52:02Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/22239",
+  "body": "* I just happened to notice that a function with no EXAMPLES header did not have its docstring code examples checked. (It also didn't have any preceding text so I am not sure which condition lead to the code being skipped. This is something we should check for in the code tests: that if a function has examples it has whatever header it needs to make sure the tests get run.\n\n* I also recently fixed some uses of `unchanged` which did not have an `assert` before them; that is something else that could be checked: that use of `unchanged` is preceded by `assert`."
+}

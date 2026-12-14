@@ -1,0 +1,16 @@
+{
+  "number": 15589,
+  "title": "nsimplify with tolerance doesn’t work with functions with numerical arguments",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "floats",
+    "simplify"
+  ],
+  "created_at": "2018-12-05T14:29:57Z",
+  "updated_at": "2019-02-10T01:01:57Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/15589",
+  "body": "Consider the following example:\n\n``` Python\n\nimport sympy\nf = sympy.Function(\"f\")\nx = sympy.Symbol(\"x\")\nassert sympy.nsimplify(1e-16*x   ,tolerance=1e-10) == 0\nassert sympy.nsimplify(1e-16*f(x),tolerance=1e-10) == 0\nassert sympy.nsimplify(1e-16*f(0),tolerance=1e-10) == 0\n```\n\nOnly the last assertion fails – which it shouldn’t unless I am completely mistaken."
+}

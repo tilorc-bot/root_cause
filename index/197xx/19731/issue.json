@@ -1,0 +1,15 @@
+{
+  "number": 19731,
+  "title": "radsimp does not correctly rationalize cubic roots",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-07-09T17:59:33Z",
+  "updated_at": "2020-07-12T10:16:30Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19731",
+  "body": "```\n>>> from sympy import *\n>>> radsimp(1/(sqrt(2) + cbrt(3)))\n(-3**(1/3) + sqrt(2))/(2 - 3**(2/3))\n```\nThe documentation says that it rationalizes the denominator, it's not really 'rationalizing' because there is still a cubic root in the denominator.\n\nI think that `rad_rationalize` does not also work with cubic roots and it hangs. Although I have not read the code carefully yet, I'd suspect that a careless use of the formula `a**2 - b**2` for cubic roots could have caused the infinite loop.\n\nAlthough I think that there are more elegant formulas for rationalizing n'th roots or a linear combination of powers of n'th roots \nhttps://www.jstor.org/stable/10.4169/math.mag.88.2.121?seq=1\nI still don't believe that those formulas are foolhardy for symbolic computation (what happens if sympy is not able to figure out `cbrt(2*sqrt(6) + 5)` is a power of `cbrt(sqrt(2) + sqrt(3))` or such)\n\nAnd I've though about the fallback strategy like below which gives stupidly large amount of multiplications, but can be guaranteed to succeed rationalizing everything.\n\n1. Lift every terms into same n'th roots\n  ![image](https://user-images.githubusercontent.com/34944973/87072818-645d4980-c257-11ea-9d60-520b56a00f63.png)\n  ![image](https://user-images.githubusercontent.com/34944973/87072799-5b6c7800-c257-11ea-9d31-a61c6a9ac602.png)\n\n2. Rationalize by multiplying the numerator and denominator\n  ![image](https://user-images.githubusercontent.com/34944973/87072410-a76aed00-c256-11ea-881b-29f355c90bfe.png)\n\n3. For nested radicals, if the topmost process is applied, it can strip off one level and the same procedure\n  ![image](https://user-images.githubusercontent.com/34944973/87072921-88208f80-c257-11ea-9888-def0462e3290.png)\n\nAnd although I can't give any proof about this (It may be mathematically wrong or not)\nAt least I have tested this with SymPy that this formula works in scalable way, regardless of some radical terms are power of other terms or `n` is prime, composite or not.\n```\nfrom sympy import *\n\nn = 4\nw = exp(-I*2*pi/n)\n\na1, a2, a3 = symbols('a_1, a_2, a_3', rational=True)\nb1, b2, b3 = symbols('b_1, b_2, b_3', integer=True)\nexpr = root(a1, n) + root(a2, n)*w**b2 + root(a3, n)*w**b3\nexpr = Product(expr, (b2, 0, n-1))\nexpr = Product(expr, (b3, 0, n-1))\n\ndisplay(expr)\ndisplay(expr.rewrite(cos).doit().expand())\n```"
+}

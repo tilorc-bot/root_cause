@@ -1,0 +1,15 @@
+{
+  "number": 30581,
+  "title": "limit(exp(LambertW(x)), x, oo) incorrectly gives 1, should clearly be +infinity",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2026-09-24T19:59:15Z",
+  "updated_at": "2026-10-11T12:27:41Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30581",
+  "body": "This gives an incorrect result. Given that LambertW(x)->+infinity as x->+infinity, exp(LambertW(x)) should also go to +infinity.\n```\nPython 3.11.15 (main, Mar  3 2026, 00:52:57) [Clang 21.0.0 (clang-2100.0.123.102)] on darwin\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\n>>> from sympy import *\n>>> x = symbols('x')\n>>> limit(exp(LambertW(x)), x, oo)\n1\n>>> __version__\n'1.14.0'\n```"
+}

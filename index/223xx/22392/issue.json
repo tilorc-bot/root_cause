@@ -1,0 +1,15 @@
+{
+  "number": 22392,
+  "title": "latex includes extra parens around complex denominator of fraction",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing.latex"
+  ],
+  "created_at": "2021-10-31T03:41:20Z",
+  "updated_at": "2023-09-12T18:10:18Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/22392",
+  "body": "```python\n>>> e = parse_latex(r'\\frac{\\sqrt{\\left(\\frac{x}{y}\\right)}}{\\sqrt{\\left(\\frac{y}{x}\\right)}}')\nANTLR runtime and generated code versions disagree: 4.9.2!=4.7.2\nANTLR runtime and generated code versions disagree: 4.9.2!=4.7.2\n>>> e\nsqrt(x/y)/(sqrt(y/x))  <-- compare this with last line below\n>>> e.args\n(sqrt(x/y), 1/(sqrt(y/x)))\n>>> e.func(*e.args)\nsqrt(x/y)/sqrt(y/x)\n```\nparsing `\\frac{a}{b}` is fine but `\\frac{a}{\\frac{b}{c}}` will show the issue, too."
+}

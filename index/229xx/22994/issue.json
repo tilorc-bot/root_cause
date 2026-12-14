@@ -1,0 +1,15 @@
+{
+  "number": 22994,
+  "title": "Lobb and Delannoy Combinatorial Numbers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "combinatorics"
+  ],
+  "created_at": "2022-02-02T11:25:56Z",
+  "updated_at": "2026-01-14T20:20:16Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/22994",
+  "body": "I would like to add the Lobb Number and Delannoy Number to the combinatorial module. More on them here -\n[Lobb Number](https://en.wikipedia.org/wiki/Lobb_number)\n[Delannoy Number](https://en.wikipedia.org/wiki/Delannoy_number)"
+}

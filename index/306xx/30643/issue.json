@@ -1,0 +1,13 @@
+{
+  "number": 30643,
+  "title": "infinitesimals() returns non-symmetries for first order ODEs nonlinear in y', and checkinfsol() confirms them",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-10-01T13:57:44Z",
+  "updated_at": "2026-10-08T07:12:42Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/30643",
+  "body": "For a first order ODE of degree >= 2 in y', `infinitesimals` solves for y' and keeps one root (`h = sol[0]`, `sympy/solvers/ode/lie_group.py:258`), and `checkinfsol` does the same (`sympy/solvers/ode/ode.py`, around line 2855). The returned generators are then symmetries of one branch, not of the equation.\n\n```python\nfrom sympy import Function, symbols, diff, factor\nfrom sympy.solvers.ode.lie_group import infinitesimals\nfrom sympy.solvers.ode import checkinfsol\n\nx = symbols('x')\ny = Function('y')(x)\neq = y*diff(y, x)**2 - (y - x)*diff(y, x) - x       # Kamke 1.471\nprint(factor(eq))           # (x + y*y')*(y' - 1)\ninf = infinitesimals(eq, y)\nprint(inf)                  # [{xi(x, y(x)): 0, eta(x, y(x)): 1}]\nprint(checkinfsol(eq, inf, y))   # [(True, 0)]\n```\n\nThe solutions are the lines y = x + c and the circles x**2 + y**2 = c. The translation y -> y + e (xi = 0, eta = 1) maps the lines to lines but a circle to a shifted circle, which is not a solution, so it is not a symmetry of the equation. Independent check: with F(x, y, p) = y p**2 - (y - x) p - x, the prolonged generator applied to F is not divisible by F (`prem(X(F), F, p) != 0`).\n\nComparing SymPy's generators for Kamke's first order equations (chapters 1 and 2) with the determining equations of the whole equation, 22 of 23 disagreements are equations of degree 2 to 6 in y'.\n"
+}

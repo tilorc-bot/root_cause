@@ -1,0 +1,16 @@
+{
+  "number": 30517,
+  "title": "Performance issue in Poly.discriminant() over composite domains",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "Performance",
+    "polys"
+  ],
+  "created_at": "2026-09-15T12:08:54Z",
+  "updated_at": "2026-12-05T20:36:19Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/30517",
+  "body": "**Enviroment** SymPy version: 1.14 dev. Tested with python-flint installed.\n\n\nSymPy sometimes takes very long time to compute the discriminant of a (low-degree, e.g., quadratic or cubic) polynomial in a composite domain. Consider the following example. It generates a multivariate polynomial of degree `(3, 3, 3, d)` with respect to `(x, y, z, w)`, and then considers it as a univariate polynomial in `w`. Thus the resulting polynomial is on `ZZ[x, y, z]`. \n\nTwo methods are used and compared:\n1. Compute the discriminant for generic coefficients and then substitute the actual polynomial coefficients.\n2. Call `poly.discriminant()` directly.\n\n```python\nfrom random import randint, seed\nfrom itertools import product\nfrom sympy import Poly, symbols, QQ\nfrom time import perf_counter\ndef randpoly(gens, ds, inf=-100, sup=100):\n    return Poly({k: randint(inf, sup) for k in\n        product(*[range(d+1) for d in ds])}, *gens)\n# seed(0)\nfor d in [2, 3]:\n    poly = randpoly(symbols('x y z w'),(3,3,3,d)).as_poly(symbols('w'))\n    t0 = perf_counter()\n    disc1 = Poly(symbols(f'a:{d+1}'), symbols('x')).discriminant()\n    disc1 = disc1.xreplace(dict(zip(symbols(f'a:{d+1}'), poly.all_coeffs())))\n    disc1 = QQ[symbols('x y z')](disc1)\n    disc1 = disc1.parent().to_sympy(disc1)\n    t1 = perf_counter()\n    print(f'degree {d}, method 1, time: {t1 - t0}') # fast\n    t0 = perf_counter()\n    disc2 = poly.discriminant()\n    t1 = perf_counter()\n    print(f'degree {d}, method 2, time: {t1 - t0}') # slow\n    print('diff =', disc1-disc2) # == 0\n```\n\nOn my computer, the above gives\n```\ndegree 2, method 1, time: 0.03362850000848994\ndegree 2, method 2, time: 1.2406258000410162\ndiff = 0\ndegree 3, method 1, time: 0.3299261999782175\ndegree 3, method 2, time: 114.58903769997414\ndiff = 0\n```\nThe current `.discriminant()` method (method 2) is much slower than using the discriminant formula (method 1) in these examples, which I think should be improved."
+}

@@ -1,0 +1,16 @@
+{
+  "number": 14122,
+  "title": "[Enhancement] assert_raise_message utility in sympy",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "utilities"
+  ],
+  "created_at": "2018-02-08T18:08:00Z",
+  "updated_at": "2018-02-10T07:35:58Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14122",
+  "body": "Currently when we write test cases in sympy, the errors raising is asserted simply with `raises` which is good.\n\nI think we can also have an enhanced version of it, `assert_raise_message` which (as the name suggests) actually checks that the output error message is exactly the same as expected.\n```\nSignature: assert_raise_message(exceptions, message, function, *args, **kwargs)\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14266,
+  "title": "Cayley-Hamilton theorem",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2018-02-18T22:25:37Z",
+  "updated_at": "2019-02-26T02:53:21Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14266",
+  "body": "Would it be worthwhile implementing the Cayley-Hamilton theorem, would it help in calculating powers of matrices which cannot be diagonalized"
+}

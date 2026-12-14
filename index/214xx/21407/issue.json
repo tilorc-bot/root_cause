@@ -1,0 +1,15 @@
+{
+  "number": 21407,
+  "title": "SetExpr/AccumBounds compute powers of the same",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2021-04-30T18:03:13Z",
+  "updated_at": "2021-06-13T07:14:16Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/21407",
+  "body": "There is no handling of `other` being an AccumBounds so the default of (-oo,oo) is returned for \n```python\n>>> AccumBounds(1,2)**AccumBounds(1,3)\nAccumBounds(-oo, oo)  <-- should be (1, 8)?\n```\nWhen trying this with SetExpr I am not sure how to get the max or min and `inf` and `sup` don't work:\n```python\n>>> SetExpr(Interval(1,2))**SetExpr(Interval(2,3))\nSetExpr(ImageSet(Lambda((x, y), x**y), Interval(1, 2), Interval(2, 3)))\n```\n"
+}

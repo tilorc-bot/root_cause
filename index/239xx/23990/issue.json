@@ -1,0 +1,15 @@
+{
+  "number": 23990,
+  "title": "Distinction between total and partial derivative missing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2022-08-29T23:09:14Z",
+  "updated_at": "2025-04-01T13:11:55Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/23990",
+  "body": "As reported in https://stackoverflow.com/questions/73426255/why-does-substitution-into-a-sympy-derivative-only-partly-work/73426691#73426691, the following code introduces a dummy variable in the result:\n```\nfrom sympy import *\nc = Symbol('c')\na = Function('a')(c)\nb = Function('b')(c)\nV = Function('V')\nprint(diff(V(a,b,c),c))\n```\nreturns:\n`Derivative(V(a(c), b(c), c), a(c))*Derivative(a(c), c) + Derivative(V(a(c), b(c), c), b(c))*Derivative(b(c), c) + Subs(Derivative(V(a(c), b(c), _xi_3), _xi_3), _xi_3, c)`\nThis is because the last term should be $\\frac{\\partial V(a,b,c)}{\\partial c}$, but `Derivative(V(a,b,c), c)` would express a total, not partial derivative. It seems that a way to distinguish between total and partial derivative in this notation is missing. The introduction of the dummy variable makes substitution into the result awkward, as discussed in stackoverflow."
+}

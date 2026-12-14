@@ -1,0 +1,16 @@
+{
+  "number": 26102,
+  "title": "Confusing result for a Gaussian integral",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.definite",
+    "integrals.meijerg"
+  ],
+  "created_at": "2024-01-21T00:09:53Z",
+  "updated_at": "2024-01-23T18:56:52Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/26102",
+  "body": "Hello,\n```\nvar(\"x,z,z0\", real=True) ; var(\"zR\", positive=True)\nint_x  = lambda u: simplify(integrate(u, (x,-oo, oo)))\nI1 = int_x(abs(exp(-I/2 * x**2 / (I*zR + z)))**2)                   # Result is fine\nI2 = int_x(abs(exp(-I/2 * x**2 / (I*zR + (z-z0))))**2)              # Result is confusing\n```\nIntegral I2 the same thing as I1, but the result given by Sympy is very different and confusing.\nIs there a way to obtain a simple result for I2?"
+}

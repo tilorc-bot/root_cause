@@ -1,0 +1,13 @@
+{
+  "number": 27580,
+  "title": "sp.diff() gives incorrect result when expression contains non-commuting operators",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-02-10T14:08:39Z",
+  "updated_at": "2025-02-11T13:34:42Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/27580",
+  "body": "```\nfrom __future__ import annotations\n\nimport sympy as sp\nfrom sympy.physics.secondquant import CreateBoson, Dagger\n\nt = sp.Symbol(\"t\")\nalpha = sp.Symbol(\"alpha\")\na = CreateBoson(0)\nA = alpha * a + Dagger(alpha * a)\n\nexpA = sp.exp(A)  # Exponential of non-commutative operator A\nderivative = sp.diff(expA, alpha)  # Compute derivative\n\n# e^{\\alpha {b^\\dagger_{0}} - \\overline{\\alpha} b_{0}} \\left(- \\frac{d}{d \\alpha} \\overline{\\alpha} b_{0} + {b^\\dagger_{0}}\\right)\nsp.print_latex(derivative)\n```\n\nThis result is wrong - since a and a^Dagger are non-commuting operators. If diff() does not support operators, then it should fail rather than produce the incorrect result"
+}

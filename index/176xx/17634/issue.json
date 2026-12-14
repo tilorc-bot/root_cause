@@ -1,0 +1,15 @@
+{
+  "number": 17634,
+  "title": "polynom division with refine",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2019-09-19T17:06:28Z",
+  "updated_at": "2021-01-18T07:21:53Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/17634",
+  "body": "I tried to do some simplification (on [live.sympy.org](https://live.sympy.org/)) with `refine`, but couldn't get it to work. It seems to boil down to this:\n```\nrefine((1-x**2)/(1-x),Q.real(x))\n```\ngives back `(1-x**2)/(1-x)`,    \nwhile\n```\nsimplify((1-x**2)/(1-x))\n```\ncorrectly simplifies it to `x+1`.\n\nMaybe I'm just not understanding this correctly, as I'm relatively new to sympy - but shouldn't refine also simplify that expression?\n\nI want to use `refine` because I actually have expressions of the form\n```\nrefine(sqrt(1-x**2)/sqrt(1-x), Q.positive(1-x) & Q.positive(1-x**2))\n```\nwhere I don't think I can use `simplify`, because I can't tell sympy, that the root is positive."
+}

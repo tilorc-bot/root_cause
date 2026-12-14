@@ -1,0 +1,15 @@
+{
+  "number": 24753,
+  "title": "solve(And(... looks for imaginary part of an integer treated as extended_real",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.solve"
+  ],
+  "created_at": "2023-02-21T08:37:20Z",
+  "updated_at": "2023-02-23T19:34:08Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/24753",
+  "body": "Code to generate error (sympy 1.11.1 :\n```from sympy import *\nx = Symbol('x', integer=True)\nsolutions = solve(And(-3 <= x + 5, x + 5 <= 8), x)\n```\n\nError message:\n/lib/python3.9/site-packages/sympy/solvers/solvers.py:946, in solve(f, *symbols, **flags)\n    944 freei = f[i].free_symbols\n    945 if freei and all(s.is_extended_real or s.is_imaginary for s in freei):\n--> 946     fr, fi = f[i].as_real_imag()\n    947     # accept as long as new re, im, arg or atan2 are not introduced\n    948     had = f[i].atoms(re, im, arg, atan2)\n\nAttributeError: 'And' object has no attribute 'as_real_imag'.\n\n\n\nAnd when I look at `x.assumptions0`, it has x as 'extended_real': True:\n\n{'integer': True,\n 'algebraic': True,\n 'infinite': False,\n 'imaginary': False,\n 'finite': True,\n 'irrational': False,\n 'extended_real': True,\n 'noninteger': False,\n 'hermitian': True,\n 'rational': True,\n 'complex': True,\n 'transcendental': False,\n 'real': True,\n 'commutative': True}"
+}

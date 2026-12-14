@@ -1,0 +1,15 @@
+{
+  "number": 27748,
+  "title": "```ask(Q.noninteger(x), Q.integer(x))``` returns ```None``` Instead of ```False```",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2025-03-13T06:52:28Z",
+  "updated_at": "2025-03-31T01:07:50Z",
+  "closed_at": null,
+  "comments": 16,
+  "url": "https://github.com/sympy/sympy/issues/27748",
+  "body": "**Description**\nWhen querying ```ask(Q.noninteger(x), Q.integer(x))```, the expected result is ```False```, since an integer cannot be non-integer. However, SymPy currently returns ```None```.\n\n**Minimal Example**\n```\nfrom sympy import symbols, Q, ask\n\nx = symbols('x', integer=True)\nprint(ask(Q.noninteger(x), Q.integer(x)))  # Expected: False, Got: None\n```\n\n**Expected Behavior**\nSince x is explicitly declared as an integer (Q.integer(x)), Q.noninteger(x) should return ```False```.\n\n**Actual Behavior**\nThe function currently returns ```None```.\n\n**Possible Cause**\nThe issue occurs because ```Q.noninteger``` is being determined via predicates rather than being handled appropriately through handlers.\nAs can be seen with the below lines:\nhttps://github.com/sympy/sympy/blob/6ad5ad51ba075bea167d46854ad8a0ed7679e441/sympy/assumptions/ask.py#L77-L80\n\n"
+}

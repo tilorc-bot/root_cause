@@ -1,0 +1,15 @@
+{
+  "number": 19163,
+  "title": "Checking the equality of two inequalities gives an erroneous result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-04-21T16:17:12Z",
+  "updated_at": "2020-04-23T10:35:35Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/19163",
+  "body": "The code:\n\n```python\na, b = sp.symbols('a, b', real=True, positive=True)\n((-a+b) > 0) == ((a-b) < 0)\n```\n\nGives a `False` result, tough both inequalities have the same result, so it should be `True`."
+}

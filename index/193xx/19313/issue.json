@@ -1,0 +1,17 @@
+{
+  "number": 19313,
+  "title": "Include physical variables, equations and associated tools from essm",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "external",
+    "physics.units"
+  ],
+  "created_at": "2020-05-14T09:22:23Z",
+  "updated_at": "2021-09-02T11:58:58Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19313",
+  "body": "As suggested by @asmeurer in https://github.com/sympy/sympy/issues/14741#issuecomment-627634169 , here is a separate issue to incorporate [essm](https://github.com/environmentalscience/essm/tree/master/essm) or the main components thereof, in sympy. This would create a `Variable` and an `Equation` class designed to deal with physical variables and equations, performing automated dimension checking whenever an equation is defined. A wealth of functionalities related to dimensional analysis, assumption and dependency tracking between equations, plotting etc. are already included and under active development. See the documentation for further details or https://github.com/environmentalscience/essm/blob/master/docs/examples/api_features.ipynb for examples of key features. \n\nHere is a simple use example:\n```python\nclass R_mol(Variable):\n    \"\"\"Molar gas constant.\"\"\"\n    unit = joule/(kelvin*mole)\n    latex_name = 'R_{mol}'\n    default = 8.314472\n\nclass P_g(Variable):\n    \"\"\"Pressure of gas.\"\"\"\n    unit = pascal\n\nclass V_g(Variable):\n    \"\"\"Volume of gas.\"\"\"\n    unit = meter ** 3\n\nclass T_g(Variable):\n    \"\"\"Temperature of gas.\"\"\"\n    unit = kelvin\n\nclass eq_ideal_gas_law(Equation):\n    \"\"\"Ideal gas law.\"\"\"    \n    expr = Eq(P_g*V_g, n_g*R_mol*T_g)\n```\nEach variable is now treated as a sympy symbol, but with additional information attached to it, such as a docstring, unit, default value etc., which can be returned by typing e.g. `R_mol.definition.unit`. The Equation is a sympy equality, also with a docstring and with a guarantee that the dimensions are consistent on both sides when substituting standard units for the variables. \n\n\n"
+}

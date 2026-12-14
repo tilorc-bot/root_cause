@@ -1,0 +1,15 @@
+{
+  "number": 21884,
+  "title": "Adopt NEP 29 - Python support",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Uncategorised"
+  ],
+  "created_at": "2021-08-16T23:36:46Z",
+  "updated_at": "2023-05-23T20:27:45Z",
+  "closed_at": null,
+  "comments": 37,
+  "url": "https://github.com/sympy/sympy/issues/21884",
+  "body": "Should SymPY adopt NEP 29?\nhttps://numpy.org/neps/nep-0029-deprecation_policy.html\n\nIt prescribes a policy for how long to support different Python versions (and numpy versions) for the scientific Python ecosystem. The relevant part for SymPy is just how long to support a given version of Python.\n\nAdopting NEP 29 would mean dropping support for Python 3.6 in the next SymPy release (it could be removed from CI right now).\n\nThe main advantage in adopting NEP 29 as I see it is just that it means there is a clearly written support policy. If that policy is problematic then there can be a broader discussion than just SymPy but otherwise I think it makes sense for SymPy to synchronise with related projects.\n\n"
+}

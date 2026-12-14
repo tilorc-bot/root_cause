@@ -1,0 +1,15 @@
+{
+  "number": 10318,
+  "title": "request: new function rectangular matrix determinant",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2015-12-26T03:47:53Z",
+  "updated_at": "2016-01-14T00:25:58Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/10318",
+  "body": "Hi all, first happy day.\n\nWell i wanna request this new function to sympy, i don't use python but i works with octave and symbolic package, it uses sympy (layer octave/sympy).\n\nwell i know strict talking non-square matrix don't have determinant but actually it have a solution with some conditions (columns>=rows) and with the jacobian interpretation, one of the reazon to why i think it should be implemented is, ppl don't use if don't see it or don't know it exist, so although can be very easy formula i think can help here.\n\nformula:\n\n```\ndet(m)=det(m*m')^(1/2)\nConditions: Columns=>Rows, Always Positive Solution (or think it as absolute value)\nm' transpose of m\n```\n\nWell with jacobian interpretation i mean the result its the representation of the space betwen vectors, ex, if we have 2 vectors in 3 dimentions, both can be rotated to two dimentions and recalculated the determinant to get the space, this is a simplification of that, its very ussefull and a super advantaje its it works with multi-dimentional equations, actually we use cross option to get this, but it have this limitations (3 dims), now a practical example (in octave and without complex nmbers)(det funcion overloaded with up formula, call it as you like):\n\nThis is to get the area of an sphere, we make the matrix with the differencials.\n\n```\nsyms r a b\nx=r*sin(a)*cos(b)\ny=r*sin(a)*sin(b)\nz=r*cos(a)\nu=[diff(x, a) diff(y, a) diff(z, a);diff(x, b) diff(y, b) diff(z, b)]\nu = (sym 2×3 matrix)\n\n  ⎡r⋅cos(a)⋅cos(b)   r⋅sin(b)⋅cos(a)  -r⋅sin(a)⎤\n  ⎢                                            ⎥\n  ⎣-r⋅sin(a)⋅sin(b)  r⋅sin(a)⋅cos(b)      0    ⎦\n\n#last line is [0 0 0] diff on constant r\noctave:58> simplify(det(u))\nwarning: Using rat() heuristics for double-precision input (is this what you wanted?)\nwarning: called from\n    sym at line 221 column 7\n    detm at line 5 column 2\nans = (sym)\n\n     ____________\n    ╱  4    2    \n  ╲╱  r ⋅sin (a) \n```\n\nAs you can see you get the same value of the the normal jacobian calculation and this method.\n\nDocs:\nhttps://en.wikipedia.org/wiki/Determinant\ncheck Volume and Jacobian determinant\n\nhttps://www.math.uchicago.edu/~may/VIGRE/VIGRE2007/REUPapers/FINALAPP/Peng.pdf\n\nCya.\n"
+}

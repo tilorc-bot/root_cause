@@ -1,0 +1,15 @@
+{
+  "number": 20079,
+  "title": "Zipf's law/ Zipf distribution",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2020-09-13T19:55:46Z",
+  "updated_at": "2021-02-16T00:13:27Z",
+  "closed_at": null,
+  "comments": 31,
+  "url": "https://github.com/sympy/sympy/issues/20079",
+  "body": "Zipf's law is an empirical law formulated using mathematical statistics that refers to the fact that many types of data studied in the physical and social sciences can be approximated with a Zipfian distribution, one of a family of related discrete power-law probability distributions. **Zipf distribution is related to the zeta distribution but is not identical.**\n\nread more about this over here:-\nhttps://en.wikipedia.org/wiki/Zipf%27s_law\n\nNow the Zipf law also uses harmonic number to compute its `PDF, MGF, and CF` so it's really necessary to add functionality for harmonic number if it is not already available in sympy something like this can be used:-\n```\n# harmonic number required to compute pdf for zipf's distribution/ zip law\ndef harmonic_number(n, m):\n    number = S.Zero\n    if n >= S.One and m >= S.Zero:\n        number = harmonic_number(n-1, m) + (1/ n**m)\n    return number\n```\n\nmoving on further its pdf can also be computed like:-\n```\ndef pdf(k, s, N):\n    if s >= S.Zero and N >= S.One:\n        return (1/ k**s) / (harmonic_number(N, s))\n```\n\nall of this then further be compiled in a separate class for `zipf distribution` along with its related functionalities.\nand also I guess its good to add under sympy specifically in `drv_types` as it is identical to zeta distribution."
+}

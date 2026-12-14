@@ -1,0 +1,15 @@
+{
+  "number": 25819,
+  "title": "ValueError: Rational Solution doesn't exist when solve differential equation: `Derivative(y(x), x) - (12*x + y(x)**2 + 8*y(x))/x`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2023-10-21T18:06:50Z",
+  "updated_at": "2023-10-21T22:07:41Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25819",
+  "body": "```python\nfrom sympy import Derivative, Function, Symbol\nx = Symbol('x')\ny = Function('y')\nfrom sympy import Derivative, Function, Symbol, dsolve\ndsolve(Derivative(y(x), x) - (12*x + y(x)**2 + 8*y(x))/x, y(x))\n\n```\n\nthe error:\n\n```python\nTraceback (most recent call last):\n\n  File \"sympy/solvers/ode/ode.py\", line 640, in dsolve\n    return _helper_simplify(eq, hint, hints, simplify, ics=ics)\n  File \"sympy/solvers/ode/ode.py\", line 669, in _helper_simplify\n    sols = solvefunc.get_general_solution()\n  File \"sympy/solvers/ode/single.py\", line 283, in get_general_solution\n    return self._get_general_solution(simplify_flag=simplify)\n  File \"sympy/solvers/ode/single.py\", line 1043, in _get_general_solution\n    return solve_riccati(fx, x, b0, b1, b2, gensol=True)\n  File \"sympy/solvers/ode/riccati.py\", line 827, in solve_riccati\n    raise ValueError(\"Rational Solution doesn't exist\")\nValueError: Rational Solution doesn't exist\n\n```"
+}

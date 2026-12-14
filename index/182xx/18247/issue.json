@@ -1,0 +1,15 @@
+{
+  "number": 18247,
+  "title": "Problems with the y-axis in  sympy.plot",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "plotting"
+  ],
+  "created_at": "2020-01-06T14:16:10Z",
+  "updated_at": "2023-03-15T17:26:00Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/18247",
+  "body": "```py\nfrom sympy import symbols\nfrom sympy.plotting import plot\nsymbols('y')\nexp= y**2+8\nplot(exp, (y, -5, 5))\n```\nGives\n![image](https://user-images.githubusercontent.com/44469195/71823112-ca91c580-3096-11ea-92c4-917564eaa952.png)\nHere it would be nice, to have the y axis cross the 0, because the 20 looks a little untidy.\nI tried it to solve it with `axis_center`\n```py\nfrom sympy import symbols\nfrom sympy.plotting import plot\nsymbols('y')\nexp= y**2+8\nplot(exp, (y, -5, 5), axis_center= (0,0))\n```\nHowever, here the y-axis does not reach until 0.\n![image](https://user-images.githubusercontent.com/44469195/71823150-db423b80-3096-11ea-99f8-81483ed67aac.png)\nMaybe a bug :thinking: "
+}

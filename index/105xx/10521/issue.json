@@ -1,0 +1,16 @@
+{
+  "number": 10521,
+  "title": "MatrixSymbol and MatrixSlice have no row_join and col_join",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices",
+    "matrices.expressions"
+  ],
+  "created_at": "2016-02-03T20:25:16Z",
+  "updated_at": "2019-03-20T21:03:34Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/10521",
+  "body": "The row_join and col_join methods do not work on a MatrixSymbol and for slices taken from it (of type MatrixSlice).\nThis prevents a function written with those methods for the Matrix type to be reused on a MatrixSymbol.\n"
+}

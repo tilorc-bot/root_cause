@@ -1,0 +1,18 @@
+{
+  "number": 5544,
+  "title": "Function to automatically generate timing plots",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "Performance",
+    "Uncategorised",
+    "imported"
+  ],
+  "created_at": "2011-06-03T14:03:58Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/5544",
+  "body": "See https://groups.google.com/d/msg/sympy/W4LbzPiehXU/H5qgB_RI_OwJ .  Quote:\n\n\" It would be nice to have a function, call it timings_graph() or something, that acts similar to the timed() function.  You just pass it some lists of source code that you want to plot (or maybe multiple lists for multiple lines), a list of x-axis values, and other information like axes labels, and it would just create a plot like this.  It would be great way to look at asymptotic behavior and to compare multiple implementations.  We could put it in utilities/timeutils.py.  It would be useful to me to compare risch_integrate() and integrate(), for example.\"\n\nSomething like at https://github.com/mattpap/masters-thesis/blob/master/bench/bench.py only more automated.\n\nOriginal issue for #5544: http://code.google.com/p/sympy/issues/detail?id=2445\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

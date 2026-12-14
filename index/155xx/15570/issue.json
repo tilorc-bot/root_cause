@@ -1,0 +1,15 @@
+{
+  "number": 15570,
+  "title": "Derivative of Order objects is not valid",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "series"
+  ],
+  "created_at": "2018-11-30T01:31:34Z",
+  "updated_at": "2020-05-22T18:08:16Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/15570",
+  "body": "This is incorrect: \n```\n>>> x = symbols('x')\n>>> O(x**2).diff(x)\nO(x)\n```\nIf an expression is `O(x**2)`, we do not know anything about its derivative. It should be unevaluated. "
+}

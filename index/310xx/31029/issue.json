@@ -1,0 +1,13 @@
+{
+  "number": 31029,
+  "title": "`integrate(1/(x*sqrt(1 - log(x)**2)), (x, 1, E))`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-11-10T14:56:17Z",
+  "updated_at": "2026-11-13T18:19:17Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/31029",
+  "body": "sympy commit hash: 6f70679a48996f0bfe872b504e2d1345e3e3e73b (current master)\n\n---\n\n```python\nIn [1]: x = symbols('x')\n\nIn [2]: print(integrate(1/(x*sqrt(1 - log(x)**2)), (x, 1, E)))\nIntegral(1/(x*sqrt(-(log(x) - 1)*(log(x) + 1))), (x, 1, E))\n```\n\n---\n\nExpected result = `pi/2`\n\n---\n\n```math\n\\begin{aligned}\n&\\text{Let }u=\\ln x,\\quad \\frac{du}{dx}=\\frac{1}{x} \\\\\n&\\int_{1}^{e}\\frac{dx}{x\\sqrt{1-(\\ln x)^2}}=\\int_{0}^{1}\\frac{du}{\\sqrt{1-u^2}}=\\frac{\\pi}{2}\n\\end{aligned}\n```\n\n"
+}

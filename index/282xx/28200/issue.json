@@ -1,0 +1,13 @@
+{
+  "number": 28200,
+  "title": "Constructing modulus of summation takes forever! and very large recursive stack!",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-07-01T22:24:20Z",
+  "updated_at": "2025-07-01T22:24:20Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/28200",
+  "body": "repo\n```\nimport sympy as sp\nimport sys\n\n# Increase recursion limit\nsys.setrecursionlimit(10000000)\n# Create symbols\na = sp.symbols('a1:200')\nexpression = sum(a)\nb = expression*192 % 213\n```"
+}

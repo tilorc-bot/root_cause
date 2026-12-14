@@ -1,0 +1,16 @@
+{
+  "number": 7621,
+  "title": "solve complex valued LSE",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers",
+    "solvers.solve"
+  ],
+  "created_at": "2014-06-20T19:36:37Z",
+  "updated_at": "2020-03-08T00:37:05Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7621",
+  "body": "``` py\nfrom sympy import Eq, solve, symbols\nfrom IPython.display import display_latex\n\nn1, n2, A, B, C, D = symbols('n_1, n_2, A, B, C, D', real=True)\nt11, t12, t21, t22 = symbols('t_11, t_12, t_21, t_22', complex=True) # 4 components of a complex valued 2x2 matrix\ne1, e2 = symbols('e_1, e_2,', complex=True)\n\neq1 = Eq(A * e1 + B / e1,\n         C * e2 + D / e2)\neq2 = Eq(n1 * (A * e1 - B / e1), \n         n2 * (C * e2 - D / e2))\neq3 = Eq(C, t11 * A + t12 * B)\neq4 = Eq(D, t21 * A + t22 * B)\n\ndisplay_latex(eq1)\ndisplay_latex(eq2)\ndisplay_latex(eq3)\ndisplay_latex(eq4)\n```\n\n![screenshot-1](https://cloud.githubusercontent.com/assets/206581/3344962/a6208344-f8b1-11e3-8e38-fa3b873d0692.png)\n\nThe goal is to determine all components of the matrix T: `(t11, t12, t21, t22)`. It is required that the components T must not depend on `A,B,C,D`.\n\n``` py\nsolve([eq1, eq2, eq3, eq4], t11, t12, t21, t22) \n#outputs\n{t_11: (-B*t_12 + C)/A, t_21: (-B*t_22 + D)/A}\n#expected output\n{t_11: 1/2 * (1 + n1/n2) *e1/e2, t_22: ....} # solution must not contain [A,B,C,D]\n```\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 13609,
+  "title": "Weird issue.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.definite"
+  ],
+  "created_at": "2017-11-15T06:06:56Z",
+  "updated_at": "2017-11-22T19:56:33Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/13609",
+  "body": "The code \n```\n(-I*Integral(2*I*pi*exp(6*I*pi*t)/(exp(2*I*pi*t) - 1/2), (t, 0, 1))/(2*pi)).doit()\n```\nshould, according to Cauchy's integral formula, yield 1/4. Numerical calculation respects this answer, but symbolic calculation returns 0.\n\n### EDIT 1\nIt seems that when we take the first half of the range values of `t`,\n`l1 = (-I*Integral(2*I*pi*exp(6*I*pi*t)/(exp(2*I*pi*t) - 1/2), (t, 0, 1/2))/(2*pi))`\nwe have that this portion of the curve is correct. If we take the second half,\n`l2 = (-I*Integral(2*I*pi*exp(6*I*pi*t)/(exp(2*I*pi*t) - 1/2), (t, 0, 1/2))/(2*pi)),`\nwe have that the real part is negated;\n\n```\nfor i in (l2.doit().n(),l2.n(),l1.doit().n(),l1.n()):\n    print(i)\n```\nprints the following:\n\n```\n-0.0625 - 0.163824569905166*I\n0.0625 - 0.163824569905166*I\n0.0625 + 0.163824569905166*I\n0.0625 + 0.163824569905166*I\n```\n### EDIT 2\nThis seems to occur regardless of the algorithm used, with the exception of manual."
+}

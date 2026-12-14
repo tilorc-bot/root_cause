@@ -1,0 +1,16 @@
+{
+  "number": 11502,
+  "title": "Discrete logarithms",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "ntheory",
+    "polys"
+  ],
+  "created_at": "2016-08-11T03:52:02Z",
+  "updated_at": "2019-03-13T22:48:20Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/11502",
+  "body": "Unless I'm missing something, it seems SymPy doesn't offer any way to compute discrete logarithms (i.e. generalized multiplicative order), only the multiplicative order.\n\nFor instance, Mathematica does it via `MultiplicativeOrder[k,n,{r1,r2,…}]`.\nhttp://reference.wolfram.com/language/ref/MultiplicativeOrder.html\n\nWhat I would like to achieve in SymPy is something like:\n\n``` python\n>>> from sympy.ntheory import discrete_log\n>>> discrete_log(65537, 3**10, 3)\n10\n```\n\nand ultimately\n\n``` python\n>>> from sympy.polys.domains import GF\n>>> GF(65537).log(3**10, 3)\n10\n>>> a = GF(65537)(3**11)\n>>> a.log(3)\n11\n```\n\nIf not mistaken, I think this is what Sage implements natively in addition to use bindings to PARI/GP:\n- Trial multiplication\n- Shank's baby-step giant-step\n- Pohlig-Hellman algorithm\n- Pollard's rho algorithm (for logarithm)\n\nThese underlying algorithms would be chosen depending on the input (e.g. subgroup order size, prime order or not, etc). \n\nBefore pushing any code, I would like your feedback.\n\nShould SymPy implement this too?\n\nThanks.\n"
+}

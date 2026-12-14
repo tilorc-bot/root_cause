@@ -1,0 +1,15 @@
+{
+  "number": 19797,
+  "title": "Weird thing is Pow",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2020-07-18T13:27:42Z",
+  "updated_at": "2020-07-26T05:59:36Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/19797",
+  "body": "```\nz = Symbol('z', real=True)\n(z**2)**x\n```\n\nIt is automatically rewritten as `abs(z)**(2x)`. How to avoid it? And is absolute value necessary here?"
+}

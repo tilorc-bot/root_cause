@@ -1,0 +1,15 @@
+{
+  "number": 10924,
+  "title": "Trying to solve initial value problem for dsolve gives maximum recursion depth exceeded",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2016-03-29T13:46:13Z",
+  "updated_at": "2020-03-05T00:42:31Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/10924",
+  "body": "OK.\nSo, I have this commands, last of which is given RuntimeError:\n`from sympy.abc import x`\n`from sympy import *`\n`y=Function('y')(x)`\n`eq = -2*x*y + (3*x**2 - 2*y**2)*Derivative(y, x)`\n`solution=dsolve(eq)[0]`\n`solve(solution.subs({x: 0, y:1}), [Symbol('C1')],dict=True)`\n\nOdd enough, because if I debugged this and saw expression for solution.subs({x: 0, y:1}).\nIf I enter it in Sympy directly, it works.\n\nAny ideas?\n"
+}

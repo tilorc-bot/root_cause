@@ -1,0 +1,15 @@
+{
+  "number": 21517,
+  "title": "`parse_latex` introduces unnecessary factor of -1",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing.latex"
+  ],
+  "created_at": "2021-05-24T22:15:30Z",
+  "updated_at": "2023-09-12T18:16:32Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21517",
+  "body": "```python\n>>> from symyp.parsing.latex import parse_latex\n>>> srepr(parse_latex('1 - 2*(x + 1))'))\n\"Add(Integer(1), Mul(Integer(-1), Integer(2), Add(Symbol('x'), Integer(1))))\"\n>>> srepr(parse_latex('-3.14'))\n\"Mul(Integer(-1), Float('3.1400000000000001', precision=53))\"\n```\n\nThe solution to the first expression would involve using `_keep_coeff(S.NegativeOne, mul)` in a `convert_mul` routine that is similar to the `convert_add` routine.\n\nThe solution to the second issue involves \n```diff\ndiff --git a/sympy/parsing/latex/_parse_latex_antlr.py b/sympy/parsing/latex/_parse_latex_antlr.py\nindex ca50b4958a..2e4a45ad20 100644\n--- a/sympy/parsing/latex/_parse_latex_antlr.py\n+++ b/sympy/parsing/latex/_parse_latex_antlr.py\n@@ -164,11 +164,8 @@ def convert_unary(unary):\n         return convert_unary(nested_unary)\n     elif unary.SUB():\n         numabs = convert_unary(nested_unary)\n-        if numabs == 1:\n-            # Use Integer(-1) instead of Mul(-1, 1)\n-            return -numabs\n-        else:\n-            return sympy.Mul(-1, convert_unary(nested_unary), evaluate=False)\n+        # Use Integer(-n) instead of Mul(-1, n)\n+        return -numabs\n     elif postfix:\n         return convert_postfix_list(postfix)\n```"
+}

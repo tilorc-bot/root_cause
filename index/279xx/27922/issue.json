@@ -1,0 +1,18 @@
+{
+  "number": 27922,
+  "title": "parse_latex method without evaluating will cause an error",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "evaluate",
+    "parsing",
+    "parsing.latex",
+    "unevaluated"
+  ],
+  "created_at": "2025-04-09T11:30:59Z",
+  "updated_at": "2025-04-09T11:43:16Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/27922",
+  "body": "The code to reproduce the error is as follows:\n\n```python3\n\nfrom sympy import evaluate\nfrom sympy.parsing.latex import parse_latex\n\nwith evaluate(False):\n    r = parse_latex(r\"a = 42 + 1\")\n```\n\n```\nTraceback (most recent call last):\n  File \"/sympy/my/test.py\", line 7, in <module>\n    r = parse_latex(r\"a = 42 + 1\")\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/sympy/sympy/parsing/latex/__init__.py\", line 194, in parse_latex\n    _latex = import_module(\n             ^^^^^^^^^^^^^^\n  File \"/sympy/sympy/external/importtools.py\", line 145, in import_module\n    mod = __import__(module, **import_kwargs)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/sympy/sympy/parsing/latex/_parse_latex_antlr.py\", line 8, in <module>\n    from sympy.physics.quantum.state import Bra, Ket\n  File \"/sympy/sympy/physics/__init__.py\", line 5, in <module>\n    from . import units\n  File \"/sympy/sympy/physics/units/__init__.py\", line 215, in <module>\n    from .systems import (\n  File \"/sympy/sympy/physics/units/systems/__init__.py\", line 4, in <module>\n    from sympy.physics.units.systems.si import SI\n  File \"/sympy/sympy/physics/units/systems/si.py\", line 130, in <module>\n    SI.set_quantity_dimension(lux, luminous_intensity / length ** 2)\n  File \"/sympy/sympy/physics/units/dimensions.py\", line 53, in set_quantity_dimension\n    raise ValueError(\"expected dimension or 1\")\nValueError: expected dimension or 1\n```\n\nThis is caused by the delayed import：\nhttps://github.com/sympy/sympy/blob/495e45d0681b6c5f39283504a3752a1a7616bca6/sympy/parsing/latex/__init__.py#L194-L196\n\nThe expressions in `sympy/physics/units/systems/si.py` will be constructed in the context where evaluate is set to False.\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 9925,
+  "title": "evaluate=False after substitution/replacement",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2015-09-18T09:16:47Z",
+  "updated_at": "2019-03-20T23:31:46Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/9925",
+  "body": "Some people may wish to use SymPy to represent formulae in non-canonical form.\n\nOrdinary construction of _Mul_, _Add_, and _Pow_ may take the optional parameter _evaluate=False_ to do so.\n\nIt would be useful to add this possibility to _.subs( ... )_, _.replace( ... )_, and _.xreplace( ... )_.\n\nThat is, adding support for such an expression:\n\n```\n>>> expression = x/y\n>>> expression.xreplace({x: x/h, y: y/h})\nx/y\n>>> expression.xreplace({x: x/h, y: y/h}, evaluate=False)\n(x/h)/(y/h)\n```\n\nCurrently, it's possible by object construction:\n\n```\nIn [1]: ;var x,y,h\nOut[1]: (x, y, h)\n\nIn [2]: expr = x/y\n\nIn [3]: expr.xreplace({x:x/h, y:y/h})\nOut[3]: \nx\n-\ny\n\nIn [4]: Mul(x/h, Pow(y/h, -1), evaluate=False)\nOut[4]: \nx h\n-*-\nh y\n\nIn [5]: Mul(x/h, Pow(y/h, -1, evaluate=False), evaluate=False)\nOut[5]: \n/x\\\n|-|\n\\h/\n\n---\n/y\\\n|-| \n\\h/ \n```\n\nA possible application example:\nhttp://stackoverflow.com/questions/32612706/collecting-a-fraction-expression-within-a-larger-fraction-sympy\n"
+}

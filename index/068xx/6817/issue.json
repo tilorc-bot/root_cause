@@ -1,0 +1,17 @@
+{
+  "number": 6817,
+  "title": "py.test without any arguments does not work",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2013-03-28T05:23:11Z",
+  "updated_at": "2021-11-19T00:51:44Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/6817",
+  "body": "```\n$py.test\n==================================================================== test session starts =====================================================================\nplatform darwin -- Python 2.7.3 -- pytest-2.3.4\ncollected 0 items / 1 errors\n\n=========================================================================== ERRORS ===========================================================================\n_____________________________________________________________________ ERROR collecting . _____________________________________________________________________\n/sw/lib/python2.7/site-packages/py/_path/common.py:315: in visit\n>       for x in Visitor(fil, rec, ignore, bf, sort).gen(self):\n/sw/lib/python2.7/site-packages/py/_path/common.py:361: in gen\n>               for p in self.gen(subdir):\n/sw/lib/python2.7/site-packages/py/_path/common.py:351: in gen\n>                   if p.check(dir=1) and (rec is None or rec(p))])\n/sw/lib/python2.7/site-packages/_pytest/main.py:546: in _recurse\n>       ihook.pytest_collect_directory(path=path, parent=self)\n/sw/lib/python2.7/site-packages/_pytest/main.py:156: in call_matching_hooks\n>       plugins = self.config._getmatchingplugins(self.fspath)\n/sw/lib/python2.7/site-packages/_pytest/config.py:319: in _getmatchingplugins\n>       plugins += self._conftest.getconftestmodules(fspath)\n/sw/lib/python2.7/site-packages/_pytest/config.py:214: in getconftestmodules\n>                       clist.append(self.importconftest(conftestpath))\n/sw/lib/python2.7/site-packages/_pytest/config.py:243: in importconftest\n>           self._conftestpath2mod[conftestpath] = mod = conftestpath.pyimport()\n/sw/lib/python2.7/site-packages/py/_path/local.py:551: in pyimport\n>               raise self.ImportMismatchError(modname, modfile, self)\nE               ImportMismatchError: ('sympy.conftest', '/Users/aaronmeurer/Documents/Python/sympy/sympy/sympy/conftest.py', local('/Users/aaronmeurer/Documents/Python/sympy/sympy/py3k-sympy/sympy/conftest.py'))\n                                                                       DO *NOT* COMMIT!\n================================================================== 1 error in 1.49 seconds ===================================================================\n\nIt seems to be confused about which conftest to use between the one in sympy/ and the one in py3k-sympy/.\n```\n\nOriginal issue for #6817: http://code.google.com/p/sympy/issues/detail?id=3718\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

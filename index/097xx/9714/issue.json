@@ -1,0 +1,16 @@
+{
+  "number": 9714,
+  "title": "Since new assumptions `refine` is horribly slow (2000x slower)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "assumptions"
+  ],
+  "created_at": "2015-07-22T08:44:47Z",
+  "updated_at": "2016-04-11T14:49:09Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/9714",
+  "body": "I noticed a dramatic slow-down of `refine` for some work I was doing.\nSo I wrote a benchmark and ran it using the new benchmark suite of SymPy:\nhttps://github.com/sympy/sympy_benchmarks/pull/12\n\nHere are the results:\nhttp://hera.physchem.kth.se/~sympy_asv/refine/#refine.TimeRefine01.time_refine\n\nIt looks as if #2508 is the source of this performance regression.\nHopefully the new assumptions have plenty of room for optimizations...\n\n@asmeurer @certik @debugger22 \n"
+}

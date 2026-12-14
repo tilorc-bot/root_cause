@@ -1,0 +1,17 @@
+{
+  "number": 22462,
+  "title": "coefficients in Bernoulli DE",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "solvers.dsolve",
+    "solvers.solve"
+  ],
+  "created_at": "2021-11-10T23:57:41Z",
+  "updated_at": "2022-01-08T17:16:40Z",
+  "closed_at": null,
+  "comments": 27,
+  "url": "https://github.com/sympy/sympy/issues/22462",
+  "body": "Hello, everyone! \n\nI've ran into problems using Bernoulli equation with certain coefficients. I wanted to solve this equation with `dsolve(de, f(x))`\n```\nde = Eq(f(x).diff(x), 20*f(x)**2 - 500*f(x)/7200)\n```\nbut got stuck on a long executing time. I checked the reduced coefficients\n```\nde = Eq(f(x).diff(x), 2*f(x)**2 - 5*f(x)/7)\n```\nand got this answer:\n```\nEq(x - 7*log(f(x) - 5/14)/5 + 7*log(f(x))/5, C1)\n```\nBy using `classify_ode` I found out that equations aren't completely classified. They aren't classified as 'Bernoulli' so I can't use a hint to point the type manually. I checked all available coefficients from -2 to 2 and it turns out that equations based on some of them aren't classified as Bernoulli equations. \n```\nfrom sympy import *\nf = Function(\"f\")\nx = symbols(\"x\")\nfor i in range(-2,3,1):\n    for j in range(-2,3,1):\n        if i != 0 and j != 0:\n            de = Eq(f(x).diff(x), i*f(x) + j*f(x)**2)\n            if classify_ode(de).count('Bernoulli') == 0:\n                print(de) \n# gives\n#Eq(Derivative(f(x), x), -2*f(x)**2 - 2*f(x))\n#Eq(Derivative(f(x), x), -2*f(x)**2 - f(x))\n#Eq(Derivative(f(x), x), -2*f(x)**2 + f(x))\n#Eq(Derivative(f(x), x), -2*f(x)**2 + 2*f(x))\n```\nUsing `dsolve` leads to the correct answers for this four equations. However changing `-2*f(x)**2` to `-0.5*f(x)**2` leads to incomplete answers.\n\nI am running SymPy 1.9. I checked live version with SymPy 1.5.1 and have similar results, except that the type is classified as Bernoulli and I can manually specify it with `hint='Bernoulli'` and get the right answers.\n\nAny suggestions to solve the initial equation with SymPy 1.9?\n\n Thanks in advance"
+}

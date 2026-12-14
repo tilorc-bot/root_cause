@@ -1,0 +1,15 @@
+{
+  "number": 26972,
+  "title": "WildFunction Causes Argument Loss in Definite Integral Replacement with replace",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2024-08-17T08:19:42Z",
+  "updated_at": "2024-09-14T13:15:46Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/26972",
+  "body": "When using SymPy's `replace` method with `WildFunction` and `Wild` symbols in **definite integrals**, function arguments are sometimes replaced with `_0`, leading to incorrect substitutions. This issue does not occur with **indefinite integrals**, where the function arguments are correctly preserved.\n\n1. **Definite Integral:**\n\n```python\nimport sympy as sp\n\n# Symbols and functions\nbeta = sp.Symbol('\\\\beta')\nx, y = sp.symbols(\"x y\")\np, q = sp.Wild(\"p\"), sp.Wild(\"q\")\nw1, w2 = sp.WildFunction('w1'), sp.WildFunction('w2')\n\n# Define definite integral expression\ndefinite_ex = sp.Integral((x**3) + sp.sin(beta) + sp.cos(y), (y, -sp.oo, sp.oo), x)\n\n# Pattern and replacement\npattern = sp.Integral(p**q + w1 + w2, (y, -sp.oo, sp.oo), x)\nreplacement = sp.Integral(p**q + (w1 * w2), (y, -sp.oo, sp.oo), x)\n\n# Match and replace\nmatched = definite_ex.match(pattern)\nnew_definite_expr = definite_ex.replace(pattern, replacement)\n\nprint(\"Matched parts (Definite Integral):\", matched)\nprint(\"After replacement (Definite Integral):\", new_definite_expr)\n```\n**Expected Behavior:**\nThe arguments of the functions (`y` in this case) should be preserved in both definite and indefinite integrals during the replacement process.\n\n$$ \\int\\int\\limits_{-\\infty}^{\\infty} \\left(x^{3} + \\sin{\\left(\\beta \\right)} \\cos{\\left(y \\right)}\\right)\\ dy\\ dx $$\n\n**Actual Behavior:**\nThe argument of `cos(y)` is replaced with `_0`:\n\n$$ \\int\\int\\limits_{-\\infty}^{\\infty} \\left(x^{3} + \\sin{\\left(\\beta \\right)} \\cos{\\left(_0 \\right)}\\right)\\ dy\\ dx $$\n\n\n2. **Indefinite Integral:**\n\n```python\n# Define indefinite integral expression\nindefinite_ex = sp.Integral((x**3) + sp.sin(beta) + sp.cos(y), y, x)\n\n# Match and replace\nmatched = indefinite_ex.match(pattern)\nnew_indefinite_expr = indefinite_ex.replace(pattern, replacement)\n\nprint(\"Matched parts (Indefinite Integral):\", matched)\nprint(\"After replacement (Indefinite Integral):\", new_indefinite_expr)\n```\n\nfor indefinite integrals it works as expected:\n\n$$ \\iint \\left(x^{3} + \\sin{\\left(\\beta \\right)} + \\cos{\\left(y \\right)}\\right)\\, dy\\, dx $$\n\n\nThis issue seems **specific to definite integrals**, possibly due to how SymPy handles the variable `y` as both a function argument and a differential element. Indefinite integrals do not show this problem.\n\n\n- SymPy version: 1.12\n"
+}

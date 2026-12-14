@@ -1,0 +1,15 @@
+{
+  "number": 15790,
+  "title": "MutableDenseMatrix becomes ImmutableDenseMatrix in printers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2019-01-16T12:45:58Z",
+  "updated_at": "2019-01-29T00:43:39Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/15790",
+  "body": "```\n>>>from sympy import *\n\n>>>A = MutableMatrix([[1, 2], [3, 4]])\n>>>print_ccode(A)\n// Not supported in C:\n// ImmutableDenseMatrix\nMatrix([\n[1, 2],\n[3, 4]])\n\n>>>print_fcode(A)\nC     Not supported in Fortran:\nC     ImmutableDenseMatrix\n      Matrix([\n      [1, 2],\n      [3, 4]])\n```\n\nI think it is because of the mutable matrix becoming immutable matrix after `sympify` https://github.com/sympy/sympy/blob/9d53296873723e7a3a287b7508669f830c300400/sympy/printing/codeprinter.py#L94\n\nAnd #1667 makes sympify to force immutable matrix, regardless of matrix mutablility of matrix\n\nIs it an intended behavior?"
+}

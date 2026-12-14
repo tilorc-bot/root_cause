@@ -1,0 +1,16 @@
+{
+  "number": 21437,
+  "title": "log(Abs)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.sympify",
+    "functions"
+  ],
+  "created_at": "2021-05-06T14:26:41Z",
+  "updated_at": "2021-05-19T23:48:15Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/21437",
+  "body": "`log(Abs)` returns `zoo`, but the argument of `log` is `FunctionClass`."
+}

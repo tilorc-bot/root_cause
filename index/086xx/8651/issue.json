@@ -1,0 +1,16 @@
+{
+  "number": 8651,
+  "title": "x/x is simplified to 1, even if x is not known to be nonzero",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "core"
+  ],
+  "created_at": "2014-12-19T10:15:56Z",
+  "updated_at": "2026-10-27T05:58:12Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/8651",
+  "body": "See this:\n\n``` python\n>>> x = Symbol('x', real=True)\n>>> x/x\n1\n```\n\nI think this behaviour is generally wrong, as we do not know that `x != 0`. This should, in my opinion, stay unevaluated, unless `x.is_nonzero` is `True`. Otherwise, the following two lines, which should return the same value, return different values:\n\n``` python\n>>> (x/x).subs(x, 0)\n1\n>>> x.subs(x, 0)/x.subs(x, 0)\nnan\n```\n"
+}

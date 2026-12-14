@@ -1,0 +1,15 @@
+{
+  "number": 17114,
+  "title": "Integrals slower with assumptions on variables",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2019-06-27T10:33:54Z",
+  "updated_at": "2019-06-29T16:07:03Z",
+  "closed_at": null,
+  "comments": 9,
+  "url": "https://github.com/sympy/sympy/issues/17114",
+  "body": "After #17093 \n```\ntest_issue_14782 - Took 30.243 seconds\ntest_issue_7161 - Took 37.741 seconds\ntest_issue_11876 - Took 67.013 seconds\ntest_W4 - Took 32.775 seconds\ntest_W5 - Took 37.324 seconds\ntest_W3 - Took 37.335 seconds\n```\n\nAll these are pretty simple integrals with numerical bounds, which did not show up among the slowest tests before this.\n\nLooking at \n```\ndef test_issue_14782():\n    f = sqrt(-x**2 + 1)*(-x**2 + x)\n    assert integrate(f, [x, -1, 1]) == - pi / 8\n    assert integrate(f, [x, 0, 1]) == S(1) / 3 - pi / 16\n```\nit is the second integral that takes long time. In fact, all integrals, except W4, has one bound that is 0. Maybe that is a clue.\n\nW4 is rewritten to \n![image](https://user-images.githubusercontent.com/8114497/60259334-51d7d280-98d7-11e9-99c0-967ab97eb699.png)\nwhich avoid any further integration. Removing the abs leads to a very fast (and correct) result.\n\nAny ideas @smichr ?"
+}

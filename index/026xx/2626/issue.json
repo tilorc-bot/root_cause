@@ -1,0 +1,16 @@
+{
+  "number": 2626,
+  "title": "IndexedBase objects ignore constraints",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "tensor"
+  ],
+  "created_at": "2013-11-24T05:01:23Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/2626",
+  "body": "Tested on: sympy 0.7.3\n\nConsider the following code:\n\n```\nfrom sympy import *\nfrom sympy.tensor import IndexedBase\n\ninit_printing()\n\nPsi = Symbol('Psi', complex=True, real=False)\nprint(Psi.is_real)\nprint(Psi.is_complex)\n\nprint\n\nPsi = IndexedBase(Symbol('Psi', complex=True, real=False))\nprint(Psi.is_real)\nprint(Psi.is_complex)\nprint(Psi[0].is_real)\nprint(Psi[0].is_complex)\n```\n\nIts output is\n\n```\nFalse\nTrue\n\nFalse\nFalse\nFalse\nFalse\n```\n\nIn other words, `IndexedBase` objects silently ignore constraints passed to them.\n"
+}

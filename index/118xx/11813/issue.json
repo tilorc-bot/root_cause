@@ -1,0 +1,15 @@
+{
+  "number": 11813,
+  "title": "Sympy can't do this integral?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2016-11-06T00:45:20Z",
+  "updated_at": "2026-08-21T17:45:58Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/11813",
+  "body": "Sympy can't do this integral?\n\n```\n>>> integrate((x-t)**(-1/2)*t,(t,0,x))\nIntegral(t/sqrt(-t + x), (t, 0, x))\n\n>>> integrate((x-t)**(-1/2)*t,(t,0,x))\n  x              \n  /              \n |               \n |      t        \n |  ---------- dt\n |    ________   \n |  \\/ -t + x    \n |               \n/                \n0\n```"
+}

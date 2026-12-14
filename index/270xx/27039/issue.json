@@ -1,0 +1,18 @@
+{
+  "number": 27039,
+  "title": "Unstable integration",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "domainmatrix",
+    "floats",
+    "integrals.heurisch",
+    "solvers.linsolve"
+  ],
+  "created_at": "2024-09-06T10:53:43Z",
+  "updated_at": "2024-09-06T11:14:54Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/27039",
+  "body": "While trying to solve a rather innocent-looking integral, the integrate function serves up different results on consecutive runs.\n\n`\nfrom sympy import *\ninit_printing()\nprint(__version__)         #1.12\n\nx = symbols(\"x\")\nf = sqrt(1 + (0.3*x + 2.7)**2)\n\nprint(integrate(f, (x, 1, 4)))\n`\n\nRunning that code yields different results for the value of the integral on consecutive runs. The correct result seems to be 10.77 but I sometimes get 1.7e+15 or -2.3e-19. I would prefer an error or a warning that something went wrong."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 17600,
+  "title": "Make the properties in the Sphinx documentation look separate from the class docstring",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2019-09-09T20:45:44Z",
+  "updated_at": "2019-09-09T21:48:43Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17600",
+  "body": "For example at https://docs.sympy.org/dev/modules/functions/special.html#sympy.functions.special.hyper.hyper, if you scroll down, it looks like the properties \"ap\", \"argument\", and so on are part of the class docstring. There should be a clearer delineation of where the class docstring ends and the separate docstrings for the properties and methods. \n\nI'm not sure how exactly it should look to make this clearer. Does anyone have any suggestions? Maybe the definition line (the line that says \"class\" or \"properties\" or whatever) should stand out better somehow, so it is clearer that the property is a new definition. \n\nCC @sympy/gsod "
+}

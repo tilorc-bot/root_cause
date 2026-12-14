@@ -1,0 +1,16 @@
+{
+  "number": 20220,
+  "title": "[Suggestion] Change an example in the Documentation Style Guide",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "GSoD"
+  ],
+  "created_at": "2020-10-07T02:09:56Z",
+  "updated_at": "2020-10-08T10:08:39Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/20220",
+  "body": "![image](https://user-images.githubusercontent.com/30147327/95278484-ea485b00-086d-11eb-8115-148ce5291fe3.png)\n\nThe class name for both the chebyshev polynomials is spelled `chebyshevt` and `chebyshevu`, and it is spelled as `Chebyshev` everwhere in the documentation when there is an ambiguity with the t in the spelling.  This example might be confusing or misleading to people that are not completely aware of the implementation. \n\nCan we replace this with a better example?"
+}

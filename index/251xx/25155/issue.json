@@ -1,0 +1,15 @@
+{
+  "number": 25155,
+  "title": "Move to a different release notes system",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Workflow"
+  ],
+  "created_at": "2023-05-19T20:24:16Z",
+  "updated_at": "2024-09-21T22:33:58Z",
+  "closed_at": null,
+  "comments": 44,
+  "url": "https://github.com/sympy/sympy/issues/25155",
+  "body": "We should consider moving from sympy-bot to something that uses GitHub actions for the release notes. The bot is currently having issues https://github.com/sympy/sympy-bot/issues/105, and GitHub actions would be harder to maintain. The main downside is that writing the notes as a file in the repo would be harder, but it might also make people actually write better notes, so that could be a good thing. "
+}

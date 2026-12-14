@@ -1,0 +1,17 @@
+{
+  "number": 25234,
+  "title": "Adjust Scale of Pole Zero Plot for better understanding of poles and zeros",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "physics.control",
+    "plotting"
+  ],
+  "created_at": "2023-06-12T13:07:37Z",
+  "updated_at": "2023-09-07T06:51:43Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25234",
+  "body": "Derived from this [comment](https://github.com/sympy/sympy/pull/25227#discussion_r1225778864) \nConsider a pole zero plot of `(-s -1+(s+1)**2)/(s+1)**3`\n```\n>>> from sympy import *\n>>> from sympy.physics.control import *\n>>> s = Symbol('s')\n>>> tf = TransferFunction(-s-1+(s+1)**2,(s+1)**3,s)\n>>> pole_zero_plot(tf)\n```\n![image](https://github.com/sympy/sympy/assets/90216905/5a787aa7-ce2c-4019-b73f-ba5113fe33ba)\n\n```\n>>> zeros, poles = pole_zero_numerical_data(tf)\n>>> poles\narray([-0.99999606-1.12808332e-05j, -1.00001174+2.23107876e-06j,\n       -0.9999922 +9.04975441e-06j])\n```\nThe plot is misleading because of the 1e-5 range of the imaginary axis. All the poles should be on the real axis line, but there must be some round off error in the imaginary parts.\n\nThis is a possible improvement , suggestions by others are welcome !\n"
+}

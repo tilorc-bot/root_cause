@@ -1,0 +1,16 @@
+{
+  "number": 26772,
+  "title": "different results for the same calculation #intergral # evalf",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Could Close",
+    "integrals"
+  ],
+  "created_at": "2024-07-05T12:10:28Z",
+  "updated_at": "2024-07-05T13:11:26Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26772",
+  "body": "![image](https://github.com/sympy/sympy/assets/137119331/8cb72136-cc4b-424a-9784-762a1a3e69e8)\n"
+}

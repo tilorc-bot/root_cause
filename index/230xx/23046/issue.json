@@ -1,0 +1,15 @@
+{
+  "number": 23046,
+  "title": "throwing away small terms can accumulate into arbitrarily large errors in sp.Add",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core.evalf"
+  ],
+  "created_at": "2022-02-08T18:31:50Z",
+  "updated_at": "2022-02-17T00:45:31Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/23046",
+  "body": "While looking over the code for sympy addition, I noticed there was [an approximation](https://github.com/sympy/sympy/blob/master/sympy/core/evalf.py#L556) where it drops small terms when they are added to large terms, but that it doesn't take into account the number of terms that are dropped, and this seemed like it could accumulate into an arbitrarily inaccurate result. Here is an example\n\nConcretely, it takes a large integer (`large_value = pow(2, 10)`) and adds 1 to it many times (`n_terms = large_value * 100`), so that the correct sum is `large_value + n_terms = 103424`.\n\nBecause sympy doesn't account for the possibility of small terms accumulating, the actual result is just large_value, even though this can be arbitrarily smaller than the correct sum (about a factor of 100 in this example).\n\nI think a simple fix would be to account for the number of terms when deciding the threshold for how small a term needs to be to be dropped, so that, even if all of terms other than the large term being considered where at the threshold (and had the the same sign), the total error would be small enough that it is still okay to drop them.\n\nExample:\n\n```\nimport sympy as sp\n\ndef re_to_float(re):\n    sign, man, exp, bc = re\n    return [1, -1][sign] * man * pow(2, exp)\n\nprec = 1  # Using only 1 bit of precision so it runs faster, but should work for higher precisions, by increasing large_value\nlarge_value = pow(2, 10)\nn_terms = large_value * 100\n\nx = sp.symbols(\"x\")\nlarge = sp.Integer(large_value)\nsmall_terms = [sp.Integer(1) for _ in range(n_terms)]\nexpr = sp.Add(large, *small_terms, evaluate=False).  # with evaluate=True, sp.Add simplifies the input to sp.Integer(103224)\n# This works without evaluate=False, but is slower\n# small_terms = [sp.Sum(1, (x, i, i)) for i in range(n_terms)]  # each term is equal to 1\n# expr = sp.Add(large, *small_terms)\n\nlarge_re, _, _, _ = sp.core.evalf.evalf(large, prec=prec, options={\"strict\": True})\nsum_re, _, _, _ = sp.core.evalf.evalf(expr, prec=prec, options={\"strict\": True})\nprint(f\"large_re: {re_to_float(large_re)}\")\nprint(f\"sum_re: {re_to_float(sum_re)}\")\n```\nThis prints\n```\n1024\n1024\n```\n\nThe expected result is\n```\n1024\n65536\n```\nwhere 65536 is the nearest power of 2 to the exact answer of 103424\n\nEDIT: Fixed typo"
+}

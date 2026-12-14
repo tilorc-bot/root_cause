@@ -1,0 +1,15 @@
+{
+  "number": 8954,
+  "title": "integrate (1/ ( (A + (B-A)/L*x)^4 - C^4  ) ) ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2015-02-06T08:40:10Z",
+  "updated_at": "2018-05-23T22:48:33Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/8954",
+  "body": "Hi,\nI would like to calculate the indefinite integral of this function 1/ ( (A + (B-A)/L*x)^4 - C^4  )  so I typed in python3 shell:\n\nA, B, C, L, T, G, theta, x = sp.symbols('A B C L T G theta x', positive=True, finite=True)\n\nintegrale = sp.integrate( sp.Pow( sp.Pow(A + (B-A)*x/L, 4) - sp.Pow(C,4), -1), x )\n\nBut it gives me this output:\n\n```\nL**4*(I*log(x + (-I*A*C*L/Abs(A - B) - A*L + I*B*C*L/Abs(A - B))/(A - B))/(4*C**3*L**3*Abs(A - B)) - I*log(x + (I*A*C*L/Abs(A - B) - A*L - I*B*C*L/Abs(A - B))/(A - B))/(4*C**3*L**3*Abs(A - B)) + log(x + (-A*C*L/(A - B) - A*L + B*C*L/(A - B))/(A - B))/(4*C**3*L**3*(A - B)) - log(x + (A*C*L/(A - B) - A*L - B*C*L/(A - B))/(A - B))/(4*C**3*L**3*(A - B)))\n```\n\nAs you can see it contains an \"I\", I think that is imaginary constant.\n\nIf I try to calculate the same integral in wolframalpha.com (http://www.wolframalpha.com/input/?i=integrate+%281%2F+%28+%28A+%2B+%28B-A%29%2FL*x%29%5E4+-+C%5E4++%29+%29+) it gives me a \"real\" equations.\n\nThanks\n"
+}

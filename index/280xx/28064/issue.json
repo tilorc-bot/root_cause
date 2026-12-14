@@ -1,0 +1,17 @@
+{
+  "number": 28064,
+  "title": "Unexpected behaviour with float constants within `sp.solve`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "functions",
+    "solvers.solve"
+  ],
+  "created_at": "2025-05-13T11:40:54Z",
+  "updated_at": "2025-05-17T15:35:17Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/28064",
+  "body": "I have setup this very simple system of equations which represent ideal gas behaviour, and I am solving for `hmass` and `smass` as unknowns (enthalpy and entropy). When choosing the value for `R` I ran into issues when using `sp.solve`.\n\n```python\nimport sympy as sp\n\nsmass, hmass, umass, T, p, rhomass = sp.symbols('smass hmass umass T p rhomass')\nunknowns = [T, p, rhomass, umass]\n\ndef compute_specific_heats(R, gamma):\n    cp = R * gamma / (gamma - 1)\n    cv = cp / gamma\n\n    return cp, cv\n\n\ndef define_equations(R, gamma):\n    cp, cv = compute_specific_heats(R, gamma)\n    eq1 = sp.Eq(p, rhomass * R * T)  # Ideal gas law\n    eq2 = sp.Eq(hmass, cp * T)  # Enthalpy\n    eq3 = sp.Eq(umass, cv * T)  # Internal energy\n    eq4 = sp.Eq(smass, cp * sp.log(T) - R * sp.log(p)) # Entropy relation\n\n    return [eq1, eq2, eq3, eq4]\n```\n\nIn particular:\n\n## **This solves the system successfully**\n`R` has a single decimal digit\n```python\nequations = define_equations(R=287.0, gamma=1.4)\nsol = sp.solve(equations, unknowns, dict=True)[0]\n```\n\n## **This leaves the shell hanging silently, with no warnings or errors**\n `R` has three decimal digits\n```python\nequations = define_equations(R=287.078, gamma=1.4)\nsol = sp.solve(equations, unknowns, dict=True)[0]\n```\n\nAm I missing something about how floats are handled? \nUsing other combinations of variables as knowns (e.g. `p` and `T`) raises no issues. The problem seem to arise only when solving for `hmass` (or `umass`) in combination with `smass`.\n\n## Details/steps to reproduce\n- OS: Windows 11\n- Python version: 3.12.10\n- sympy version 1.14.0\n- This problem is repeatable in a clean virtual environment with no other packages installed (only `sympy` and `mpmath`)\n\n"
+}

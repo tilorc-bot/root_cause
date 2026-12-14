@@ -1,0 +1,15 @@
+{
+  "number": 18893,
+  "title": "Disallowing Interval in Sum",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2020-03-17T19:04:26Z",
+  "updated_at": "2020-03-30T07:52:16Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/18893",
+  "body": "Currently, `Sum` accepts `Interval` which is basically meaningless as there are infinite elements which can be given as an input to the function over which summation is performed. \nSee, https://github.com/sympy/sympy/pull/14597 and https://github.com/sympy/sympy/issues/14587 for examples.  "
+}

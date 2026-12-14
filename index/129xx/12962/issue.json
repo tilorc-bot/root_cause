@@ -1,0 +1,15 @@
+{
+  "number": 12962,
+  "title": "Sphinx gallery ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2017-07-13T14:59:43Z",
+  "updated_at": "2017-07-13T14:59:43Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/12962",
+  "body": "Just learned about this library from the SciPy keynote https://sphinx-gallery.readthedocs.io/en/latest/\n\nCould be interesting to write some examples with it, especially for larger use-cases that require scripts rather than just a few lines, like the mechanics module or codegen. "
+}

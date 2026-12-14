@@ -1,0 +1,15 @@
+{
+  "number": 22070,
+  "title": "simplification of cos(arccot(x) is wrong",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2021-09-10T19:13:14Z",
+  "updated_at": "2023-12-11T22:42:36Z",
+  "closed_at": null,
+  "comments": 15,
+  "url": "https://github.com/sympy/sympy/issues/22070",
+  "body": "The simplification of `cos(arccot(x)` is according to [wikipedia](https://en.wikipedia.org/wiki/Inverse_trigonometric_functions#Relationships_between_trigonometric_functions_and_inverse_trigonometric_functions) \n\n```latex\ncos(arccot(x) = x / sqrt{x^2 + 1}\n```\n\nBut Sympy gives\n```latex\ncos(arccot(x) = 1 / sqrt{1/x^2 + 1}\n```\nwhich has a singularity, and problems with the sign for `x < 0`. The difference is shown in the plot below\n\n![image](https://user-images.githubusercontent.com/12700929/132905225-9bed0dc4-b86b-48f2-b863-0f61237c6c7a.png)\n\nCode to reproduce:\n```python\nimport numpy\nimport sympy\nimport matplotlib.pyplot as plt\n\nsym = sympy.cos(sympy.acot(s))\nwiki = s / sympy.sqrt(s**2 + 1)\n\nsym_fct = sympy.lambdify(s, sym)\nwiki_fct = sympy.lambdify(s, wiki)\n\ns_values = numpy.linspace(-4, 4, 100)\n\nfig = plt.figure()\naxis = fig.add_subplot(1, 1, 1)\naxis.plot(s_values, wiki_fct(s_values), label='Wikipedia')\naxis.plot(s_values, sym_fct(s_values), label='Sympy')\naxis.legend()\n\nplt.show()\n```"
+}

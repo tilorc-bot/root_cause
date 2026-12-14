@@ -1,0 +1,15 @@
+{
+  "number": 28637,
+  "title": "`collector.collected_word` drops permutation data for some words",
+  "state": "open",
+  "state_reason": "reopened",
+  "labels": [
+    "combinatorics"
+  ],
+  "created_at": "2025-11-23T15:52:54Z",
+  "updated_at": "2026-12-13T03:10:12Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/28637",
+  "body": "`collector.collected_word` drops permutation data for some words\n## Description\n`collector.collected_word` is supposed to return a collected word representing the same group element as the input. In the polycyclic presentation of `SymmetricGroup(4)`, feeding it certain valid words causes the returned word to represent the identity permutation even though the original word is nontrivial.\n\n```python\nfrom sympy.combinatorics import free_group\nfrom sympy.combinatorics.permutations import Permutation\nfrom sympy.combinatorics.named_groups import SymmetricGroup\n\nG = SymmetricGroup(4)\npc_group = G.polycyclic_group()\ncollector = pc_group.collector\npcgs = collector.pcgs\nF, *gens = free_group(','.join([f'x{i}' for i in range(len(pcgs))]))\n\nword = gens[2] ** -2\n\ndef perm_from_word(w):\n    perm = Permutation()\n    for sym, exp in w.array_form:\n        perm *= pcgs[int(sym.name[1:])] ** exp\n    return perm\n\nword_perm = perm_from_word(word)\ncollected = collector.collected_word(word)\ncol_perm = perm_from_word(collected)\n\nprint(\"word array    :\", word.array_form)       # ((x2, -2),)\nprint(\"collected array:\", collected.array_form) # ()\nprint(\"word perm     :\", word_perm)             # (3)\nprint(\"collected perm:\", col_perm)              # ()\nassert word_perm == col_perm, \"collector dropped permutation information\"\n```\n\n```\nword array    : ((x2, -2),)\ncollected array: ()\nword perm     : (3)\ncollected perm: ()\nTraceback (most recent call last):\n  File \"/data/src/test.py\", line 27, in <module>\n    assert word_perm == col_perm, \"collector dropped permutation information\"\n           ^^^^^^^^^^^^^^^^^^^^^\nAssertionError: collector dropped permutation information\n```\n\n## Sympy versions tested on:\n1.14.0\n\n## Operating systems tested on:\nLinux"
+}

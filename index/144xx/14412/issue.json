@@ -1,0 +1,15 @@
+{
+  "number": 14412,
+  "title": "Sum(binomial(n, m)*sin(m*x)*cos((n-m)*x), (m, 0, n)).doit()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2018-03-07T07:46:36Z",
+  "updated_at": "2021-10-19T06:53:08Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/14412",
+  "body": "```python\n>>> pprint(Sum(binomial(n, m)*sin(m*x)*cos((n-m)*x), (m, 0, n)).doit())\n  n                               \n ____                             \n ╲                                \n  ╲                            ⎛n⎞\n   ╲  sin(m⋅x)⋅cos(x⋅(-m + n))⋅⎜ ⎟\n   ╱                           ⎝m⎠\n  ╱                               \n ╱                                \n ‾‾‾‾                             \nm = 0\n```\n\nSummation simplification using `T(m)` and `T(n-m)` can be helpful, where `T(m)` is the `mth Term` (in the summation).\n\nSolving this by the above simplification, the result should be\n```\n n - 1         \n2     ⋅sin(n⋅x)\n```"
+}

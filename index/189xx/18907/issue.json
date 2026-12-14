@@ -1,0 +1,16 @@
+{
+  "number": 18907,
+  "title": "minpoly based simplify function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys",
+    "simplify"
+  ],
+  "created_at": "2020-03-18T20:31:59Z",
+  "updated_at": "2020-03-26T17:14:44Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/18907",
+  "body": "We should have a simplification function that simplifies algebraic numbers and algebraic functions by using minpoly. It will work well in any case where the expression reduces down to a very simple expression. This has been mentioned in some other issues (search the tracker for \"minpoly\"), but I don't think we have a real issue for it.\n\nIn particular, if the minimal polynomial is linear or constant, then the simplification is obvious. The resulting expression should generally be simpler. For example\n\n```py\n>>> minpoly((sqrt(x)+1)/(sqrt(x)*(x+sqrt(x))), y)\nx*y - 1\n```\n\nThis proves that the expression `(sqrt(x)+1)/(sqrt(x)*(x+sqrt(x)))` is equal to `1/x` (the root of the polynomial `x*y - 1` in `y`).\n\nIf the polynomial has a higher degree it is harder, because you have to make sure you keep the same root. Also the root finding algorithms might not necessarily produce a simpler expression (or even find an expression at all). \n\nIt should be easy to start with something that works for the degree <= 1 case. Then we can expand it to work in the higher degree cases."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 18328,
+  "title": "Add an open with gitpod badge in the readme.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Workflow"
+  ],
+  "created_at": "2020-01-14T05:45:24Z",
+  "updated_at": "2020-01-17T00:37:04Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/18328",
+  "body": "Gitpod launches ready-to-code dev environments for your GitHub or GitLab project with a single click. Thus, having a direct Open with Gitpod badge would be good for the first time contributors and beginners with Sympy."
+}

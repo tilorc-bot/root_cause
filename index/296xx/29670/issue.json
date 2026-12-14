@@ -1,0 +1,15 @@
+{
+  "number": 29670,
+  "title": "Infinite summations containing a parameter",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "concrete"
+  ],
+  "created_at": "2026-04-11T11:08:37Z",
+  "updated_at": "2026-05-05T22:09:43Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/29670",
+  "body": "I'm not sure if I've encountered a bug. It is far more likely that I am missing something, because I am a SymPy newbie (apologies in advance!).\n\nThe following code does not return the expected closed-form expression:\n```\nfrom sympy.abc import n\na = Symbol('a',real=True)\nSum(1/(n**2 + a**2),(n,1,oo)).doit()\n```  \nOn the other hand, if I explicitly substitute the parameter `a` with an internal constant, e.g. `Sum(1/(n**2+exp(1)**2),(n,1,oo)).doit()`, then I get the expected result. Other choices of substitution, e.g. exp(2), exp(pi), etc, also work fine. I could exploit this trick as a work-around, but this seems ridiculous. \n\nI feel like there must be a way to tell SymPy to treat a symbol like an internal constant, but I can't figure out how to do it. Any advice would be much appreciated."
+}

@@ -1,0 +1,17 @@
+{
+  "number": 21058,
+  "title": "Exploiting distributive property when simplifying matrix expressions.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "NonCommutative",
+    "matrices.expressions",
+    "simplify"
+  ],
+  "created_at": "2021-03-08T21:29:21Z",
+  "updated_at": "2021-03-11T23:30:05Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/21058",
+  "body": "When simplifying a scalar expression, SymPy smartly applies the distributive property:\n```\n>>> from sympy.abc import *\n>>> simplify(a*b+a*c)\na*(b + c)\n```\n\nBut it is not the case for matrix expressions:\n```\n>>> M=MatrixSymbol('M', n, n)\n>>> N=MatrixSymbol('N', n, n)\n>>> O=MatrixSymbol('O', n, n)\n>>> simplify(M*N + M*O)\nM*N + M*O\n```\n\nAlthough `factor()` function works:\n```\n>>> factor(M*N + M*O)\nM*(N + O)\n```\n\nReproduced with SymPy 1.7.1."
+}

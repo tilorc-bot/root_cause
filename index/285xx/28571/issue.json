@@ -1,0 +1,13 @@
+{
+  "number": 28571,
+  "title": "`is_monotonic` misclassifies monotonic functions with stationary points",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-11-09T02:58:48Z",
+  "updated_at": "2025-11-10T14:21:10Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/28571",
+  "body": "## Description\n`is_monotonic` should return `True` for functions that are monotonic over the given interval, even if their derivative vanishes at isolated points. Currently, it returns `False` whenever the derivative has a zero inside the interval, misclassifying functions like `x**3`, which is strictly increasing on the entire real line.\n\n```python\nfrom sympy import symbols, Interval, is_increasing, is_monotonic\n\nx = symbols('x')\ninterval = Interval(-10, 10)\n\nprint(is_increasing(x**3, interval))\nprint(is_monotonic(x**3, interval))\n```\n\n```python\nTrue\nFalse\n```\n\nI think both checks should return True. A stationary point at `x=0` does not break monotonicity for `x**3`, so `is_monotonic(x**3, interval)`should not rely solely on derivative roots.\n\n## Sympy versions tested on:\n1.14.0\n\n## Operating systems tested on:\nLinux"
+}

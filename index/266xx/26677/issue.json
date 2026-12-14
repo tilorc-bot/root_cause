@@ -1,0 +1,13 @@
+{
+  "number": 26677,
+  "title": "BUG: inconsistent results while parsing unpaired bracket",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2024-06-06T07:07:29Z",
+  "updated_at": "2024-06-30T13:58:51Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/26677",
+  "body": "```python\nfrom sympy.parsing.latex import parse_latex\n\n# test case 1\nprint(parse_latex(r\"x [ x + 1\"))\nprint(parse_latex(r\"x ( x + 1\"))\n\n# test case 2\nprint(parse_latex(r\"[ x + 1\"))\n```\noutput 1:\n```\nx\nx\n```\n\noutput 2:\n```\nsympy.parsing.latex.errors.LaTeXParsingError: missing ']' at '<EOF>'\n[ x + 1\n~~~~~~~^\n```"
+}

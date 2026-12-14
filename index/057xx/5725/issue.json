@@ -1,0 +1,18 @@
+{
+  "number": 5725,
+  "title": "Piecewise should use a different syntax for \"otherwise\"",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "core",
+    "functions.elementary.piecewise",
+    "imported"
+  ],
+  "created_at": "2011-08-06T10:23:04Z",
+  "updated_at": "2019-04-22T23:53:10Z",
+  "closed_at": null,
+  "comments": 24,
+  "url": "https://github.com/sympy/sympy/issues/5725",
+  "body": "This is something that's been bothering me for a while.  Piecewise has the following syntax (I quote the docstring):\n```\nUsage\n=====\n  Piecewise( (expr,cond), (expr,cond), ... )\n    - Each argument is a 2-tuple defining a expression and condition\n    - The conds are evaluated in turn returning the first that is True.\n      If any of the evaluated conds are not determined explicitly False,\n      e.g. x < 1, the function is returned in symbolic form.\n    - If the function is evaluated at a place where all conditions are False,\n      a ValueError exception will be raised.\n    - Pairs where the cond is explicitly False, will be removed.\n\nExamples\n========\n  >>> from sympy import Piecewise, log\n  >>> from sympy.abc import x\n  >>> f = x**2\n  >>> g = log(x)\n  >>> p = Piecewise( (0, x<-1), (f, x<=1), (g, True))\n  >>> p.subs(x,1)\n  1\n  >>> p.subs(x,5)\n  log(5)\n```\nThe problem is the use of (g, True) for the \"otherwise\" condition.  The problem is that if a conditional reduces to True, then this will be interpreted as an \"otherwise\" condition rather than returning it.  \n```\nIn [7]: Piecewise((f(x), x < 0), (x, 1 > 0))\nOut[7]: \n⎧f(x)  for x < 0\n⎨               \n⎩ x    otherwise\n```\nThis is also inconsistent in that it treats it correctly if only one condition is given:\n```\nIn [6]: Piecewise((x, 1 > 0))\nOut[6]: x\n```\nBut this is just because it looks like an \"otherwise\" condition with no other conditions.  \n\nBy the way, slightly related is issue #5666 .  \n\nUnfortunately, this means breaking the syntax of Piecewise, but I think it should be done, as I'm quite convinced that the current way is wrong.\n\nWhat's a better syntax?  Here's what Maple does:\n```\npiecewise(cond_1, f_1, cond_2, f_2, ..., cond_n, f_n, f_otherwise)\n```\nAlthough their conditions and functions are backwards (I like very much our (expr, cond) syntax), I think that making the last term the otherwise condition might work.\n\nOr another option would be to make the otherwise condition a single element tuple.  This would have the advantage of potentially allowing Piecewise to return a Tuple without syntactical confusion.  \n\nIndeed, I like this second option better.  So let's:\n\n- Allow Piecewise((expr, cond), ..., (otherwise_expr,)) syntax\n- Make Piecewise use the above syntax internally (i.e., for .args)\n- Deprecate Piecewise(expr, cond), ..., (otherwise_expr, True)) syntax\n\nThis should be done before the next release, so we can start a deprecation cycle.\n\nOriginal issue for #5725: http://code.google.com/p/sympy/issues/detail?id=2626\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nReferenced issues: #5666\n"
+}

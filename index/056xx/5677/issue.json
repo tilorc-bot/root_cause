@@ -1,0 +1,17 @@
+{
+  "number": 5677,
+  "title": "integrate(sqrt(2+2*sin(x)), x) does not evaluate",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "integrals"
+  ],
+  "created_at": "2011-07-21T09:23:27Z",
+  "updated_at": "2021-11-19T00:51:40Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/5677",
+  "body": "```\nI'm not sure if this is the right place for this, but I couldn't find a user story area on the main page. I'm using the latest version of sympy from git and python 2.6. I was trying to do the following integral:\n\nIn [8]: integrate(sqrt(2+2*sin(x)), x)\nOut[8]: \n⌠                    \n⎮   ⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽   \n⎮ ╲╱ 2⋅sin(x) + 2  dx\n⌡   \n\nI worked out the solution by hand \nstep 1: multiply by conjugate sqrt(2-2*sin(x))\nstep 2: trig substitution 4*cos(x)**2 = 4 - 4*sin(x)**2\nstep 3: u-substituiton u = 2 - 2*sin(x)  du = -2*cos(x) dx\nAnswer: -2*sqrt(2-2*sin(x)) \n\nand then did the individual integrations to see where it was getting stuck:\n\nIn [7]: integrate(sqrt(2+2*sin(x))*sqrt(2-2*sin(x))/sqrt(2-2*sin(x)), x)\nOut[7]: \n⌠                    \n⎮   ⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽   \n⎮ ╲╱ 2⋅sin(x) + 2  dx\n⌡\nmultiplying by the conjugate is not done automatically and when added manually simplified before it can help at all. It seems like that would be a difficult strategy to implement, but it would be pretty cool if there was a way to do it without slowing everything down to much.\n\nIn [10]: integrate(sqrt(4+4*sin(x)**2)/sqrt(2-2*sin(x)), x)\nIn [11]: integrate(2*sqrt(1-sin(x)**2)/sqrt(2-2*sin(x)), x)\n...these seemed to go into a loop longer than 30 seconds so I killed them with ^C\n\nIn [12]: integrate(2*sqrt(cos(x)**2)/sqrt(2-2*sin(x)), x)\nOut[12]: \n                        ⎽⎽⎽⎽⎽⎽⎽⎽⎽\n     ⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽   ╱    2    \n-2⋅╲╱ -2⋅sin(x) + 2 ⋅╲╱  cos (x) \n─────────────────────────────────\n              cos(x)   \nworked but the simplification strategy ended before the step canceling cos(x)\n\nIn [14]: integrate(2*cos(x)/sqrt(2-2*sin(x)), x)\nOut[14]: \n     ⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽⎽\n-2⋅╲╱ -2⋅sin(x) + 2 \nthis answer matches what I got by hand, but I didn't verify it with maxima (sage) or wolfram alpha because they could not evaluate/ did not evaluate to a sane function.\n```\n\nOriginal issue for #5677: http://code.google.com/p/sympy/issues/detail?id=2578\nOriginal author: https://code.google.com/u/110678740416450144524/\n"
+}

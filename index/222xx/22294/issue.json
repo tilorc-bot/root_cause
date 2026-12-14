@@ -1,0 +1,15 @@
+{
+  "number": 22294,
+  "title": "Bernoulli differential equation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers.dsolve"
+  ],
+  "created_at": "2021-10-16T06:49:34Z",
+  "updated_at": "2021-10-17T16:30:54Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/22294",
+  "body": "Hi! \n\nI have the  new problem with solving Bernoulli equation: \n```\nfrom sympy import *\nfrom IPython.display import display\nx = symbols(\"x\")\ny = Function(\"y\")\ny_ = Derivative(y(x), x)\neq = Eq(y_-y(x), x*y(x)**2)\ndisplay(eq)\ndisplay(dsolve(eq))\neq2 = Eq(y_-y(x), -x*y(x)**2)\ndisplay(eq2)\ndisplay(dsolve(eq2))\n```\nTwo equations are almost the same, but the first one is solved correctly, and the second one is solved only by series decomposition. Again online version of SymPy solves both equations correctly. \n\nRegards, Nikolay"
+}

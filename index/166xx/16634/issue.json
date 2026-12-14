@@ -1,0 +1,16 @@
+{
+  "number": 16634,
+  "title": "Intercept numpy functions instead of failing",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Needs Decision",
+    "external"
+  ],
+  "created_at": "2019-04-12T20:44:08Z",
+  "updated_at": "2019-07-16T23:31:09Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/16634",
+  "body": "The following code snippet raises an exception:\n\n```python\n    import sympy\n    import numpy as np\n    x = sympy.Symbol('x')\n    v1 = sympy.sin(x)\n    v2 = np.sin(x)  # AttributeError: 'Symbol' object has no attribute 'sin'\n    assert v1 == v2\n```\n\nThis can be fixed by implementing `__array_ufunc__`. For example, the following code runs to completion:\n\n```python\n    import sympy\n    import numpy as np\n\n    table = {\n        np.sin: sympy.sin,\n        np.cos: sympy.cos,\n        np.exp: ...\n    }\n    def monkey_patched__array_ufunc__(self, ufunc, method, *inputs, **kwargs):\n        f = table.get(ufunc, None)\n        if f is None:\n            return NotImplemented\n        return f(*inputs, **kwargs)\n    sympy.Symbol.__array_ufunc__ = monkey_patched__array_ufunc__\n\n    x = sympy.Symbol('x')\n    v1 = sympy.sin(x)\n    v2 = np.sin(x)\n    assert v1 == v2\n```\n\n"
+}

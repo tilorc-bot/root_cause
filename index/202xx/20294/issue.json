@@ -1,0 +1,16 @@
+{
+  "number": 20294,
+  "title": "lambdify('scipy') should automatically include NumPy",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "utilities.lambdify"
+  ],
+  "created_at": "2020-10-19T21:01:58Z",
+  "updated_at": "2021-09-17T21:53:00Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/20294",
+  "body": "lambdify(modules='scipy') should be a shorthand for what is currently `lambdify(modules=['numpy', 'scipy'])`. The issue is that scipy contains several functions that are also in NumPy, but as deprecated wrappers (for example, `logical_and`, see https://github.com/sympy/sympy/issues/20292. I think any time someone wants to use SciPy in lambdify they will also want to use NumPy as well, so I don't see any issues with doing this."
+}

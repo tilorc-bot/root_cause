@@ -1,0 +1,17 @@
+{
+  "number": 6525,
+  "title": "Cleanup example notebooks",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Documentation",
+    "imported"
+  ],
+  "created_at": "2012-10-09T06:06:50Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/6525",
+  "body": "```\nWe need to cleanup the example notebooks.  One issue is if we should ship the notebooks with plots with the plots included (if they are too big, then they will just make the git repo and the release tarballs bigger than the need to be).\n\nOnce everything is cleaned up, they should be added to setup.py to be included in the release tarball.\n```\n\nOriginal issue for #6525: http://code.google.com/p/sympy/issues/detail?id=3426\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

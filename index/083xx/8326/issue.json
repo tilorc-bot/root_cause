@@ -1,0 +1,15 @@
+{
+  "number": 8326,
+  "title": "refine won't work on non simple expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2014-10-26T18:48:07Z",
+  "updated_at": "2019-03-24T00:56:43Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/8326",
+  "body": "Perhaps related to #5918\n\n```\nIn [1]: from sympy import symbols\n\nIn [2]: x, y = symbols('x y')\n\nIn [3]: a, b = symbols('a b', positive=True)\n\nIn [4]: from sympy import Q\n\nIn [5]: abs(a + b)\nOut[5]: a + b\n\nIn [6]: abs(x + y).refine(Q.positive(x) & Q.positive(y))\nOut[6]: Abs(x + y)\n\nIn [7]: from sympy import sqrt\n\nIn [8]: sqrt(a ** 2 * b ** 2)\nOut[8]: a*b\n\nIn [9]: sqrt(x ** 2 * y ** 2).refine(Q.positive(x) & Q.positive(y))\nOut[9]: sqrt(x**2*y**2)\n```\n"
+}

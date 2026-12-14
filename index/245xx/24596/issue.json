@@ -1,0 +1,17 @@
+{
+  "number": 24596,
+  "title": "Powers of undefined functions shouldn't print as f^2(x)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing",
+    "printing.latex",
+    "printing.pretty"
+  ],
+  "created_at": "2023-01-25T21:05:18Z",
+  "updated_at": "2023-10-16T22:22:07Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/24596",
+  "body": "This is the current behavior:\n\n```py\n>>> func = Function('func')\n>>> pprint(func(x)**2)\n    2\nfunc (x)\n>>> latex(func(x)**2)\n'\\\\operatorname{func}^{2}{\\\\left(x \\\\right)}\n```\n\nIMO, this notation should only be used for functions where the notation is regularly used, e.g., trig functions. For arbitrary functions, it just makes things harder to scan, or even worse, it may appear mean something different. While it's true that the alternative involves a lot more parentheses, I think it's clearer what it means. We could do `f(x)^2` but that may be ambiguous and itself hard to scan.\n\nThe pretty printer will eventually move the exponent outside, but the LaTeX printer doesn't seem to:\n\n```py\n>>> latex(func(x)**((n+1)/n))\n'\\\\operatorname{func}^{\\\\frac{n + 1}{n}}{\\\\left(x \\\\right)}'\n>>> pprint(func(x)**((n+1)/n))\n         n + 1\n         ─────\n           n\n(func(x))\n```"
+}

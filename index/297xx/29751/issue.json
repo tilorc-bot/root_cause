@@ -1,0 +1,17 @@
+{
+  "number": 29751,
+  "title": "SymPy branch-cut related defect in definite integration of a Beta-type integral",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.definite",
+    "integrals.meijerg"
+  ],
+  "created_at": "2026-05-06T18:08:22Z",
+  "updated_at": "2026-11-13T05:23:09Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/29751",
+  "body": "SymPy branch-cut related defect in definite integration of a Beta-type integral:\n```\nsp.integrate(x**sp.Rational(1, 3) * (1 - x)**sp.Rational(1, 2), (x, 0, 1))\n```\nSymPy gives:\n```\n-2*hyper((-1/3, 3/2), (5/2,), 1)/3\n```\nwhich is numerically negative, even though the integrand is nonnegative on [0,1]. The correct value is:\n```\nsp.beta(sp.Rational(4, 3), sp.Rational(3, 2))\n```\n\nFor reference, Mathematica gives \n```\n(-36*Sqrt[Pi]*Gamma[1/3])/(55*Gamma[-1/6])\n```\nwhich is equivalent to the beta result."
+}

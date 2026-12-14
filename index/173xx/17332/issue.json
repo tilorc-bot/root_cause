@@ -1,0 +1,15 @@
+{
+  "number": 17332,
+  "title": "Matrix singular values should be exactly real numbers",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2019-08-02T22:31:55Z",
+  "updated_at": "2020-09-01T06:40:48Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/17332",
+  "body": "The singular values of a complex matrix are always real. Therefore I would not expect a small imaginary part to be returned in any case. However it does happen with the following example:\n\n```python\nfrom sympy import Matrix, N\n\nm = Matrix(\n    [\n        [1.04880884817015, 0, 0, 0],\n        [0.953462589245592, 0.436931448752652, 0, 0],\n        [0.953462589245592, 0.20806259464412, 0.384212242932273, 0],\n        [0.953462589245592, 0.20806259464412, 0.123939433203959, 0.36367301868042],\n    ]\n)\n\nprint(list(map(N, m.singular_values())))\n```\n\nWhere the output is:\n\n```\n[2.02484567313166 + 0.e-48*I, 0.316227766016839 + 0.e-47*I, 0.316227766016838 - 0.e-47*I, 0.316227766016837 - 0.e-47*I]\n```\n\nI have tried this with sympy 1.4."
+}

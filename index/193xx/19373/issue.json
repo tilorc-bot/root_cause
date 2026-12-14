@@ -1,0 +1,15 @@
+{
+  "number": 19373,
+  "title": "Piecewise and Boolean cause TypeError",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise"
+  ],
+  "created_at": "2020-05-19T22:06:26Z",
+  "updated_at": "2020-05-21T00:06:58Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/19373",
+  "body": "I have two environments, plus I've tried Sympy Live. The old environment has Sympy 1.0.1 installed, and the following code produces the expected result:\n```\n>>> import sympy\n>>> expr = 'Piecewise((True, Eq(a, b)), (c >= d, True))'\n>>> s = sympy.sympify(expr)\n>>> a = sympy.And(s,True)\n>>> print(s)\nPiecewise((True, Eq(a, b)), (c >= d, True))\n```\n\nHowever, on Sympy 1.4 and on Sympy Live (version 1.5.1), it instead throws an exception:\n```\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n  File \"/base/data/home/apps/s~sympy-live-hrd/66.426491309333028408/sympy/sympy/core/operations.py\", line 418, in __new__\n    _args = frozenset(cls._new_args_filter(args))\n  File \"/base/data/home/apps/s~sympy-live-hrd/66.426491309333028408/sympy/sympy/logic/boolalg.py\", line 669, in _new_args_filter\n    args = BooleanFunction.binary_check_and_simplify(*args)\n  File \"/base/data/home/apps/s~sympy-live-hrd/66.426491309333028408/sympy/sympy/logic/boolalg.py\", line 456, in binary_check_and_simplify\n    args = [as_Boolean(i) for i in args]\n  File \"/base/data/home/apps/s~sympy-live-hrd/66.426491309333028408/sympy/sympy/logic/boolalg.py\", line 54, in as_Boolean\n    raise TypeError('expecting bool or Boolean, not `%s`.' % e)\nTypeError: expecting bool or Boolean, not `Piecewise((True, Eq(a, b)), (c >= d, True))`.\n\n```"
+}

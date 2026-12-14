@@ -1,0 +1,15 @@
+{
+  "number": 27551,
+  "title": "Rewriting Pow functions through gruntz can be misleading",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "limits"
+  ],
+  "created_at": "2025-02-03T19:49:02Z",
+  "updated_at": "2025-03-03T16:42:19Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/27551",
+  "body": "`limit(1/(x*sqrt(log(x)**2)), x, 1, dir='-')` gives `-oo` instead of `oo`."
+}

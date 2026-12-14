@@ -1,0 +1,15 @@
+{
+  "number": 13912,
+  "title": "How should re, im, and arg work on polar numbers?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2018-01-13T17:59:59Z",
+  "updated_at": "2019-02-27T00:53:36Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/13912",
+  "body": "After sorting out `Abs(exp_polar(...))` in #13906 I decided to look at `arg` next, and wasn't happy with the outcome:\n```\n>>> arg(exp_polar(4*pi*I))\n-I*log((re(exp_polar(4*I*pi)) + I*im(exp_polar(4*I*pi)))/sqrt(re(exp_polar(4*I*pi))**2 + im(exp_polar(4*I*pi))**2))\n```\nI understand that for ordinary complex numbers  `arg` is the principal branch, valued in (-pi, pi]. But how should it behave with polar numbers? \n\nFor comparison, I considered `log` because it's closely related. For ordinary complex numbers, `log` is also the principal branch, so `arg(z) = im(log(z))` holds for all complex z. For polar numbers, log is unbranched, so `log(exp_polar(w))` is always w. \n\nCombining the above, it seems that arg(exp_polar(w)) should be im(w). This means that `arg(exp_polar(w))` should be identical to `unbranched_argument(w)` and probably just defer to the latter for implementation whenever the argument is polar. Is this reasonable? \n\nSecond, what about re and im that appeared above?\n```\n>>> re(exp_polar(4*pi*I))\nre(exp_polar(4*I*pi))\n>>> im(exp_polar(4*pi*I))\nim(exp_polar(4*I*pi))\n```\nIn the docstring of these functions I see that they are\n\n> unbranched = True  # implicitely works on the projection to C\n\nAccording to this, `re(z)` should call `unpolarify` on its argument when it's polar.  Is this reasonable? \n\n(This still leaves aside the sums like `(1+exp_polar(I*pi))` for which `is_polar` returns None. These are weird objects and I'd rather not evaluate anything on them right now.)"
+}

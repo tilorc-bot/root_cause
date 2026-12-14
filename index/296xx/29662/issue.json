@@ -1,0 +1,15 @@
+{
+  "number": 29662,
+  "title": "sets.ordinals: inconsistency between __eq__ and __hash__",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2026-04-09T00:07:06Z",
+  "updated_at": "2026-05-03T14:39:18Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/29662",
+  "body": "Related to #14752\n\nIn `sets.ordinals`, instances that are equal under == do not have the same hash.\n```\n>>> from sympy.sets.ordinals import *\n>>> a=Ordinal.convert(5)\n>>> a==5\nTrue\n>>> hash(a)==hash(5)\nFalse\n>>> b=OmegaPower(0,5)\n>>> b==5\nTrue\n>>> hash(b)==hash(5)\nFalse\n```\nThis discrepancy is due to the fancy stuff done in the `__eq__` methods. \n\nIs this considered a bug in SymPy? If it is, I see three possible fixes of increasing complexity (and in my opinion desirability) of implementation\n- Rewrite `_hashable_content` on 'Ordinal' and `OmegaPower'.\n- Introduce a subclass of `Ordinal` analogous to `Integer` (call it `FiniteOrdinal`) that handles the fancy stuff, `Ordinal` and `OmegaPower` are changed to use the `__eq__` of `Basic`.\n- Inheriting from `Ordinal` is problematic because `Ordinal` serves as both a parent class for ordinals (`OrdinalZero` and `OrdinalOmega`) and as an AST node for addition in Cantor normal form. These two use cases conflict (if it's helpful, I can elaborate on why I see this as a conflict); let's split them into separate classes. Add a new `OrdinalExpr` class that all ordinals inherit from, rename `Ordinal` to `OrdinalAdd`, and make a new `FiniteOrdinal` class that inherits from `OrdinalExpr`. `OrdinalZero` should then inherit from `FiniteOrdinal`, and `OrdinalOmega` should inherit from `OrdinalExpr`.\n\nThis last option is my preferred fix, because it most closely matches the inheritance tree of `Expr`, and I think it would be the easiest to maintain going forward if/when new features are added to the module. The proposed changes to the inheritance tree can be made completely backwards compatible using metaclasses with an `__instancecheck__` method if desired and by adding an alias `Ordinal=OrdinalAdd`."
+}

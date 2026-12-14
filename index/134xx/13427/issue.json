@@ -1,0 +1,17 @@
+{
+  "number": 13427,
+  "title": "add gotchas note about Python bool vs SymPy Boolean behavior",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation",
+    "core",
+    "logic"
+  ],
+  "created_at": "2017-10-10T08:38:19Z",
+  "updated_at": "2019-02-28T00:43:16Z",
+  "closed_at": null,
+  "comments": 19,
+  "url": "https://github.com/sympy/sympy/issues/13427",
+  "body": "Right now,  adding or multiplying Python booleans with SymPy arrays raises a `TypeError` (BooleanAtom not allowed in this context). Please change this such that booleans behave like the respective integers (0 or 1):\n\n``` Python\n\nfrom sympy.abc import x\nassert True*x  == x\nassert False*x == 0\nassert True+x  == 1+x\nassert False+x == x\n```\n\nIt is specified in [PEP 285](http://legacy.python.org/dev/peps/pep-0285/) (which introduced the bool type) that booleans should just behave like integers except for printing (boldface mine):\n\n> This PEP proposes the introduction of a new built-in type, bool, with two constants, False and True.  The bool type would be a straightforward subtype (in C) of the int type, and **the values False and True would behave like 0 and 1 in most respects** (for example, False==0 and True==1 would be true) except repr() and str().  […]\n\nAlso see [Python’s data model](https://docs.python.org/3/reference/datamodel.html) (boldface mine):\n\n> There are two types of integers:\n>\n> Integers (int)\n>\n>\t[…]\n> \n> Booleans (bool)\n>\n>\tThese represent the truth values False and True. The two objects representing the values `False` and `True` are the only Boolean objects. **The Boolean type is a subtype of the integer type, and Boolean values behave like the values 0 and 1, respectively, in almost all contexts**, the exception being that when converted to a string, the strings `\"False\"` or `\"True\"` are returned, respectively.\n\nI see no reason why SymPy should not adhere to this.\n\nSome practical problems arising due to this:\n\n* The user needs to make a pointless conversion.\n\n* The resulting error may be difficult to find, in particular if some other function only returns booleans some times, but otherwise returns integers.\n\n* It leads to inconsistencies:\n\n\t``` Python\n\t\n\t1*True*x  # no error\n\tTrue*1*x  # no error\n\tx*True*1  #    error\n\tx*1*True  #    error\n\tTrue*x    #    error\n\t```\n\n* Many other Python modules adhere to this standard and thus combining them with SymPy can cause problems. For example, if you have a NumPy array of integers that can only be 1 or 0, it may be wise to make this a boolean array (instead of a regular integer array). The same goes for NumPy arrays resulting from piecewise logical operations. Elements of these arrays cannot be directly used together with SymPy."
+}

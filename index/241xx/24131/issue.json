@@ -1,0 +1,17 @@
+{
+  "number": 24131,
+  "title": "MatAdd should filter out S.Zero .",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "matrices",
+    "matrices.expressions"
+  ],
+  "created_at": "2022-10-11T18:58:28Z",
+  "updated_at": "2023-01-19T23:58:55Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/24131",
+  "body": "The following code worked in 1.10.1 but not in 1.11.1.\n\n```python\nfrom sympy import *\n\n\nm1 = MatrixSymbol(\"m1\", 2, 2)\nm2 = MatrixSymbol(\"m2\", 2, 2)\nm3 = MatrixSymbol(\"m3\", 2, 2)\nAdd(0, m1) # no error\nMatAdd(0, m1) # TypeError\n(m1 + m2 + m3).subs(m1 + m2, m3) # TypeError\n\n```\n\nWhen calling ``sympy.matrices.expressions.matadd.MatAdd.__new__`` without\n'check', MatAdd forcibly calls 'validate' from 1.11. If you do, I\nthink you should change MatAdd to filter out S.Zero from arguments.\n"
+}

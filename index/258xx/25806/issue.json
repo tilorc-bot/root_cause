@@ -1,0 +1,15 @@
+{
+  "number": 25806,
+  "title": "Integrate a simple function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2023-10-19T10:05:13Z",
+  "updated_at": "2023-12-04T01:18:47Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/25806",
+  "body": "I want to integrate a simple function `5/(x*(x - 5))` from `y` to `oo`: `(5/(x*(x - 5))).integrate((x, s, S.Infinity))`.\n\nIt gives me `Piecewise((5*meijerg(((0, 0), ()), ((0, 0), ()), s/polar_lift(y - 5))/(y - 5), |arg(y - 5)| < pi), (int_y^oo 5/(x*(x - 5)) dx, True))`.\n\nWhat is the best way to get the \"natural\" answer  `ln(|s|)-ln(|s-5|)`?"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 18709,
+  "title": "Refactor matrix creation ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2020-02-22T09:31:13Z",
+  "updated_at": "2020-02-22T09:31:23Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/18709",
+  "body": "I see there are hundreds of lines in `_handle_matrix_creation` and I've also noticed some slowdowns and inconsistencies in #16723.\nI guess things had got too much complicated after people had added block matrix comprehensions.\n\nThis can be a complicated patch to work, but I'd appreciate any help if anyone can succeed \n#16723"
+}

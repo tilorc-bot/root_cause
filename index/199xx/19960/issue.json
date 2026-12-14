@@ -1,0 +1,15 @@
+{
+  "number": 19960,
+  "title": "trigsim doesn't simplify",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2020-08-13T19:33:02Z",
+  "updated_at": "2020-08-23T17:42:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/19960",
+  "body": "`simplify(sec(x)**5+3*sec(x)**3*tan(x)**2)` outputs `(sec**3(x))(-3+4/cos(x)**2)`. Clearly should be `(sec**3(x))(-3+4sec(x)**2)`"
+}

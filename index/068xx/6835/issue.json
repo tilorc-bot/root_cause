@@ -1,0 +1,17 @@
+{
+  "number": 6835,
+  "title": "big numbers fail",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "assumptions",
+    "imported"
+  ],
+  "created_at": "2013-04-08T11:12:53Z",
+  "updated_at": "2026-11-23T03:03:00Z",
+  "closed_at": null,
+  "comments": 25,
+  "url": "https://github.com/sympy/sympy/issues/6835",
+  "body": "\nI'm not sure if this is an issue for mpmath instead, but I'll post it here since I encountered it while using SymPy. The traceback I get from SymPy is different than the one I get from mpmath's trunk, anyway. Here is the error (from a regular python session, so the traceback is more compact than IPython):\n```\n>>> from sympy import exp, E\n>>> sk = exp(exp(exp(exp(7.705))))\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/tmp/sy/local/lib/python2.7/site-packages/sympy/core/cache.py\", line 92, in wrapper\n    func_cache_it_cache[k] = r = func(*args, **kw_args)\n  File \"/tmp/sy/local/lib/python2.7/site-packages/sympy/core/function.py\", line 287, in __new__\n    return result.evalf(mlib.libmpf.prec_to_dps(pr))\n  File \"/tmp/sy/local/lib/python2.7/site-packages/sympy/core/evalf.py\", line 1280, in evalf\n    result = evalf(self, prec + 4, options)\n  File \"/tmp/sy/local/lib/python2.7/site-packages/sympy/core/evalf.py\", line 1180, in evalf\n    r = rf(x, prec, options)\n  File \"/tmp/sy/local/lib/python2.7/site-packages/sympy/core/evalf.py\", line 1150, in <lambda>\n    evaluate=False), prec, options),\n  File \"/tmp/sy/local/lib/python2.7/site-packages/sympy/core/evalf.py\", line 672, in evalf_pow\n    return mpf_exp(yre, target_prec), None, target_prec, None\n  File \"/tmp/sy/local/lib/python2.7/site-packages/sympy/mpmath/libmp/libelefun.py\", line 1187, in mpf_exp\n    t = man << offset\nOverflowError: long int too large to convert to int\n```\nSame error for `E**E**E**E**7.705`\n\n\nWolframAlpha handles this fine, converting it to a base 10 representation.\n\nThis particular number is Skewes's Number, not just a large number pulled from thin air ( http://en.wikipedia.org/wiki/Skewes'_number ).\n\n---\n\nOriginal issue for #6835: http://code.google.com/p/sympy/issues/detail?id=3736\nOriginal author: https://code.google.com/u/111461499536629158271/\n"
+}

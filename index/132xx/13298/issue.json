@@ -1,0 +1,17 @@
+{
+  "number": 13298,
+  "title": "<Expr>.is_positive can fail with InconsistentAssumptions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "core",
+    "floats"
+  ],
+  "created_at": "2017-09-11T07:42:09Z",
+  "updated_at": "2017-09-14T19:59:34Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/13298",
+  "body": "Consider `z = (cbrt(3) + 3**(S(5)/6)*I)**6*LambertW(1) + 1`, a real, positive number.  Sympy sometimes concludes `.is_positive` is True and simulateously False.\n\nTo reproduce, run this a few times (doesn't fail every time):\n`python3 -c \"from sympy import *; z = (cbrt(3) + 3**(S(5)/6)*I)**6*LambertW(1) + 1; print(z.is_positive)\"`\n\n````\nTraceback (most recent call last):\n  File \"/usr/lib/python3.6/site-packages/sympy/core/assumptions.py\", line 243, in getit\n    return self._assumptions[fact]\nKeyError: 'positive'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/usr/lib/python3.6/site-packages/sympy/core/assumptions.py\", line 247, in getit\n    return _ask(fact, self)\n  File \"/usr/lib/python3.6/site-packages/sympy/core/assumptions.py\", line 292, in _ask\n    assumptions.deduce_all_facts(((fact, a),))\n  File \"/usr/lib/python3.6/site-packages/sympy/core/facts.py\", line 524, in deduce_all_facts\n    if not self._tell(k, v) or v is None:\n  File \"/usr/lib/python3.6/site-packages/sympy/core/facts.py\", line 495, in _tell\n    raise InconsistentAssumptions(self, k, v)\nsympy.core.facts.InconsistentAssumptions: {\n\tcommutative: True,\n\tcomplex: True,\n\tcomposite: False,\n\teven: False,\n\thermitian: True,\n\timaginary: False,\n\tinteger: False,\n\tnegative: False,\n\tnoninteger: True,\n\tnonnegative: True,\n\tnonpositive: False,\n\tnonzero: True,\n\todd: False,\n\tpositive: True,\n\tprime: False,\n\treal: True,\n\tzero: False}, positive=False\n````\nNote it is both positive and not positive...\n\nThe key feature that leads to this seems to be this expression:\n````\n>>> a = (cbrt(3) + 3**(S(5)/6)*I)**6\n>>> simplify(a)\n576\n````\n(in fact with `...**3` it is -24; gives similar results but is a little harder to reproduce.)\n\n- - - - - -\nHere's some debugging:\n\nFirst, evalf of `a` in any precision has a small imaginary component:\n````\n>>> a.evalf()\n576.0 + 0.e-19*I\n>>> a.evalf(32)\n576.0 + 0.e-37*I\n>>> a.evalf(64)\n576.0 + 0.e-68*I\n````\n\nEventually, I tracked the problem to Expr._eval_is_positive:\n````\nn, i = self.evalf(2).as_real_imag()\n  ---- 8< ----\nif n._prec != 1 and i._prec != 1:\n    b  return bool(not i and n > 0)\n````\nThis sort of thing is fine for `a` above (which does indeed have `i._prec == 1`).\n**But it seems fragile!**  Are we really promising that `.evalf(2)` on any real expression will give either (a) no imaginary part or (b) an imaginary part which prec 1?\nIf that ever fails, the expression can return False from `is_positve` and `is_negative` (latter uses essentially the same code).\n\nIndeed, this bug is a counterexample.  Supposing `a` is multiplied by some number that is not a Number such as `LambertW(1)`.  We have:\n````\n>>> n, i = (a*LambertW(1)).evalf(2).as_real_imag()\n(3.3e+2, 1.7e-9)\n>>> n._prec\n10\n>>> i._prec   # not 1\n10\n````\n(Full bug with the InconsistentAssumptions exception happens on `a*LambertW(1) + 1`: the`Add` takes this code path.)\n\nI think this is related to SymPy taking the maximal prec when multiplying two Floats.  "
+}

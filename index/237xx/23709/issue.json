@@ -1,0 +1,15 @@
+{
+  "number": 23709,
+  "title": "Unevaluated Expression and match not working as intended",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "unevaluated"
+  ],
+  "created_at": "2022-06-30T13:57:59Z",
+  "updated_at": "2022-07-07T05:49:55Z",
+  "closed_at": null,
+  "comments": 17,
+  "url": "https://github.com/sympy/sympy/issues/23709",
+  "body": "***note***\nThis is an issue that came from SO. It highlights significant issues with parsing/handling an expression that is created in an `evaluate(False)` environment. It might be better to wrap such expressions in `UnevaluatedExpr` so routines know they are in non-standard format. I (smichr) give examples of trouble in comments below.\n***/note***\n\nHello.\n\nI have a parsed latex input, for example:  `4(10x-6)-7x >= 8x-15` created using \n\n```\nwith evaluate(False):\n        parsed_input = recreate_expression(parse_latex(latex_input)).  ---   Debugger shows:  7*x + 4*(10*x + 6) >= 8*x + 15\n\n```\n\nI intend to extract all the coefficients and am making an expression of the form:  a(px+q)+bx+c >= rx+s.  using \n\n```\nx = Wild(\"x\",  properties=[lambda x: isinstance(x, Symbol)])\na = Wild(\"a\",  properties=[lambda x: isinstance(x, Integer)])\np = Wild(\"p\",  properties=[lambda x: isinstance(x, Integer)])\nq = Wild(\"q\",  properties=[lambda x: isinstance(x, Integer)])\nb = Wild(\"b\",  properties=[lambda x: isinstance(x, Integer)])\nc = Wild(\"c\",  properties=[lambda x: isinstance(x, Integer)])\nr = Wild(\"r\",  properties=[lambda x: isinstance(x, Integer)])\ns = Wild(\"s\",  properties=[lambda x: isinstance(x, Integer)])\n\nexpected_output = Ge(Mul(a, (p*x + q)) +b*x + c,  r*x + s)  ----  Debugger shows:   a_*(p_*x_ + q_) + b_*x_ + c_ >= r_*x_ + s_\n```\n\nWhen I do:\n```\n matching = parsed_input.match(expected_output)\n```\nVery oddly, I get all the other coefficients correct except for a,p and q\n\nSometimes, I get  `1 * (40*x + 24)` and other times I get, `4 * (10*x + 6)`  (both of which are correct but I need to get the second form).\n\ni.e I get a=1 , p=40, q=24 sometimes and other times I get a=4,p=10, q=6\n\nAny help would be greatly appreciated\n\n{posted here from [SO](https://stackoverflow.com/questions/72820168/weird-issue-found-trying-to-match-a-expression-with-a-input-that-has-paranthesis)}"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 5458,
+  "title": "Ways to print Rationals so that they are copy-pastable",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "imported",
+    "printing"
+  ],
+  "created_at": "2011-05-10T07:51:59Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 12,
+  "url": "https://github.com/sympy/sympy/issues/5458",
+  "body": "```\nIt's annoying to have sqrt(expr) print as expr**(1/2), because have to always convert that 1/2 into S(1)/2 somehow, either by passing it through S() or by editing the string (depending on what you are doing with it).  Is there a good reason to not just have\n\n>>> print sqrt(x)\nsqrt(x)\n\n?\n```\n\nOriginal issue for #5458: http://code.google.com/p/sympy/issues/detail?id=2359\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\nOriginal owner: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

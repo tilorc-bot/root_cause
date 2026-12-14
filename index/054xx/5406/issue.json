@@ -1,0 +1,17 @@
+{
+  "number": 5406,
+  "title": "as_coeff_mul()[0] != as_coeff_Mul()[0] when the coeff is Number (not Rational)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "core",
+    "imported"
+  ],
+  "created_at": "2011-04-25T15:11:38Z",
+  "updated_at": "2021-11-19T00:51:39Z",
+  "closed_at": null,
+  "comments": 37,
+  "url": "https://github.com/sympy/sympy/issues/5406",
+  "body": "Expr.as_coeff_mul and Expr.as_coeff_Mul do similar things and have confusingly similar names. They should be merged.\n\nOriginal issue for #5406: http://code.google.com/p/sympy/issues/detail?id=2307\nOriginal author: https://code.google.com/u/101272611947379421629/\nOriginal owner: https://code.google.com/u/101272611947379421629/\n"
+}

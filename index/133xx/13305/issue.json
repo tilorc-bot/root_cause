@@ -1,0 +1,15 @@
+{
+  "number": 13305,
+  "title": "match() fails with Min/Max and exclude",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2017-09-13T10:05:05Z",
+  "updated_at": "2019-02-28T01:16:04Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/13305",
+  "body": "When trying to match a wildcard with a multivariate function such as Min and Max, if one of the wildcards exclude a symbol matching fails. See the following example:\n\n```python\n>>> x = sympy.Symbol('x')\n>>> a = sympy.Wild('a'); b = sympy.Wild('b', exclude=[x]); c = sympy.Wild('c')\n>>> sympy.Min(x, 5).match(sympy.Min(a, b))\n>>> sympy.Min(x, 5).match(sympy.Min(b, a))\n>>> sympy.Min(x, 5).match(sympy.Min(a, c))\n{a_: 5, c_: x}\n```\n\nTested on master as well as 1.1.\n"
+}

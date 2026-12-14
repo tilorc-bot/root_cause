@@ -1,0 +1,16 @@
+{
+  "number": 16741,
+  "title": "Absence of seed for testing of sample in sympy.stats.rv",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "stats"
+  ],
+  "created_at": "2019-04-27T15:13:38Z",
+  "updated_at": "2019-04-28T05:35:22Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/16741",
+  "body": "#### References\n1. https://travis-ci.org/sympy/sympy/jobs/517841957\n2. https://github.com/sympy/sympy/pull/16571\n\n#### Brief Description\nThe above job is failing because the current tests pass wrong parameters to the `LogNormal` distribution as shown below,\n```\n# Test sampling: Only e^mean in sample std of 0\n    for i in range(3):\n        X = LogNormal('x', i, 0)\n        assert S(sample(X)) == N(exp(i))\n\n```\nThe standard deviation of zero allows same random number to be generated which is required for testing. However, according to [Wikipedia page](https://en.wikipedia.org/wiki/Log-normal_distribution) and [this comment](https://github.com/sympy/sympy/pull/16571#discussion_r273540554), standard deviation of `Lognormal` distribution cannot be zero. However, passing non-zero scale will make testing of `sample` difficult.\nI did some debugging and found out that the standard `random` of python is used for sampling. So, for testing with correct parameters a provision to pass seed in `sample` should be allowed. \nAnother way, to make testing easy is to allow 0 scale, though, which is conceptually wrong. \n\n#### Other comments\nPlease read [the comment below](https://github.com/sympy/sympy/issues/16741#issuecomment-487299782) for another reason for allowing seeds to be passed via `sample`."
+}

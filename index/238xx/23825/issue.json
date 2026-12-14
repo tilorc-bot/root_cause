@@ -1,0 +1,15 @@
+{
+  "number": 23825,
+  "title": "Matrix should not flatten (big, especially sparse) Matrix at instantiation from Matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2022-07-24T01:13:21Z",
+  "updated_at": "2022-07-25T14:49:38Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/23825",
+  "body": "Instantiation of Matrix tries to create a flat list of elements of the input matrix -- it can run into memory problems for large, sparse matrices:\n```python\n>>> M = zeros(10**120, 10**120)\n>>> M[10**100, 10**50] = 1\n>>> s=SparseMatrix(M)\n>>> d=Matrix(M)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"sympy\\sympy\\matrices\\repmatrix.py\", line 329, in __new__\n\n    return cls._new(*args, **kwargs)\n  File \"sympy\\sympy\\matrices\\repmatrix.py\", line 340, in _new\n    rows, cols, flat_list = cls._handle_creation_inputs(*args, **kwargs)\n  File \"sympy\\sympy\\matrices\\matrices.py\", line 982, in _handle_\ncreation_inputs\n    return args[0].rows, args[0].cols, args[0].flat()\n  File \"sympy\\sympy\\matrices\\repmatrix.py\", line 155, in flat\n    return self._rep.to_sympy().to_list_flat()\n  File \"sympy\\sympy\\polys\\matrices\\domainmatrix.py\", line 669, i\nn to_list_flat\n    return self.rep.to_list_flat()\n  File \"sympy\\sympy\\polys\\matrices\\sdm.py\", line 310, in to_list\n_flat\n    flat = [zero] * (m * n)\nOverflowError: cannot fit 'int' into an index-sized integer\n```"
+}

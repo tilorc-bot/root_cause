@@ -1,0 +1,16 @@
+{
+  "number": 8039,
+  "title": "implemented_functions of same name return same hash",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "functions"
+  ],
+  "created_at": "2014-09-15T14:50:43Z",
+  "updated_at": "2019-03-24T02:45:53Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/8039",
+  "body": "The `implemented_function` function returns an instance of `UndefinedFunction`, with the implementation stored in a dynamically created `_imp_` method. In reality, this should probably be a type itself. As the `_imp_` is not one of the `args`, weird things can happen:\n\n```\n>>> f1 = implemented_function('f', Lambda((a, b, c), a + b + c))\n>>> f2 = implemented_function('f', Lambda((a, b, c), 0))\n>>> f1 == f2\nTrue\n>>> f1(a, b, c) == f2(a, b, c)\nTrue\n>>> hash(f1(a, b, c)) == hash(f2(a, b, c))\nTrue\n```\n\nFor things like codegen, where this method is used for printing (rather than the function name `f`), this will produce different results. Further, for any operation that's cached, calling with a different implemented function with same name string, and args will give the wrong result:\n\n```\n>>> ccode(3*f1(a, b, c)**2)\n'3*pow(a + b + c, 2)'\n>>> ccode(3*f2(a, b, c)**2)\n'3*pow(a + b + c, 2)'\n```\n"
+}

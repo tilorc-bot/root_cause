@@ -1,0 +1,17 @@
+{
+  "number": 9472,
+  "title": "A simple equation that requires an enormous amount of computation to be solved",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "floats",
+    "solvers.solve"
+  ],
+  "created_at": "2015-06-04T14:01:07Z",
+  "updated_at": "2019-03-21T23:04:35Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/9472",
+  "body": "In the following excerpt:\n\n```\nx, y = symbols('x y', real=True, positive=True)\nsolve(x**0.43-y, x)\n```\n\nThe call to `solve` takes ages to return the solution.\n"
+}

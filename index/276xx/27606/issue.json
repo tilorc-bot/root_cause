@@ -1,0 +1,13 @@
+{
+  "number": 27606,
+  "title": "`evaluate=False` does not work on Piecewise",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2025-02-16T20:17:50Z",
+  "updated_at": "2025-02-16T20:17:50Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/27606",
+  "body": ""
+}

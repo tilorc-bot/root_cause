@@ -1,0 +1,16 @@
+{
+  "number": 27793,
+  "title": "Inverse Laplace transform PolynomialError: only univariate polynomials are allowed",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals.transforms",
+    "polys"
+  ],
+  "created_at": "2025-03-19T22:05:23Z",
+  "updated_at": "2025-03-25T13:48:02Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/27793",
+  "body": "I'm trying to take the inverse Laplace of this:\n\n```\nimport sympy as sp\n\ns, t = sp.symbols('s t', real=True, positive=True)\nF_s = (80*s**5 + 200*s**4 + 160000*s**3 + 300000*s**2 + 80000000*s + 100000000)/(8*s**6 + 22*s**5 + 16025*s**4 + 33050*s**3 + 8015000*s**2 + 11000000*s)\nf_t = sp.inverse_laplace_transform(F_s, s, t)\nf_t\n```\n\nbut it results in `PolynomialError: only univariate polynomials are allowed`. I've tried everything I can think of to get this to work. Are there any gotchas that can get this solved?\n\nAlso, If I run \n\n```\nF_apart = sp.apart(F_s, s, full=True)\nF_apart.doit()\n```\n\nThis will not produce a human readable format with complex denominators. It being in this form would still help me tremendously to do it by hand."
+}

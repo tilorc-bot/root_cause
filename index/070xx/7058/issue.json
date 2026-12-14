@@ -1,0 +1,17 @@
+{
+  "number": 7058,
+  "title": "Travis issues with dependencies",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Testing",
+    "imported"
+  ],
+  "created_at": "2013-08-05T14:14:56Z",
+  "updated_at": "2021-11-19T00:51:45Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/7058",
+  "body": "```\nThere are a few issues with the way we test dependencies in Travis:\n\n- We just install a test in the base Python environment. But Travis does not have a bare Python environment. In particular, numpy is installed, so any issues that come up when it isn't (and btw right now there are some such test failures) are never shown.  We should install into a virtualenv, and then test. \n\n- Installing numpy, matplotlib, and gmpy from source (especially matplotlib) is too slow. The tests timeout. It's better now that we don't have to run 2to3 anymore, but it's still an issue. We need to figure out how to install from binary.\n```\n\nOriginal issue for #7058: http://code.google.com/p/sympy/issues/detail?id=3959\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

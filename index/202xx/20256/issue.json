@@ -1,0 +1,16 @@
+{
+  "number": 20256,
+  "title": "Remove deprecated sympy.printing.ccode, sympy.printing.fcode, and sympy.printing.cxxcode modules",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Deprecation Removal",
+    "printing"
+  ],
+  "created_at": "2020-10-13T19:50:16Z",
+  "updated_at": "2020-10-16T23:49:23Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20256",
+  "body": "The submodules `sympy.printing.ccode`, `sympy.printing.fcode`, and `sympy.printing.cxxcode` were renamed to `sympy.printing.c`, `sympy.printing.fortran`, and `sympy.printing.cxx`, respectively. These modules were renamed because they conflict with the corresponding function names. This causes issues because `from sympy.printing import ccode` can give the function or the module, depending on whether the `ccode` submodule has been imported yet or not. See https://github.com/sympy/sympy/issues/20234#issuecomment-707574283 for a technical discussion on why this happens.\n\nThe old module names were kept intact because some public names in them are only accessible from the submodule, such as the `C99CodePrinter` class. Code that uses these should rename any imports using `sympy.printing.ccode` to `sympy.printing.c`, and so on.\n\nThis deprecation was added in SymPy 1.7.\n\nSee https://github.com/sympy/sympy/pull/20250, https://github.com/sympy/sympy/issues/20234, and https://github.com/sympy/sympy/pull/19908."
+}

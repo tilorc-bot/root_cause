@@ -1,0 +1,15 @@
+{
+  "number": 14032,
+  "title": "Typos in codebase for using built-in function names as variables",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Code quality"
+  ],
+  "created_at": "2018-01-29T17:30:14Z",
+  "updated_at": "2019-02-27T00:32:38Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14032",
+  "body": "In the codebase, there are some variables which are named as built-in function of the python core modules, like this [one](https://github.com/sympy/sympy/blob/master/sympy/solvers/deutils.py#L182)\n`type = kwargs.get('type', None)`\nwhere type is a built in function for identifying the class of a object or a variable. This kind of typos will look very strange to the newcomers like me. So these typos should be changed to a suitable names.\n\nAlso, for testing, some testing files should be there for checking general typos, is it already?"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 22567,
+  "title": "Improvement possiblities for imageset over symbolic Range",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "sets"
+  ],
+  "created_at": "2021-11-30T12:31:19Z",
+  "updated_at": "2021-11-30T23:24:05Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/22567",
+  "body": "```\nfrom sympy import *\nJ, L = symbols(\"J L\", integer=True, positive=True)\nimageset(lambda x: x, Range(J/L))\n```\n\ngives \n\n```\nTraceback (most recent call last):\n\n  File \"C:\\Users\\Oscar\\AppData\\Local\\Temp/ipykernel_3492/1310910205.py\", line 1, in <module>\n    imageset(lambda x: x, Range(J/L))\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\sets\\sets.py\", line 2290, in imageset\n    r = set_function(f, set)\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\sets\\sets.py\", line 2527, in set_function\n    return _set_function(f, x)\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\multipledispatch\\dispatcher.py\", line 243, in __call__\n    return func(*args, **kwargs)\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\sets\\handlers\\functions.py\", line 157, in _set_function\n    if self.size == 1:\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\sets\\fancysets.py\", line 774, in size\n    raise ValueError('Invalid method for symbolic Range')\n\nValueError: Invalid method for symbolic Range\n```\n\nwhile\n```\nimageset(lambda x: x, Range(floor(J/L)))\n```\ngives\n```\nTraceback (most recent call last):\n\n  File \"C:\\Users\\Oscar\\AppData\\Local\\Temp/ipykernel_3492/774109185.py\", line 1, in <module>\n    imageset(lambda x: x, Range(floor(J/L)))\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\sets\\sets.py\", line 2290, in imageset\n    r = set_function(f, set)\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\sets\\sets.py\", line 2527, in set_function\n    return _set_function(f, x)\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\multipledispatch\\dispatcher.py\", line 243, in __call__\n    return func(*args, **kwargs)\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\sets\\handlers\\functions.py\", line 153, in _set_function\n    if not self:\n\n  File \"C:\\Users\\Oscar\\sympy\\sympy\\sets\\fancysets.py\", line 795, in __bool__\n    raise ValueError('cannot tell if Range is null or not')\n\nValueError: cannot tell if Range is null or not\n```\n\n```\nimageset(lambda x: x, Range(ceiling(J/L)))\n```\nDo not give any error.\n\nFor the first case one should probably test for size in a better way (e.g. using a try-except clause).\n\nFor the second case, one should probably not return an error just because it is not possible to tell if it is empty or not."
+}

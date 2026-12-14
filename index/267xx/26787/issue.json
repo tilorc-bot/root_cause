@@ -1,0 +1,15 @@
+{
+  "number": 26787,
+  "title": "Poly.count_roots wrong for algebraic fields because is_negative is wrong",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2024-07-10T14:12:21Z",
+  "updated_at": "2024-07-15T12:12:55Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/26787",
+  "body": "These should both give True:\n```python\nIn [8]: K = QQ.algebraic_field(sqrt(2))\n\nIn [9]: a = K.from_sympy(1 - sqrt(2))\n\nIn [10]: K.is_negative(a)\nOut[10]: True\n\nIn [11]: a = K.from_sympy(sqrt(2) - 2)\n\nIn [12]: K.is_negative(a)\nOut[12]: False\n```\nThe problem is it only looks at the leading coefficient:\nhttps://github.com/sympy/sympy/blob/3a812204052176854bdfc1ea9d12097c3f9307ca/sympy/polys/domains/algebraicfield.py#L409-L411\n\nThat is reasonable when trying to canonicalise signs but not for determining if a real number is actually negative. This then causes the following to fail:\nhttps://github.com/sympy/sympy/blob/3a812204052176854bdfc1ea9d12097c3f9307ca/sympy/polys/densetools.py#L1190-L1213\nIn turn this is responsible for:\n```python\nIn [1]: p = Poly(x**2 + 2*sqrt(2)*x + 1, extension=True)\n\nIn [2]: p.nroots()\nOut[2]: [-2.4142135623731, -0.414213562373095]\n\nIn [3]: p.count_roots()\nOut[3]: 2\n\nIn [4]: p.count_roots(-10, 10) # wrong\nOut[4]: 0\n```"
+}

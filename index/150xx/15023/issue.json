@@ -1,0 +1,15 @@
+{
+  "number": 15023,
+  "title": "Assumption is wrong for undefined function with boolean arguments",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2018-08-03T22:35:50Z",
+  "updated_at": "2019-02-01T00:13:11Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/15023",
+  "body": "It looks like if you have an undefined function with a boolean argument, the assumption for is_real after joining it with the Mul clause is incorrect.  For instance:\n\n```\nIn [71]: sympy.sympify('x * foo(x > 2, 2.)').is_real\nFalse\n```\nI do not think sympy can make assumption for what the foo() function is going to return (so no assumption should be made).  This causes, for instance, the Min function to fail like this:\n\n```\n----> 1 sympy.sympify('Min(1., x * foo(x > 2, 2.))')\n\n.../lib/python2.7/site-packages/sympy/core/sympify.pyc in sympify(a, locals, convert_xor, strict, rational, evaluate)\n    366     try:\n    367         a = a.replace('\\n', '')\n--> 368         expr = parse_expr(a, local_dict=locals, transformations=transformations, evaluate=evaluate)\n    369     except (TokenError, SyntaxError) as exc:\n    370         raise SympifyError('could not parse %r' % a, exc)\n\n.../lib/python2.7/site-packages/sympy/parsing/sympy_parser.pyc in parse_expr(s, local_dict, transformations, global_dict, evaluate)\n    948         code = compile(evaluateFalse(code), '<string>', 'eval')\n    949\n--> 950     return eval_expr(code, local_dict, global_dict)\n    951\n    952\n\n.../lib/python2.7/site-packages/sympy/parsing/sympy_parser.pyc in eval_expr(code, local_dict, global_dict)\n    861     \"\"\"\n    862     expr = eval(\n--> 863         code, global_dict, local_dict)  # take local objects in preference\n    864\n    865     return expr\n\n<string> in <module>()\n\n.../lib/python2.7/site-packages/sympy/functions/elementary/miscellaneous.pyc in __new__(cls, *args, **assumptions)\n    348         # also reshape Max(a, Max(b, c)) to Max(a, b, c)\n    349         try:\n--> 350             args = frozenset(cls._new_args_filter(args))\n    351         except ShortCircuit:\n    352             return cls.zero\n\n.../lib/python2.7/site-packages/sympy/functions/elementary/miscellaneous.pyc in _new_args_filter(cls, arg_sequence)\n    521                     arg.is_number and\n    522                     not arg.is_comparable):\n--> 523                 raise ValueError(\"The argument '%s' is not comparable.\" % arg)\n    524\n    525             if arg == cls.zero:\n\nValueError: The argument 'x*foo(x > 2, 2.0)' is not comparable.\n```\n\nIf the argument is not a boolean clause, it seems to be fine (the is_real is None):\n\n```\nIn [72]: sympy.sympify('x * foo(3., 2.)').is_real\n```\n\nThis used to work before and I can't seem to find a way to work around this.  Any suggestion is welcomed.\n"
+}

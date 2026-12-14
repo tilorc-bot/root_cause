@@ -1,0 +1,16 @@
+{
+  "number": 7143,
+  "title": "Avoid NotImplementedError: Cannot work with non-rational coefficients in this case. in risch_integrate()",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.risch"
+  ],
+  "created_at": "2013-10-04T11:34:36Z",
+  "updated_at": "2019-04-16T00:27:18Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/7143",
+  "body": "Sometimes risch_integrate gives NotImplementedError: Cannot work with non-rational coefficients in this case. This is because internally, it can't determine if some symbolic value is rational or not. I think it should just assume that it isn't.   A simple example is `risch_integrate(exp(I*x)*exp(k*I*x), x)`.\n"
+}

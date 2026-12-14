@@ -1,0 +1,15 @@
+{
+  "number": 19728,
+  "title": "Bayesian networks support",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "stats"
+  ],
+  "created_at": "2020-07-08T22:06:55Z",
+  "updated_at": "2020-07-27T20:35:32Z",
+  "closed_at": null,
+  "comments": 13,
+  "url": "https://github.com/sympy/sympy/issues/19728",
+  "body": "Can we use compound distributions to represent Bayesian networks?\n\nSome possible SymPy extensions:\n\n- Support multiple compounded hyperparameters on one random symbol.\n- Support nesting compound distributions (compound of compound RV)."
+}

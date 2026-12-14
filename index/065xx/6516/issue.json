@@ -1,0 +1,17 @@
+{
+  "number": 6516,
+  "title": "Example expressions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "SymPy Gamma",
+    "imported"
+  ],
+  "created_at": "2012-10-02T14:05:48Z",
+  "updated_at": "2021-11-19T00:51:43Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/6516",
+  "body": "```\nThere should be a button with \"example\" or something like that at SymPy Gamma, which will input some random expression.  It's not too difficult to create a random expression generator. We could create generators for all the major types of expressions accepted by SymPy Gamma.\n```\n\nOriginal issue for #6516: http://code.google.com/p/sympy/issues/detail?id=3417\nOriginal author: https://code.google.com/u/asmeurer@gmail.com/\n"
+}

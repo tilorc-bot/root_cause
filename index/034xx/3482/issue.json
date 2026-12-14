@@ -1,0 +1,17 @@
+{
+  "number": 3482,
+  "title": "Implement function composition",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "core",
+    "imported"
+  ],
+  "created_at": "2007-09-25T08:27:08Z",
+  "updated_at": "2021-11-19T00:51:37Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/3482",
+  "body": "bc.. This used to work, but it is not anymore:\n\n> > > Composition(exp,log,exp,exp)('x')\n> > > exp(exp(x))\n\nDid you figure out how to easily work with unapplied functions and lambdas\nin sandbox? See also the issue 3476 . And with unknown functions, like\n\"Function(\"f\")\"?\n\nLet's toss it here and then implement the best solution in the trunk.\n\np. Original issue for \"#3482\":https://github.com/sympy/sympy/issues/3482: \"http://code.google.com/p/sympy/issues/detail?id=383\":http://code.google.com/p/sympy/issues/detail?id=383\n\np. Original author: \"https://code.google.com/u/104039945248245758823/\":https://code.google.com/u/104039945248245758823/\n\np. Referenced issues: \"#3476\":https://github.com/sympy/sympy/issues/3476\n"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 20678,
+  "title": "real root of (-1)^(2/3)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions"
+  ],
+  "created_at": "2020-12-27T14:04:41Z",
+  "updated_at": "2022-01-21T21:28:32Z",
+  "closed_at": null,
+  "comments": 23,
+  "url": "https://github.com/sympy/sympy/issues/20678",
+  "body": "```python\n>> eq = parse_expr('(-1) ** (2/3)')\n(-1)**(2/3)\n>> real_root(eq)\n(-1)**(2/3)\n>> real_root(eq).evalf()\n-0.5 + 0.866025403784439*I\n```\nHow i can get `1`?\n[wolfram](https://www.wolframalpha.com/input/?i=%28-1%29%5E%282%2F3%29&assumption=%22%5E%22+-%3E+%22Real%22) can do this.\n\nThank you!\n\n________\ncf #19828"
+}

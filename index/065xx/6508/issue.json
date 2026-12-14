@@ -1,0 +1,17 @@
+{
+  "number": 6508,
+  "title": "TODO: FSS determinant for sparse matrix",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Enhancement",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2012-09-29T06:45:34Z",
+  "updated_at": "2021-11-19T00:51:42Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/6508",
+  "body": "```\nThere is a short paper giving details at http://www.eecis.udel.edu/~saunders/papers/sffge/it5.ps This could be added to SparseMatrix.\n```\n\nOriginal issue for #6508: http://code.google.com/p/sympy/issues/detail?id=3409\nOriginal author: https://code.google.com/u/117933771799683895267/\n"
+}

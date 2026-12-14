@@ -1,0 +1,16 @@
+{
+  "number": 28527,
+  "title": "all_roots() is slow over domain ZZ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "polys"
+  ],
+  "created_at": "2025-11-01T05:17:03Z",
+  "updated_at": "2025-11-02T10:52:03Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/28527",
+  "body": "```\nM = randMatrix(15)\n\n%time eigs = M.charpoly().all_roots()\n\nCPU times: total: 11.4 s\nWall time: 16 s\n```\nI don’t know why it’s this much slower. \n\nDue to this issue, in gh-28432 I directly used CRootOf to build the eigenvalues, since the roots cannot be expressed via radicals due to the matrix size.\n\nSee the difference.\n```\n%time roots = M.eigenvals()\n\nCPU times: total: 78.1 ms\nWall time: 202 ms\n```\n"
+}

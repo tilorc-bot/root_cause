@@ -1,0 +1,15 @@
+{
+  "number": 28313,
+  "title": "Sympy gives a wrong answer to a limit problem, which maybe related to oscillating function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "limits"
+  ],
+  "created_at": "2025-08-12T11:55:30Z",
+  "updated_at": "2025-08-13T23:52:22Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/28313",
+  "body": "Codes here for a limit problem \n`expr2 = (1+sp.sin(sp.pi * (4 * n ** 2 + 1) ** (1/2)))**n`\n`display(expr2)`\n`sp.limit(expr2, n, sp.oo)`\n\nThen Sympy tells  `<0, +oo>` which is totally wrong.\n\nThis answer is exp(pi/4) factually. Just minus 2n*pi in sin can do.\n\nI guess this is due to oscillating and Sympy failed to deal properly."
+}

@@ -1,0 +1,15 @@
+{
+  "number": 14686,
+  "title": "Support autograd's numpy in lambdify?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "utilities.lambdify"
+  ],
+  "created_at": "2018-05-02T02:31:30Z",
+  "updated_at": "2019-02-10T23:31:44Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/14686",
+  "body": "I am generating some numpy code with ``sympy.lambdify``, which I want to be able to be able to use with [autograd](https://github.com/HIPS/autograd).\n\nautograd, however, requires it's own wrapped version of numpy to work:\n\n```\nfrom sympy import Symbol, Matrix, lambdify\nfrom autograd import jacobian\n\nx = Symbol('x')\nf = Matrix([x, x**2])  # Vector function whose jacobian matrix we want to compute\nf_lmbda = lambdify(x, f, modules=\"numpy\")\nf_jac = jacobian(f_lmbda)\n```\nCalling e.g. ``f_jac(1.)`` produces\n\n```\n.../lib/python3.6/site-packages/autograd/tracer.py:14: UserWarning: Output seems independent of input.\n  warnings.warn(\"Output seems independent of input.\")\nOut[141]: \narray([[ 0.],\n       [ 0.]])\n```\n\nWhich is due to ``lambdify`` using ``numpy`` rather than ``autograd.numpy``.\n\nI have produced a minimal hack to allow specifying ``modules=autograd.numpy`` in the lambdify function by modifying ``sympy.lambdify.py`` with\n\n```\nMODULES = {...,\n    \"autograd.numpy\": (AUTOGRAD_NUMPY,\n                       AUTOGRAD_NUMPY_DEFAULT,\n                       AUTOGRAD_NUMPY_TRANSLATIONS,\n                       (\"import_module('autograd.numpy', \"\n                        \"__import__kwargs={'fromlist': ('numpy',)})\",)),\n...}\n```\n\nwhich forces lambdify to pull in the autograd.numpy namespace.  The same code above then works correctly and produces:\n\n```\nf_lmbda = lambdify(x, f, modules=\"autograd.numpy\")\nf_jac = jacobian(f_lmbda)\n\nIn [149]: f_jac(1.)\nOut[149]: \narray([[ 1.],\n       [ 2.]])\n```\nas expected.\n\nIs this a reasonable solution?  Should I create a PR for this?"
+}

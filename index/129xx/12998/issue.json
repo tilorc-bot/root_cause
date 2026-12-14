@@ -1,0 +1,15 @@
+{
+  "number": 12998,
+  "title": "degree(f, var) is much slower than Poly(f).degree(var), (27x with this particular poly)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "polys"
+  ],
+  "created_at": "2017-07-19T07:24:55Z",
+  "updated_at": "2019-05-10T09:28:58Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/12998",
+  "body": "Environment: Python 3.6.2 Windows 7 64 bit, sympy-1.1.2.dev0\nI have `c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, e = symbols(\"c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, e\")`\nand f is a big polynomial in those variables (about 3 KB. I can supply it if necessary.)\n\nWith this particular polynomial, it's 27x slower. It depends on how many other variables you have, because the speed difference exactly mirrors the speed difference between `Poly(f)` and `Poly(f, var)`. The slowness of the latter, I believe, comes from the fact that it collects (groups) other expressions with respect to the gen; e.g., `(c6**2*c7+c9)*c5**3` rather than `c6**2*c7*c5**3 + c9*c5**3`\nThis particular poly is slow in that case I think because of the variable 'e'. The entire expression is divided by `(e + 1)**2`\n```\n>>> import timeit\n>>> timeit.timeit(\"degree(f, c5)\", globals=globals(),number=20)\n77.93264110297285\n>>> timeit.timeit(\"Poly(f).degree(c5)\", globals=globals(),number=20)\n2.8491278389856802\n>>> timeit.timeit(\"Poly(f, c5).degree(c5)\", globals=globals(),number=20)\n76.83273219671321\n>>> timeit.timeit(\"Poly(f, c5).degree()\", globals=globals(),number=20)\n76.76366221456271\n>>> timeit.timeit(\"degree(Poly(f), c5)\", globals=globals(),number=20)\n82.97735007488563\n\n>>> timeit.timeit(\"Poly(f)\", globals=globals(),number=20)\n2.8515836769865928\n>>> timeit.timeit(\"Poly(f,c5)\", globals=globals(),number=20)\n76.90350300568389\n>>> \n```\nSubstituting 1 into e brought the magnitude to being 2.4x slower. So it clearly depends on the nature of the polynomial.\n```\n>>> f_s = f.subs(e, 1)\n>>> timeit.timeit(\"Poly(f_s).degree(c5)\", globals=globals(),number=20)\n0.7284983894460311\n>>> timeit.timeit(\"degree(f_s,c5)\", globals=globals(),number=20)\n1.7457319299974188\n```\nThe same issues apply to `degree_list` only when gens are given. With no gens, since it calls `Poly(f, *gens, **args)`, it will call `Poly(f)` which does no collecting.\nIt's fairly difficult to get around this for degree_list while still retaining its original behavior when gens are given to it. Perhaps the Poly constructor could have an option to not collect with respect to the gens?"
+}

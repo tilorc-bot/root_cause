@@ -1,0 +1,15 @@
+{
+  "number": 22142,
+  "title": "Errors when adding two substitutions where no substitution took place",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2021-09-23T13:06:40Z",
+  "updated_at": "2021-10-04T22:44:07Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/22142",
+  "body": "If I attempt to substitute a value for a variable into two expressions where their value is constant, I get a bunch of assorted and seemingly unrelated error messages:\n* `BooleanAtom not allowed in this context`\n* `unsupported operand type(s) for -: 'StrictGreaterThan' and 'StrictLessThan'`\n\nTo reproduce:\n```py\n>>> import sympy\n>>> n = sympy.symbols(\"n\")\n>>> x = sympy.Subs(1.0, n, 1)\n>>> y = sympy.Subs(1.0, n, 2)\n>>> x + y\nTraceback (most recent call last):\n# Trimmed for simplicity\nTypeError: BooleanAtom not allowed in this context.\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n# Trimmed for simplicity\nTypeError: BooleanAtom not allowed in this context.\n```\n\n```py\n>>> import sympy\n>>> n = sympy.symbols(\"n\")\n>>> m = sympy.symbols(\"m\")\n>>> x = sympy.Subs(1.0, n, 1)\n>>> y = sympy.Subs(1.0, m, 2)\n>>> x + y\nTraceback (most recent call last):\n# Trimmed for simplicity\nTypeError: unsupported operand type(s) for -: 'StrictGreaterThan' and 'StrictLessThan'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n# Trimmed for simplicity\nTypeError: unsupported operand type(s) for -: 'StrictGreaterThan' and 'StrictLessThan'\n```\n\nI know it seems pointless to perform a substitution into a constant statement, but in my project, the value that I'm substituting into isn't known, so it could be constant or not. Considering the variety and unrelatedness of the error messages, I think that this is either a bug, or an edge case where a more descriptive error message might be helpful for users.\n\nThanks!"
+}

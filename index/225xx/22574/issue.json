@@ -1,0 +1,15 @@
+{
+  "number": 22574,
+  "title": "Inner/dot product of N-dim array",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "tensor"
+  ],
+  "created_at": "2021-11-30T16:49:43Z",
+  "updated_at": "2022-02-18T21:01:24Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/22574",
+  "body": "I searched and I found no equivalent for ```numpy.dot``` using ```sp.tensor.ImmutableDenseNDimArray```, and I think it could be useful. \n\nThere's already a ```dot``` for ```sympy.matrices.dense.MutableDenseMatrix```, but everything is a matrix (```rank = 2```): vectors are treated as ```(n, 1)``` matrix.\n\n``` python\nimport sympy\nfrom sympy.abc import x, y, z\n\ndef dot(A, B):\n    A = sympy.sympify(A)\n    B = sympy.sympify(B)\n    rankA = A.rank()\n    C = sympy.tensorproduct(A, B)\n    return sympy.tensorcontraction(C, (rankA-1, rankA))\n  \nA = sympy.Array([[1, 2, 3],\n                 [4, 5, 6],\n                 [7, 8, 9]])\nB = sympy.Array([x, y, z])\nC = dot(A, B)\n\nprint(f\"type = {type(C)}\")\nprint(f\"rank = {C.rank()}\")\nprint(C)\n```\n\ngives the output\n\n```\ntype = <class 'sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray'>\nrank = 1\n[x + 2*y + 3*z, 4*x + 5*y + 6*z, 7*x + 8*y + 9*z]\n```"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 10384,
+  "title": "MatPow expresions problem (simplify, expand)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Could Close",
+    "matrices"
+  ],
+  "created_at": "2016-01-12T07:44:04Z",
+  "updated_at": "2019-12-03T00:00:48Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/10384",
+  "body": "Hi all, well here a little problem with this expressions basically if have a matrix A\nA*A!=MatPow(A, 2)\n\nthis is because the right side MatPow only use the expresion but it can't be expanded or simplified (don't exist this in MatPow).\n\nCode ex:\n\n```\nA\nMatrix([\n[1, 2],\n[3, 4]])\n>>> MatPow(A, 2)\nMatrix([\n[1, 2],\n[3, 4]])**2\n>>> A*A\nMatrix([\n[ 7, 10],\n[15, 22]])\n```\n\nThx\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 5844,
+  "title": "should cancel expand exp?",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "imported",
+    "polys"
+  ],
+  "created_at": "2011-10-18T17:29:32Z",
+  "updated_at": "2022-09-21T22:05:46Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/5844",
+  "body": "```\nIn the following I think I would prefer if cancel didn't expand the out exp:\n\n\n    >>> eq\n    exp((a*c + a*(b + 2) + c*(b + 2))/(a*c*(b + 2))) - 3\n    >>> cancel(eq)\n    exp(2/(a*(b + 2)))*exp(2/(c*(b + 2)))*exp(b/(a*(b + 2)))*exp(b/(c*(b + 2)))*exp(1/(b + 2)) - 3\n\nPerhaps it could just have returned exp(...the cancelled arg...) - 3\n```\n\nOriginal issue for #5844: http://code.google.com/p/sympy/issues/detail?id=2745\nOriginal author: https://code.google.com/u/117933771799683895267/\nOriginal owner: https://code.google.com/u/117933771799683895267/\n"
+}

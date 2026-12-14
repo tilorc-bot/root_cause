@@ -1,0 +1,15 @@
+{
+  "number": 12389,
+  "title": "Normalize and deprecate some names of Matrix methods",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "matrices"
+  ],
+  "created_at": "2017-03-21T21:31:03Z",
+  "updated_at": "2019-03-11T00:52:03Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/12389",
+  "body": "At the moment, there are many inconsistencies in the names of the methods of `BaseMatrix`.  For instance, there is `.berkowitz_det()` for computing the determinant using the Berkowitz algorithm and then there is `.det_LU_decomposition()` for doing the same via LU decomposition.\n\nBesides that, I think many of these methods shouldn't be exposed in the API.  In the `det()` case, you can already call `det(method=...)` to compute the determinant using various methods.  I don't know why `det_<method>` or `<method>_det` should also be exposed.\n\nThere is also inconsistency when if comes to camel case vs. snake case in things like `cofactorMatrix`.\n\n**Strongly supported changes**\n\nI propose deprecating the following\n\n```\nberkowitz_charpoly\nberkowitz_det\nberkowitz_eigenvals\nberkowitz_minors\nberkowitz\ncofactorMatrix\ndet_bareis/det_bareiss\ndet_LU_decomposition\nminorEntry\nminorMatrix\n```\n\nand replacing them with\n\n```\ncharpoly\ncofactor_matrix\ndet\neigenvals\nminor\nminor_submatrix\n```\n\nAll of the public `berkowitz` methods would be gone.  There would be `_eval_det_<method>` methods added that `det` could call internally to do the correct computation.\n\n\n**Changes I'm not sure about**\n\nThere are a lot of matrix decompositions.  These are often named via a sequence of capital letters: LU, QR, LUP, LDU, etc.  I don't know how I feel about making them lower case, though I think they should always be followed by `_` as if they were lower case.\n\nSo, we should deprecate\n\n```\nLDLdecomposition\nLDLsolve\nLUdecomposition\nLUdecomposition_Simple\nLUdecompsotionFF\nLUsolve\nQRdecomposition\nQRsolve\n```\n\nand replace them with\n\n```\nLDL_decomposition      or       ldl_decomposition\nLDL_solve              or       ldl_solve\nLU_decomposition       or       lu_decomposition\nLU_solve               or       lu_solve\nQR_decomposition       or       qr_decomposition\nQR_solve               or       qr_solve\n```\n\n`LUdecomposition_Simple` and `LUdecompositionFF` should be made private and accessed through keywords in `LU_decomposition`.\n\n**`inv` and friends**\n\nThere is also some weirdness with the naming of the inverse methods.  At current there is\n\n```\ninv\ninv_mod\ninverse_ADJ\ninverse_GE\ninverse_LE\n```\n\nI propose keeping `inv` and `inv_mod` and making the others keyword-argument-accessible only.\n\n**Misc others**\n\nThere is a strange mix of camel case and abbreviations in \n\n```\npermuteFwd\npermuteBkwd\n```\n\nI propose replacing those with a single `permute` that takes a keyword `forward`/`forwards` and `backward`/`backwards`."
+}

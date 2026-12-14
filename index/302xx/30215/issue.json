@@ -1,0 +1,15 @@
+{
+  "number": 30215,
+  "title": "LagrangesMethod stores the negative of the Jacobian of the constraints",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.mechanics"
+  ],
+  "created_at": "2026-08-05T15:51:21Z",
+  "updated_at": "2026-11-24T17:34:04Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/30215",
+  "body": "Lagrange's equations for a multibody systems takes this form (following current notation in https://docs.sympy.org/dev/explanation/modules/physics/mechanics/lagrange.html):\n\n$$\n\\begin{bmatrix}\n\\mathbf{m}_d & \\mathbf{\\Lambda} \\\\\n\\mathbf{\\Lambda}^T & \\mathbf{0}\n\\end{bmatrix}\n\\begin{bmatrix}\n\\ddot{\\mathbf{q}} \\\\\n\\mathbf{\\lambda}\n\\end{bmatrix} =\n\\begin{bmatrix}\n-\\mathbf{f}_d \\\\\n-\\mathbf{f}_a\n\\end{bmatrix}\n$$\n\n$\\mathbf{\\Lambda}^T$ is the \"Jacobian of the constraints\".\n\nThe `LagrangesMethod` class oddly does not return this exact form. Here are the attributes of `LagrangesMethod` and what they return in term of the above equation:\n\n- `.lam_vec`: $\\mathbf{\\lambda}$\n- `.lam_coeffs`: $-\\mathbf{\\Lambda}^T$\n- `.constraints_jacobian`: $\\mathbf{\\Lambda}^T$\n- `._term3`: $-\\mathbf{\\Lambda}\\mathbf{\\lambda}$\n- `._m_cd`: $\\mathbf{\\Lambda}^T$\n- `.mass_matrix`: $\\left[\\mathbf{m}_d \\quad -\\mathbf{\\Lambda}\\right]$\n- `.mass_matrix_full`:\n\n$$\n\\begin{bmatrix}\n\\mathbf{I} & \\mathbf{0} & \\mathbf{0} \\\\\n\\mathbf{0} & \\mathbf{m}_d & -\\mathbf{\\Lambda} \\\\\n\\mathbf{0} & \\mathbf{\\Lambda}^T & \\mathbf{0}\n\\end{bmatrix}\n$$\n\nSo, it is odd that the negation of $\\mathbf{\\Lambda}$ is returned in these attributes. The only consequence of this is that the sign of the Lagrange multipliers changes and is not consistent with the constraint definition. This isn't wrong, per se, but confusing. I'm not sure how to fix it without a backwards incompatible change to `.mass_matrix` and `.mass_matrix_full`. We'd like to keep those two attributes as universl attributes for all `*Methods` classes.\n\nThe second odd thing is that `.mass_matrix` returns the coefficients of the $\\ddot{q}$ and $\\lambda$. This is inconsistent with the prior `KanesMethod` which strictly returns $\\mathbf{m}_d$. As mentioned in the prior paragraph, ideally the `.mass_matrix`, `.mass_matrix_full` and `.forcing`, and `.forcing_full` all return the same thing on all `*Methods` classes. But this would likely also require a backwards incompatible change.\n\nThe only solution may be to make new attributes on the `MethodBase` class for the mass matrix and forcing vector.\n"
+}

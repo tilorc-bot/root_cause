@@ -1,0 +1,18 @@
+{
+  "number": 5324,
+  "title": "Enhancing Matrix Norm",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Needs Better Patch",
+    "imported",
+    "matrices"
+  ],
+  "created_at": "2011-03-24T01:17:42Z",
+  "updated_at": "2019-06-17T21:02:57Z",
+  "closed_at": null,
+  "comments": 38,
+  "url": "https://github.com/sympy/sympy/issues/5324",
+  "body": "Currently the norm function on matrices only works for rows or columns (1d matrices) and only performs the 2-norm \n```\nnorm(x) = sqrt(Sum_i (x[i])**2))\n```\nI think it would be nice to have Sympy's norm function identically to numpy's linalg.norm. This can be done without breaking backwards compatibility. \n\nhelp numpy.linalg.norm yields:\n```\n...\nThe following norms can be calculated:\n\n=====  ============================  ==========================\nord    norm for matrices             norm for vectors\n=====  ============================  ==========================\nNone   Frobenius norm                2-norm\n'fro'  Frobenius norm                --\ninf    max(sum(abs(x), axis=1))      max(abs(x))\n-inf   min(sum(abs(x), axis=1))      min(abs(x))\n1      max(sum(abs(x), axis=0))      as below\n-1     min(sum(abs(x), axis=0))      as below\n2      2-norm (largest sing. value)  as below\n-2     smallest singular value       as below\nother  --                            sum(abs(x)**ord)**(1./ord)\n=====  ============================  ==========================\n```\nThoughts? Concerns?\n\nOriginal issue for #5324: http://code.google.com/p/sympy/issues/detail?id=2225\nOriginal author: https://code.google.com/u/109882876523836932473/\n"
+}

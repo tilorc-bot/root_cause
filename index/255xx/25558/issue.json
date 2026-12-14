@@ -1,0 +1,13 @@
+{
+  "number": 25558,
+  "title": "Error mixing latex() with Unevaluated Substitutions ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-08-21T02:36:49Z",
+  "updated_at": "2023-08-25T15:14:14Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/25558",
+  "body": "Here is a simplified example of an error I'm getting. I would like SymPy to give me the latex expression for `2 \\times 3` or any multiplication latex symbol for that matter. \n \n\n```python\nimport sympy as sp\na = sp.symbols('a')\n\nwith sp.evaluate(False):\n    f = 2*a\n    print(sp.latex(f.subs(a,3))) # ValueError: expected dimension or 1\n```\n\nInstead I'm getting a `# ValueError: expected dimension or 1`. Here is the more complex example I'm trying to run. It's to demonstrate matrix multiplication and generate the latex accordingly. \n\n```python\nimport sympy as sp\n\na, b, c, d, e, f, g, h = sp.symbols('a b c d e f g h')\nA = sp.Matrix([[a, b], [c, d]])\nB = sp.Matrix([[e, f], [g, h]])\n\nwith sp.evaluate(False):\n    AB = A.multiply(B).subs([(a,2), (b,0), (c,0), (d,2), (e,1), (f,0.5), (g,0), (h,-1)])\n    print(AB) # fine\n    print(sp.latex(AB)) # ValueError: expected dimension or 1\n```\n\nThanks! Any advisement would help immensely. "
+}

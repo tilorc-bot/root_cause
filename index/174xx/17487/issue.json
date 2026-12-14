@@ -1,0 +1,15 @@
+{
+  "number": 17487,
+  "title": "avoid 'imaginary coefficients' error when solving inequalities",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers"
+  ],
+  "created_at": "2019-08-22T17:31:59Z",
+  "updated_at": "2019-08-24T23:50:26Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/17487",
+  "body": "The following diff should perhaps be considered to avoid raising the error\n```\nraise ValueError(filldedent('''\n    %s contains imaginary parts which cannot be\n    made 0 for any value of %s satisfying the\n    inequality, leading to relations like I < 0.\n    '''  % (expr.subs(gen, _gen), _gen)))\n```\nIf taking `im` of `expanded_e` only wraps `expanded_e` (except for a coefficient)\nthen I am not sure it should be processed.\n```diff\ndiff --git a/sympy/solvers/inequalities.py b/sympy/solvers/inequalities.py\nindex 75a7ac1..25dab3d 100644\n--- a/sympy/solvers/inequalities.py\n+++ b/sympy/solvers/inequalities.py\n@@ -598,11 +598,12 @@ def valid(x):\n             # If expr contains imaginary coefficients, only take real\n             # values of x for which the imaginary part is 0\n             make_real = S.Reals\n-            if im(expanded_e) != S.Zero:\n+            _, ime = im(expanded_e).as_coeff_Mul()\n+            if ime != S.Zero and not isinstance(ime, im):\n                 check = True\n                 im_sol = FiniteSet()\n                 try:\n-                    a = solveset(im(expanded_e), gen, domain)\n+                    a = solveset(ime, gen, domain)\n                     if not isinstance(a, Interval):\n                         for z in a:\n                             if z not in singularities and valid(z) and z.is_extended_real:\n@@ -671,7 +672,7 @@ def valid(x):\n             if valid(_pt(start, end)):\n                 sol_sets.append(Interval.open(start, end))\n \n-            if im(expanded_e) != S.Zero and check:\n+            if ime != S.Zero and check:\n                 rv = (make_real).intersect(_domain)\n             else:\n                 rv = Intersection(\n```"
+}

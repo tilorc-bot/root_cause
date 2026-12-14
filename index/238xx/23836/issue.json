@@ -1,0 +1,16 @@
+{
+  "number": 23836,
+  "title": "Incorrect results for limits of Piecewise at discontinuity",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "functions.elementary.piecewise",
+    "series"
+  ],
+  "created_at": "2022-07-26T21:18:20Z",
+  "updated_at": "2022-07-27T11:01:20Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/23836",
+  "body": "This comes from a SO question:\nhttps://stackoverflow.com/questions/73129603/evaluating-limits-of-piecewise-discontinuous-functions-in-sympy\n\nThe following expressions should have different results for the limit from different directions at the point of discontinuity:\n```python\nIn [11]: x = symbols('x')\n\nIn [12]: p = Piecewise((x**3, x < 3), (-x**2, x > 3), (2, True))\n\nIn [13]: p\nOut[13]: \n⎧ 3            \n⎪x    for x < 3\n⎪              \n⎨  2           \n⎪-x   for x > 3\n⎪              \n⎩ 2   otherwise\n\nIn [14]: p.limit(x, 3, '+')\nOut[14]: 2\n\nIn [15]: p.limit(x, 3, '-')\nOut[15]: 2\n\nIn [16]: p.limit(x, 3, '+-')\nOut[16]: 2\n```\nThe limit from below (`'-'`) should be `(x**3).subs(x, 3)` which is 27. The limit from above (`'+'`) should be `(-x**2).subs(x, 3)` which is -9. The two sided limit (`'+-'`) does not exist. The value of `p` at `x = 3` is irrelevant and should not be considered by `limit`."
+}

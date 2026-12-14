@@ -1,0 +1,16 @@
+{
+  "number": 22867,
+  "title": "code generation does not handle expressions with indexedBase assignments",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen",
+    "printing"
+  ],
+  "created_at": "2022-01-15T22:46:50Z",
+  "updated_at": "2022-01-17T13:22:26Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/22867",
+  "body": "\n```\nimport sympy as sp\nfrom sympy.codegen.ast import Assignment\n\nJ = sp.IndexedBase('J')\na = sp.Idx('a', (1, 4))\ni = sp.Idx('i', (1, 4))\nx = J[a] + 2 * J[i]\nprint(x)\n\nprint(sp.ccode(x)) #no error\nprint(sp.ccode(Assignment(sp.symbols('k'), a+i))) #no error\nprint(sp.ccode(Assignment(sp.symbols('x'), x))) #error if assigning\n\n# `IndexConformanceException: Indices are not consistent: J[a] + 2*J[i]`\n\n```\n\nthe Assignment issue comes up when generating functions since the output needs to be assigned to a variable"
+}

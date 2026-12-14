@@ -1,0 +1,13 @@
+{
+  "number": 25416,
+  "title": "`eV` to `nm` conversion and equivalents",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-07-24T14:13:03Z",
+  "updated_at": "2023-10-19T13:14:11Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25416",
+  "body": "I can't find a way to do such conversion natively within sympy. Would this involve having a new `UnitSystem` or some predefined conversion rules?\n\nThe only way I could find is to manually convert it like:\n```python\nfrom sympy.physics.units import Quantity\nfrom sympy.physics import units\n\nE = 2 * units.eV\nwave_length = units.planck * units.c / E\nunits.convert_to(wave_length, units.nm) / units.nm\n```"
+}

@@ -1,0 +1,15 @@
+{
+  "number": 8790,
+  "title": "Add detailed instructions for developing SymPy with Conda",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "external"
+  ],
+  "created_at": "2015-01-09T21:24:48Z",
+  "updated_at": "2019-03-22T22:52:00Z",
+  "closed_at": null,
+  "comments": 11,
+  "url": "https://github.com/sympy/sympy/issues/8790",
+  "body": "```\n$ wget http://repo.continuum.io/miniconda/Miniconda-3.7.0-Linux-x86_64.sh\n$ bash Miniconda-3.7.0-Linux-x86_64.sh # install into /local/certik/miniconda\n$ cd ~/bin\n$ ln -s /local/certik/miniconda/bin/conda .\n$ ln -s /local/certik/miniconda/bin/activate .\n$ ln -s /local/certik/miniconda/bin/deactivate .\n```\n\nAdd `~/bin` into my $PATH in `.bashrc`.\n\nThen let's create a Python 3.4 environment and activate it:\n\n```\n$ conda create -n py34 python=3.4 anaconda\n$ source activate py34\n```\n\nFinally, let's add mpmath to it, so that we can use sympy:\n\n```\n$ conda install mpmath\nFetching package metadata: ..\nError: No packages found in current linux-64 channels matching: mpmath\n\nDid you mean one of these?\n\n    llvmmath\n\nYou can search for this package on Binstar with\n\n    binstar search -t conda mpmath\n```\n\nSo this currently fails. We can search on binstar, as it suggests:\n\n```\n$ binstar search -t conda mpmath\nRun 'binstar show <USER/PACKAGE>' to get more details:\nPackages:\n                          Name | Access       | Package Types   | Summary             \n     ------------------------- | ------------ | --------------- | --------------------\n               asmeurer/mpmath | public       | conda           | Python library for arbitrary-precision floating-point arithmetic\n                   auto/mpmath | published    | conda           | http://mpmath.googlecode.com\nFound 2 packages\n```\n\nThen we do:\n\n```\n$ binstar show asmeurer/mpmath\nUsing binstar api site https://api.binstar.org\nName:    mpmath\nSummary: Python library for arbitrary-precision floating-point arithmetic\nAccess:  public\nPackage Types:  conda\nVersions:\n   + 0.19\n\nTo install this package with conda run:\n     conda install --channel https://conda.binstar.org/asmeurer mpmath\n```\n\nSo finally, we can do:\n\n```\n$ conda install --channel https://conda.binstar.org/asmeurer mpmath\nFetching package metadata: ...\nError: No packages found in current linux-64 channels matching: mpmath\n\nDid you mean one of these?\n\n    llvmmath\n\nYou can search for this package on Binstar with\n\n    binstar search -t conda mpmath\n```\n\nAnd it still fails, I assume because I use 64 bit linux? In any case, this needs to be fixed and step by step instructions added so that people can easily keep developing sympy.\n"
+}

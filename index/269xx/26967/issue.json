@@ -1,0 +1,15 @@
+{
+  "number": 26967,
+  "title": "Conversion of an expression to rust does not promote integers to float, yielding invalid rust code",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "codegen"
+  ],
+  "created_at": "2024-08-16T15:03:05Z",
+  "updated_at": "2024-08-29T13:37:53Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/26967",
+  "body": "Hello,\n\ntried the following sympy/python snippet :\n\n```python\nimport sympy\nfrom sympy.printing.rust import rust_code\n\na = sympy.Symbol('a')\nexpr  = 2.0 + 16 / a**2\nprint(rust_code(expr))\n```\n\noutput:\n\n```console\n2.0 + 16/a.powi(2)\n```\n\nwe can see sympy assumes a is a float (which is fine) as it calls the powi method (https://doc.rust-lang.org/std/index.html?search=powi) on it\n\nhowever 16 is left as an integer, the 16 / a.powi(2) will not compile as a.powi(2) will be an f64 in my case and the division between an integer and an f64 is not defined in rust (no implicit conversion in that case)\n\n```console\n   Compiling playground v0.0.1 (/playground)\nerror[E0277]: cannot divide `{integer}` by `f64`\n --> src/main.rs:3:22\n  |\n3 |     let c = 2.0 + 16 / a.powi(2);\n  |                      ^ no implementation for `{integer} / f64`\n  |\n  = help: the trait `Div<f64>` is not implemented for `{integer}`\n...\n```\n\nI understand this is a case that probably did not arise too much with other languages like C where some automatic conversions can happen.\n\nNot sure what the best approach here is for sympy, I'm not familiar enough with the package.\n\nCheers"
+}

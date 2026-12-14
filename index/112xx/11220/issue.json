@@ -1,0 +1,16 @@
+{
+  "number": 11220,
+  "title": "`.is_finite` doesn't work for sets",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "sets"
+  ],
+  "created_at": "2016-06-10T03:17:33Z",
+  "updated_at": "2019-03-16T09:47:48Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/11220",
+  "body": "At present there seems to be a confusing naming convention: `is_finite` vs `is_FiniteSet`.\n\n```\n from sympy import FiniteSet\n f = FiniteSet(1)\n```\n\nNow `f.is_finite` returns `None` while `f.is_FiniteSet` returns `True`.  Presumably `is_finite` was originally meant for numbers, but it seems like they should be synonymous for sets, or at least throw a warning saying that you probably want `is_FiniteSet`.  Also, why is there a mix of `is_`lower case and `is_`CamelCase functions?  I don't quite understand the naming convention.\n"
+}

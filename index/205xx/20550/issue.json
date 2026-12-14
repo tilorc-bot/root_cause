@@ -1,0 +1,15 @@
+{
+  "number": 20550,
+  "title": "[WIP] CAS are not Computer Aided System (Solver)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "solvers"
+  ],
+  "created_at": "2020-12-06T10:29:49Z",
+  "updated_at": "2020-12-13T01:27:07Z",
+  "closed_at": null,
+  "comments": 20,
+  "url": "https://github.com/sympy/sympy/issues/20550",
+  "body": "Hi all, sorry for this provocative title, but I think it is important. \n\nTo make a long story short, CAS in general and here sympy, are impressive when it works, but tends to be a nightmare if not, and bridging the gap might not be so difficult. Of course A=Algebra.\n\nAs a user story I've been willing to use CAS (mathematica, maple, maxima, sympy) since 30 years, with indeed some great successes, but also with some failures. I think there are many fundamental reasons for this, but I don't want to discuss it here (or later). \n\nAFAICJ, the conjunction with python is great, and I decided to try starting coping with this situation. As maybe this issue has been tackled for long, I don't want to lose everyone times. If not, I wrote a simple notebook illustrating the situation with a proposal as a prototype (see `class SystemManual`). The example uses electric equations for which the solution could not be found automatically (or I could not). Then I show that with the help of this new class, and few manipulations (basically as we would do by hands), the solution can be reached. \n\n**The philosophy is**: ok automatic solving may fail, what are the minimum robust interactions we have to do to help solving it ?\nOf course it is a starting point, there are many issues around, and my prototype is just a fast one. Maybe you will find a direct solution to my example (I am not aware of all the solving subtleties, that's an issue), but it will only push forward the automation. What about going the other away around, ie starting from a manual solution, and be robustly computer aided? There are so many interesting things to do.\n\nLooking forward to hearing from you.\n\n[tutorial on manual system.zip](https://github.com/sympy/sympy/files/5648590/tutorial.on.manual.system.zip)\n"
+}

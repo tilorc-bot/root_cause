@@ -1,0 +1,15 @@
+{
+  "number": 13764,
+  "title": "Explicitly support a range of versions of all mandatory and optional dependencies",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "external"
+  ],
+  "created_at": "2017-12-18T21:11:37Z",
+  "updated_at": "2019-02-27T01:21:11Z",
+  "closed_at": null,
+  "comments": 10,
+  "url": "https://github.com/sympy/sympy/issues/13764",
+  "body": "SymPy is a major scientific Python package and releases about once a year. We depend on:\n\nRequired:\n\n- mpmath\n\nOptional:\n\n- setuptools\n- gmpy\n- numpy\n- scipy\n- matplotlib\n- theano\n- IPython/Jupyter\n- Mathjax\n- Cython\n- llvm/llvmlite\n- tensorflow\n- SymEngine\n- various compilers\n- all languages our code printers support\n- matchpy\n- (add more here I've missed)\n\nI propose that SymPy should support a range of versions for each dependency to minimize dependency issues for our users. In particular, SymPy should support all released versions of any dependency that were released in the time period that spans the time from the SymPy release before last or dependencies from the last two years (in case SymPy releases faster), which ever is larger. This means that SymPy 1.2 would support dependencies that were released since SymPy 1.0. This means we would support dependencies that are up to 2 years old.\n\nThese bounds should be specified explicitly in our setup.py and our conda-forge recipe.\n\nThoughts?"
+}

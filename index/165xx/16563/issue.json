@@ -1,0 +1,16 @@
+{
+  "number": 16563,
+  "title": "[Discussion][GSoC] Fortran/C Parser for SymPy",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "parsing"
+  ],
+  "created_at": "2019-04-05T17:55:50Z",
+  "updated_at": "2024-11-29T14:59:09Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/16563",
+  "body": "Create a parser to convert C or Fortran code directly into SymPy syntax.\n\nIt will make SymPy be able to directly convert C/Fortran code into sympy syntax, perform the calculations and convert the code back to the original language ready for implementation.\n\nI'm creating this as a GSoC Project.\n\nIf any community members have any suggestion or feedback during any time of the project, I'll be very happy to consider that for the project,"
+}

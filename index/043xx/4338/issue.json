@@ -1,0 +1,19 @@
+{
+  "number": 4338,
+  "title": "decimals should be rationals (!)",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Bug",
+    "Needs Decision",
+    "floats",
+    "imported",
+    "polys"
+  ],
+  "created_at": "2008-12-14T11:06:26Z",
+  "updated_at": "2019-04-24T23:01:59Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/4338",
+  "body": "bc.. Hi,\n\nUsing, sympy 0.6.3, I noticed the following :\n\n> > > s.Real('2.5').is_rational\n> > > (sympy.Integer(5)/2).is_rational\n> > > True\n> > > s.Real('2.5') == sympy.Integer(5)/2\n> > > True\n\nI think 's.Real('2.5').is_rational' should return True, as for any Real\ninitialized with a float or a string (i.e. decimals).\n\n(is_Rational attribute is enough to distinguish between fractions of\nintegers and floats.)\n\nBy the way, I think this should also work :\n\n> > > sympy.factor(x*_2+s.Real('2.5')_x+1)\n> > > Traceback (most recent call last):\n> > >   File \"<input>\", line 1, in <module>\n> > >   File \".../sympy/polynomials/wrapper.py\", line 39, in factor\n> > >     return Mul(*[ff.sympy_expr for ff in factor_.factor(f, var, order)])\n> > >   File \".../sympy/polynomials/factor_.py\", line 181, in factor\n> > >     denom, f = f.as_integer()\n> > >   File \".../sympy/polynomials/base.py\", line 448, in as_integer\n> > >     raise PolynomialException(\"%s is no rational coefficient!\" % term[0])\n> > > PolynomialException: 2.50000000000000 is no rational coefficient!\n\np. Original issue for \"#4338\":https://github.com/sympy/sympy/issues/4338: \"http://code.google.com/p/sympy/issues/detail?id=1239\":http://code.google.com/p/sympy/issues/detail?id=1239\n\np. Original author: \"https://code.google.com/u/117997262464115802198/\":https://code.google.com/u/117997262464115802198/\n"
+}

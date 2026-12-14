@@ -1,0 +1,15 @@
+{
+  "number": 27417,
+  "title": "parse_expr() docstring function signature is not easily readable",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Documentation"
+  ],
+  "created_at": "2024-12-30T15:13:06Z",
+  "updated_at": "2024-12-30T17:53:24Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/27417",
+  "body": "In IPython `sympy.parse_expr?` gives:\n\n```\nSignature:\nsympy.parse_expr(\n    s: str,\n    local_dict: Optional[Dict[str, Any]] = None,\n    transformations: Union[Tuple[Callable[[List[Tuple[int, str]], Dict[str, Any], Dict[str, Any]], List[Tuple[int, str]]], ...], str] = (<function lambda_notation at 0x768fb16832e0>, <function auto_symbol at 0x768fb1683250>, <function repeated_decimals at 0x768fb1683490>, <function auto_number at 0x768fb1683520>, <function factorial_notation at 0x768fb1683370>),\n    global_dict: Optional[Dict[str, Any]] = None,\n    evaluate=True,\n)\nDocstring:\nConverts the string ``s`` to a SymPy expression, in ``local_dict``.\n\nParameters\n==========\n\ns : str\n    The string to parse.\n\nlocal_dict : dict, optional\n    A dictionary of local variables to use when parsing.\n\nglobal_dict : dict, optional\n    A dictionary of global variables. By default, this is initialized\n    with ``from sympy import *``; provide this parameter to override\n    this behavior (for instance, to parse ``\"Q & S\"``).\n\ntransformations : tuple or str\n    A tuple of transformation functions used to modify the tokens of the\n    parsed expression before evaluation. The default transformations\n    convert numeric literals into their SymPy equivalents, convert\n    undefined variables into SymPy symbols, and allow the use of standard\n    mathematical factorial notation (e.g. ``x!``). Selection via\n    string is available (see below).\n\nevaluate : bool, optional\n    When False, the order of the arguments will remain as they were in the\n    string and automatic simplification that would normally occur is\n    suppressed. (see examples)\n```\n\nThe combination of type hints and expanding the default tuple for `transformations` makes the signature difficult to read.\n\nI would expect the signature to look more like:\n\n```\nSignature:\nsympy.parse_expr(\n    s,\n    local_dict=None,\n    transformations=standard_transformations,\n    global_dict=None,\n    evaluate=True,\n)\n```\n\nAdditionally, the Sphinx version of the docstring looks like:\n\n![Image](https://github.com/user-attachments/assets/6a709b7a-4f0f-47aa-8cc6-07fa164ae153)\n\nwhich is also very difficult to make sense of."
+}

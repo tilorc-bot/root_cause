@@ -1,0 +1,15 @@
+{
+  "number": 20647,
+  "title": "Replace workflow badge in README",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Workflow"
+  ],
+  "created_at": "2020-12-22T18:24:40Z",
+  "updated_at": "2021-01-01T21:35:18Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/20647",
+  "body": "Since we've switched to GH Actions, it would be better to change the build badge in the README from Travis to GH Actions."
+}

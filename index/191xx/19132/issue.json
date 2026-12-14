@@ -1,0 +1,16 @@
+{
+  "number": 19132,
+  "title": "stats: Max of three Logistic RV returns -oo",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Could Close",
+    "stats"
+  ],
+  "created_at": "2020-04-16T12:39:26Z",
+  "updated_at": "2020-07-25T15:34:38Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/19132",
+  "body": "Using git version a8eec2f93992cbee6eb666d9dc461ea30a56898b\n\nfrom sympy.stats import *\n\na = Logistic('a', 0, 1)\nb = Logistic('b', 0, 1)\nc = Logistic('c', 0, 1)\nE(Max(a, b, c)) evaluates to -oo\n\n(but E(Max(a, b)) evaluates to 1)\n\nIt seems to me that the E(Max(a,b,c)) result is wrong -- or am I doing something wrong?\n"
+}

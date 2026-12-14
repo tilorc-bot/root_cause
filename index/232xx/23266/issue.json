@@ -1,0 +1,16 @@
+{
+  "number": 23266,
+  "title": "Regression(?) in 1.10 for limits",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "regression",
+    "series"
+  ],
+  "created_at": "2022-03-21T23:53:45Z",
+  "updated_at": "2022-03-31T17:28:40Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/23266",
+  "body": "I believe there may be a bug in 1.10 wrt evaluating the limits for a summation of two exponentials. The code below takes an indefinite amount of time in the limit step (I have only let it run for 10 minutes max before canceling it). This limit was working correctly (evaluates to zero in <1 s) for sympy 1.9 and the individual summands also evaluate correctly in negligible time for sympy 1.10. The limit also evaluates much faster if the factors are limited to <4 significant figures (manually changing the precision is not a long-term solution though as the expression in question comes from a solution to the damped harmonic oscillator ODE with parameter values substituted prior to limit evaluation as part of an example of creating ODE-based models symbolically for the yggdrasil package).\n\nPerhaps this is the expected behavior and I am missing something or misusing subs? I do not know enough about the inner workings of sympy to offer a suggestion as to the cause, but I am happy to help with debugging.\n\n```\nfrom sympy import Symbol, sympify, oo\nt = Symbol('t')\nx = sympify('-0.295084971874737*exp(-18.9442719099992*t) + 5.29508497187474*exp(-1.05572809000084*t)')\nx.limit(Symbol('t'), oo)\n```"
+}

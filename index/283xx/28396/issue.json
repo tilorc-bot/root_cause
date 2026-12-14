@@ -1,0 +1,16 @@
+{
+  "number": 28396,
+  "title": "Update code quality tools with dependabot",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "CI",
+    "Workflow"
+  ],
+  "created_at": "2025-09-12T16:53:24Z",
+  "updated_at": "2025-10-31T06:28:59Z",
+  "closed_at": null,
+  "comments": 5,
+  "url": "https://github.com/sympy/sympy/issues/28396",
+  "body": "To avoid issues like we just recently had where a ruff update breaks all PR status checks, we should update the code quality tools that are used on CI using dependabot. "
+}

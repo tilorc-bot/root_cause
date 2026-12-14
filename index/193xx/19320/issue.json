@@ -1,0 +1,16 @@
+{
+  "number": 19320,
+  "title": "[Discussion] Representing Vector Integrals",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "GSoC",
+    "vector"
+  ],
+  "created_at": "2020-05-15T07:13:56Z",
+  "updated_at": "2020-06-12T21:29:07Z",
+  "closed_at": null,
+  "comments": 36,
+  "url": "https://github.com/sympy/sympy/issues/19320",
+  "body": "The Vector module does not have support to perform integration of vector/scalar fields over curves, surfaces, and volume.\n\n`Integral` class represents integration over variables. It cannot handle Vector integrals. We need to implement subclasses of  `Integral`.\n\nAlso, go through [sympy/vector](https://gitter.im/sympy/vector) gitter room."
+}

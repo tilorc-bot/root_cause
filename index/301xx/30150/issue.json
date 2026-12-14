@@ -1,0 +1,13 @@
+{
+  "number": 30150,
+  "title": "logic: `satisfiable` raises an `AssertionError` for queries involving `Q.ne`",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-07-26T20:29:39Z",
+  "updated_at": "2026-07-27T15:26:07Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/30150",
+  "body": "```python\nfrom sympy import symbols, Q, ask\nfrom sympy.logic.inference import satisfiable\n\na, b = symbols('a b')\nassumption = Q.gt(a, b)\n\nprint(ask(Q.ne(a, b), assumption))  # Prints None\nprint(satisfiable(Q.ne(a, b) & assumption, use_lra_theory=True)) # Raises AssertionError \n```\n\n`satisfiable` raises an `AssertionError` for the same problem when `use_lra_theory` is set to True.\n\nCode Tested on:\nPy version: Python 3.13.5\nOS: Ubuntu 24.04.3\nVersion of sympy: Master branch of sympy (1.15.0.dev0)"
+}

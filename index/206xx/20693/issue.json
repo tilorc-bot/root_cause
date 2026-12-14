@@ -1,0 +1,15 @@
+{
+  "number": 20693,
+  "title": "Integrating with respect to function gives wrong results",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals"
+  ],
+  "created_at": "2020-12-29T10:14:56Z",
+  "updated_at": "2021-01-16T07:27:52Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/20693",
+  "body": "Integrating with respect to function gives wrong results when power is negative.\n``` python\nIn [1]: f=Function('f')\n\nIn [2]: x=symbols('x')\n\nIn [3]: Integral(f(x)**2, f(x)).doit()\nOut[3]: \n 3\nf (x)\n─────\n  3\n\nIn [4]: Integral(1/f(x), f(x))\nOut[4]: \n⌠\n⎮  1\n⎮ ──── d(f(x))\n⎮ f(x)\n⌡\n\nIn [5]: Integral(1/f(x), f(x)).doit()\nOut[5]: 1\n\nIn [6]: Integral(1/f(x)**3, f(x)).doit()\nOut[6]: \n  1\n─────\n 2\nf (x)"
+}

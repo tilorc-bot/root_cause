@@ -1,0 +1,15 @@
+{
+  "number": 10728,
+  "title": "Dummy(commutative=False).is_zero -> False",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions"
+  ],
+  "created_at": "2016-03-04T20:11:48Z",
+  "updated_at": "2025-05-12T17:38:23Z",
+  "closed_at": null,
+  "comments": 14,
+  "url": "https://github.com/sympy/sympy/issues/10728",
+  "body": "``` python\n>>> from sympy.matrices import MatrixSymbol\n>>> MatrixSymbol('A', 5, 3).is_zero\nFalse\n```\n\nWhy does this think it is not zero? Wouldn't it be better to give None? I found the `is_ZeroMatrix` attribute, but changing it to None doesn't affect the above behavior.\n"
+}

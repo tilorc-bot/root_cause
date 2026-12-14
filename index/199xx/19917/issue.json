@@ -1,0 +1,16 @@
+{
+  "number": 19917,
+  "title": "Simplify behaves worse on sinh / cosh on sympy master",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "regression",
+    "simplify"
+  ],
+  "created_at": "2020-08-07T14:35:37Z",
+  "updated_at": "2020-11-19T22:17:25Z",
+  "closed_at": null,
+  "comments": 8,
+  "url": "https://github.com/sympy/sympy/issues/19917",
+  "body": "For the following code:\n```python\nfrom sympy import *\nalpha, t, x = symbols(\"alpha t x\")\ny = (t*sinh(alpha/2)**2 + t*cosh(alpha/2)**2 - 2*x*sinh(alpha/2)*cosh(alpha/2)).simplify()\n```\non sympy master `y` (edit: and f7318dbfef2bf61e5ed8bc55f3e374880ec6ea67 onwards) gives\n```python\n2*t*sinh(alpha/2)**2 + t - x*sinh(alpha)\n```\nbut in sympy 1.6.1 this gives\n```python\nt*cosh(alpha) - x*sinh(alpha)\n```\n\nThe latter is clearly simpler"
+}

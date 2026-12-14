@@ -1,0 +1,15 @@
+{
+  "number": 8188,
+  "title": "The C Code printer adds extra suffixes to Dummy symbols",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "printing"
+  ],
+  "created_at": "2014-10-03T19:30:38Z",
+  "updated_at": "2019-03-24T01:54:45Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/8188",
+  "body": "This is unexpected behavior. I would expect the C printer to print the name of the Dummy symbols as is. Adding an extra suffix prevents you from using d.name to reference the variable in other places in the C code.\n\n@jcrist Do you know why this happens?\n\n```\nIn [3]: import sympy\n\nIn [4]: d = sympy.Dummy()\n\nIn [5]: d\nOut[5]: _Dummy_16\n\nIn [6]: sympy.ccode(d)\nOut[6]: 'Dummy_16_17'\n\nIn [7]: d.name\nOut[7]: 'Dummy_16'\n```\n"
+}

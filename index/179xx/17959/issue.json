@@ -1,0 +1,16 @@
+{
+  "number": 17959,
+  "title": "Autowrap tests skipped on Travis",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Testing",
+    "Travis"
+  ],
+  "created_at": "2019-11-25T17:55:16Z",
+  "updated_at": "2019-11-25T18:30:21Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17959",
+  "body": "The tests in `sympy/external/tests/test_autowrap.py` are skipped in the optional dependency build on Travis. This is because here\nhttps://github.com/sympy/sympy/blob/2662c098cb19fb48c821ca890d6d664a2efda555/sympy/external/tests/test_autowrap.py#L14-L21\nsomething fails and we get `f2pyworks=False`.\n\nI have tested not catching the exception from autowrap to see what it looks like in #17950.\n\nIt seems that there is something not quite right with the way that gfortran is set up in Travis but I'm not sure exactly what that is."
+}

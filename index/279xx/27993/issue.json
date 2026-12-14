@@ -1,0 +1,16 @@
+{
+  "number": 27993,
+  "title": "`solve(Eq(x-pi-pi**2, 0))` gives incorrect solution for when x is assumed algebraic",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "solvers.solve"
+  ],
+  "created_at": "2025-04-25T02:41:39Z",
+  "updated_at": "2025-05-01T04:10:26Z",
+  "closed_at": null,
+  "comments": 7,
+  "url": "https://github.com/sympy/sympy/issues/27993",
+  "body": "```python\nfrom sympy import symbols, solve\nx = symbols(\"x\", algebraic=True)\nprint(solve(Eq(x-E, 0, evaluate=False))) # expected: [] \nprint(solve(Eq(x-pi-E, 0))) # unexpected: [E + pi]\nprint(solve(Eq(x-pi-pi**2, 0))) # unexpected: [pi*(1 + pi)]\n```\n\n$\\pi*(1 + \\pi)$ is transcendental so giving `[pi*(1 + pi)]` as a solution when x is algebraic is incorrect. Similarly, it's an open question whether $e +\\pi$ is transcendental, so giving `[E + pi]` may or may not be correct. I'm not exactly sure what should be returned by `solve(Eq(x-pi-E, 0))` — neither `[]` nor `[E + pi]` should be returned as the answer is unknown. Perhaps we could raise a not implemented exception in that case?\n\nEdit: It seems like solve doesn't promise to find all solutions, so giving `[]` is probably fine. \nEdit2: It seems like `Eq(x-E, 0)` automatically simplifies to False when x is assumed algebraic. `solve(Eq(x-E, 0, evaluate=False))` still gives [] though. Maybe it forces a simplification at some point? `solveset` which is not supposed to take assumptions into consideration doesn't as expected here:\n```python\nx = symbols(\"x\", rational=True)\nprint(solveset(Eq(x-E, 0, evaluate=False))) # gives {E} as expected\n```"
+}

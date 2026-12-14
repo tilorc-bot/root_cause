@@ -1,0 +1,16 @@
+{
+  "number": 24067,
+  "title": "incorrect limit in simple parametric rational polynomial ",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "limits",
+    "series"
+  ],
+  "created_at": "2022-09-18T00:11:40Z",
+  "updated_at": "2022-09-22T19:07:35Z",
+  "closed_at": null,
+  "comments": 6,
+  "url": "https://github.com/sympy/sympy/issues/24067",
+  "body": "Verison: 1.11.1\nProblem: Incorrect limit\n\n```\nfrom sympy import *\nx = symbols('x')\nn = symbols('n', positive=True, integer=True)\nexpr = (5*x)**(n+2)/x**2\nprint(limit(expr, x, 0))  # result is oo\nprint(limit(expr.simplify(), x, 0))  # result is 0\nexpr = x**(n+2)/x**2\nprint(limit(expr, x, 0))  # result is 0\n```\nOutput is \n```\noo\n0\n0\n```\nThe analytic limit is zero by easy algebra and the $n>0$ bound.\n $\\lim_{x\\rightarrow 0}\\frac{(5x)^{n+2}}{x^2}=5^{n+2}\\lim_{x\\rightarrow 0}x^n = 0$\nWithout the contant $5$ or with a `simplify`, the limit is correct.\n\n"
+}

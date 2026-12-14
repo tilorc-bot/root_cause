@@ -1,0 +1,16 @@
+{
+  "number": 17532,
+  "title": "Interval not sure if it contains its bounds",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core",
+    "sets"
+  ],
+  "created_at": "2019-08-28T00:54:32Z",
+  "updated_at": "2019-08-28T22:54:07Z",
+  "closed_at": null,
+  "comments": 3,
+  "url": "https://github.com/sympy/sympy/issues/17532",
+  "body": "This is perhaps related to the issues that @smichr has been raising (e.g. #17530). I notice while working on #17256 that Interval isn't sure if its end points are included when they are arbitrary symbols without assumptions:\n```julia\nIn [6]: m = Symbol('m') \n\nIn [7]: Interval(m, m+1).contains(m)  \nOut[7]: m ≥ m ∧ m ≤ m + 1\n\nIn [8]: m = Symbol('m', real=True) \n\nIn [9]: Interval(m, m+1).contains(m) \nOut[9]: True\n```\nThis is another example where in principle we could substitute m as an invalid non-extended_real number that would lead to an exception so we are prevented from making obvious conclusions like:\n```julia\nIn [12]: from sympy.abc import m\n\nIn [13]: m >= m \nOut[13]: m ≥ m\n\nIn [14]: m <= m+1   \nOut[14]: m ≤ m + 1\n```\n"
+}

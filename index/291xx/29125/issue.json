@@ -1,0 +1,13 @@
+{
+  "number": 29125,
+  "title": "primepi algorithm",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2026-02-08T20:50:58Z",
+  "updated_at": "2026-02-11T03:20:29Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/29125",
+  "body": "https://docs.sympy.org/latest/modules/ntheory.html#sympy.ntheory.generate.primepi\n\nIs the algorithm given here less efficient than the standard Meissel-type algorithms? Here is an overview https://sweet.ua.pt/tos/bib/5.4.pdf\n\nUsing $a = \\pi(\\sqrt x)$, (Lehmer uses $a = \\pi(\\sqrt[4] x)$ and the methods in the paper use $a = \\pi(\\sqrt[3] x)$)\n\n$$\\pi(x) = \\phi(x,a) - a + 1$$\n\nwhere $\\phi(x,a)$ counts how many numbers up to $x$ have no prime factor $\\le p_a$. That differs from the sympy one which uses $\\phi(i,j)$ that sieves out primes $\\le j$.\n\nThen the recurrence is \n\n$$\\phi(x,a) = \\phi(x, a-1) + \\phi(x/p_a, a-1)$$\n\nHowever, this does require computing the primes up to $\\sqrt x$ and precomputing $\\phi(x,c)$ for very small $c$.\n\nI implemented the much more complicated version at https://github.com/jxu/primecount which is unnecessary for this library"
+}

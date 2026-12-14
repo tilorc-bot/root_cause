@@ -1,0 +1,16 @@
+{
+  "number": 19887,
+  "title": "Matrix exponential performance regression compared to 1.4",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "Performance",
+    "matrices"
+  ],
+  "created_at": "2020-08-04T16:34:50Z",
+  "updated_at": "2025-04-14T15:14:12Z",
+  "closed_at": null,
+  "comments": 28,
+  "url": "https://github.com/sympy/sympy/issues/19887",
+  "body": "@oscarbenjamin I'm following up on a comment you wrote in our recent discussion on a performance regression (#19532). The performance regression has been partially fixed by the dotprodsim flag in 1.6.1, but compared to sympy 1.4, matrix exponentials are still ~4x slower. This seems to be consistent with your own benchmarking results (https://github.com/sympy/sympy/issues/19199#issue-607018657).\n\nHowever, you mentioned use of a DomainMatrix to make things faster, and I noticed that this was recently merged with #18844. When I convert my original example matrix (https://github.com/sympy/sympy/issues/19532#issuecomment-643119156) to a DomainMatrix and then feed it to sympy.exp(), I get an exception: \"TypeError: unhashable type: 'DomainMatrix'\".\n\nPerhaps I am using the concept wrong? Thanks in advance for any pointers."
+}

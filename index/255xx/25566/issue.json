@@ -1,0 +1,13 @@
+{
+  "number": 25566,
+  "title": "reorganization & movement of functions",
+  "state": "open",
+  "state_reason": null,
+  "labels": [],
+  "created_at": "2023-08-21T18:11:18Z",
+  "updated_at": "2023-08-22T00:32:00Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/25566",
+  "body": "This is opened per comment [here](https://github.com/sympy/sympy/pull/25534#issuecomment-1686707089).\n\nA new file was created to contain files which cause circular import errors in `core` named `intfunc`. Files were moved \n\n* from core.power (isqrt, integer_log and integer_nthroot)\n* from core.numbers (igcd, igcd2, igcd_lehmer, ilcm, igcdex, and mod_inverse)\n* from ntheory.factor_ (trailing)\n\nIn addition, `num_digits` was added to `intfunc` as a new function."
+}

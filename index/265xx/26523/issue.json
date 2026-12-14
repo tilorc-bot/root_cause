@@ -1,0 +1,18 @@
+{
+  "number": 26523,
+  "title": "Wrong result for digamma integral representation",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "integrals",
+    "integrals.definite",
+    "integrals.meijerg",
+    "limits"
+  ],
+  "created_at": "2024-04-21T12:10:36Z",
+  "updated_at": "2024-05-30T14:48:38Z",
+  "closed_at": null,
+  "comments": 16,
+  "url": "https://github.com/sympy/sympy/issues/26523",
+  "body": "I was trying to evaluate the following integral using sympy 1.12 (see complete list of packages below)\n\n<details>\n<summary><code>package list</code></summary>\n\n```shell\n# packages in environment at /home/user/anaconda3/envs/sympy:\n#\n# Name                    Version                   Build  Channel\n_libgcc_mutex             0.1                        main  \n_openmp_mutex             5.1                       1_gnu  \nbzip2                     1.0.8                h5eee18b_5  \nca-certificates           2024.3.11            h06a4308_0  \nexpat                     2.6.2                h6a678d5_0  \nld_impl_linux-64          2.38                 h1181459_1  \nlibffi                    3.4.4                h6a678d5_0  \nlibgcc-ng                 11.2.0               h1234567_1  \nlibgomp                   11.2.0               h1234567_1  \nlibstdcxx-ng              11.2.0               h1234567_1  \nlibuuid                   1.41.5               h5eee18b_0  \nmpmath                    1.3.0           py312h06a4308_0  \nncurses                   6.4                  h6a678d5_0  \nopenssl                   3.0.13               h7f8727e_0  \npip                       23.3.1          py312h06a4308_0  \npython                    3.12.3               h996f2a0_0  \nreadline                  8.2                  h5eee18b_0  \nsetuptools                68.2.2          py312h06a4308_0  \nsqlite                    3.41.2               h5eee18b_0  \nsympy                     1.12            py312h06a4308_0  \ntk                        8.6.12               h1ccaba5_0  \ntzdata                    2024a                h04d1e81_0  \nwheel                     0.41.2          py312h06a4308_0  \nxz                        5.4.6                h5eee18b_0  \nzlib                      1.2.13               h5eee18b_0\n```\n</details>\n\n```python\nimport sympy as sym\nt, z = sym.symbols('t z')\nintegrate((1 - t**z) / (1 - t), (t, 0, 1))  # Should evaluate to digamma(z+1) + EulerGamma\n```\nThe integration returns `oo + I*pi`. The integral is a standard representation for the [digamma function](https://en.wikipedia.org/wiki/Digamma_function#Integral_representations).\nsympy is able to do the integral correctly for the different concrete values of `z` I have tried, but not for the general value of `z`.\nThe integral also gives the incorrect result even if I add the constrain that `z` is positive.\n\nAlso, sympy doesn't seem to be able to recognise the integral representation of the [polygamma functions](https://en.wikipedia.org/wiki/Polygamma_function#Integral_representation), though in that case it simply returns the unevaluated integral."
+}

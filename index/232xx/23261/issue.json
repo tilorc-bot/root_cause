@@ -1,0 +1,15 @@
+{
+  "number": 23261,
+  "title": "`physics.units`: Natural unit system does not specify a dimension system.",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.units"
+  ],
+  "created_at": "2022-03-20T14:16:01Z",
+  "updated_at": "2022-04-03T21:45:44Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/23261",
+  "body": "The definition of the natural unit system is missing the `dimension_system` argument. This prevents stuff like this from working:\n\n```python3\nnatural.get_dimensional_expr(expr)\n```\n\n`_natural_dim` is already defined in the module.\n\nIt simply needs to become\n```python3\nnatural = UnitSystem(base_units=(hbar, eV, c), units=units, name=\"Natural system\", dimension_system=_natural_dim)\n```\n\nShould be a very easy fix."
+}

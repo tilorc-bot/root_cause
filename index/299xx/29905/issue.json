@@ -1,0 +1,15 @@
+{
+  "number": 29905,
+  "title": "besselsimp sometimes automatically factorizes the result",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "simplify"
+  ],
+  "created_at": "2026-06-17T15:31:54Z",
+  "updated_at": "2026-06-20T03:14:55Z",
+  "closed_at": null,
+  "comments": 0,
+  "url": "https://github.com/sympy/sympy/issues/29905",
+  "body": "First discussed in #29879.\nWhenever `besselsimp` attempts to simplify things with the three consecutive orders identity, it first factors the common terms then outputs it.\n\nhttps://github.com/sympy/sympy/blob/574175d9b453fce7ee13ac4aced72fc80eacc4fb/sympy/simplify/simplify.py#L1337-L1338\n\n\n#29898 Improves a part of the besselsimp and because of the factor line the the output is more complicated:\n```Python\n# gh pr checkout 29898, NOT MASTER\nIn [3]: from sympy import besselj, besselsimp, symbols\n   ...: a, b, x = symbols('a b x')\nIn [4]: besselsimp(besselj(a, x) + besselj(a+1, x) + besselj(a+2, x) + besselj(\nb, x) + besselj(b+1, x) + besselj(b+2, x))\nOut[4]: (2*a*besselj(a+1,x) + 2*b*besselj(b+1,x) + x*besselj(a+1,x) + x*besselj(b+1,x) + 2*besselj(a+1,x) + 2*besselj(b+1,x))/x\n# Factorized by orders: (1 + (2*a + 2)/x)*besselj(a + 1, x) + (1 + (2*b + 2)/x)*besselj(b + 1, x)\n```\n\nEither the result should be fully expanded/not touched or should be factorized by common orders of the bessels. \nThe change could be something like, although I am not sure,\n```Python\n    if expr != orig_expr:\n        bessels = list(expr.find(\n            lambda x: isinstance(x, (besselj, bessely, besseli, besselk))))\n        expr = collect(expand(expr), bessels, func=factor)\n```\nor\n```Python\n    if expr != orig_expr:\n        expr = cancel(expr)\n```\n\n"
+}

@@ -1,0 +1,16 @@
+{
+  "number": 7828,
+  "title": "Summation does not reduce piecewise function",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "concrete"
+  ],
+  "created_at": "2014-08-05T22:30:15Z",
+  "updated_at": "2018-09-01T18:02:15Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/7828",
+  "body": "When I compute\n`summation(integrate(sin(n*x), x), (n, 1, N))`\nSymPy returns\n`Sum(Piecewise((0, n == 0), (-cos(n*x)/n, True)), (n, 1, N))`\nbut the summation already says that `n` is greater than 0.\n"
+}

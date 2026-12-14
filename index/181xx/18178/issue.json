@@ -1,0 +1,15 @@
+{
+  "number": 18178,
+  "title": "Support for cannonical commutation relations and eigenvalues for quantum operators",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "physics.quantum"
+  ],
+  "created_at": "2019-12-30T13:14:01Z",
+  "updated_at": "2024-10-30T05:44:24Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/18178",
+  "body": "In Quantum Mechanics one often defines operators in terms of commutators between them and their actions on kets. For example, a linear oscilator could be defined as:\n```python\nn hbar O = symbols('n hbar Omega')\na = Operator('a')\nad = a.adjoint()\nH = hbar * O * ( ad * a + 1/2 )\n\nccr = Eq( Commutator(a, ad), 1 )\ndown = Eq( a * Ket(n), sqrt(n) * Ket(n-1) )\nup = Eq( ad * Ket(n), sqrt(n+1) * Ket(n+1) )\n```\n\nBut right now the only way to make use of these equations is using `subs`, often iteratively, carefully and tediously. It would be much better if sympy supported simplifications specifically designed to make use of these equations.\n\nI made a naïve implementation of the two algorithms in a [gist](https://gist.github.com/m93a/ff5abdd93a558f9e7c91c154179d06fc/), they are used like this:\n```\nexpr = (a + ad)**3\nexpr.expand().apply_ccr(ccr)\n# => 3 a⁺ + 3 a⁺ a² + 3 a⁺² a + a⁺³ + 3 a + a³\n\nexpr = a * H * ad * Ket(n)\nexpr.apply_operator(up, down, energy)\n# => Ωℏn^2 |n⟩ + 2.5Ωℏn |n⟩ + 1.5Ωℏ |n⟩\n```\nBut I'm not sure if there aren't better ways to make use of existing sympy simplification tools."
+}

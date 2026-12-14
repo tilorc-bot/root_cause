@@ -1,0 +1,16 @@
+{
+  "number": 24183,
+  "title": "Refine doesn't simplify piecewise conditions properly",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "assumptions",
+    "functions.elementary.piecewise"
+  ],
+  "created_at": "2022-10-26T20:22:09Z",
+  "updated_at": "2022-10-26T23:15:52Z",
+  "closed_at": null,
+  "comments": 1,
+  "url": "https://github.com/sympy/sympy/issues/24183",
+  "body": "Running the following code:\n\n```\nx = symbols('x', real=True)\nf = 1/(1+x**2)**n\nrefine(simplify(Sum(f,(n,1,oo)).doit()), Q.nonzero(x))\n```\nOutput is \n![image](https://user-images.githubusercontent.com/87801374/198127564-21aff642-90e2-41ea-8653-eea2b9c62cf0.png)\n\nRun's fine if I do:\n```\nx = symbols('x', real=True, nonzero=True)\nf = 1/(1+x**2)**n\nsimplify(Sum(f,(n,1,oo)).doit())\n```\nI get the output:\n![image](https://user-images.githubusercontent.com/87801374/198127793-88a53da8-1f03-423e-9782-108e4bd6da20.png)\n\nNot as big of an issue with this particular problem because the condition can be placed directly in the symbol, but when the piecewise conditions get p complicated, refine seems to be the only option to extract the desired expressions (Other than using .args and indexing to extract the condition but that seems far too inelegant).\n\nAlso tried using Q.positive(x) | Q.negative(x) but that didn't work either\n\nI ~want to~ believe in refine() supremacy. Pls help."
+}

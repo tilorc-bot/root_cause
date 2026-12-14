@@ -1,0 +1,15 @@
+{
+  "number": 14005,
+  "title": "Handle LaTeX parsing \\left and \\right",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "parsing.latex"
+  ],
+  "created_at": "2018-01-25T02:58:32Z",
+  "updated_at": "2024-01-27T21:10:54Z",
+  "closed_at": null,
+  "comments": 22,
+  "url": "https://github.com/sympy/sympy/issues/14005",
+  "body": "Many of the `sympy.printing.latex` implementations use the full `\\left` and `\\right` notation, which are not parseable as of #13706.\n\nThis has been solved on several of the [forks of `latex2sympy`](https://github.com/augustt198/latex2sympy/network):\n- in the parent repo https://github.com/augustt198/latex2sympy/pull/35\n- https://github.com/duxan/latex2sympy/commit/7a19ad99d99b5dd005a3afbdc9a5add0f62f4510\n- https://github.com/TheVirtualMachine/latex2sympy/commit/636fce19a939429ba24a0f6b1d275173673b4aac\n- etc.\n\nWe should pick one of the approaches!"
+}

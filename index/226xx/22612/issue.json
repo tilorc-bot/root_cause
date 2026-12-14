@@ -1,0 +1,15 @@
+{
+  "number": 22612,
+  "title": "sub needs to watch out for 0 * oo",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "core"
+  ],
+  "created_at": "2021-12-06T07:30:48Z",
+  "updated_at": "2022-04-02T05:14:00Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/22612",
+  "body": "```python\n>>> (x*(1+log(x))).subs(x,0)\nnan\n>>> (x*(y+log(x))).subs(x,0)  # this used to give nan, too\n0\n```"
+}

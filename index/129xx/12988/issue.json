@@ -1,0 +1,15 @@
+{
+  "number": 12988,
+  "title": "difference/sum of Ray and Segment gives Complement/Union set",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "geometry"
+  ],
+  "created_at": "2017-07-18T03:01:44Z",
+  "updated_at": "2019-03-06T01:29:35Z",
+  "closed_at": null,
+  "comments": 4,
+  "url": "https://github.com/sympy/sympy/issues/12988",
+  "body": "While Point + Point is defined, Ray + Ray is not (in a vector sense) and it seems like that might be useful. Instead, current behavior gives a Complement set. (And also does so for the difference of Segments, though perhaps that should just raise an error.) And sums give Unions. \n\n```\n>>> Ray((1,1),(2,2))-Ray((2,3),(4,5))\nRay2D(Point2D(1, 1), Point2D(2, 2)) \\ Ray2D(Point2D(2, 3), Point2D(4, 5))\n>>> Segment((1,1),(2,2))-Segment((2,3),(4,5))\nSegment2D(Point2D(1, 1), Point2D(2, 2)) \\ Segment2D(Point2D(2, 3), Point2D(4, 5))\n>>> Segment((1,1),(2,2))+Segment((2,3),(4,5))\nUnion(Segment2D(Point2D(1, 1), Point2D(2, 2)), Segment2D(Point2D(2, 3), Point2D(4, 5)))\n```\n\n"
+}

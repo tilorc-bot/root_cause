@@ -1,0 +1,15 @@
+{
+  "number": 7350,
+  "title": "Geometric Algebra: Gradient does not work in 1D",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+    "diffgeom"
+  ],
+  "created_at": "2014-03-29T21:30:17Z",
+  "updated_at": "2019-04-08T00:26:49Z",
+  "closed_at": null,
+  "comments": 2,
+  "url": "https://github.com/sympy/sympy/issues/7350",
+  "body": "The gradient yields only 0 in 1 dimension.  The follow code should print \"e_x\", but it instead prints \"0\":\n\nfrom sympy import *\nfrom sympy.galgebra.ga import *\n\nx = symbols('x')\nposition = (x,)\nex, grad = MV.setup('e', metric='[1]', coords=position)\n\nprint grad*x\n"
+}
