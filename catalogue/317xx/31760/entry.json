@@ -1,5 +1,165 @@
 {
   "schema_version": 1,
   "issue": 31760,
-  "state": "requested"
+  "summary": "Definite integration of exp(-1/x**2)/x**2 over [-1, 1] returns -sqrt(pi)*erf(1), omitting a contribution of sqrt(pi). Expr._eval_interval checks the denominator of the whole primitive and zeros of logarithm arguments, missing the pole inside erf(1/x) and the resulting jump. Symbolic shifts additionally require accounting for the pole's position relative to the bounds. An in-memory experiment using SymPy's singularities lookup and deferring symbolic interval evaluation until substitution passed all 29 reproduction checks.",
+  "kind": "bug",
+  "symptom": "wrong-result",
+  "mechanism": "missed-singularity",
+  "features": [
+    "Si",
+    "assumptions",
+    "atan",
+    "definite-integral",
+    "erf",
+    "erfc",
+    "exp",
+    "one-sided-limit",
+    "pole-in-argument",
+    "sin",
+    "symbolic-parameter",
+    "tanh"
+  ],
+  "entry_points": [
+    "sympy.Expr.diff",
+    "sympy.Expr.subs",
+    "sympy.Si",
+    "sympy.atan",
+    "sympy.erf",
+    "sympy.erfc",
+    "sympy.exp",
+    "sympy.integrate",
+    "sympy.sin",
+    "sympy.symbols",
+    "sympy.tanh"
+  ],
+  "component": [
+    "core.expr"
+  ],
+  "exception_type": null,
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [],
+  "locations": [
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1038,
+        1066
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "            except TypeError:\n                pass\n\n        return value"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1047,
+        1051
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "            singularities = solveset(self.cancel().as_numer_denom()[1], x,\n                domain=domain)\n            for logterm in self.atoms(log):\n                singularities = singularities | solveset(logterm.args[0], x,\n                    domain=domain)"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1057,
+        1064
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "                    if not s.is_comparable:\n                        continue\n                    if (a < s) == (s < b) == True:\n                        value += -limit(self, x, s, \"+\") + limit(self, x, s, \"-\")\n                    elif (b < s) == (s < a) == True:\n                        value += limit(self, x, s, \"+\") - limit(self, x, s, \"-\")\n            except TypeError:\n                pass"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1014,
+        1020
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "                C = self.subs(x, c)\n                if C.has(S.NaN, S.Infinity, S.NegativeInfinity,\n                         S.ComplexInfinity, AccumBounds):\n                    if (a < b) != False:\n                        C = limit(self, x, c, \"+\" if left else \"-\")\n                    else:\n                        C = limit(self, x, c, \"-\" if left else \"+\")"
+    }
+  ],
+  "reproduction": {
+    "script": "repro.py",
+    "no_script_reason": null,
+    "explanation": "Created /work/out/repro.py with 29 checks covering the definite integrals, reversed and split bounds, real and unconstrained shifts, endpoint substitutions, and direct interval examples. Substitution u=1/x gives the Gaussian tail sqrt(pi)*erfc(1), independently confirmed by mpmath quadrature as 0.2788055852806619765. The other expected values follow from one-sided primitive limits and the sine integral identity. The unmodified commit failed 23 checks and printed BUG: Gaussian gave -sqrt(pi)*erf(1), expected sqrt(pi)*erfc(1). The experimental in-memory correction passed all 29 checks with exit 0."
+  },
+  "last_run": {
+    "exit_code": 1,
+    "outcome": "bug-present",
+    "bug_line": "BUG: Gaussian gave -sqrt(pi)*erf(1), expected sqrt(pi)*erfc(1)",
+    "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+    "ran_at": "2026-12-14T17:29:43Z",
+    "runner": "root_cause-automation gate: docker, --network none, SymPy baked into the image"
+  },
+  "duplicates": {
+    "reviewed": true,
+    "judgments": [
+      {
+        "candidate": "cluster:0001",
+        "verdict": "same-root-cause",
+        "part": "Example 4 of issue 30319 and the fixed-pole cases of issue 31760",
+        "reason": "Ran integrate(atan((3*x-x**3)/(1-3*x**2)), (x,0,sqrt(3))) and the reported Gaussian integral. Both reached Expr._eval_interval with denominator 2 and empty singularity sets. The atan example returned -3*log(4)/2, missing pi/sqrt(3). Splitting at 1/sqrt(3) recovered that contribution. Adding the same singularities lookup in memory detected 1/sqrt(3) and 0 respectively and restored both exact answers. Issue 31760 is already listed in cluster 0001."
+      },
+      {
+        "candidate": "issue:31467",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Ran Mod(Pow(2, Pow(2, 3, evaluate=False), evaluate=False), n) with a symbolic positive integer n. It raised TypeError in Expr.__int__ through int(q).bit_length() in Pow._eval_Mod. This is an unchecked integer conversion with no interval evaluation."
+      },
+      {
+        "candidate": "issue:31017",
+        "verdict": "related",
+        "part": "W4, W5 and C1",
+        "reason": "Ran W4 and all five W5 integrals. W4 returned 2 at y=-2 through a Piecewise condition. W5 reproduced the complex logarithm, csc, acoth and complex-power discrepancies. These involve branch choices, endpoint values or invalid rewrites, without the isolated interior argument pole responsible for 31760. The C1 periodic integral timed out after 30 seconds in heurisch on this run, before reaching interval evaluation. Its reported nonterminating set iteration is also distinct from silently omitting a jump."
+      },
+      {
+        "candidate": "issue:19645",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Ran the normalized Gaussian integral with exact rational coefficients and simplified erf(x)+erfc(x). The complementary functions remained in the simplified expressions, but rewriting erfc in terms of erf reduced both to 1. The mathematical values are correct and no primitive jump is missing."
+      },
+      {
+        "candidate": "issue:31758",
+        "verdict": "related",
+        "part": null,
+        "reason": "Ran the left and two-sided limits of exp(atan(1/x)) and the left limit of exp(floor(x)). Forwarding cdir in exp._eval_as_leading_term in memory corrected all three results while the Gaussian integral and atan(1/x)._eval_interval still failed. The standalone atan one-sided limits already have the correct signs. This is a separate loss of limit direction."
+      },
+      {
+        "candidate": "issue:30084",
+        "verdict": "same-root-cause",
+        "part": "The definite integral of 1/(sqrt(2)+cos(x)) over [0, 2*pi]",
+        "reason": "Ran the reported definite integral and obtained 0. The primitive contains two logarithms whose arguments have a tan(x/2) pole at pi. Expr._eval_interval found no denominator or logarithm-argument zeros there. The same in-memory singularities lookup used for 31760 detected pi and restored exactly 2*pi, independently confirmed by splitting and quadrature. This shared failure concerns the concrete definite integral. The broader trigonometric integration proposals are separate, and a correction restricted to rational arguments would miss this example."
+      },
+      {
+        "candidate": "issue:28894",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Ran the log-normal expectation integral and the reported erf(sqrt(2)/2)+erfc(sqrt(2)/2) simplification. Rewriting in terms of erf reduced them to exp(1/2) and 1 respectively. This concerns incomplete simplification of correct expressions, with no missing jump."
+      }
+    ],
+    "clusters": [
+      "0001"
+    ]
+  },
+  "provenance": {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "high",
+    "prompt_version": "review-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
 }
