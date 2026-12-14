@@ -1,5 +1,264 @@
 {
   "schema_version": 1,
   "issue": 30319,
-  "state": "requested"
+  "summary": "All six examples reproduce, with several distinct causes. Example 1 applies sign intervals from a single period across the integration domain, while example 2 introduces a spurious constant when inverting a Mellin transform term by term. Examples 3 and 4 miss jumps because Expr._eval_interval does not inspect denominators inside atan arguments. Example 5 loses signs when polar power simplification combines powers of the integration variable, and example 6 retains an impossible conjunction of Piecewise conditions. Scratch monkeypatches correcting these behaviors made all nine reproduction checks pass.",
+  "kind": "bug",
+  "symptom": "wrong-result",
+  "mechanism": "missed-singularity",
+  "features": [
+    "Abs",
+    "Piecewise",
+    "acsc",
+    "atan",
+    "cos",
+    "definite-integral",
+    "infinite-bounds",
+    "log",
+    "meijerg",
+    "pole-in-argument",
+    "sin",
+    "sqrt"
+  ],
+  "entry_points": [
+    "sympy.integrals.meijerint.meijerint_definite",
+    "sympy.integrate"
+  ],
+  "component": [
+    "core.expr",
+    "functions.elementary.piecewise",
+    "integrals.meijerint",
+    "integrals.transforms",
+    "simplify.hyperexpand",
+    "solvers.inequalities"
+  ],
+  "exception_type": null,
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [
+    {
+      "facet": "features",
+      "term": "indefinite-integral",
+      "definition": "Indefinite integration or correctness of an antiderivative on its domain."
+    }
+  ],
+  "locations": [
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/functions/elementary/piecewise.py",
+      "lines": [
+        659,
+        662
+      ],
+      "symbol": "sympy.functions.elementary.piecewise.Piecewise._intervals",
+      "snippet": "            try:\n                rv = _solve_inequality(r, sym)\n            except NotImplementedError:\n                return False, 'Unable to solve relational %s for %s.' % (r, sym)"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/solvers/inequalities.py",
+      "lines": [
+        579,
+        582
+      ],
+      "symbol": "sympy.solvers.inequalities.solve_univariate_inequality",
+      "snippet": "            inf, sup = domain.inf, domain.sup\n            if sup - inf is S.Infinity:\n                domain = Interval(0, period, False, True).intersect(_domain)\n                _domain = domain"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/functions/elementary/piecewise.py",
+      "lines": [
+        621,
+        627
+      ],
+      "symbol": "sympy.functions.elementary.piecewise.Piecewise._eval_interval",
+      "snippet": "            k = abei[i][-2]._eval_interval(x, a, b)\n            if k is Undefined:\n                return Piecewise((sum, hi <= upto), (Undefined, True))\n            else:\n                sum += k\n                upto = b\n        return sum"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/integrals/transforms.py",
+      "lines": [
+        769,
+        773
+      ],
+      "symbol": "sympy.integrals.transforms._inverse_mellin_transform",
+      "snippet": "        if g.is_Add:\n            # do all terms separately\n            ress = [_inverse_mellin_transform(G, s, x, strip, as_meijerg,\n                                              noconds=False)\n                    for G in g.args]"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/integrals/transforms.py",
+      "lines": [
+        774,
+        779
+      ],
+      "symbol": "sympy.integrals.transforms._inverse_mellin_transform",
+      "snippet": "            conds = [p[1] for p in ress]\n            ress = [p[0] for p in ress]\n            res = Add(*ress)\n            if not as_meijerg:\n                res = factor(res, gens=res.atoms(Heaviside))\n            return res.subs(x, x_), And(*conds)"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/integrals/meijerint.py",
+      "lines": [
+        1997,
+        2002
+      ],
+      "symbol": "sympy.integrals.meijerint._meijerint_definite_3",
+      "snippet": "            for r, c in ress:\n                res += r\n                conds += [c]\n            c = And(*conds)\n            if c != False:\n                return res, c"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1047,
+        1051
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "            singularities = solveset(self.cancel().as_numer_denom()[1], x,\n                domain=domain)\n            for logterm in self.atoms(log):\n                singularities = singularities | solveset(logterm.args[0], x,\n                    domain=domain)"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        1059,
+        1066
+      ],
+      "symbol": "sympy.core.expr.Expr._eval_interval",
+      "snippet": "                    if (a < s) == (s < b) == True:\n                        value += -limit(self, x, s, \"+\") + limit(self, x, s, \"-\")\n                    elif (b < s) == (s < a) == True:\n                        value += limit(self, x, s, \"+\") - limit(self, x, s, \"-\")\n            except TypeError:\n                pass\n\n        return value"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/integrals/meijerint.py",
+      "lines": [
+        1736,
+        1740
+      ],
+      "symbol": "sympy.integrals.meijerint._meijerint_indefinite_1",
+      "snippet": "        r = hyperexpand(r.subs(t, a*x**b), place=place)\n\n        # now substitute back\n        # Note: we really do want the powers of x to combine.\n        res += powdenest(fac_*r, polar=True)"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/simplify/hyperexpand.py",
+      "lines": [
+        2379,
+        2380
+      ],
+      "symbol": "sympy.simplify.hyperexpand._meijergexpand",
+      "snippet": "    slater1 = powdenest(slater1.subs(z, z0), polar=True)\n    slater2 = powdenest(slater2.subs(t, 1/z0), polar=True)"
+    },
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/functions/elementary/piecewise.py",
+      "lines": [
+        1153,
+        1157
+      ],
+      "symbol": "sympy.functions.elementary.piecewise.piecewise_fold",
+      "snippet": "        for ec in product(*[\n                (i.args if isinstance(i, Piecewise) else\n                 [(i, true)]) for i in folded]):\n            exprs, conds = zip(*ec)\n            new_args.append((expr.func(*exprs), And(*conds)))"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/integrals/meijerint.py",
+      "lines": [
+        1768,
+        1774
+      ],
+      "symbol": "sympy.integrals.meijerint._meijerint_indefinite_1",
+      "snippet": "    res = piecewise_fold(res, evaluate=None)\n    if res.is_Piecewise:\n        newargs = []\n        for e, c in res.args:\n            e = _my_unpolarify(_clean(e))\n            newargs += [(e, c)]\n        res = Piecewise(*newargs, evaluate=False)"
+    }
+  ],
+  "reproduction": {
+    "script": "repro.py",
+    "no_script_reason": null,
+    "explanation": "The script checks all nine inputs and reports every failure on one BUG line. Counting half-waves gives 4 and 6. Substitution u = sin(x) gives 4/3 for example 2. The primitive -atan(cos(x)/(x**3-4*x)) has three upward jumps of pi and zero endpoint limits, giving -3*pi. The triple-angle identity gives pi/sqrt(3) - 3*log(2) for example 4. Each example 5 derivative must equal its integrand at -333/64. Example 6 must have no impossible magnitude guard and must differentiate correctly on both sides of 1. The script fixes PYTHONHASHSEED=1 to avoid slow heuristic integration orders and sets a 50-second alarm. The requested command returned exit=1 on the unmodified commit. The checks also returned 0 under targeted in-memory experimental corrections."
+  },
+  "last_run": {
+    "exit_code": 1,
+    "outcome": "bug-present",
+    "bug_line": "BUG: 1(n=2) got 2, expected 4 | 1(n=3) got 2/3, expected 6 | 2 got (4/3 - 2*pi, True), expected (4/3, True) | 3 got 0, expected -3*pi | 4 got -3*log(4)/2, expected sqrt(3)*pi/3 - 3*log(2) | 5a F'/f at -333/64 is -1, expected 1 | 5b F'/f at -333/64 is -1, expected 1 | 5c F'/f at -333/64 is -1, expected 1 | 6 unreachable branch (Abs(x) < 1) & (1/Abs(x) < 1)",
+    "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+    "ran_at": "2026-12-14T17:36:45Z",
+    "runner": "root_cause-automation gate: docker, --network none, SymPy baked into the image"
+  },
+  "duplicates": {
+    "reviewed": true,
+    "judgments": [
+      {
+        "candidate": "issue:10453",
+        "verdict": "related",
+        "part": "example 5 of issue 30319",
+        "reason": "I ran integrate(1/(c**2-x**2)**(1/2), x) and obtained a floating-point hypergeometric expression. Using the exact exponent through 1/sqrt(c**2-x**2) produced the requested acosh/asin Piecewise. The reported discrepancy concerns floating coefficients and representation. It does not demonstrate the negative-axis derivative failure in example 5."
+      },
+      {
+        "candidate": "issue:21387",
+        "verdict": "same-root-cause",
+        "part": "example 1 of issue 30319",
+        "reason": "Integrating Abs(cos(x))*sin(x) over [-pi,pi] returned 1, while the explicit Piecewise control returned 0. Tracing Piecewise._intervals showed that the positive cosine branch omitted [-pi/2,0], just as the positive sine branches omitted later periods in example 1. Replacing only the returned sign intervals with complete coverage changed the three answers from 2, 2/3, 1 to 4, 6, 0."
+      },
+      {
+        "candidate": "issue:23566",
+        "verdict": "same-root-cause",
+        "part": "example 5 of issue 30319 and the current meijerg=True case of issue 23566",
+        "reason": "I reproduced the acosh(x) branch with integrate(1/sqrt(x**2-1), x, meijerg=True). Its derivative divided by the integrand at -4 was -1, as in all three example 5 cases. Delaying substitution of x**b until after hyperexpand and polar denesting in _meijerint_indefinite_1 gave ratio 1 for all four at -4, -333/64 and 4. The candidate's default integration path now gives correct definite values on both tested components."
+      },
+      {
+        "candidate": "issue:30163",
+        "verdict": "related",
+        "part": "example 5 of issue 30319",
+        "reason": "I ran integrate(1/sqrt(-z*sin(x)**2), x) and reproduced an unevaluated Integral. Its proposed locally constant factor involves the same general issue of signs of square roots, but no incorrectMeijer G primitive is produced. Preserving powers during Meijer G expansion does not implement the missing integration method."
+      },
+      {
+        "candidate": "issue:30231",
+        "verdict": "same-root-cause",
+        "part": "example 5 of issue 30319, especially 5b",
+        "reason": "I ran integrate(sqrt(x**2-9)/x, x). At -4 its derivative was approximately -2.362278 instead of -0.661438, a ratio of 25/7. The corresponding ratio for example 5b was -1. Both pass through _meijerint_indefinite_1. Delaying substitution of x**b until after expansion and polar denesting preserved 3/sqrt(x**2) in the candidate and corrected every example 5 derivative and the candidate at all three tested points."
+      },
+      {
+        "candidate": "issue:31029",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "I ran integrate(1/(x*sqrt(1-log(x)**2)), (x,1,E)) and obtained an unevaluated Integral. The logarithmic substitution would give pi/2. This is a missing integration method, with no incorrect interval evaluation or antiderivative produced."
+      },
+      {
+        "candidate": "cluster:0001",
+        "verdict": "same-root-cause",
+        "part": "examples 3 and 4 of issue 30319, with example 4 already recorded",
+        "reason": "I reran the cluster's exp(-1/x**2)/x**2 integral over [-1,1] and obtained -sqrt(pi)*erf(1). Expr._eval_interval found an empty singularity set there and in examples 3 and 4. Adding denominators of atan and erf arguments to the existing singularity check found {0}, {-2,0,2} and {sqrt(3)/3}, respectively. The same experimental change restored sqrt(pi)*erfc(1), -3*pi and pi/sqrt(3)-3*log(2). Example 3 therefore also shares this cause."
+      }
+    ],
+    "clusters": [
+      "0001",
+      "0002"
+    ]
+  },
+  "provenance": {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "high",
+    "prompt_version": "review-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
 }
