@@ -19,7 +19,7 @@ cause.
 
 ## Differences
 
-Ways the issues are not the same, and whether a fix for one covers the other.
+Ways the issues are not the same, and what the claim was tested against.
 
 ## Not checked
 

@@ -13,11 +13,19 @@ Contract for catalogue/<shard>/<n>/repro.py:
 * anything else -- the script itself is broken.
 
 Contradictory runs are counted as broken scripts: exit 1 without a "BUG:"
-line (an uncaught exception also makes Python exit 1) and exit 0 with one.
+line (an uncaught exception also makes Python exit 1), exit 0 with one, and
+any run whose output was longer than the runner keeps (the part that was cut
+could hold a "BUG:" line). The BUG line should be deterministic (no timings
+or object addresses): re-runs compare it with the recorded one.
+
 Scripts must assert the correct behaviour (compare against the right answer,
-or check that no exception is raised), not just print a result: the static
-check below requires a "BUG:" string in the code (comments do not count), a
-comparison or assertion, a branch, and an explicit exit that can be non-zero.
+or check that no exception is raised), not just print a result. The static
+check below (static_errors) looks for the shape of such a script: a "BUG:"
+string in the code (comments do not count), a comparison that involves a
+computed value, an assertion, or an exception handler that reports a BUG
+line or exits non-zero, and an explicit exit that can be non-zero. It cannot
+prove that the check is reachable or meaningful; it only rejects scripts
+that plainly cannot fail, such as a script that only prints.
 A script for a hang must bound its own run time (for example with
 signal.alarm) and report "BUG: timeout ..."; the runner's outer timeout only
 catches scripts that fail to do so, and is reported as "timeout".
@@ -42,11 +50,17 @@ def first_bug_line(stdout: str | None) -> str | None:
     return None
 
 
-def classify(exit_code: int | None, stdout: str, timed_out: bool = False) -> dict:
+def classify(exit_code: int | None, stdout: str, timed_out: bool = False, truncated: bool = False) -> dict:
+    """Outcome of one run. `stdout` is the start of the output; `truncated` says it was cut.
+
+    Every runner (CI, the gate, the replay) classifies through this function
+    with the same rule for cut output, so before/after comparisons agree."""
     bug_line = first_bug_line(stdout)
     exception_type = None
     if timed_out or exit_code is None:
         outcome = "timeout"
+    elif truncated:
+        outcome = "script-error"  # the cut part could hold a BUG: line, or contradict the one seen
     elif exit_code == 0 and not bug_line:
         outcome = "fixed"
     elif exit_code == 1 and bug_line:
@@ -108,36 +122,56 @@ def _exit_can_fail(node: ast.AST) -> bool:
     return not (isinstance(a, ast.Constant) and a.value in (0, None, False))
 
 
+def _computed(node: ast.AST) -> bool:
+    """A comparison operand that is not a literal (so the comparison can go either way)."""
+    return not isinstance(node, ast.Constant) and not (
+        isinstance(node, (ast.Tuple, ast.List)) and all(isinstance(e, ast.Constant) for e in node.elts))
+
+
+def _reports_failure(nodes) -> bool:
+    """Code that prints a BUG: line or exits non-zero."""
+    for n in nodes:
+        for sub in ast.walk(n):
+            if isinstance(sub, ast.Constant) and isinstance(sub.value, str) and "BUG:" in sub.value:
+                return True
+            if _exit_can_fail(sub):
+                return True
+    return False
+
+
 def static_errors(text: str) -> list[str]:
     """Static evidence that a script asserts behaviour rather than just printing.
 
-    Not a proof: it rejects print-only scripts and scripts that can never fail."""
+    Not a proof: it rejects print-only scripts and scripts that plainly cannot
+    fail. A check that is unreachable at run time (if False: ...) is not caught."""
     try:
         tree = ast.parse(text)
     except SyntaxError as e:
         return [f"does not parse: {e}"]
-    has_bug_str = has_compare = has_branch = has_exit = False
+    has_bug_str = has_check = has_exit = False
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and "BUG:" in node.value:
             has_bug_str = True
-        elif isinstance(node, (ast.Compare, ast.Assert)):
-            has_compare = True
+        elif isinstance(node, ast.Compare) and any(_computed(x) for x in [node.left, *node.comparators]):
+            has_check = True
+        elif isinstance(node, ast.Assert) and _computed(node.test):
+            has_check = True
         elif isinstance(node, ast.Call) and isinstance(node.func, (ast.Attribute, ast.Name)) and \
                 (node.func.attr if isinstance(node.func, ast.Attribute) else node.func.id) in (
                     "equals", "isinstance", "allclose", "isclose", "almosteq"):
-            has_compare = True
-        if isinstance(node, (ast.If, ast.IfExp, ast.Try, ast.Assert, ast.While, ast.BoolOp)) or \
-                (hasattr(ast, "TryStar") and isinstance(node, ast.TryStar)) or isinstance(node, ast.Match):
-            has_branch = True
+            has_check = True
+        elif isinstance(node, ast.Try) or (hasattr(ast, "TryStar") and isinstance(node, ast.TryStar)):
+            # "no exception is raised": the handler is where the failure is reported
+            if any(_reports_failure(h.body) for h in node.handlers):
+                has_check = True
         if _exit_can_fail(node):
             has_exit = True
     errs = []
     if not has_bug_str:
         errs.append("no 'BUG:' string in the code (comments do not count)")
-    if not has_compare:
-        errs.append("no comparison or assertion: the script must check the correct behaviour, not just print")
-    if not has_branch:
-        errs.append("no branch: the script's result never depends on what SymPy returns")
+    if not has_check:
+        errs.append("no check: no comparison with a computed value, assertion, or exception handler that "
+                    "reports a BUG line; the script must check the correct behaviour, not just print")
     if not has_exit:
         errs.append("no explicit non-zero exit (sys.exit(1), raise SystemExit(...))")
     return errs

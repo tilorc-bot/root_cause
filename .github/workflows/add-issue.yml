@@ -33,4 +33,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ inputs.issue }}
-        run: tools/open_issue_pr.sh "$ISSUE"
+        run: tools/open_issue_pr.sh "$ISSUE" || [ $? -eq 3 ]  # 3: a branch already exists

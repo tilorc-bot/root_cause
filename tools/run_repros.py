@@ -10,8 +10,11 @@ whatever SymPy the interpreter imports, under a timeout, and its output is
 capped. Results are classified by tools/rclib/repro.py (0 without a BUG: line
 fixed, 1 with a BUG: line bug present, anything else broken).
 
-The re-run is compared with the entry's last_run (outcome, exit code and the
-measured exception type). With --at-recorded-commit (and --sympy-repo, a
+The re-run is compared with the entry's last_run (outcome, exit code, the
+BUG line and the measured exception type). Output beyond 1 MB per stream is
+cut, and a cut run counts as a broken script, never as a pass. The script
+runs in its own process group, which is killed at the timeout and when the
+script exits. With --at-recorded-commit (and --sympy-repo, a
 SymPy git clone that the interpreter imports, e.g. installed with
 `pip install -e`), each script runs at the SymPy commit its entry records,
 so any difference means the recorded result is wrong. Without it, scripts run
@@ -34,6 +37,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -48,13 +52,22 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_CAP = 1_000_000  # bytes kept per stream
 
 
-def _drain(stream, buf: bytearray):
+def _drain(stream, buf: bytearray, cut: list):
     while True:
         chunk = stream.read(65536)
         if not chunk:
             return
+        if len(buf) + len(chunk) > OUTPUT_CAP:
+            cut.append(True)
         if len(buf) < OUTPUT_CAP:
             buf += chunk[: OUTPUT_CAP - len(buf)]
+
+
+def _kill_group(p):
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
 
 
 def run_one(script: Path, timeout: int) -> dict:
@@ -62,23 +75,27 @@ def run_one(script: Path, timeout: int) -> dict:
         dst = Path(tmp) / "repro.py"
         shutil.copy(script, dst)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("GITHUB_TOKEN", "ACTIONS_"))}
+        # Own process group, so children the script leaves behind are killed with it
+        # and cannot hold the output pipes (and the runner) open past the timeout.
         p = subprocess.Popen([sys.executable, "repro.py"], cwd=tmp, stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE, env=env)
-        out, err = bytearray(), bytearray()
-        ts = [threading.Thread(target=_drain, args=(p.stdout, out)), threading.Thread(target=_drain, args=(p.stderr, err))]
+                             stderr=subprocess.PIPE, env=env, start_new_session=True)
+        out, err, cut = bytearray(), bytearray(), []
+        ts = [threading.Thread(target=_drain, args=(p.stdout, out, cut), daemon=True),
+              threading.Thread(target=_drain, args=(p.stderr, err, cut), daemon=True)]
         for t in ts:
             t.start()
         try:
             p.wait(timeout=timeout)
             timed_out = False
         except subprocess.TimeoutExpired:
-            p.kill()
-            p.wait()
             timed_out = True
+        _kill_group(p)
+        p.wait()
         for t in ts:
-            t.join()
+            t.join(5)
         stdout, stderr = out.decode(errors="replace"), err.decode(errors="replace")
-        res = classify(None if timed_out else p.returncode, stdout, timed_out)
+        res = classify(None if timed_out else p.returncode, stdout, timed_out, truncated=bool(cut))
+        res["truncated"] = bool(cut)
         res.update(exit_code=TIMEOUT_EXIT if timed_out else p.returncode, stdout=stdout[-2000:],
                    stderr=(f"timed out after {timeout}s" if timed_out else stderr[-2000:]))
     return res
@@ -158,6 +175,8 @@ def main(argv=None):
                 mismatch.append(f"exit {r['exit_code']}, recorded {lr.get('exit_code')}")
             if r["outcome"] == "bug-present" and r["exception_type"] != exc:
                 mismatch.append(f"exception type {r['exception_type']}, recorded {exc}")
+            if r["bug_line"] != lr.get("bug_line"):
+                mismatch.append(f"BUG line {r['bug_line']!r}, recorded {lr.get('bug_line')!r}")
         r.update(issue=n, recorded=lr, ran_at_commit=at or a.sympy_commit, mismatch=mismatch)
         results.append(r)
         print(f"issue {n}: {r['outcome']} (exit {r['exit_code']}) at {(at or a.sympy_commit)[:12]}"

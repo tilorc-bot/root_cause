@@ -88,7 +88,7 @@
         "type": "string",
         "pattern": "^[a-z_][a-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$"
       },
-      "description": "DERIVED from locations by tools/validate.py (sympy/core/expr.py -> core.expr). Never set by hand or by an LLM."
+      "description": "DERIVED from locations by tools/validate.py (sympy/polys/polytools.py -> polys.polytools). Never set by hand or by an LLM."
     },
     "exception_type": {
       "type": [
@@ -361,6 +361,8 @@
             "files_changed",
             "lines_added",
             "lines_removed",
+            "problems",
+            "replay_status",
             "replay",
             "context"
           ],
@@ -374,9 +376,10 @@
                 "recorded",
                 "too-large",
                 "withheld",
+                "incomplete",
                 "not-captured"
               ],
-              "description": "empty: no change (a normal result); recorded: in working.diff; too-large / withheld (failed the secret scan): kept only on the automation host; not-captured: the run ended before the diff was taken."
+              "description": "empty: no change (a normal result); recorded: complete, in working.diff; too-large / withheld (failed the secret scan): complete, kept only on the automation host; incomplete: the capture is partial (cut at the size limit, an error, or changes a text diff cannot represent such as binary, empty or special files), see problems; not-captured: the run ended before the diff was taken."
             },
             "file": {
               "enum": [
@@ -405,7 +408,7 @@
             },
             "replay": {
               "type": "array",
-              "description": "Reproduction scripts run on a clean copy of base_commit, before and after applying the diff.",
+              "description": "Reproduction scripts run on a clean copy of base_commit, before and after applying the diff, classified the same way (tools/rclib/repro.py).",
               "items": {
                 "type": "object",
                 "additionalProperties": false,
@@ -413,7 +416,9 @@
                   "issue",
                   "script",
                   "before",
+                  "before_line",
                   "after",
+                  "after_line",
                   "changed"
                 ],
                 "properties": {
@@ -437,6 +442,13 @@
                       "timeout"
                     ]
                   },
+                  "before_line": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
                   "after": {
                     "enum": [
                       "fixed",
@@ -445,8 +457,16 @@
                       "timeout"
                     ]
                   },
+                  "after_line": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
                   "changed": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "The outcome or the BUG line differs."
                   }
                 }
               }
@@ -485,6 +505,23 @@
                   "description": "Clusters and entries hidden from the reviewer's data (held-out tests)."
                 }
               }
+            },
+            "problems": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "maxItems": 50,
+              "description": "Why the diff or its replay is incomplete: partial capture, files the diff cannot represent, a patch that did not apply, scripts that could not be run or were skipped."
+            },
+            "replay_status": {
+              "enum": [
+                "complete",
+                "incomplete",
+                "not-run"
+              ],
+              "description": "complete: the whole diff applied and every selected script ran; incomplete: see problems. Replay results are recorded for later study; no evidence level is derived from them by the pipeline."
             }
           }
         }
@@ -607,7 +644,7 @@
             "null"
           ],
           "pattern": "^sympy(\\.[A-Za-z_][A-Za-z0-9_]*)+$",
-          "description": "Qualified name: module, then class and function, e.g. sympy.core.expr.Expr._eval_interval. Required for Python files inside the sympy package, null for other files."
+          "description": "Qualified name: module, then class and function, e.g. sympy.polys.polytools.Poly.degree. Required for Python files inside the sympy package, null for other files."
         },
         "snippet": {
           "type": "string",

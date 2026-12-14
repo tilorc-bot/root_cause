@@ -64,7 +64,8 @@
             "description": "Which part of the issue shares the cause (for example \"example 4\"), or null for the whole issue."
           },
           "evidence_level": {
-            "$ref": "entry.schema.json#/$defs/evidence_level"
+            "$ref": "entry.schema.json#/$defs/evidence_level",
+            "description": "code-reading and reproduced-traced are the reviewer's own claims (a model's, if provenance names a model); the pipeline does not verify them. merged-fix needs a fix_commit shared with another member. working-diff-replay needs a member's catalogue entry with a complete replay that changed both scripts; the pipeline does not assign it."
           },
           "locations": {
             "type": "array",

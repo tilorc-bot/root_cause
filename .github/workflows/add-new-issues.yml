@@ -41,6 +41,6 @@ jobs:
           MAX: ${{ inputs.max || '5' }}
         run: |
           [[ "$MAX" =~ ^[0-9]+$ ]] || { echo "max must be a number"; exit 2; }
-          python tools/sync_index.py --list-missing | sort -n | head -n "$MAX" > new.txt
-          echo "new issues: $(tr '\n' ' ' < new.txt)"
-          while read -r n; do tools/open_issue_pr.sh "$n"; done < new.txt
+          python tools/sync_index.py --list-missing | sort -n > missing.txt
+          echo "missing or reopened: $(wc -l < missing.txt)"
+          tools/open_missing_prs.sh "$MAX" < missing.txt

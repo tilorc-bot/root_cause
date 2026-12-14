@@ -36,37 +36,66 @@ def placeholder_commit(sha: str) -> bool:
     return any(sha == (sha[:k] * (len(sha) // k + 1))[:len(sha)] for k in range(1, 21))
 
 
+RFC3339 = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-](0\d|1[0-4]):[0-5]\d)$")
+CLOCK_SKEW = dt.timedelta(minutes=10)
+
+
 def date_errors(value: str, what: str, with_time: bool) -> list[str]:
-    """A real calendar date (or RFC 3339 date-time in UTC) between 2005 and tomorrow."""
+    """A real date between 2005 and now.
+
+    with_time: an RFC 3339 date-time with a valid offset, not later than now
+    (plus a few minutes of clock skew). Without: a calendar date not later
+    than today in the latest time zone (UTC+14), since a person may write a
+    local date."""
+    now = dt.datetime.now(dt.timezone.utc)
     try:
         if with_time:
-            if not re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$", value):
-                raise ValueError("not an RFC 3339 date-time with a time zone")
-            d = dt.datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(dt.timezone.utc).date()
+            if not RFC3339.match(value):
+                raise ValueError("not an RFC 3339 date-time with a valid time zone offset")
+            t = dt.datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(dt.timezone.utc)
+            if t > now + CLOCK_SKEW:
+                return [f"{what}: {value} is in the future"]
+            d = t.date()
         else:
             d = dt.date.fromisoformat(value)
+            if d > (now + dt.timedelta(hours=14)).date():
+                return [f"{what}: {value} is in the future"]
     except ValueError as e:
         return [f"{what}: invalid date {value!r} ({e})"]
-    today = dt.datetime.now(dt.timezone.utc).date()
-    if d < EARLIEST or d > today + dt.timedelta(days=1):
-        return [f"{what}: date {value} is outside 2005..today"]
+    if d < EARLIEST:
+        return [f"{what}: date {value} is before 2005"]
     return []
 
 
-def evidence_section_errors(md: str) -> list[str]:
-    """The evidence file must have the four sections of clusters/TEMPLATE.md, each with content."""
-    errs = []
+def _sections(md: str) -> dict[str, str]:
+    """Body text of each required section: headings (including subheadings) and comments removed."""
+    out = {}
     heads = list(re.finditer(r"^(#{2,3})\s+(.+?)\s*$", md, re.M))
     for want in EVIDENCE_SECTIONS:
         hit = next((h for h in heads if h.group(2).strip().lower().startswith(want)), None)
         if hit is None:
-            errs.append(f"section '{want}' is missing")
             continue
         nxt = next((h for h in heads if h.start() > hit.start() and len(h.group(1)) <= len(hit.group(1))), None)
         body = md[hit.end(): nxt.start() if nxt else len(md)]
-        text = re.sub(r"<!--.*?-->", "", body, flags=re.S)
-        if len(re.sub(r"[\s#*_>|`-]", "", text)) < 20:
+        body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+        body = "\n".join(l for l in body.splitlines() if not l.lstrip().startswith("#"))
+        out[want] = " ".join(body.split())
+    return out
+
+
+def evidence_section_errors(md: str, template: str | None = None) -> list[str]:
+    """The evidence file must have the four sections of clusters/TEMPLATE.md, each with its own content
+    (not only subheadings, and not the template's placeholder text)."""
+    errs = []
+    have = _sections(md)
+    tpl = _sections(template) if template else {}
+    for want in EVIDENCE_SECTIONS:
+        if want not in have:
+            errs.append(f"section '{want}' is missing")
+        elif len(re.sub(r"[\s*_>|`-]", "", have[want])) < 20:
             errs.append(f"section '{want}' is empty")
+        elif tpl.get(want) and have[want] == tpl[want]:
+            errs.append(f"section '{want}' still has the template's text")
     return errs
 
 
@@ -199,25 +228,41 @@ class Catalogue:
             if diff_text is not None:
                 errs.append(f"{where}: working.diff exists but working_diff is null")
             return errs
+        w = f"{where}: working_diff"
         if placeholder_commit(wd["base_commit"]):
-            errs.append(f"{where}: working_diff: base_commit is a placeholder")
+            errs.append(f"{w}: base_commit is a placeholder")
         if wd["status"] == "recorded":
             if wd["file"] != "working.diff":
-                errs.append(f"{where}: working_diff: a recorded diff is in working.diff")
+                errs.append(f"{w}: a recorded diff is in working.diff")
             if diff_text is None:
-                errs.append(f"{where}: working_diff: working.diff is missing")
+                errs.append(f"{w}: working.diff is missing")
             elif not find_provenance(diff_text):
                 errs.append(f"{where}: working.diff has no provenance line")
-            if not wd["files_changed"]:
-                errs.append(f"{where}: working_diff: a recorded diff changes at least one file")
-        else:
-            if wd["file"] is not None or diff_text is not None:
-                errs.append(f"{where}: working_diff: status {wd['status']} has no working.diff file")
-            if wd["status"] == "empty" and (wd["files_changed"] or wd["replay"]):
-                errs.append(f"{where}: working_diff: an empty diff changes no files and has no replay")
+        elif wd["file"] is not None or diff_text is not None:
+            errs.append(f"{w}: only a recorded diff has a working.diff file (status {wd['status']})")
+        if wd["status"] in ("recorded", "too-large", "withheld") and not wd["files_changed"]:
+            errs.append(f"{w}: a captured diff changes at least one file")
+        if wd["status"] in ("empty", "not-captured") and (wd["files_changed"] or wd["replay"]
+                                                         or wd["replay_status"] != "not-run"):
+            errs.append(f"{w}: status {wd['status']} changes no files and has no replay")
+        if wd["status"] == "incomplete" and not wd["problems"]:
+            errs.append(f"{w}: an incomplete diff says what is missing in problems")
+        if wd["replay_status"] == "complete":
+            if wd["problems"] or wd["status"] not in ("recorded", "too-large", "withheld") or not wd["replay"]:
+                errs.append(f"{w}: a complete replay needs a complete diff, replayed scripts and no problems")
+        elif wd["replay_status"] == "incomplete" and not wd["problems"]:
+            errs.append(f"{w}: an incomplete replay says why in problems")
+        elif wd["replay_status"] == "not-run" and wd["replay"]:
+            errs.append(f"{w}: replay_status not-run with replay results")
+        lr = entry["last_run"]
         for i, r in enumerate(wd["replay"]):
-            if r["changed"] != (r["before"] != r["after"]):
-                errs.append(f"{where}: working_diff: replay/{i}: changed must say whether before and after differ")
+            if r["changed"] != (r["before"] != r["after"] or r["before_line"] != r["after_line"]):
+                errs.append(f"{w}: replay/{i}: changed must say whether the outcome or the BUG line differs")
+            if r["script"] == "this-entry":
+                if r["issue"] != entry["issue"]:
+                    errs.append(f"{w}: replay/{i}: this-entry names issue {r['issue']}")
+                if lr is None or r["before"] != lr["outcome"] or r["before_line"] != lr["bug_line"]:
+                    errs.append(f"{w}: replay/{i}: the baseline of this entry's script must be its last_run")
         return errs
 
     def check_repro_text(self, text, where):
@@ -273,6 +318,8 @@ class Catalogue:
         errs += self._provenance_errors(c["provenance"], f"{where}: provenance")
         seen = set()
         checked = set()
+        template = self._template()
+        rejected = self._rejected_pairs()
         for m in c["members"]:
             w = f"{where}: member {m['issue']}" + (f" ({m['part']})" if m["part"] else "")
             key = (m["issue"], m["part"])
@@ -284,6 +331,18 @@ class Catalogue:
                     errs.append(f"{w}: location index {li} does not exist")
             if (m["evidence_level"] == "merged-fix") != (m["fix_commit"] is not None):
                 errs.append(f"{w}: fix_commit is given exactly when evidence_level is merged-fix")
+            elif m["evidence_level"] == "merged-fix" and not any(
+                    o["issue"] != m["issue"] and o["evidence_level"] == "merged-fix" and o["fix_commit"] == m["fix_commit"]
+                    for o in c["members"]):
+                errs.append(f"{w}: merged-fix needs another member with the same fix_commit (one fix changes both)")
+            if m["evidence_level"] == "working-diff-replay" and not self._replay_backs(c, m):
+                errs.append(f"{w}: working-diff-replay needs a catalogue entry of a member whose complete "
+                            f"replay changed both this member's script and another member's")
+            if (f"issue:{m['issue']}", f"cluster:{c['id']}") in rejected:
+                errs.append(f"{w}: issue {m['issue']} / cluster {c['id']} is a rejected pair")
+            for o in c["members"]:
+                if o["issue"] < m["issue"] and (f"issue:{m['issue']}", f"issue:{o['issue']}") in rejected:
+                    errs.append(f"{w}: issues {o['issue']} and {m['issue']} are a rejected pair")
             if m["fix_commit"] and placeholder_commit(m["fix_commit"]):
                 errs.append(f"{w}: fix_commit is a placeholder")
             errs += self._provenance_errors(m["provenance"], f"{w}: provenance")
@@ -296,7 +355,7 @@ class Catalogue:
                     errs.append(f"{w}: {m['evidence']} is model-written but has no provenance line")
                 if m["evidence"] not in checked:
                     checked.add(m["evidence"])
-                    errs += [f"{where}/{m['evidence']}: {x}" for x in evidence_section_errors(text)]
+                    errs += [f"{where}/{m['evidence']}: {x}" for x in evidence_section_errors(text, template)]
             if not index_dir(self.root, m["issue"]).joinpath("issue.json").is_file():
                 errs.append(f"{w}: no index record")
         if len({m["issue"] for m in c["members"]}) < 2:
@@ -306,6 +365,42 @@ class Catalogue:
             errs.append(f"{where}: evidence_level is derived: the lowest member level, {lowest}, "
                         f"not {c['evidence_level']}")
         return errs
+
+    def _template(self):
+        p = self.root / "clusters" / "TEMPLATE.md"
+        return p.read_text(encoding="utf-8") if p.is_file() else None
+
+    def _rejected_pairs(self):
+        p = self.root / "clusters" / "rejected.json"
+        try:
+            pairs = load_json(p).get("pairs", []) if p.is_file() else []
+        except ValueError:
+            pairs = []
+        return {(r.get("a"), r.get("b")) for r in pairs} | {(r.get("b"), r.get("a")) for r in pairs}
+
+    def _entries(self):
+        if not hasattr(self, "_entry_cache"):
+            self._entry_cache = {}
+            for d in iter_entry_dirs(self.root):
+                try:
+                    e = load_json(d / "entry.json")
+                    if isinstance(e, dict) and isinstance(e.get("issue"), int):
+                        self._entry_cache[e["issue"]] = e
+                except (OSError, ValueError):
+                    pass
+        return self._entry_cache
+
+    def _replay_backs(self, c, m) -> bool:
+        """Some member's catalogue entry has a complete replay that changed m's script and another member's."""
+        issues = {x["issue"] for x in c["members"]}
+        for n in issues:
+            wd = (self._entries().get(n) or {}).get("working_diff") or {}
+            if wd.get("replay_status") != "complete":
+                continue
+            changed = {r["issue"] for r in wd.get("replay", []) if r.get("changed")}
+            if m["issue"] in changed and (changed & issues) - {m["issue"]}:
+                return True
+        return False
 
     def check_rejected(self):
         p = self.root / "clusters" / "rejected.json"

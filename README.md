@@ -126,17 +126,28 @@ and:
 The script must **assert the correct behaviour** (compare with the right
 value, or check that no exception is raised), not just print a result. A
 contradictory run counts as a broken script: exit 1 without a `BUG:` line (an
-uncaught exception also exits 1 in Python) and exit 0 with one. The validator
-also checks statically that the script asserts something: a `BUG:` string in
-the code (the header comment does not count), a comparison or assertion, a
-branch, and an explicit exit that can be non-zero. Scripts for hangs bound
-their own run time and report `BUG: timeout`. The classification lives in
-[`tools/rclib/repro.py`](tools/rclib/repro.py).
+uncaught exception also exits 1 in Python), exit 0 with one, and a run whose
+output was longer than the runner keeps (the cut part could hold a `BUG:`
+line), so cut output is never read as a pass. The `BUG:` line should be
+deterministic (no timings or addresses), since re-runs compare it. Scripts
+for hangs bound their own run time and report `BUG: timeout`. The
+classification lives in [`tools/rclib/repro.py`](tools/rclib/repro.py).
+
+**What the static check guarantees, and what not.** The validator looks for
+the shape of a check: a `BUG:` string in the code (the header comment does
+not count), a comparison that involves a computed value, an assertion, or an
+exception handler that reports a `BUG:` line or exits non-zero, and an
+explicit exit that can be non-zero. That rejects scripts that only print and
+checks on literals only. It cannot prove that the check is reachable, or that
+it tests the right thing: a script can pass it and still assert nothing
+useful. Whether a script is meaningful rests on review and on its re-runs.
 
 `run-repros` re-runs scripts and **fails when a result disagrees with the
-recorded `last_run`**: on pull requests each changed script runs at the SymPy
-commit its entry records (so a disagreement means the record is wrong); a
-dispatch runs on master (a disagreement means the record is out of date).
+recorded `last_run`** (outcome, exit code, `BUG:` line and exception type):
+on pull requests each changed script runs at the SymPy commit its entry
+records (so a disagreement means the record is wrong); a dispatch runs on
+master (a disagreement means the record is out of date). Each script runs in
+its own process group, which is killed at the timeout and when it exits.
 
 ## Duplicates, related issues and the working diff
 
@@ -155,10 +166,18 @@ investigating, **not a proposed fix**. The automation takes it, applies it to
 a clean copy of the same commit, and re-runs this issue's script and the
 scripts of the issues the agent considered, before and after.
 `working_diff` in the entry records the status (`empty` is a normal result),
-the files and line counts, the replay (which scripts' results change), and
-the run context (model, effort, prompt version, and any clusters or entries
-hidden from the agent for a held-out test); `working.diff` holds the diff
-itself when it is small enough and passes a secret scan.
+the files and line counts, the replay (each script's outcome and `BUG:` line
+before and after, classified the same way), and the run context (model,
+effort, prompt version, and any clusters or entries hidden from the agent for
+a held-out test); `working.diff` holds the diff itself when it is complete,
+small enough and passes a secret scan. A diff that a text diff cannot fully
+carry (cut at the size limit, binary, empty or special files, executable
+bits) is `incomplete`, and so is a replay that did not apply cleanly or
+skipped scripts; `problems` says what is missing.
+
+**Replay results are recorded for later study.** No evidence level is derived
+from them: so far no review has left a non-empty working diff, and the
+replay has not been tested on real ones.
 
 ## Clusters: shared root causes
 
@@ -176,15 +195,16 @@ A cluster states the **level of evidence** its claim rests on, for each
 member and for the cluster as a whole (derived: the lowest member level),
 from [`schema/vocabulary.yml`](schema/vocabulary.yml), weakest first:
 
-| Level | Meaning |
-| --- | --- |
-| `code-reading` | judged from reading code (and possibly reproducing each issue) |
-| `reproduced-traced` | both reproduced and traced to the same code by experiment |
-| `working-diff-replay` | one recorded working diff, replayed on a clean copy, changes the result of both scripts; set only by the automation's own replay |
-| `merged-fix` | one merged upstream fix (`fix_commit`) changes both |
+| Level | Meaning | Checked by the validator |
+| --- | --- | --- |
+| `code-reading` | judged from reading code (and possibly reproducing each issue) | the reviewer's claim |
+| `reproduced-traced` | both reproduced and traced to the same code by experiment | **the reviewer's claim, not verified**: for a model-written member, the model says it ran such an experiment |
+| `working-diff-replay` | one working diff, replayed completely on a clean copy, changes the result of both scripts | a member's entry must have a complete replay that changed both scripts; the automation does not assign this level yet |
+| `merged-fix` | one merged upstream fix changes both | both members record the same `fix_commit`, which must exist on SymPy master |
 
 There is no queue waiting for a person: a verdict is as good as its level,
-and anyone can raise a level by adding the evidence.
+and anyone can raise a level by adding the evidence. A pair listed in
+`rejected.json` cannot be in one cluster at any level.
 [`clusters/rejected.json`](clusters/rejected.json) lists pairs a person
 rejected; the automation never proposes them again.
 
@@ -221,7 +241,7 @@ private automation (polls PRs, never runs code from this repo on its host):
 | Workflow | Trigger | Permissions | What it does |
 | --- | --- | --- | --- |
 | `add-issue` | dispatch with an issue number | contents, pull-requests, checks: write | `tools/open_issue_pr.sh N`: branch `add-issue/N`, index record, placeholder entry, PR, and a failing `validate` check |
-| `add-new-issues` | dispatch; nightly schedule written but commented out | same | the same for every open issue that `index/` lacks or records as closed (new, missed or reopened, at any number), oldest first |
+| `add-new-issues` | dispatch; nightly schedule written but commented out | same | the same for every open issue that `index/` lacks or records as closed (new, missed or reopened, at any number), oldest first, up to a limit of PRs actually opened (issues that already have a branch do not count). An issue that already has a catalogue entry gets a PR on `refresh-index/<n>` that only updates its index record |
 | `validate` | every PR and push to main | contents: read | the validator's tests, then `tools/validate.py`; on PRs also requires a complete entry for every issue whose `catalogue/` files the PR changes (a change to `index/` alone requires nothing). Required check on `main` |
 | `run-repros` | PRs that change `catalogue/`; dispatch for the whole catalogue; nightly schedule commented out | contents: read, no secrets | `tools/run_repros.py`: on PRs each changed script at its recorded SymPy commit, on dispatch against master; results in the job summary and as an artifact. Fails for broken scripts and for any disagreement with the recorded result |
 
@@ -238,7 +258,8 @@ automation's own account do trigger `validate` and `run-repros`.
 | `tools/run_repros.py` | run scripts with the exit-code contract and compare with the record (`--at-recorded-commit`) |
 | `tools/tests/` | tests of the validator (`python -m pytest tools/tests`) |
 | `tools/derive.py` | re-resolve locations against master; rebuild `derived/` |
-| `tools/open_issue_pr.sh` | open an add-issue PR (used by the workflows) |
+| `tools/open_issue_pr.sh` | open an add-issue PR, or an index refresh for a catalogued issue (used by the workflows) |
+| `tools/open_missing_prs.sh` | open PRs for a list of issues up to a limit of PRs opened (add-new-issues) |
 | `tools/rclib/` | shared library, mirrored from the private automation |
 
 ## Adding or confirming by hand
