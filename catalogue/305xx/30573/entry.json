@@ -1,5 +1,73 @@
 {
   "schema_version": 1,
   "issue": 30573,
-  "state": "requested"
+  "summary": "The reporter requests Espresso as a faster Boolean minimization algorithm for expressions with 7–15 variables, citing long runtimes with the current Quine–McCluskey approach. SymPy documents exponential complexity and skips full minimization above eight variables unless force=True. A synthetic ten-variable example confirmed this cutoff and produced the correct minimized expression when forced. This is an algorithm enhancement request.",
+  "kind": "enhancement",
+  "symptom": null,
+  "mechanism": null,
+  "features": [
+    "boolean-input",
+    "large-input"
+  ],
+  "entry_points": [
+    "sympy.logic.boolalg.simplify_logic"
+  ],
+  "component": [],
+  "exception_type": null,
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [],
+  "locations": [],
+  "reproduction": {
+    "script": null,
+    "no_script_reason": "not-a-bug",
+    "explanation": "The request proposes a faster minimization algorithm without identifying an incorrect result or specifying a performance requirement. There is no correctness failure to assert. The reporter's exact workload is available only through an external link."
+  },
+  "last_run": null,
+  "duplicates": {
+    "reviewed": true,
+    "judgments": [
+      {
+        "candidate": "issue:26847",
+        "verdict": "related",
+        "part": null,
+        "reason": "This concerns incorrect relational simplification through simplify_logic. Running simplify(Eq(f(1), x*f(2))) preserved the original equation on this commit. The reported correctness defect is independent of the minimization algorithm's scalability."
+      },
+      {
+        "candidate": "issue:6598",
+        "verdict": "related",
+        "part": null,
+        "reason": "The historical failure involved reconstructing Dummy symbols from their names during Boolean minimization. The original bool_equal API is absent on this commit. Running simplify_logic(a & ~dummy) preserved the Dummy, and bool_map(a & ~dummy, b) returned None without an exception. Espresso would address a different concern."
+      },
+      {
+        "candidate": "issue:19373",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Running And(Piecewise((True, Eq(a, b)), (c >= d, True)), True) reproduced a TypeError in as_Boolean during argument validation, before Boolean minimization occurs."
+      },
+      {
+        "candidate": "issue:25207",
+        "verdict": "related",
+        "part": null,
+        "reason": "The reported exception arose from replacing a Set with BooleanFalse during truth-table construction. Running simplify(Contains(x/2, Interval(0, 1))) on this commit returned the unchanged Contains expression without an exception. Predicate handling and minimization performance are separate concerns."
+      },
+      {
+        "candidate": "issue:22291",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "This is a discussion of module dependencies and circular imports. It mentions simplify_logic when considering module organization but makes no request about Boolean minimization algorithms or performance."
+      }
+    ],
+    "clusters": []
+  },
+  "provenance": {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "high",
+    "prompt_version": "review-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
 }
