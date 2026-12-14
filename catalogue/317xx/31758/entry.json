@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "issue": 31758,
+  "summary": "The left-hand limits of exp(atan(1/x)) and exp(floor(x)) at zero incorrectly return exp(pi/2) and 1, respectively. The two-sided arctangent example consequently returns exp(pi/2) instead of raising ValueError. Tracing confirmed that exp._eval_as_leading_term receives cdir=-1 but omits it when computing the exponent's leading term, causing both inner functions to receive the default cdir=0. Forwarding cdir in an in-memory patch corrected all three failures.",
+  "kind": "bug",
+  "symptom": "wrong-result",
+  "mechanism": "lost-direction",
+  "features": [
+    "atan",
+    "exp",
+    "floor",
+    "one-sided-limit",
+    "pole-in-argument",
+    "series-expansion"
+  ],
+  "entry_points": [
+    "sympy.limit"
+  ],
+  "component": [
+    "functions.elementary.exponential",
+    "series.limits"
+  ],
+  "exception_type": null,
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [],
+  "locations": [
+    {
+      "kind": "root-cause",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/functions/elementary/exponential.py",
+      "lines": [
+        550,
+        553
+      ],
+      "symbol": "sympy.functions.elementary.exponential.exp._eval_as_leading_term",
+      "snippet": "    def _eval_as_leading_term(self, x, logx, cdir):\n        from sympy.calculus.util import AccumBounds\n        arg = self.args[0].cancel().as_leading_term(x, logx=logx)\n        arg0 = arg.subs(x, 0)"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/functions/elementary/exponential.py",
+      "lines": [
+        567,
+        568
+      ],
+      "symbol": "sympy.functions.elementary.exponential.exp._eval_as_leading_term",
+      "snippet": "        if arg0.is_infinite is False:\n            return exp(arg0)"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/series/limits.py",
+      "lines": [
+        374,
+        375
+      ],
+      "symbol": "sympy.series.limits.Limit.doit",
+      "snippet": "                elif ex == 0:\n                    return coeff"
+    },
+    {
+      "kind": "failure-site",
+      "source": "llm",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/series/limits.py",
+      "lines": [
+        235,
+        236
+      ],
+      "symbol": "sympy.series.limits.Limit.doit",
+      "snippet": "            if r == l:\n                return l"
+    }
+  ],
+  "reproduction": {
+    "script": "repro.py",
+    "no_script_reason": null,
+    "explanation": "The script checks the inner arctangent's left-hand limit, both one-sided exponential limits, the required two-sided ValueError, and the left-hand limit of exp(floor(x)). Since 1/x tends to signed infinity, atan(1/x) tends to ±pi/2 on the corresponding sides. Continuity of exp preserves the distinct limits. Since floor(x) is -1 throughout (-1, 0), its exponential tends to exp(-1) from the left. All three reported defects reproduced, and the script returned 0 under the in-memory direction-forwarding patch."
+  },
+  "last_run": {
+    "exit_code": 1,
+    "outcome": "bug-present",
+    "bug_line": "BUG: limit(exp(atan(1/x)), x, 0, '-') returned exp(pi/2), expected exp(-pi/2) | limit(exp(atan(1/x)), x, 0, '+-') returned exp(pi/2), expected ValueError | limit(exp(floor(x)), x, 0, '-') returned 1, expected exp(-1)",
+    "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+    "ran_at": "2026-12-14T17:38:50Z",
+    "runner": "root_cause-automation gate: docker, --network none, SymPy baked into the image"
+  },
+  "duplicates": {
+    "reviewed": true,
+    "judgments": [
+      {
+        "candidate": "issue:27109",
+        "verdict": "related",
+        "part": null,
+        "reason": "Ran series(erf(x), x, oo, 3) and series(2*erf(x), x, oo, 3) with positive x. The latter raises PoleError at exponential.py:569 while expanding exp(-1/_k**2). It reaches the same method, but the exponent diverges and the incoming cdir is already 0. Forwarding cdir leaves the exception unchanged."
+      },
+      {
+        "candidate": "issue:21334",
+        "verdict": "related",
+        "part": null,
+        "reason": "Ran the reported b.as_leading_term(w) with positive w and p. It returned the unsimplified difference exp(p - p**2/(p + 1)) - exp(p/(p + 1)) on this commit, without the historical RecursionError. Neither exponential depends on w, and tracing recorded no calls to exp._eval_as_leading_term. The direction patch had no effect."
+      },
+      {
+        "candidate": "issue:23836",
+        "verdict": "related",
+        "part": null,
+        "reason": "Ran all three limits of the reported Piecewise at x=3. Each returned 2 before and after the patch. Tracing showed Piecewise._eval_as_leading_term receiving the correct directions but selecting the branch by substituting zero into the shifted conditions at piecewise.py:268–269. That branch-selection error is independent of exponential direction propagation."
+      },
+      {
+        "candidate": "issue:25991",
+        "verdict": "related",
+        "part": null,
+        "reason": "Ran the leading terms and series of sqrt(x**2-x) with cdir=0, 1 and -1, and the reported limits of 1/sqrt(-x). The leading terms were all sqrt(-x), and the right, left and default limits were -oo*I, oo and -oo*I. These involve square-root branch conventions and the documented right-hand default for limit. No exponential leading-term calls occurred, and the patch changed nothing."
+      },
+      {
+        "candidate": "issue:15597",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Ran both the expression as written and substitution on the entire parenthesized power. Both returned 1. This is direct substitution into a power involving a logarithm, with no directional limit or exponential leading-term evaluation. The patch left both results unchanged."
+      },
+      {
+        "candidate": "issue:19269",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Ran the custom ExpOp substitution, replacement and LaTeX examples. The standalone exponential retained ExpOp, whereas multiplication by 2 reconstructed an ordinary exp. This concerns expression reconstruction and printing. Neither run invoked exp._eval_as_leading_term."
+      },
+      {
+        "candidate": "cluster:0001",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Ran both cluster examples. Issue 30319 example 4 returned -3*log(4)/2, and issue 31760 returned -sqrt(pi)*erf(1), unchanged by forwarding cdir. Neither invoked exp._eval_as_leading_term. Their shared defect is missing interior singularities in Expr._eval_interval, whereas issue 31758 loses the direction during evaluation of an explicitly requested limit."
+      }
+    ],
+    "clusters": []
+  },
+  "provenance": {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "high",
+    "prompt_version": "review-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
+}
