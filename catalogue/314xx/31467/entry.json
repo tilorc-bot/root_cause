@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "issue": 31467,
+  "summary": "Mod raises TypeError for an unevaluated nested power with a symbolic positive integer modulus. The nested-exponent branch of Pow._eval_Mod checks that the exponent is numeric but calls int(q).bit_length() without establishing that the modulus is concrete. An in-memory guard requiring q.is_Integer allowed the symbolic remainder to remain unevaluated and passed all four numerical substitution checks.",
+  "kind": "bug",
+  "symptom": "exception",
+  "mechanism": "unchecked-conversion",
+  "features": [
+    "Mod",
+    "Pow",
+    "integer-modular",
+    "nested-function",
+    "symbolic-parameter",
+    "unevaluated-input"
+  ],
+  "entry_points": [
+    "sympy.Mod",
+    "sympy.Pow",
+    "sympy.symbols"
+  ],
+  "component": [
+    "core.expr",
+    "core.power"
+  ],
+  "exception_type": "TypeError",
+  "regression": {
+    "status": "unknown",
+    "introduced_in": null,
+    "source": null
+  },
+  "proposed_terms": [],
+  "locations": [
+    {
+      "kind": "failure-site",
+      "source": "traceback",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/expr.py",
+      "lines": [
+        371,
+        373
+      ],
+      "symbol": "sympy.core.expr.Expr.__int__",
+      "snippet": "    def __int__(self) -> int:\n        if not self.is_number:\n            raise TypeError(\"Cannot convert symbols to int\")"
+    },
+    {
+      "kind": "root-cause",
+      "source": "traceback",
+      "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+      "path": "sympy/core/power.py",
+      "lines": [
+        395,
+        396
+      ],
+      "symbol": "sympy.core.power.Pow._eval_Mod",
+      "snippet": "            if isinstance(exp, Pow) and exp.is_integer and exp.is_number:\n                bit_length = int(q).bit_length()"
+    }
+  ],
+  "reproduction": {
+    "script": "repro.py",
+    "no_script_reason": null,
+    "explanation": "The script constructs the reported symbolic remainder and checks that substituting positive moduli 3, 8, 10 and 257 gives the independently computed Python integer remainders of 2**(2**3) = 256. On the installed commit it prints BUG: exception TypeError: Cannot convert symbols to int and exits 1. With the experimental guard it exits 0."
+  },
+  "last_run": {
+    "exit_code": 1,
+    "outcome": "bug-present",
+    "bug_line": "BUG: exception TypeError: Cannot convert symbols to int",
+    "sympy_commit": "2ab88a235492ff3805a1fc2fe033147df403a78c",
+    "ran_at": "2026-12-14T17:24:39Z",
+    "runner": "root_cause-automation gate: docker, --network none, SymPy baked into the image"
+  },
+  "duplicates": {
+    "reviewed": true,
+    "judgments": [
+      {
+        "candidate": "issue:19082",
+        "verdict": "related",
+        "part": null,
+        "reason": "Ran both binomial(5, 3) remainder lists for moduli 9 through 17. The unevaluated binomial gives 3 instead of 1 modulo 9, among other discrepancies. Profiling showed nine calls to binomial._eval_Mod with concrete moduli and no calls to Pow._eval_Mod. Its composite-modulus arithmetic requires a separate fix."
+      },
+      {
+        "candidate": "issue:17640",
+        "verdict": "related",
+        "part": null,
+        "reason": "Ran is_prime and is_composite on the ten-level unevaluated power tower under a 512 MiB memory limit. Both reached numerical power evaluation and raised MemoryError in mpmath. Adding 1 to the three- and four-level towers returned Add objects. None of these operations entered Pow._eval_Mod. The shared input structure leads to distinct failures."
+      },
+      {
+        "candidate": "issue:19756",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Ran a = Pow(1/Integer(3), x) and a/2. The current commit preserved the power and returned (1/3)**x/2. This concerns expression structure during division and never entered modular evaluation."
+      },
+      {
+        "candidate": "issue:8329",
+        "verdict": "related",
+        "part": null,
+        "reason": "Ran evalf() on both reported infinite sums. The sine sum raised TypeError when Sum.euler_maclaurin tested a symbolic inequality, and the geometric sum raised TypeError when hypsum tested 1/Abs(x) > 1. Both involve unchecked conversion of symbolic expressions to Python truth values through Relational.__bool__. Neither entered Pow._eval_Mod or attempted to convert a symbolic modulus to int."
+      },
+      {
+        "candidate": "issue:19644",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Reconstructed the reported polynomials over modulus 3 and QQ using both S(srepr(p)) and p.func(*p.args). Both reconstructions lost the original domain and returned ZZ. This is a polynomial representation issue with no call to Pow._eval_Mod."
+      },
+      {
+        "candidate": "issue:11119",
+        "verdict": "unrelated",
+        "part": null,
+        "reason": "Ran Pow(x, y).is_commutative and Mod(x, y).is_commutative with ordinary symbols. Both returned True. The question concerns multiplicative commutativity of the resulting expressions, and neither example entered Pow._eval_Mod."
+      }
+    ],
+    "clusters": []
+  },
+  "provenance": {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "high",
+    "prompt_version": "review-v1",
+    "date": "2026-12-14",
+    "tool": "codex-cli 0.177.4"
+  }
+}
