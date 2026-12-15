@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, ask returned False for invertibility, full rank and positive definiteness of both 0x0 ZeroMatrix and OneMatrix, for orthogonality and unitarity of ZeroMatrix, and for diagonality of OneMatrix. Both expand to Identity(0) in explicit form, with determinant 1 and rank 0, and positive definiteness holds vacuously because there are no nonzero vectors. The same False answers are unjustified for a symbolic nonnegative integer size admitting both 0 and 2, while the None answers for OneMatrix orthogonality and unitarity are valid uncertainty under the ruling in #27445."
+}
