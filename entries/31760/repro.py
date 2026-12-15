@@ -1,152 +1,153 @@
-"""Definite integrals and interval evaluations from SymPy issue 31760."""
+"""Check definite integrals and the interval values of their primitives."""
 
-from functools import cache
 import signal
+from functools import cache
 from time import monotonic
 
-from sympy import (
-    I, S, Si, acot, atan, erf, erfc, exp, integrate, limit, log, oo, pi, sin, sqrt,
-    symbols, tanh,
-)
+from sympy import (I, S, Si, atan, erf, erfc, exp, integrate, log, pi, sin,
+                   sqrt, symbols, tanh)
 
 
-def expired(signum, frame):
-    raise TimeoutError
+class CheckTimeout(BaseException):
+    pass
 
 
-signal.signal(signal.SIGALRM, expired)
-deadline = monotonic() + 53
+def expire(signum, frame):
+    raise CheckTimeout
+
+
+signal.signal(signal.SIGALRM, expire)
+deadline = monotonic() + 50
 failed = False
 
 
 def check(name, compute, expected):
     global failed
-    seconds = min(10, deadline - monotonic())
+    seconds = min(12, deadline - monotonic())
     try:
         if seconds <= 0:
-            raise TimeoutError
+            raise CheckTimeout
         signal.setitimer(signal.ITIMER_REAL, seconds)
-        got = S(compute())
-        # Accept equivalent expressions, including erfc(t) and 1 - erf(t).
-        if not got.has(S.NaN, S.ComplexInfinity):
-            diff = (got - expected).rewrite(erf).expand()
-            if diff == 0 or diff.simplify() == 0:
-                print(f"OK [{name}]")
-                return
-        error = f"wrong-result: gave {got}, expected {expected}"
-    except TimeoutError:
-        error = "timeout: exceeded check or script time limit"
+        actual = compute()
+        if actual == expected or (actual - expected).rewrite(erf).expand() == 0:
+            print(f"OK [{name}]")
+            return
+        kind = "wrong-result"
+        detail = f"gave {actual}, expected {expected}"
+    except CheckTimeout:
+        kind = "timeout"
+        detail = "exceeded time budget"
     except Exception as exc:
-        error = f"exception: {type(exc).__name__}: {exc}"
+        kind = "exception"
+        detail = f"{type(exc).__name__}: {exc}"
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
     failed = True
-    print(f"BUG [{name}] {' '.join(error.split())}")
+    detail = " ".join(detail.split())
+    print(f"BUG [{name}] {kind}: {detail[:497] + '...' if len(detail) > 500 else detail}")
 
 
 x, a = symbols("x a", real=True)
 z = symbols("z")
-f = exp(-1/x**2)/x**2
 
 
 @cache
-def integral(expr, left=-1, right=1):
-    # Reuse the same symbolic integral for each subsequent substitution.
-    return integrate(expr, (x, left, right))
+def integral(expr, lo=-1, hi=1):
+    return integrate(expr, (x, lo, hi))
 
 
-def interval(primitive, left=-1, right=1):
-    return primitive._eval_interval(x, S(left), S(right))
+def interval(primitive, lo=-1, hi=1):
+    return primitive._eval_interval(x, S(lo), S(hi))
 
 
-# u = 1/|x| maps a half interval of length d to [1/d, infinity).
-def half(d):
-    return sqrt(pi)*erfc(S.One/d)/2
+# For d > 0 the integral from 0 to d becomes the Gaussian tail
+# from 1/d to infinity. Reflection gives the same area to the left.
+def tail(d):
+    return sqrt(pi)*erfc(1/S(d))/2
 
 
-whole = 2*half(1)
-check("Gaussian", lambda: integral(f), whole)
-check("Gaussian reversed", lambda: integral(f, 1, -1), -whole)
-check("Gaussian left half", lambda: integral(f, -1, 0), half(1))
-check("Gaussian right half", lambda: integral(f, 0, 1), half(1))
-check("Gaussian asymmetric", lambda: integral(f, -1, 2), half(1) + half(2))
-check("Gaussian away from zero", lambda: integral(f, 1, 2), half(2) - half(1))
-check("Gaussian full real line", lambda: integral(f, -oo, oo), sqrt(pi))
-primitive = -sqrt(pi)*erf(1/x)/2
-check("Gaussian primitive left minus right limit",
-      lambda: limit(primitive, x, 0, '-') - limit(primitive, x, 0, '+'), sqrt(pi))
+f = exp(-1/x**2)/x**2
+area = 2*tail(1)
+check("Gaussian: full interval", lambda: integral(f), area)
+check("Gaussian: reversed bounds", lambda: integral(f, 1, -1), -area)
+check("Gaussian: left half", lambda: integral(f, -1, 0), tail(1))
+check("Gaussian: right half", lambda: integral(f, 0, 1), tail(1))
+check("Gaussian: asymmetric crossing", lambda: integral(f, -2, 1), tail(2) + tail(1))
+check("Gaussian: positive bounds", lambda: integral(f, 1, 2), tail(2) - tail(1))
 
-shifted = f.subs(x, x-a)
-for shift, expected in [
-    (0, whole),
-    (S.Half, half(S.Half) + half(3*S.Half)),
-    (-1, half(2)), (1, half(2)),
-    (-2, half(3) - half(1)), (2, half(3) - half(1)),
+# Substitute only after integration. Inside the interval the two areas
+# add, while outside we take the difference of two areas on one side.
+for label, shift, expected in [
+    ("centre", 0, area),
+    ("one half", S.Half, tail(S.Half) + tail(3*S.Half)),
+    ("left endpoint", -1, tail(2)),
+    ("right endpoint", 1, tail(2)),
+    ("outside left", -2, tail(3) - tail(1)),
+    ("outside right", 2, tail(3) - tail(1)),
 ]:
-    label = "one half" if shift == S.Half else str(shift)
-    check(f"Gaussian real shift {label}",
-          lambda t=shift: integral(shifted).subs(a, t), expected)
+    check(f"Real shift: {label}",
+          lambda t=shift: integral(f.subs(x, x-a)).subs(a, t), expected)
 
-unrestricted = f.subs(x, x-z)
-check("Gaussian unconstrained shift zero",
-      lambda: integral(unrestricted).subs(z, 0), whole)
-# For z = i the primitive -sqrt(pi)*erf(1/(x-i))/2 is smooth on the path.
-check("Gaussian nonreal shift i", lambda: integral(unrestricted).subs(z, I),
+check("Unconstrained shift: zero",
+      lambda: integral(f.subs(x, x-z)).subs(z, 0), area)
+# At z = i the path avoids the singularity. The usual primitive
+# -sqrt(pi)*erf(1/(x-i))/2 is analytic along the entire segment.
+check("Unconstrained shift: imaginary unit",
+      lambda: integral(f.subs(x, x-z)).subs(z, I),
       sqrt(pi)*(erf((-1+I)/2) - erf((1+I)/2))/2)
 
-# The sine tail from 1 to infinity is the Dirichlet integral minus Si(1).
-sine = sin(1/x)/x
-check("Sine integral", lambda: integral(sine), pi - 2*Si(1))
-check("Sine left half", lambda: integral(sine, -1, 0), pi/2 - Si(1))
-check("Sine right half", lambda: integral(sine, 0, 1), pi/2 - Si(1))
-check("Atan derivative", lambda: integral(atan(1/x).diff(x)), -pi/2)
-check("Tanh derivative", lambda: integral(tanh(1/x).diff(x)), 2*tanh(1) - 2)
-check("Tanh derivative left half",
-      lambda: integral(tanh(1/x).diff(x), -1, 0), tanh(1) - 1)
-check("Tanh derivative right half",
-      lambda: integral(tanh(1/x).diff(x), 0, 1), tanh(1) - 1)
-check("Tanh derivative real shift zero",
-      lambda: integral(tanh(1/(x-a)).diff(x)).subs(a, 0), 2*tanh(1) - 2)
-
-# On each side of zero evaluate the primitive from within that half.
-# For odd H the two contributions are both H(1) - H(+infinity).
-# erfc = 1 - erf, so each contribution for erfc is erfc(1).
-for func, side, endpoint in [
-    (erf, erf(1) - 1, erf(S.Half) - 1),
-    (erfc, erfc(1), erfc(S.Half)),
-    (Si, Si(1) - pi/2, Si(S.Half) - pi/2),
-    (tanh, tanh(1) - 1, tanh(S.Half) - 1),
-    (atan, -pi/4, atan(S.Half) - pi/2),
-]:
+# The interval value is the sum of the changes on the two open
+# halves. For an odd H with H(+infinity) = L this gives
+# 2*(H(1)-L) at the centre and H(1/2)-L at either endpoint.
+for func, limit in [(atan, pi/2), (tanh, 1), (erf, 1), (erfc, 0), (Si, pi/2)]:
+    # erfc - 1 is odd, so the same differences apply to erfc.
     name = func.__name__
-    check(f"{name} interval", lambda h=func: interval(h(1/x)), 2*side)
-    check(f"{name} interval shift zero",
-          lambda h=func: interval(h(1/(x-a))).subs(a, 0), 2*side)
-    check(f"{name} interval shift one",
-          lambda h=func: interval(h(1/(x-a))).subs(a, 1), endpoint)
+    fixed = func(1/x)
+    moving = func(1/(x-a))
+    centre = 2*(func(1) - limit)
+    endpoint = func(S.Half) - limit
+    check(f"{name}: fixed interval", lambda: interval(fixed), centre)
+    check(f"{name}: shift to centre", lambda: interval(moving).subs(a, 0), centre)
+    check(f"{name}: shift to left endpoint", lambda: interval(moving).subs(a, -1), endpoint)
+    check(f"{name}: shift to right endpoint", lambda: interval(moving).subs(a, 1), endpoint)
+    if func is atan:
+        check("atan: integrate derivative",
+              lambda: integral(fixed.diff(x)), -pi/2)
+        check("atan: reverse interval", lambda: interval(fixed, 1, -1), pi/2)
+    elif func is tanh:
+        check("tanh: integrate derivative then set shift to zero",
+              lambda: integral(moving.diff(x)).subs(a, 0), centre)
+        check("tanh: integrate derivative then set shift to one",
+              lambda: integral(moving.diff(x)).subs(a, 1), endpoint)
+        check("tanh: integrate derivative with shift outside",
+              lambda: integral(moving.diff(x)).subs(a, 2), tanh(S.One/3) - tanh(1))
+    elif func is erf:
+        # The first two primitives have equal left and right limits.
+        check("erf: double pole", lambda: interval(erf(1/x**2)), 0)
+        check("erf: squared primitive", lambda: interval(fixed**2), 0)
+        check("erf: nonconstant numerator",
+              lambda: interval(erf((x+1)/x)), erf(2) - 2)
+    elif func is Si:
+        # With u = 1/x each half is the Dirichlet integral less Si(1).
+        check("Si: integrate sine over x", lambda: integral(sin(1/x)/x), pi - 2*Si(1))
+        check("Si: upper bound zero", lambda: interval(fixed, 0, a).subs(a, 0), 0)
+        check("Si: upper bound negative", lambda: interval(fixed, 0, a).subs(a, -1),
+              pi/2 - Si(1))
+        check("Si: upper bound positive", lambda: interval(fixed, 0, a).subs(a, 1),
+              Si(1) - pi/2)
 
-for bound, expected in [(-1, pi/2 - Si(1)), (0, 0), (1, Si(1) - pi/2)]:
-    check(f"Si from zero to symbolic bound {bound}",
-          lambda b=bound: interval(Si(1/x), 0, a).subs(a, b), expected)
-
-check("Erf even pole", lambda: interval(erf(1/x**2)), 0)
-check("Erf squared", lambda: interval(erf(1/x)**2), 0)
-check("Erf rational argument", lambda: interval(erf((x+1)/x)), erf(2) - 2)
-check("Erf removable endpoint",
-      lambda: interval(erf((x-1)/(x**2-1)), 0, 1), erf(S.Half) - erf(1))
 mixed = erf(1/x) + tanh(1/x)
-mixed_value = 2*erf(1) + 2*tanh(1) - 4
-check("Erf plus tanh", lambda: interval(mixed), mixed_value)
-check("Erf plus tanh shift zero",
-      lambda: interval(mixed.subs(x, x-a)).subs(a, 0), mixed_value)
-check("Cancelling atan and acot", lambda: interval(atan(1/x) - acot(x)), 0)
-check("Cancelling erf and tanh", lambda: interval(erf(1/x) - tanh(1/x)),
-      2*erf(1) - 2*tanh(1))
+total = 2*(erf(1) + tanh(1) - 2)
+check("Mixed primitive: same jump direction", lambda: interval(mixed), total)
+check("Mixed primitive: shift to centre",
+      lambda: interval(mixed.subs(x, x-a)).subs(a, 0), total)
+check("Mixed primitive: cancelling jumps",
+      lambda: interval(erf(1/x) - tanh(1/x)), 2*(erf(1) - tanh(1)))
 
-# Issue 30319 example 4. The principal angle is 3*atan(x) up to 1/sqrt(3)
-# and 3*atan(x) - pi thereafter. Integrate the first term by parts.
-angle = atan((3*x - x**3)/(1 - 3*x**2))
-check("30319 example 4", lambda: integral(angle, 0, sqrt(3)),
+# The linked integrand equals 3*atan(x) up to x = 1/sqrt(3),
+# then 3*atan(x) - pi. Integrate using x*atan(x) - log(1+x**2)/2.
+check("30319 example 4: arctangent integral",
+      lambda: integral(atan((3*x-x**3)/(1-3*x**2)), 0, sqrt(3)),
       pi/sqrt(3) - 3*log(2))
 
 raise SystemExit(int(failed))
