@@ -43,7 +43,7 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python tools/fetch_titles.py "$RUNNER_TEMP/titles.json"
+        run: python tools/fetch_issues.py "$RUNNER_TEMP/titles.json"
       - name: Build the site
         run: |
           if [ -f "$RUNNER_TEMP/titles.json" ]; then

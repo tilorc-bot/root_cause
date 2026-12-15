@@ -1,1 +1,1 @@
-{"verdict": "user-error", "reason": "a test entry with verdict user-error"}
+{"verdict": "user-error", "reason": "The report passes a list where a SymPy expression is expected."}

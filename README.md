@@ -201,27 +201,39 @@ against the file as it then is, commit, push; when the push is rejected,
 reset to the remote and start again. It never merges or rebases.
 
 The site is derived from the entries and the two tables when it is built.
+Its pages use the words a SymPy maintainer uses on the tracker (issue,
+test, fix, assessment, analysed); the catalogue's own terms are explained
+on its About page.
 
-- **The list** (the front page): every entry and every issue an entry names
-  as sharing its cause, newest issue first, like an issue tracker. Without
-  `not-a-bug-report` and `missing-feature` entries unless asked for. It can
-  be searched and filtered with qualifiers (`verdict:`, `shares:`, `fix:`,
-  `area:`, `symptom:`, `state:`, `status:`, `names:`, `is:all`, `sort:`;
-  the page lists them), with the query in the address so any view can be
-  shared, and has tabs for common views: shares a cause, fix passes, now
-  passing, judged not a bug, needs a decision. Selecting a row shows the
-  entry beside the list. Without JavaScript it is a plain table.
-- **One page per entry**: the issues it says share its cause and their
-  status (measured, named back, has an entry but not named back, or not
-  triaged), the entries that name it, measured links; then the verdict,
-  checks, report, cause, fixes with their diffs and what they make pass,
-  provenance, and the history of its checks in the log.
-- **Duplicates and shared causes**: the numbers, fixes measured to make
-  another entry's failing check pass, pairs of entries that name each
-  other, and issues named by more than one entry. Claims are never chained
-  into groups, since a named issue may list several unrelated bugs.
+- **The list** (the front page), like SymPy's issue tracker: every entry and
+  every issue an entry names, newest first, two lines per issue (or one, in
+  the compact view), with the open/closed state, a mark for a bug that
+  still reproduces on master (or no longer does), the issue's SymPy labels,
+  and two independent chips: Codex's judgement, outlined (`likely
+  duplicate`, from `same_cause_as` items of kind `duplicate`; `related root
+  cause`, kind `same-cause` or no kind), and the measurement, filled (`same
+  fix`: a fix of one issue makes all of the other's failing tests pass;
+  `same fix (in part)`: some). Columns give the number of linked issues,
+  the fix's score, linked pull requests and comments. Feature requests and
+  questions are hidden unless asked for. Search qualifiers (the "?" button
+  lists them) include `type:`, `claim:`, `samefix:`, `links:`, `fix:`,
+  `tests:`, `fails:`, `module:`, `label:`, `has:pr`, `no:pr`, `state:`,
+  `show:all` and `sort:`; the old names (`verdict:`, `area:`, `symptom:`,
+  `status:`, `names:`, `is:all`) still work. The query is kept in the
+  address. Selecting a row shows the issue beside the list. Without
+  JavaScript it is a plain table.
+- **One page per issue**: its duplicates and related issues, one plain
+  sentence each (what Codex judged, what was measured, and whether Codex
+  discussed and ruled out a link that a fix confirms); the assessment,
+  tests, report, root cause, fixes, test results over time, and at the
+  bottom, collapsed, how the analysis was produced.
+- **Duplicates and related issues**: likely duplicates and same or related
+  root causes (Codex's judgement), same fix (measured), and issues listed
+  in more than one analysis. Links are never chained into groups, since a
+  listed issue may report several unrelated bugs.
+- **About**: what the site is and how the analyses are made.
 
-The one-line cause is the start of the report's first paragraph; the area
+The one-line cause is the start of the report's first paragraph; the module
 is the SymPy subpackages the entry's fixes change (not counting tests). The
 page's code is `tools/site/app.js` (tested with `node --test
 tests/app.test.js`) and `tools/site/style.css`.
@@ -245,12 +257,13 @@ Appends the lines of FILE that the rules select, updates `state.json`,
 commits and pushes to main, as described above.
 
     python tools/build_site.py --out DIR [--titles FILE]
-    python tools/fetch_titles.py FILE
+    python tools/fetch_issues.py FILE
 
-Builds the site; `--titles` is a JSON object of issue numbers and their
-titles and states (open or closed), which `fetch_titles.py` gets from the
-GitHub API (with `GITHUB_TOKEN`) for the entries and the issues they name.
-The site builds without it, showing numbers only.
+Builds the site; `--titles` is the tracker data that `fetch_issues.py`
+(formerly `fetch_titles.py`, which still works) gets from the GitHub API
+(with `GITHUB_TOKEN`) for the entries and the issues they name: title,
+state, opening date, labels, comment count and linked pull requests. The
+site builds without it, showing numbers only.
 
 ## Running the tools
 
