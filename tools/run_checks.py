@@ -22,7 +22,8 @@ The script contract: one line per check on stdout and nothing else,
     BUG [name] kind: detail
 
 with kind one of wrong-result, exception, timeout; exit status 0 when every
-line is OK, 1 when at least one is BUG. Names are 1 to 60 characters with no
+line is OK, 1 when at least one is BUG. A detail longer than 500 characters
+is cut to its first 497 and "...". Names are 1 to 60 characters with no
 ']', '/' or newline, unique within the script; at least one check.
 
 Result status: ran, broken (output or exit status breaks the contract, the
@@ -51,6 +52,7 @@ NAME = r"([^\]/\n]{1,60})"
 OK_LINE = re.compile(rf"OK \[{NAME}\]\Z")
 BUG_LINE = re.compile(rf"BUG \[{NAME}\] ({'|'.join(KINDS)}): (.*\S.*)\Z")
 DEFAULT_TIMEOUT = 120
+MAX_DETAIL = 500  # a longer detail is cut to its first 497 characters and "..."
 RAISED = 99  # exit status of the wrapper when the script raises an uncaught exception
 # Runs the script as __main__ (argv[0] and __file__ are its path). SystemExit
 # passes through unchanged; any other uncaught exception prints its traceback
@@ -79,7 +81,10 @@ def parse_output(stdout, exit_code):
         if ok:
             check = {"name": ok.group(1), "result": "ok", "kind": None, "detail": None}
         elif bug:
-            check = {"name": bug.group(1), "result": "bug", "kind": bug.group(2), "detail": bug.group(3)}
+            detail = bug.group(3)
+            if len(detail) > MAX_DETAIL:
+                detail = detail[:MAX_DETAIL - 3] + "..."
+            check = {"name": bug.group(1), "result": "bug", "kind": bug.group(2), "detail": detail}
         else:
             problems.append(f"stdout line {n} does not follow the contract: {line[:200]!r}")
             continue
@@ -155,35 +160,55 @@ def run_script(repro, tree, timeout):
     return code, out.decode("utf-8", "replace"), err.decode("utf-8", "replace"), seconds
 
 
-def run_checks(repro, sympy, fixes=(), timeout=DEFAULT_TIMEOUT):
-    """Run `repro` against the SymPy tree `sympy`, with `fixes` applied to a copy. Return the result dict."""
-    result = {"status": "ran", "problems": [], "checks": [], "exit_code": None, "seconds": None, "stderr": ""}
-    with tempfile.TemporaryDirectory(prefix="run_checks-") as tmp:
-        tree = Path(sympy)
-        if not (tree / "sympy" / "__init__.py").is_file():
-            result.update(status="broken", problems=[f"{sympy} is not a SymPy source tree (no sympy/__init__.py)"])
-            return result
-        if fixes:
-            if not shutil.which("git"):
-                result.update(status="fix-does-not-apply", problems=["git is needed to apply fixes; it is not on PATH"])
-                return result
-            tree = Path(tmp) / "sympy"
-            copy_tree(sympy, tree)
-            errors = [e for e in (apply_diff(tree, d) for d in fixes) if e]
-            if errors:
-                result.update(status="fix-does-not-apply", problems=errors)
-                return result
-            if not (tree / "sympy" / "__init__.py").is_file():
-                result.update(status="broken", problems=["with the fixes applied, the tree has no sympy/__init__.py"])
-                return result
-        code, out, err, seconds = run_script(repro, tree, timeout)
+def empty_result(status="ran", problems=()):
+    return {"status": status, "problems": list(problems), "checks": [], "exit_code": None, "seconds": None,
+            "stderr": ""}
+
+
+def prepare_tree(sympy, fixes, dest):
+    """Copy the SymPy tree at `sympy` to `dest` (which must not exist) and apply `fixes` to the copy in order.
+
+    Return (status, problems): (None, []) when the patched tree is ready, else
+    ("fix-does-not-apply" or "broken", [messages]). Scripts can then be run
+    against `dest` with run_in_tree, as many as needed."""
+    if not (Path(sympy) / "sympy" / "__init__.py").is_file():
+        return "broken", [f"{sympy} is not a SymPy source tree (no sympy/__init__.py)"]
+    if not shutil.which("git"):
+        return "fix-does-not-apply", ["git is needed to apply fixes; it is not on PATH"]
+    copy_tree(sympy, Path(dest))
+    errors = [e for e in (apply_diff(dest, d) for d in fixes) if e]
+    if errors:
+        return "fix-does-not-apply", errors
+    if not (Path(dest) / "sympy" / "__init__.py").is_file():
+        return "broken", ["with the fixes applied, the tree has no sympy/__init__.py"]
+    return None, []
+
+
+def run_in_tree(repro, tree, timeout=DEFAULT_TIMEOUT):
+    """Run `repro` against the SymPy tree `tree` as it is. Return the result dict."""
+    if not (Path(tree) / "sympy" / "__init__.py").is_file():
+        return empty_result("broken", [f"{tree} is not a SymPy source tree (no sympy/__init__.py)"])
+    result = empty_result()
+    code, out, err, seconds = run_script(repro, tree, timeout)
     result.update(exit_code=code, seconds=seconds, stderr=err[-3000:])
     result["checks"], problems = parse_output(out, code)
     if code is None:
-        result.update(status="hard-timeout", problems=[f"killed after {timeout} s"])
+        result.update(status="hard-timeout", problems=[f"killed after {timeout:g} s"])
     elif problems:
         result.update(status="broken", problems=problems)
     return result
+
+
+def run_checks(repro, sympy, fixes=(), timeout=DEFAULT_TIMEOUT):
+    """Run `repro` against the SymPy tree `sympy`, with `fixes` applied to a copy. Return the result dict."""
+    if not fixes:
+        return run_in_tree(repro, sympy, timeout)
+    with tempfile.TemporaryDirectory(prefix="run_checks-") as tmp:
+        tree = Path(tmp) / "sympy"
+        status, problems = prepare_tree(sympy, fixes, tree)
+        if status:
+            return empty_result(status, problems)
+        return run_in_tree(repro, tree, timeout)
 
 
 def format_result(result):

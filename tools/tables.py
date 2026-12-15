@@ -213,6 +213,18 @@ def validate(root=ROOT):
     return problems
 
 
+def read_state(root=ROOT):
+    """Return state.json: the runs fully cross-checked against each other, and the SymPy commit last re-run."""
+    path = Path(root) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return {"cross_checked_runs": list(state.get("cross_checked_runs", [])),
+            "rerun_commit": state.get("rerun_commit")}
+
+
+def write_state(root, state):
+    (Path(root) / "state.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+
+
 def current_runs(runs):
     """Map each issue to the id of its current run (the last line for the issue)."""
     return {run["issue"]: run["id"] for run in runs}

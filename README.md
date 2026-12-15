@@ -15,7 +15,9 @@ measurement.
     entries/<issue>/      one folder per triaged issue, named by its number
     runs.jsonl            one line per run that wrote an entry
     measurements.jsonl    the log of check results
-    tools/                the checks below (Python 3.11+, standard library only)
+    state.json            how far the re-run and cross-check jobs have got
+    tools/                the tools below (Python 3.11+, standard library only;
+                          the site renders reports with `markdown` when installed)
     tests/                tests of the tools (pytest)
 
 An entry is never edited. An issue that is triaged again gets a new entry in
@@ -65,7 +67,8 @@ per check on stdout, and nothing else:
     BUG [name] kind: detail
 
 `kind` is `wrong-result`, `exception` or `timeout`; `detail` is the rest of
-the line and is not empty. The exit status is 0 when every line is OK and 1
+the line and is not empty. A detail longer than 500 characters is kept as its
+first 497 characters and `...` (it is not a contract violation). The exit status is 0 when every line is OK and 1
 when at least one is BUG; anything else means the script is broken. A name
 has 1 to 60 characters, no `]`, `/` or newline, and is unique in the script.
 There is at least one check.
@@ -154,6 +157,82 @@ entry's measurement lines may come with it or be appended later. For each
 changed entry, SymPy is checked out at its run's `sympy_commit` and
 `verify.py` checks the entry, which must pass. When the pull request also
 adds `check` lines for that run, the results must match them.
+
+## After publishing
+
+A publisher outside this repository adds each entry with a pull request
+(the folder and its line in `runs.jsonl`), merged when CI is green, and then
+appends the entry's `check` lines to `measurements.jsonl`. Three workflows
+then work over the whole catalogue. They use no model and no secret.
+
+- **rerun** (daily): when SymPy master has moved since the last re-run, or
+  an entry was added, runs every `repro.py` on master and appends the results
+  that changed (job `rerun`). A script that no longer completes records every
+  check it had as `bug`, with kind `timeout` or `exception`.
+- **cross-check** (when entries are added, and daily): tries each entry's
+  fixes on every other entry's checks on master and appends a line where a
+  fix changes a check's result (job `cross-check`, with `with_fix` and
+  `fix_run`). `state.json` lists the runs already cross-checked against each
+  other, so a job that stops at its time budget, or is cancelled, is
+  continued by the next.
+- **site**: builds the site below and deploys it to GitHub Pages, on every
+  push to main and at the end of the two jobs above.
+
+Both jobs first check that SymPy imports from the tree they measure, and
+stop without writing anything when it does not. An entry with a script is
+re-run and cross-checked only once its own publication lines are in the log.
+
+The scripts and fixes are untrusted code: they run in a job whose token can
+only read and is never in their environment. A separate job takes the
+measured lines as data and appends them. The two jobs that write to
+`measurements.jsonl` never run at the same time.
+
+Every writer of `measurements.jsonl`, the publisher included, appends with
+`tools/commit_log.py`: pull (fast-forward only), select the lines to append
+against the file as it then is, commit, push; when the push is rejected,
+reset to the remote and start again. It never merges or rebases.
+
+The site is derived from the entries and the two tables when it is built:
+
+- the front page: what this is, the number of entries by verdict, and when
+  the log was last updated;
+- **Now passing on master**: checks that printed BUG when their entry was
+  published and print OK now, by issue; and the `already-fixed` entries;
+- **Fixes that fix other issues**: each fix that makes another entry's check
+  go from BUG to OK, as measured; and the `same_cause_as` claims, marked as
+  the model's opinion and whether a measurement supports them;
+- **All issues**: every entry, by verdict, with its symptom, its failing
+  checks, its fixes and its date;
+- one page per entry: verdict, checks and their status, report, cause, fixes
+  with their diffs and what they make pass, provenance, and the history of
+  its checks in the log.
+
+The tools:
+
+    python tools/rerun.py --sympy PATH [--entries N ...] [--jobs J] [--write]
+
+Runs the scripts on the SymPy checkout at PATH and prints the baseline lines
+(job `rerun`); with `--write`, appends those the rules select.
+
+    python tools/cross_check.py --sympy PATH --out DIR [--jobs J] [--budget-minutes 240]
+
+Cross-checks the runs not yet in `state.json`, one at a time, and writes the
+lines of each to `DIR/<NNN>-<run>.jsonl`. It changes nothing in the
+catalogue.
+
+    python tools/commit_log.py FILE --message TEXT [--rerun-commit SHA] [--cross-checked RUN_ID]
+
+Appends the lines of FILE that the rules select, updates `state.json`,
+commits and pushes to main, as described above.
+
+    python tools/build_site.py --out DIR [--titles FILE]
+    python tools/fetch_titles.py FILE
+
+Builds the site; `--titles` is a JSON object of issue numbers and titles,
+which `fetch_titles.py` gets from the GitHub API (with `GITHUB_TOKEN`). The
+site builds without it.
+
+## Running the tools
 
 To get a SymPy to run against:
 

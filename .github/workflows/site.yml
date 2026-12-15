@@ -1,0 +1,59 @@
+name: site
+
+# Builds the site from main (tools/build_site.py) and deploys it to GitHub
+# Pages. Runs on a push to main, by hand, and at the end of the rerun and
+# cross-check workflows, whose pushes (made with the workflow token) do not
+# start other workflows. Building and deploying are one job in one
+# concurrency group, so that an older build never deploys after a newer one.
+# The deploy step may fail (for example while Pages is not enabled) without
+# failing anything.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install markdown
+      - name: Fetch the issues' titles (public data; the site builds without them)
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/fetch_titles.py "$RUNNER_TEMP/titles.json"
+      - name: Build the site
+        run: |
+          if [ -f "$RUNNER_TEMP/titles.json" ]; then
+            python tools/build_site.py --out _site --titles "$RUNNER_TEMP/titles.json"
+          else
+            python tools/build_site.py --out _site
+          fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,1 @@
+{"verdict": "confirmed", "reason": "add(1, 1) gives 0; the expected value 2 is plain arithmetic"}

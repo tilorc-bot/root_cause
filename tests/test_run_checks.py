@@ -217,3 +217,9 @@ def test_copy_gets_a_version_file(request, tree, tmp_path):
     if tree == "sympy_tree":
         (sympy / "sympy" / "_version.py").write_text("__version__ = '1.99'\n__commit_id__ = None\n")
         assert run_checks(script, sympy, fix)["checks"][0]["detail"] == "1.99"
+
+
+def test_long_detail_is_cut():
+    checks, problems = parse_output("BUG [a] wrong-result: " + "x" * 600 + "\nBUG [b] exception: " + "y" * 500, 1)
+    assert problems == []
+    assert checks[0]["detail"] == "x" * 497 + "..." and checks[1]["detail"] == "y" * 500
