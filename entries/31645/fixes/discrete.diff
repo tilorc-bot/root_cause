@@ -1,0 +1,52 @@
+Reject zero mass in infinite discrete conditional spaces
+
+Check the probability already used to normalize the density before
+dividing. An empty domain can otherwise hide the resulting infinity.
+Leave finite spaces and conditions that simplify to False unchanged.
+
+diff --git a/sympy/stats/drv.py b/sympy/stats/drv.py
+index 63eb6c28fd..19d147843e 100644
+--- a/sympy/stats/drv.py
++++ b/sympy/stats/drv.py
+@@ -276,9 +276,12 @@ def eval_prob(self, _domain):
+             return rv
+ 
+     def conditional_space(self, condition):
++        prob = self.probability(condition)
++        if prob.is_zero:
++            raise ValueError("Cannot condition on an event of probability zero.")
+         # XXX: Converting from set to tuple. The order matters to Lambda
+         # though so we should be starting with a set...
+-        density = Lambda(tuple(self.symbols), self.pdf/self.probability(condition))
++        density = Lambda(tuple(self.symbols), self.pdf/prob)
+         condition = condition.xreplace({rv: rv.symbol for rv in self.values})
+         domain = ConditionalDiscreteDomain(self.domain, condition)
+         return DiscretePSpace(domain, density)
+diff --git a/sympy/stats/tests/test_discrete_rv.py b/sympy/stats/tests/test_discrete_rv.py
+index f711d33a72..92b9e9d36f 100644
+--- a/sympy/stats/tests/test_discrete_rv.py
++++ b/sympy/stats/tests/test_discrete_rv.py
+@@ -18,7 +18,7 @@
+ from sympy.functions.elementary.exponential import exp
+ from sympy.logic.boolalg import Or
+ from sympy.sets.fancysets import Range
+-from sympy.stats import (P, E, variance, density, characteristic_function,
++from sympy.stats import (P, E, variance, density, given, characteristic_function,
+                          where, moment_generating_function, skewness, cdf,
+                          kurtosis, coskewness)
+ from sympy.stats.drv_types import (PoissonDistribution, GeometricDistribution,
+@@ -324,6 +324,14 @@ def test_conditional():
+     assert P(X > 2, Eq(X, 3)) == 1
+ 
+ 
++def test_zero_probability_condition():
++    X = Poisson('X', 2)
++    raises(ValueError, lambda: given(X, X < 0))
++    raises(ValueError, lambda: P(X > 0, X < 0))
++    assert P(X < 0) == 0
++    assert P(X > 0, X < 1) == 0
++
++
+ def test_product_spaces():
+     X1 = Geometric('X1', S.Half)
+     X2 = Geometric('X2', Rational(1, 3))
