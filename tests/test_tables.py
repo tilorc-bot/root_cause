@@ -1,0 +1,207 @@
+import copy
+import json
+import subprocess
+import sys
+
+import pytest
+from conftest import TOOLS
+
+from tables import (baseline_status, current_runs, lines_to_append, measurement_problems, read_jsonl,
+                    run_problems, validate)
+
+C1, C2 = "1" * 40, "2" * 40
+RUN = {
+    "id": "31760-20261214-172449", "issue": 31760, "format": 1,
+    "steps": {
+        "triage": {"model": "m", "effort": "high", "prompt": "triage-v1", "seconds": 279.1,
+                   "tokens": {"input": 10, "output": 2}},
+        "cause": {"model": "m", "effort": "high", "prompt": "cause-v1", "seconds": None, "tokens": None},
+    },
+    "codex": "codex-cli 0.177.4", "image": None, "python": None, "pipeline_commit": None,
+    "sympy_commit": C1, "cache_commit": None, "date": "2026-12-14",
+}
+RUN2 = dict(RUN, id="31760-20261220-080000", date="2026-12-20")
+
+
+def line(check="Gaussian", result="bug", kind="wrong-result", commit=C1, run=RUN["id"], with_fix=None, job="check"):
+    out = {"commit": commit, "date": "2026-12-15", "job": job, "check": f"31760/{check}", "run": run}
+    if with_fix:
+        out.update(with_fix=f"31760/{with_fix}", fix_run=run)
+    out["result"] = result
+    if result == "bug":
+        out.update(kind=kind, detail="gave 1, expected 2")
+    return out
+
+
+def ok(check="Gaussian", **kw):
+    return line(check, "ok", **kw)
+
+
+def test_good_lines():
+    assert run_problems(RUN) == []
+    assert measurement_problems(line()) == []
+    assert measurement_problems(ok()) == []
+    assert measurement_problems(ok(with_fix="combined.diff")) == []
+
+
+@pytest.mark.parametrize("change, problem", [
+    ({"id": "31760-2026-12-14"}, "id must look like"),
+    ({"id": "31761-20261214-172449"}, "id does not start with the issue number"),
+    ({"issue": "31760"}, "issue must be a positive integer"),
+    ({"format": 2}, "format must be 1"),
+    ({"format": True}, "format must be 1"),
+    ({"steps": {}}, "steps must be a non-empty object"),
+    ({"steps": {"review": RUN["steps"]["triage"]}}, "steps must be a non-empty object"),
+    ({"steps": {"triage": {"model": "m"}}}, "steps.triage must have exactly the keys"),
+    ({"steps": {"triage": dict(RUN["steps"]["triage"], model="")}}, "steps.triage.model"),
+    ({"steps": {"triage": dict(RUN["steps"]["triage"], seconds="5")}}, "steps.triage.seconds"),
+    ({"steps": {"triage": dict(RUN["steps"]["triage"], tokens={"input": -1})}}, "steps.triage.tokens"),
+    ({"steps": {"triage": dict(RUN["steps"]["triage"], tokens=[1])}}, "steps.triage.tokens"),
+    ({"codex": None}, "codex must be a non-empty string"),
+    ({"image": ""}, "image must be a non-empty string or null"),
+    ({"sympy_commit": None}, "sympy_commit must be a 40-character commit id"),
+    ({"sympy_commit": "2ab88a2"}, "sympy_commit must be a 40-character commit id"),
+    ({"pipeline_commit": "x"}, "pipeline_commit must be a 40-character commit id or null"),
+    ({"date": "2026-13-01"}, "date must be YYYY-MM-DD"),
+    ({"extra": 1}, "keys must be exactly"),
+])
+def test_bad_run_lines(change, problem):
+    problems = run_problems(dict(copy.deepcopy(RUN), **change))
+    assert any(problem in p for p in problems), problems
+
+
+@pytest.mark.parametrize("bad, problem", [
+    (dict(ok(), kind="exception"), "keys must be exactly"),
+    ({k: v for k, v in line().items() if k != "detail"}, "keys must be exactly"),
+    ({k: v for k, v in ok(with_fix="a.diff").items() if k != "fix_run"}, "keys must be exactly"),
+    (dict(ok(), commit="abc"), "commit must be"),
+    (dict(ok(), date="15 Dec"), "date must be"),
+    (dict(ok(), job="publish"), "job must be one of"),
+    (dict(ok(), check="Gaussian"), "check must look like"),
+    (dict(ok(), check="31760/a/b"), "check must look like"),
+    (dict(ok(), run="r1"), "run must be a run id"),
+    (dict(ok(with_fix="a.diff"), with_fix="31760/a.patch"), "with_fix must look like"),
+    (dict(ok(), result="pass"), "result must be ok or bug"),
+    (dict(line(), kind="crash"), "kind must be one of"),
+    (dict(line(), detail=""), "detail must be a non-empty string"),
+    (dict(ok(), run="31761-20261214-172449"), "check and run are for different issues"),
+    (dict(ok(with_fix="a.diff"), fix_run="31761-20261214-172449"), "with_fix and fix_run are for different"),
+])
+def test_bad_measurement_lines(bad, problem):
+    problems = measurement_problems(bad)
+    assert any(problem in p for p in problems), problems
+
+
+def test_append_baseline_only_when_changed():
+    existing = [line(), ok("left half")]
+    same = [line(commit=C2), ok("left half", commit=C2)]
+    assert lines_to_append(existing, same) == []
+    assert lines_to_append([], same) == same  # nothing recorded yet
+    changed = [ok(commit=C2), line("left half", commit=C2)]
+    assert lines_to_append(existing, changed) == changed
+    kind = [line(kind="exception", commit=C2)]
+    assert lines_to_append(existing, kind) == kind  # (result, kind) is compared
+    # The comparison is with the last line for the same (check, run).
+    assert lines_to_append(existing + [ok(commit=C2)], [line(commit=C2)]) == [line(commit=C2)]
+    other_run = [line(run=RUN2["id"])]
+    assert lines_to_append(existing, other_run) == other_run
+    # Within one batch, a repeated outcome is added once.
+    assert lines_to_append([], [line(), line(commit=C2)]) == [line()]
+
+
+def test_append_with_fix_only_when_it_changes_something():
+    baseline = [line(commit=C2), ok("left half", commit=C2)]
+    fixed = ok(commit=C2, with_fix="combined.diff")
+    no_change = line(commit=C2, with_fix="combined.diff")
+    broken = line("left half", kind="exception", commit=C2, with_fix="combined.diff")
+    assert lines_to_append([], baseline + [fixed, no_change, broken]) == baseline + [fixed, broken]
+    # The baseline on the same commit may be unchanged and so not recorded: use the last one recorded.
+    assert lines_to_append([line(commit=C1)], [line(commit=C2), fixed]) == [fixed]
+    assert lines_to_append([line(commit=C1)], [fixed]) == [fixed]
+    # The baseline in the batch on the same commit wins over the recorded one.
+    assert lines_to_append([line(commit=C1)], [ok(commit=C2), fixed]) == [ok(commit=C2)]
+    # The same with-fix line is not repeated ...
+    assert lines_to_append([line(commit=C1), fixed], [line(commit=C2), fixed]) == []
+    # ... unless something else was recorded for the key since.
+    other = line(kind="timeout", commit=C2, with_fix="combined.diff")
+    assert lines_to_append([line(commit=C1), fixed, other], [line(commit=C2), fixed]) == [fixed]
+    # A different fix is a different key.
+    single = ok(commit=C2, with_fix="erf.diff")
+    assert lines_to_append([line(commit=C1), fixed], [line(commit=C2), single]) == [single]
+
+
+def test_baseline_status_and_current_runs():
+    runs = [RUN, RUN2]
+    assert current_runs(runs) == {31760: RUN2["id"]}
+    lines = [line(), ok("left half"), ok(commit=C2), ok(with_fix="a.diff"), line(run=RUN2["id"])]
+    status = baseline_status(lines)
+    assert status["31760/Gaussian"] == line(run=RUN2["id"]) and status["31760/left half"] == ok("left half")
+    assert baseline_status(lines[:3]) == {"31760/Gaussian": ok(commit=C2), "31760/left half": ok("left half")}
+    assert baseline_status(lines, runs) == {"31760/Gaussian": line(run=RUN2["id"])}
+
+
+def make_catalogue(root, runs, measurements, folders):
+    root.mkdir(exist_ok=True)
+    (root / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs))
+    (root / "measurements.jsonl").write_text("".join(json.dumps(m) + "\n" for m in measurements))
+    (root / "entries").mkdir()
+    (root / "entries" / ".gitkeep").write_text("")
+    for f in folders:
+        (root / "entries" / str(f)).mkdir()
+    return root
+
+
+def test_validate(tmp_path):
+    assert validate(make_catalogue(tmp_path / "empty", [], [], [])) == []
+    good = make_catalogue(tmp_path / "good", [RUN, RUN2], [line(), ok(with_fix="a.diff")], [31760])
+    assert validate(good) == []
+    bad = make_catalogue(
+        tmp_path / "bad",
+        [RUN, RUN, dict(RUN, id="5-20261214-172449", issue=5), dict(RUN, format=2)],
+        [line(run="31760-20990101-000000"), dict(ok(with_fix="a.diff"), fix_run="31760-20990101-000000"),
+         dict(ok(), result="pass")],
+        [31760, 7, "notes"])
+    assert validate(bad) == [
+        "runs.jsonl line 2: duplicate id 31760-20261214-172449",
+        "runs.jsonl line 4: format must be 1",
+        "runs.jsonl line 4: duplicate id 31760-20261214-172449",
+        "measurements.jsonl line 1: run 31760-20990101-000000 is not in runs.jsonl",
+        "measurements.jsonl line 2: fix_run 31760-20990101-000000 is not in runs.jsonl",
+        "measurements.jsonl line 3: result must be ok or bug",
+        "runs.jsonl: issue 5 has a run but no entries/5/ folder",
+        "entries/7/: no run for this folder in runs.jsonl",
+        "entries/notes/: no run for this folder in runs.jsonl",
+    ]
+    (bad / "runs.jsonl").write_text("{\n")
+    assert validate(bad)[0] == "runs.jsonl line 1: not valid JSON: " + validate(bad)[0].split(": ", 2)[2]
+
+
+def test_repository_tables_are_valid():
+    assert validate() == []
+
+
+def tables_tool(root, *args):
+    return subprocess.run([sys.executable, str(TOOLS / "tables.py"), "--root", str(root), *map(str, args)],
+                          capture_output=True, text=True)
+
+
+def test_command_line(tmp_path):
+    root = make_catalogue(tmp_path / "cat", [], [], [31760])
+    assert tables_tool(root, "validate").returncode == 1
+    (tmp_path / "run.jsonl").write_text(json.dumps(RUN) + "\n")
+    r = tables_tool(root, "append", "runs", tmp_path / "run.jsonl")
+    assert r.returncode == 0 and r.stdout == "appended 1 line(s) to runs.jsonl\n"
+    r = tables_tool(root, "append", "runs", tmp_path / "run.jsonl")
+    assert r.returncode == 1 and "already in runs.jsonl" in r.stdout
+    assert tables_tool(root, "validate").returncode == 0
+    (tmp_path / "m.jsonl").write_text("".join(json.dumps(m) + "\n" for m in [line(), ok("left half")]))
+    assert tables_tool(root, "append", "measurements", tmp_path / "m.jsonl").stdout == \
+        "appended 2 line(s) to measurements.jsonl\n"
+    assert tables_tool(root, "append", "measurements", tmp_path / "m.jsonl").stdout == \
+        "appended 0 line(s) to measurements.jsonl\n"
+    assert read_jsonl(root / "measurements.jsonl") == [line(), ok("left half")]
+    (tmp_path / "bad.jsonl").write_text(json.dumps(line(run=RUN2["id"])) + "\n")
+    r = tables_tool(root, "append", "measurements", tmp_path / "bad.jsonl")
+    assert r.returncode == 1 and "is not in runs.jsonl" in r.stdout
+    assert tables_tool(root, "validate").returncode == 0
+    assert tables_tool(root, "--help").returncode == 0

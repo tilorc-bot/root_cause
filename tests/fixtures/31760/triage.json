@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "23 of 29 checks fail on master; the main expected value follows from the substitution u = 1/x and agrees with numerical quadrature"
+}

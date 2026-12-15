@@ -1,0 +1,7 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 30319, "part": "example 4"},
+    {"issue": 30084, "part": "the definite integral of 1/(sqrt(2)+cos(x)) over [0, 2*pi]"}
+  ]
+}
