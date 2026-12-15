@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, the reported commit and SymPy 1.14.0, nonlinsolve with real m and n returns {(log(2**(2*n))/log(2), Complexes)}. Writing t = 2**(2*n) = 2**m gives t**2 = 4*t with t nonzero, so t = 4 and the unique real pair is (2, 1). Even over the complex numbers, the result omits the restriction 2**n = ±2 discussed in PR #21929 and admits (0, 0), where the second equation has residual 3."
+}
