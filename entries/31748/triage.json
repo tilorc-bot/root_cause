@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, for a full-rank 2×3 matrix A and a positive definite 2×2 matrix M, ask(Q.positive_definite(...)) returns True for both A.T*M*A and A.T*A. By rank-nullity, even at rank 2 there is a nonzero vector v with A*v = 0, so both products annihilate v and their quadratic forms vanish there. Positive definiteness requires strict positivity on every nonzero vector, so both answers should be False."
+}
