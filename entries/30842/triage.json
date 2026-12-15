@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, for g = log(x)/(x+2) and F = integrate(g, x), (diff(F, x) - g).subs(x, 2).evalf() gives 3.14159265358979*I instead of zero, and the residual is also nonzero at 1 and 5. For x > 0, differentiating log(x)*log(1+x/2) + Li2(-x/2) gives g because the dilogarithm contributes -log(1+x/2)/x. Both F(3) - F(1) and integrate(g, (x, 1, 3)) give about 0.3076818046 + 6.4192241076*I, whereas mpmath quadrature of the continuous real integrand gives 0.3076818046."
+}
