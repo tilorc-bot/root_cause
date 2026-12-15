@@ -1,0 +1,64 @@
+Reject targets outside the principal logarithm's range
+
+Filter finite targets before applying exp in real and complex inversion.
+Keep the upper endpoint pi and exclude -pi. Leave undecidable targets
+and infinite target sets alone. Inversion cannot recover the original
+branch of a sum after logarithms have already been combined.
+
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+index 01ac6836e4..e91561ffba 100644
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -215,6 +215,14 @@ def invert_real(f_x, y, x):
+     return _invert(f_x, y, x, S.Reals)
+ 
+ 
++def _log_targets(ys):
++    """Discard finite targets outside the principal logarithm's range."""
++    if not isinstance(ys, FiniteSet):
++        return ys
++    strip = Interval.Lopen(-pi, pi)
++    return FiniteSet(*(y for y in ys if strip.contains(im(y)) is not S.false))
++
++
+ def _invert_real(f, g_ys, symbol):
+     """Helper function for _invert."""
+ 
+@@ -234,6 +242,8 @@ def _invert_real(f, g_ys, symbol):
+             )):
+         if len(f.args) > 1:
+             raise ValueError("Only functions with one argument are supported.")
++        if isinstance(f, log):
++            g_ys = _log_targets(g_ys)
+         return _invert_real(f.args[0],
+                             imageset(Lambda(n, f.inverse()(n)), g_ys),
+                             symbol)
+@@ -554,6 +564,8 @@ def _invert_complex(f, g_ys, symbol):
+        not isinstance(f, exp):
+         if len(f.args) > 1:
+             raise ValueError("Only functions with one argument are supported.")
++        if isinstance(f, log):
++            g_ys = _log_targets(g_ys)
+         return _invert_complex(f.args[0],
+                                imageset(Lambda(n, f.inverse()(n)), g_ys), symbol)
+ 
+diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
+index 248eb3daee..48b35d7c18 100644
+--- a/sympy/solvers/tests/test_solveset.py
++++ b/sympy/solvers/tests/test_solveset.py
+@@ -218,6 +218,15 @@ def ireal(x, s=S.Reals):
+             ImageSet(Lambda(n, 2*n*pi - asin(atanh(r)) + pi), S.Integers)))))
+ 
+ 
++def test_invert_principal_log():
++    for invert in (invert_real, invert_complex):
++        assert invert(log(x), 2*pi*I, x) == (x, S.EmptySet)
++        assert invert(log(x), -pi*I, x) == (x, S.EmptySet)
++        assert invert(log(x), pi*I, x) == (x, FiniteSet(-1))
++    assert solveset_real(log(x**2 - 9) - 2*pi*I, x) is S.EmptySet
++    assert solveset_real(log(x**2 - 9) - pi*I, x) == FiniteSet(-sqrt(8), sqrt(8))
++
++
+ def test_invert_trig_hyp_real():
+     # check some codepaths that are not as easily reached otherwise
+     n = Dummy('n')
