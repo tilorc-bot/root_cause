@@ -1,0 +1,13 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 27548,
+      "part": "The missing pair of roots for 11000000000/a - 1/(100000000*a*x**2), where checksol treats each nonzero denominator factor as zero"
+    },
+    {
+      "issue": 31286,
+      "part": "S12, all three checksol examples with small exact nonzero residuals"
+    }
+  ]
+}

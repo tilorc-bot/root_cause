@@ -1,0 +1,163 @@
+Keep both inverse branches and reject small exact nonzero residuals
+
+Use all inverses during back-substitution and eliminate a common
+radical without selecting a sign when the original variable remains.
+Isolate real roots over real algebraic number fields. Respect exact
+nonzero residuals with significant digits in checksol while retaining
+the numerical tolerance for approximate input.
+
+This leaves other multi-base substitutions, inconclusive checks and
+the existing LambertW exception unchanged.
+
+diff --git a/sympy/solvers/solvers.py b/sympy/solvers/solvers.py
+index f902129d9c..c3d5ed159f 100644
+--- a/sympy/solvers/solvers.py
++++ b/sympy/solvers/solvers.py
+@@ -50,7 +50,7 @@
+ from sympy.polys import roots, cancel, factor, Poly
+ from sympy.polys.solvers import sympy_eqs_to_ring, solve_lin_sys
+ from sympy.polys.polyerrors import GeneratorsNeeded, PolynomialError
+-from sympy.polys.polytools import gcd
++from sympy.polys.polytools import gcd, resultant
+ from sympy.utilities.lambdify import lambdify
+ from sympy.utilities.misc import filldedent, debugf
+ from sympy.utilities.iterables import (connected_components,
+@@ -352,10 +352,18 @@ def checksol(f, symbol, sol=None, **flags):
+         if numerical and val.is_number:
+             if val is S.NaN:
+                 return False
+-            val_n = val.n(18).n(12, chop=True)
+-            if val_n is S.NaN:
++            approx = val.n(18)
++            val_n = approx.n(12, chop=True)
++            if val_n is S.NaN or (abs(val_n) < 1e-9) is not S.true:
+                 return False
+-            return (abs(val_n) < 1e-9) is S.true
++            # A small exact residual can be provably nonzero. Look before
++            # chopping, but avoid an expensive symbolic zero test when
++            # cancellation left no significant digits (e.g. 0.e-120).
++            parts = pure_complex(approx, or_real=True)
++            if (parts and any(v and v._prec != 1 for v in parts)
++                    and not val.has(Float, LambertW) and val.is_zero is False):
++                return False
++            return True
+ 
+     if flags.get('warn', False):
+         warnings.warn("\n\tWarning: could not verify solution %s." % sol)
+@@ -1720,13 +1728,27 @@ def _expand(p):
+                 eq, cov = u
+                 if cov:
+                     isym, ieq = cov
+-                    inv = _vsolve(ieq, symbol, **flags)[0]
+-                    rv = {inv.subs(xi) for xi in _solve(eq, isym, **flags)}
++                    # A change of variable can have several inverses.
++                    # Check their images in the original equation below.
++                    inverses = _vsolve(ieq, symbol, **flags)
++                    rv = {inv.subs(xi) for xi in _solve(eq, isym, **flags)
++                          for inv in inverses}
+                 else:
+-                    try:
+-                        rv = set(_vsolve(eq, symbol, **flags))
+-                    except NotImplementedError:
+-                        rv = None
++                    rv = None
++                    if check and symbol.is_real and eq.free_symbols == {symbol}:
++                        # Elimination can produce a high-degree polynomial
++                        # over an algebraic number field. Isolate its real
++                        # roots directly to avoid expanding nested radicals.
++                        poly = eq.as_poly(symbol, extension=True)
++                        if (poly is not None and poly.degree() > 2
++                                and poly.domain.is_AlgebraicField
++                                and poly.domain.ext.is_real):
++                            rv = set(poly.real_roots())
++                    if rv is None:
++                        try:
++                            rv = set(_vsolve(eq, symbol, **flags))
++                        except NotImplementedError:
++                            rv = None
+                 if rv is not None:
+                     result = [{symbol: v} for v in rv]
+                     # if the flag wasn't set then unset it since unrad results
+@@ -3592,7 +3614,15 @@ def _rads_bases_lcm(poly):
+                 inv = _vsolve(covsym**lcm - b, x, **uflags)
+                 if not inv:
+                     raise NotImplementedError
+-                eq = poly.as_expr().subs(b, covsym**lcm).subs(x, inv[0])
++                reduced = poly.as_expr().subs(b, covsym**lcm)
++                if reduced.has(x) and len(inv) > 1:
++                    # The remaining terms distinguish the inverse branches.
++                    # Eliminate the auxiliary variable without choosing one.
++                    if not reduced.is_polynomial(covsym):
++                        raise NotImplementedError
++                    eq = resultant(reduced, covsym**lcm - b, covsym)
++                    return _canonical(eq, cov)
++                eq = reduced.subs(x, inv[0])
+                 _cov(covsym, covsym**lcm - b)
+                 return _canonical(eq, cov)
+             except NotImplementedError:
+diff --git a/sympy/solvers/tests/test_solvers.py b/sympy/solvers/tests/test_solvers.py
+index 14a30fea9b..43d592c617 100644
+--- a/sympy/solvers/tests/test_solvers.py
++++ b/sympy/solvers/tests/test_solvers.py
+@@ -1118,6 +1118,40 @@ def test_polysys():
+                  y - 3, x - y - 4], (y, x))
+ 
+ 
++def test_solve_unrad_inverse_branches():
++    # Issue 31702: p**4 = x**2 + 7 has two inverses for x.
++    x = Symbol('x', real=True)
++    u = x**2 + 7
++    eq = sqrt(u) + root(u, 4) - 6
++    assert solve(eq, x) == [-3, 3]
++    xp = Symbol('xp', positive=True)
++    assert solve(eq.subs(x, xp), xp) == [3]
++    assert set(solve(eq, x, check=False)) == {-3, 3, -sqrt(74), sqrt(74)}
++    assert solve(eq.subs(x, x - 5), x) == [2, 8]
++
++
++def test_unrad_branch_dependent_terms():
++    # The fourth root is 1 at x = -7 and 2 at x = 8. Picking either
++    # inverse before eliminating the linear term loses a solution.
++    x = Symbol('x', real=True)
++    u = x**2 - 48
++    eq = 15*(sqrt(u) + root(u, 4) - 2) - 4*(x + 7)
++    poly, cov = unrad(eq, x)
++    assert not cov
++    assert poly.subs(x, -7) == poly.subs(x, 8) == 0
++    assert solve(eq, x) == [-7, 8]
++
++    # An algebraic coefficient separates the positive root from 3
++    # by less than the numerical checking tolerance.
++    u = x**2 + 7
++    d = (3 - 2*sqrt(2))**14
++    eq = sqrt(u) + root(u, 4) - 6 + d*(x + 3)
++    a, b = solve(eq, x)
++    assert a == -3
++    assert 3 - Rational(1, 10**9) < b < 3
++    assert abs(eq.subs(x, b).n(30)) < 1e-25
++
++
+ @slow
+ def test_unrad1():
+     raises(NotImplementedError, lambda:
+@@ -1445,6 +1479,20 @@ def test_unrad_fail():
+         -1, -1 + CRootOf(x**5 + x**4 + 5*x**3 + 8*x**2 + 10*x + 5, 0)**3]
+ 
+ 
++def test_checksol_small_exact_residual():
++    # A nonzero exact value can be below the numerical tolerance or
++    # small enough to be chopped to zero by evalf.
++    assert checksol(x - 1, x, 1 + pi/10**12) is False
++    assert checksol(x, x, I*exp(-100)) is False
++    assert checksol(x, x, Float('1e-12')) is True
++    assert checksol(x**2 - 2*x - 1, x, 1 + sqrt(2)) is True
++
++    # Issue 27548: the denominator factor x is nonzero at both roots.
++    eq = 11000000000/a - 1/(100000000*a*x**2)
++    r = sqrt(110)/11000000000
++    assert solve(eq, x) == [-r, r]
++
++
+ def test_checksol():
+     x, y, r, t = symbols('x, y, r, t')
+     eq = r - x**2 - y**2

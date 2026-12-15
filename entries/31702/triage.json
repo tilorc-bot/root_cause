@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, solve(g - 6, x) returned [-3] for real x and [] for positive x, and check=False still missed 3. For real x, t = (x**2 + 7)**(1/4) is positive, so (t - 2)(t + 3) = 0 forces t = 2 and x**2 = 9, giving both -3 and 3 for real x and only 3 for positive x. With d = (3 - 2*sqrt(2))**14, solve(g - 6 + d*(x + 3), x) returned only [-3] despite a sign change between 0 and 3, while default checksol accepted 3 even though the exact residual there is 6*d > 0."
+}
