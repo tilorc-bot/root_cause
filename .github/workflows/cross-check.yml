@@ -1,0 +1,102 @@
+name: cross-check
+
+# Tries each entry's fixes on the other entries' checks, on the current SymPy
+# master (tools/cross_check.py), appends what a fix changes to
+# measurements.jsonl, and rebuilds the site. state.json lists the runs already
+# cross-checked against each other; each job takes the others in turn until
+# its time budget is used, so a cancelled or stopped job loses nothing that
+# was recorded.
+#
+# The scripts and the fixes are untrusted code. They run in the measure job,
+# with a read-only token that is never in their environment and no
+# credentials in the checkout. The record job runs no entry code: it takes
+# the measured lines as data, and only its last step has a token that can
+# push, one commit per cross-checked run.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "entries/**"
+      - "runs.jsonl"
+  schedule:
+    - cron: "47 5 * * *"
+  workflow_dispatch:
+
+# Shared with rerun.yml, so that the two never write at the same time.
+concurrency:
+  group: measurements-log
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      runs: ${{ steps.count.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install mpmath
+      - name: Clone SymPy master
+        run: git clone --quiet --depth 1 https://github.com/sympy/sympy.git "$RUNNER_TEMP/sympy"
+      - name: Cross-check (untrusted code, no token)
+        run: |
+          python tools/cross_check.py --sympy "$RUNNER_TEMP/sympy" --out "$RUNNER_TEMP/batches" \
+            --jobs 4 --budget-minutes 300
+      - id: count
+        run: echo "runs=$(find "$RUNNER_TEMP/batches" -name '*.jsonl' | wc -l)" >> "$GITHUB_OUTPUT"
+      - if: steps.count.outputs.runs != '0'
+        uses: actions/upload-artifact@v7
+        with:
+          name: batches
+          path: ${{ runner.temp }}/batches
+          retention-days: 7
+
+  record:
+    needs: measure
+    if: needs.measure.outputs.runs != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: batches
+          path: ${{ runner.temp }}/batches
+      - name: Append each run's lines, mark it cross-checked, and push (tools/commit_log.py checks every line)
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url --push origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          for file in "$RUNNER_TEMP"/batches/*.jsonl; do
+            run=$(basename "$file" .jsonl)
+            run=${run#*-}
+            python tools/commit_log.py "$file" --cross-checked "$run" --message "Cross-check run $run"
+          done
+
+  site:
+    needs: record
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml
