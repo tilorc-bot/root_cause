@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master with SYMPY_GROUND_TYPES=python, Matrix([[0]]).lll() and Matrix([[0, 0]]).lll() returned their inputs unchanged, while Matrix([[1, 0], [0, 0]]).lll() raised DMRankError. A lone zero row is linearly dependent because the nonzero coefficient 1 gives a zero linear combination. Matrix.lll refers to DomainMatrix.lll, which specifies DMRankError for linearly dependent rows."
+}
