@@ -1,0 +1,54 @@
+Leave unsupported matrix derivatives unevaluated
+
+Do not use a finite product rule for known noninteger powers. Translate
+an unsupported array differentiation rule at the matrix derivative
+boundary into the usual unevaluated derivative. Keep array_derive's
+explicit error for callers that request the low-level operation.
+
+diff --git a/sympy/matrices/expressions/matexpr.py b/sympy/matrices/expressions/matexpr.py
+--- a/sympy/matrices/expressions/matexpr.py
++++ b/sympy/matrices/expressions/matexpr.py
+@@ -548,7 +548,11 @@
+     from sympy.tensor.array.expressions.from_array_to_matrix import convert_array_to_matrix
+ 
+     array_expr = convert_matrix_to_array(expr)
+-    diff_array_expr = array_derive(array_expr, x)
++    try:
++        diff_array_expr = array_derive(array_expr, x)
++    except NotImplementedError:
++        # Signal an unhandled derivative to Derivative.__new__.
++        return None
+     diff_matrix_expr = convert_array_to_matrix(diff_array_expr)
+     return diff_matrix_expr
+ 
+diff --git a/sympy/tensor/array/expressions/arrayexpr_derivatives.py b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+@@ -252,6 +252,9 @@
+ def _(expr: MatPow, x: Expr):
+     base = expr.base
+     exponent = expr.exp
++    # The sum below enumerates the factors in an integer power.
++    if exponent.is_integer is False:
++        raise NotImplementedError("derivative of a noninteger matrix power")
+     dexponent = array_derive(exponent, x)
+     if not isinstance(dexponent, ZeroArray) or (dexponent == 0) == True:
+         raise NotImplementedError()
+diff --git a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+@@ -332,3 +332,14 @@
+     assert res[0, 0, 0, 0] == exp(A2[0, 0] + 1)
+     assert res[1, 1, 1, 1] == exp(A2[1, 1] + 1)
+     assert res[0, 0, 1, 1] == 0
++
++
++def test_unsupported_matrix_derivatives():
++    from sympy import Derivative, Function, Integral, S, Sum
++    M = MatrixSymbol("M", 2, 2)
++    i, t = symbols("i t")
++    for expr in (Function('f')(M), exp(M), Sum(M[i, i], (i, 0, 1)),
++                 Integral(M[0, 0]*t, t), MatPow(M, Trace(M)), MatPow(M, S.Half)):
++        assert expr.diff(M) == Derivative(expr, M, evaluate=False)
++    raises(NotImplementedError, lambda: array_derive(MatPow(M, S.Half), M))
++    assert MatPow(M, S.Half).diff(M).doit() == Derivative(MatPow(M, S.Half), M)

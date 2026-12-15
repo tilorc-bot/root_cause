@@ -1,0 +1,68 @@
+Keep scalar powers of shifted traces in the scalar algebra
+
+A full contraction of a symbol has commutative entries. Keep the
+original power when conversion would bury a contraction in a plain
+scalar expression, where array evaluation cannot reach it. Explicit
+powers of pure rank-zero arrays retain their existing conversion.
+
+diff --git a/sympy/tensor/array/expressions/array_expressions.py b/sympy/tensor/array/expressions/array_expressions.py
+--- a/sympy/tensor/array/expressions/array_expressions.py
++++ b/sympy/tensor/array/expressions/array_expressions.py
+@@ -1255,6 +1255,12 @@
+ 
+     """
+ 
++    def _eval_is_commutative(self):
++        from sympy.matrices.expressions.matexpr import MatrixSymbol
++        # A full contraction of a symbol sums commutative entries.
++        if self.shape == () and isinstance(self.expr, (MatrixSymbol, ArraySymbol)):
++            return True
++
+     def __new__(cls, expr, *contraction_indices, **kwargs):
+         contraction_indices = _sort_contraction_indices(contraction_indices)
+         expr = _sympify(expr)
+diff --git a/sympy/tensor/array/expressions/from_matrix_to_array.py b/sympy/tensor/array/expressions/from_matrix_to_array.py
+--- a/sympy/tensor/array/expressions/from_matrix_to_array.py
++++ b/sympy/tensor/array/expressions/from_matrix_to_array.py
+@@ -16,11 +16,10 @@
+ from sympy.tensor.array.expressions.array_expressions import \
+     ArrayElementwiseApplyFunc, _array_tensor_product, _array_contraction, \
+     _array_diagonal, _array_add, _permute_dims, Reshape, get_shape, _ArrayExpr
+-from typing import TYPE_CHECKING, cast
++from typing import TYPE_CHECKING
+ 
+ if TYPE_CHECKING:
+     from sympy.core.basic import Basic
+-    from sympy.core.expr import Expr
+ 
+ 
+ def _array_elementwise_apply_func(function, element):
+@@ -68,8 +67,10 @@
+         base = convert_matrix_to_array(expr.base)
+         if get_shape(base) == ():
+             if not isinstance(base, (MatrixExpr, _ArrayExpr)):
+-                # Plain scalar base: return a plain scalar power.
+-                return cast('Expr', base)**expr.exp
++                # A plain scalar power cannot evaluate array expressions
++                # embedded in its base, e.g. a contraction in 1 + Trace(A).
++                # Keep its scalar representation and derivative rules.
++                return expr
+             if isinstance(expr.exp, (int, Integer)) and expr.exp > 0:
+                 # Positive integer power of a rank-0 array expression (e.g. a
+                 # power of a trace): expand it into a rank-0 tensor product,
+diff --git a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+@@ -332,3 +332,12 @@
+     assert res[0, 0, 0, 0] == exp(A2[0, 0] + 1)
+     assert res[1, 1, 1, 1] == exp(A2[1, 1] + 1)
+     assert res[0, 0, 1, 1] == 0
++
++
++def test_shifted_trace_coefficient():
++    M = MatrixSymbol('M', 2, 2)
++    assert ArrayContraction(M, (0, 1)).is_commutative
++    coeff = 1 + Trace(M)
++    result = (coeff**2*M).diff(M).as_explicit()
++    assert result[0, 0, 0, 1].expand() == (2*coeff*M[0, 1]).expand()
++    assert result[0, 1, 0, 1] == coeff**2

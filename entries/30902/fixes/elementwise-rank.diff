@@ -1,0 +1,41 @@
+Offset the matrix axes by the rank of the differentiation variable
+
+ElementwiseApplyFunction always acts on a matrix, but a variable with
+any number of axes can precede that matrix in its derivative. This
+does not add new rules for individual array elements.
+
+diff --git a/sympy/tensor/array/expressions/arrayexpr_derivatives.py b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+@@ -211,7 +211,7 @@
+ @array_derive.register(ElementwiseApplyFunction)
+ def _(expr: ElementwiseApplyFunction, x: Expr):
+     assert get_ndim(expr) == 2
+-    assert get_ndim(x) == 2
++    rank_x = get_ndim(x)
+     fdiff = expr._get_function_fdiff()
+     dexpr = array_derive(expr.expr, x)
+     tp = _array_tensor_product(
+@@ -219,7 +219,7 @@
+         dexpr
+     )
+     td = _array_diagonal(
+-        tp, (0, 4), (1, 5)
++        tp, (0, rank_x + 2), (1, rank_x + 3)
+     )
+     return td
+ 
+diff --git a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+@@ -332,3 +332,10 @@
+     assert res[0, 0, 0, 0] == exp(A2[0, 0] + 1)
+     assert res[1, 1, 1, 1] == exp(A2[1, 1] + 1)
+     assert res[0, 0, 1, 1] == 0
++
++
++def test_elementwise_derivative_variable_rank():
++    M = MatrixSymbol("M", 2, 2)
++    for shape in [(3,), (2, 3, 4)]:
++        Z = ArraySymbol("Z", shape)
++        assert array_derive(M.applyfunc(sin), Z) == ZeroArray(*shape, 2, 2)

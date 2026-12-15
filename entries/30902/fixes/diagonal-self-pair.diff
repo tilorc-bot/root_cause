@@ -1,0 +1,34 @@
+Keep diagonals on one tensor factor distinct from cross-factor pairs
+
+The vector-to-diagonal-matrix rewrite replaces one factor while retaining
+the other. Skip it when both axes refer to the same factor. Leave the
+diagonal in array form in that case.
+
+diff --git a/sympy/tensor/array/expressions/from_array_to_matrix.py b/sympy/tensor/array/expressions/from_array_to_matrix.py
+--- a/sympy/tensor/array/expressions/from_array_to_matrix.py
++++ b/sympy/tensor/array/expressions/from_array_to_matrix.py
+@@ -751,6 +751,9 @@
+             if len(abs_pos) != 2:
+                 continue
+             (pos1_outer, pos1_inner), (pos2_outer, pos2_inner) = rel_pos
++            if pos1_outer == pos2_outer:
++                # Replacing one operand would invalidate its partner.
++                continue
+             arg1 = args[pos1_outer]
+             arg2 = args[pos2_outer]
+             if get_ndim(arg1) != 2 or get_ndim(arg2) != 2:
+diff --git a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+--- a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
++++ b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+@@ -1122,3 +1122,11 @@
+     d = Dummy("d")
+     expr = ArrayContraction(ArrayElementwiseApplyFunc(Lambda(d, sin(d)), M), (0, 1))
+     assert convert_array_to_matrix(expr) == Trace(M.applyfunc(Lambda(d, sin(d))))
++
++
++def test_diagonal_on_singleton_factor():
++    x1 = MatrixSymbol("x1", 1, 1)
++    v = MatrixSymbol("v", 3, 1)
++    expr = ArrayDiagonal(ArrayTensorProduct(x1, v), (0, 1))
++    result = convert_array_to_matrix(expr)
++    assert Array(result.as_explicit()).reshape(3) == expr.as_explicit().reshape(3)

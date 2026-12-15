@@ -1,0 +1,31 @@
+Keep trailing fixed axes when nesting a permutation in a contraction
+
+Cycle notation omits fixed points, so give the lifted permutation the
+full inner rank. Leave the choice of contraction order unchanged.
+
+diff --git a/sympy/tensor/array/expressions/array_expressions.py b/sympy/tensor/array/expressions/array_expressions.py
+--- a/sympy/tensor/array/expressions/array_expressions.py
++++ b/sympy/tensor/array/expressions/array_expressions.py
+@@ -898,7 +898,7 @@
+             # Invert tree hierarchy: put the contraction above.
+             cycles = permutation.cyclic_form
+             newcycles = ArrayContraction._convert_outer_indices_to_inner_indices(expr, *cycles)
+-            newpermutation = Permutation(newcycles)
++            newpermutation = Permutation(newcycles, size=get_ndim(expr.expr))
+             new_contr_indices = [tuple(newpermutation(j) for j in i) for i in expr.contraction_indices]
+             return _array_contraction(PermuteDims(expr.expr, newpermutation), *new_contr_indices)
+         elif isinstance(expr, ArrayAdd):
+diff --git a/sympy/tensor/array/expressions/tests/test_array_expressions.py b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+--- a/sympy/tensor/array/expressions/tests/test_array_expressions.py
++++ b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+@@ -1198,3 +1198,10 @@
+     expr = ArrayAdd(A3, B3)
+     assert expr[i, j] == ArrayElement(expr, (i, j))
+     raises(IndexError, lambda: expr[i])
++
++
++def test_nest_permutation_fixed_last_axis():
++    a = ArraySymbol("a", (2, 2, 2, 2, 2))
++    contraction = ArrayContraction(a, (1, 2))
++    expr = PermuteDims(contraction, [1, 0, 2])
++    assert expr.nest_permutation().as_explicit() == expr.as_explicit()

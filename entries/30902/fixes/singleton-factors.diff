@@ -1,0 +1,66 @@
+Keep non-matrix tensor factors out of singleton matrix products
+
+Only pair adjacent matrix operands when removing trivial dimensions.
+A retained array breaks the pending vector pair. Check both operands
+of a Kronecker broadcast and keep scalarized functions separate from
+array neighbors. This does not squeeze general higher-rank arrays.
+
+diff --git a/sympy/tensor/array/expressions/from_array_to_matrix.py b/sympy/tensor/array/expressions/from_array_to_matrix.py
+--- a/sympy/tensor/array/expressions/from_array_to_matrix.py
++++ b/sympy/tensor/array/expressions/from_array_to_matrix.py
+@@ -220,7 +220,8 @@
+             # KroneckerProduct object allows the trick of broadcasting:
+             newargs[-1] = KroneckerProduct(newargs[-1], arg)
+             removed.extend(current_range)
+-        elif 1 not in shape and len(newargs) > 0 and get_shape(newargs[-1]) == (1, 1):
++        elif (1 not in shape and newargs and get_shape(newargs[-1]) == (1, 1)
++              and isinstance(newargs[-1], MatrixExpr) and isinstance(arg, MatrixExpr)):
+             # Broadcast:
+             newargs[-1] = KroneckerProduct(newargs[-1], arg)
+             prev_range = [i for i in range(min(current_range)) if i not in removed]
+@@ -449,6 +450,8 @@
+             removed.extend(rem_dims)
+             if not isinstance(rarg, MatrixExpr) or 1 not in rarg.shape:
+                 newargs.append(rarg)
++                # A pending vector must be the last retained factor.
++                pending = None
+                 continue
+             else:
+                 current_range = [j for j in current_range if j not in rem_dims]
+@@ -468,7 +471,7 @@
+                 newargs.append(arg)
+                 pending = 1
+                 prev_i = i
+-            elif 1 in get_shape(newargs[-1]):
++            elif isinstance(newargs[-1], (MatrixExpr, MatrixBase)) and 1 in newargs[-1].shape:
+                 if newargs[-1].shape[1] == 1:
+                     newargs[-1] = newargs[-1]*arg
+                 else:
+diff --git a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+--- a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
++++ b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+@@ -1122,3 +1122,24 @@
+     d = Dummy("d")
+     expr = ArrayContraction(ArrayElementwiseApplyFunc(Lambda(d, sin(d)), M), (0, 1))
+     assert convert_array_to_matrix(expr) == Trace(M.applyfunc(Lambda(d, sin(d))))
++
++
++def test_singleton_with_array_neighbors():
++    x1 = MatrixSymbol('x1', 1, 1)
++    T = MatrixSymbol('T', 2, 3)
++    for factors in [(x1, ArraySymbol("u", (3,))),
++                    (ArraySymbol("v", (1, 1, 3)), x1),
++                    (x1, T, ArraySymbol("s", (1, 2, 3)), Identity(1).applyfunc(exp))]:
++        expr = ArrayTensorProduct(*factors)
++        result = convert_array_to_matrix(expr)
++        assert result.as_explicit().reshape(*expr.shape) == expr.as_explicit()
++
++
++def test_vector_pair_separated_by_reshape():
++    from sympy import derive_by_array
++    v = MatrixSymbol('v', 3, 1)
++    w = MatrixSymbol('w', 3, 1)
++    expr = (DiagMatrix(v)*w).applyfunc(sin)
++    expected = derive_by_array(expr.as_explicit(), v.as_explicit())
++    result = expr.diff(v).as_explicit()
++    assert result.reshape(3, 3) == expected.reshape(3, 3)
