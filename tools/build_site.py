@@ -49,6 +49,9 @@ SAFE_URL = re.compile(r"(https?://|mailto:)", re.IGNORECASE)
 REPO_URL = "https://github.com/tilorc-bot/root_cause"
 ASSETS = Path(__file__).resolve().parent / "site"
 HIDDEN = ("not-a-bug-report", "missing-feature")
+INTERNAL_WORDS = re.compile(r"(?<![\w-])(entry|entries|verdict|triaged|provenance|same_cause_as|cross-check|"
+                            r"checks?|wrong-result|not-a-bug-report|missing-feature|expected-behaviour|named by|"
+                            r"named back|the model)(?![\w-])", re.IGNORECASE)
 CLAIM_CHIPS = {"duplicate": "likely duplicate", "same-cause": "related root cause"}
 ICONS = {
     "open": '<svg class="icon open" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="open">'
@@ -66,9 +69,13 @@ ICONS = {
                  'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
                  '<path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
 }
+TAG_ICON = ('<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 '
+            '8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+            '<circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>')
 LEGEND = (f'{ICONS["open"]} open {ICONS["closed"]} closed {ICONS["yes"]} reproduces on SymPy master '
           f'{ICONS["no-longer"]} no longer reproduces <span class="lbl claim">outlined</span> Codex\'s judgement '
-          '<span class="lbl measured">filled</span> measured by running the tests')
+          '<span class="lbl measured">same fix</span> measured by running the tests '
+          f'<span class="lbl tracker">{TAG_ICON}label</span> a label on the SymPy issue')
 CLAIM_TEXT = {"duplicate": "Likely duplicate", "same-cause": "Same or related root cause"}
 VERDICT_TEXT = {"confirmed": "confirmed bug", "already-fixed": "already fixed",
                 "cannot-reproduce": "could not reproduce", "user-error": "usage error",
@@ -78,10 +85,13 @@ VERDICT_TEXT = {"confirmed": "confirmed bug", "already-fixed": "already fixed",
 SYMPTOM_TEXT = {"wrong-result": "wrong result", "exception": "raises an exception", "timeout": "hangs"}
 WHEN = {"check": "when first analysed", "rerun": "on a newer SymPy", "cross-check": "with another issue's fix"}
 STEP_TEXT = {"triage": "is it a bug", "cause": "root cause", "fix": "fix"}
+STEP_LONG = {"triage": "is it a bug, and if so tests that show it", "cause": "the root cause, and which other issues "
+             "it duplicates or relates to", "fix": "a fix"}
 FIX_CHIPS = {"yes": "same fix", "part": "same fix (in part)"}
-SOURCE = ("Where these come from: each issue is analysed by Codex, OpenAI's coding agent (which model and which "
-          "version, at the bottom of each issue's page), and \"measured\" always means that a script ran the "
-          "tests.")
+SOURCE = ("Where these come from: some of the listed issues are analysed by Codex, OpenAI's coding agent (which "
+          "model and which version, at the bottom of each issue's page); only confirmed bugs get a root cause and "
+          "fixes. \"Measured\" always means that a script ran the tests; the results record the first results and "
+          "later changes.")
 OLD_PAGES = {
     "closable.html": ("Probably closable", "tests:passing type:confirmed-bug,already-fixed"),
     "now-passing.html": ("Now passing on master", "tests:passing type:confirmed-bug,already-fixed"),
@@ -161,17 +171,25 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def related_section(report):
-    """(anchor, text) of the report's section whose heading mentions related issues, or None. The anchor
-    is the id the heading gets on the entry page."""
-    lines = report.split("\n")
-    for i, line in enumerate(lines):
-        m = re.match(r"(#{1,6})\s+(.*\S)", line)
-        if m and re.search(r"related", m.group(2), re.IGNORECASE):
-            end = next((j for j in range(i + 1, len(lines))
-                        if re.match(rf"#{{1,{len(m.group(1))}}}\s", lines[j])), len(lines))
-            return "r-" + slug(plain(m.group(2))), "\n".join(lines[i + 1:end])
-    return None
+RULED_OUT = re.compile(r"\b(exclud\w*|reject\w*|rul(?:e|es|ed|ing) (?:\w+ )?out|candidates? (?:\w+ )?(?:checked|"
+                       r"considered|examined)|no other issue|unrelated)\b", re.IGNORECASE)
+
+
+def report_mention(report, issue):
+    """Where a report mentions an issue: ("ruled-out", anchor) when the mention is inside a paragraph or list
+    about excluded or rejected candidates (or the one right after wording like that), ("mentions", anchor)
+    for any other mention, or None. The anchor is the id of the section's heading on the page, or None."""
+    anchor, previous, found = None, "", None
+    for block in re.split(r"\n\s*\n", report):
+        heading = re.match(r"\s*#{1,6}\s+(.*\S)", block)
+        if heading:
+            anchor = "r-" + slug(plain(heading.group(1)))
+        if mentions(block, issue):
+            if RULED_OUT.search(block) or RULED_OUT.search(previous):
+                return "ruled-out", anchor
+            found = found or ("mentions", anchor)
+        previous = block
+    return found
 
 
 def mentions(text, issue):
@@ -374,7 +392,6 @@ class Catalogue:
                  "script": (folder / "repro.py").is_file(), "report": None, "cause": None, "fixes": []}
         if (folder / "report.md").is_file():
             entry["report"] = (folder / "report.md").read_text("utf-8")
-            entry["related"] = related_section(entry["report"])
         if (folder / "cause.json").is_file():
             entry["cause"] = json.loads((folder / "cause.json").read_text("utf-8"))
         if (folder / "fixes").is_dir():
@@ -415,15 +432,24 @@ class Catalogue:
                 out.append(line)
         return out
 
+    def shared_effects(self, fix_issue=None, check_issue=None):
+        """The with-fix lines where a fix of one issue makes a test of ANOTHER issue pass that fails on SymPy
+        master now: the only measurements that link two issues. An older one (the test passes on master now)
+        stays in the history table but links nothing."""
+        return [m for m in self.effects(fix_issue, check_issue)
+                if m["check"] in self.target_checks(int(m["check"].split("/")[0]))]
+
     def supported(self, a, b):
-        """Whether a fix of one of the two issues makes a check of the other pass."""
-        return bool(self.effects(a, b) or self.effects(b, a))
+        """Whether a fix of one of the two issues makes a currently failing test of the other pass."""
+        return bool(self.shared_effects(a, b) or self.shared_effects(b, a))
 
     def one_line(self, issue):
-        """One line on the entry: the start of the report for a confirmed bug, else of the reason."""
+        """One line on the issue: the start of the report for a confirmed bug, else of the reason; the reason
+        also when the report's start uses the catalogue's own words (the full report stays on the page)."""
         entry = self.entries[issue]
-        if entry["report"] and one_line_cause(entry["report"]):
-            return one_line_cause(entry["report"])
+        start = one_line_cause(entry["report"]) if entry["report"] else ""
+        if start and not INTERNAL_WORDS.search(start):
+            return start
         return shorten(entry["triage"]["reason"])
 
     def areas(self, issue):
@@ -461,7 +487,7 @@ class Catalogue:
     def measured_with(self, issue):
         """Measured links in either direction: a fix of this issue makes another issue's check pass,
         or a fix of another issue makes a check of this one pass."""
-        return self.effects(fix_issue=issue) + self.effects(check_issue=issue)
+        return self.shared_effects(fix_issue=issue) + self.shared_effects(check_issue=issue)
 
     def shares(self, issue):
         out = ["measured"] if self.measured_with(issue) else []
@@ -486,10 +512,10 @@ class Catalogue:
         others = [a for a, _ in self.named_by.get(issue, []) if not self.names(issue, a)]
         if others:
             parts.append("named by " + ", ".join(map(str, others)))
-        fixes_others = sorted({int(m["check"].split("/")[0]) for m in self.effects(fix_issue=issue)})
+        fixes_others = sorted({int(m["check"].split("/")[0]) for m in self.shared_effects(fix_issue=issue)})
         if fixes_others:
             parts.append("measured: fix makes checks of " + ", ".join(map(str, fixes_others)) + " pass")
-        fixed_by = sorted({int(m["with_fix"].split("/")[0]) for m in self.effects(check_issue=issue)})
+        fixed_by = sorted({int(m["with_fix"].split("/")[0]) for m in self.shared_effects(check_issue=issue)})
         if fixed_by:
             parts.append("measured: a fix of " + ", ".join(map(str, fixed_by)) + " makes checks pass")
         return "; ".join(parts)
@@ -504,7 +530,7 @@ class Catalogue:
     def fix_text(self, issue):
         state = self.fix_state(issue)
         if state is None:
-            return "fix not tested yet" if self.verdict(issue) == "confirmed" else ""
+            return "fix: results pending" if self.verdict(issue) == "confirmed" else ""
         if state == "none":
             return "no fix"
         n, m, _ = self.best_fix(issue)
@@ -541,14 +567,9 @@ class Catalogue:
                     checknames=[c.split("/", 1)[1] for c in checks])
 
     def reproduces(self, issue):
-        """"yes" for a confirmed bug with a test failing on SymPy master now; "no-longer" when every test of a
-        confirmed bug passes now, or the issue was already fixed; else None."""
-        if issue not in self.entries:
-            return None
-        verdict = self.verdict(issue)
-        if verdict == "already-fixed":
-            return "no-longer"
-        if verdict != "confirmed" or not self.checks(issue):
+        """From the latest results, for any issue with tests: "yes" when a test fails on SymPy master now,
+        "no-longer" when every test passes; None without tests or results."""
+        if issue not in self.entries or not self.checks(issue):
             return None
         return "yes" if self.failing(issue) else "no-longer"
 
@@ -563,9 +584,8 @@ class Catalogue:
         return next(part for other, part in self.claims[a] if other == b)
 
     def fix_level(self, fix_issue, check_issue):
-        """What the best fix of one issue does to the other issue's checks: "full" when it makes every
-        failing check pass (those failing now, or those that failed when the entry was published if none
-        fail now), "part" when it makes some pass, else None."""
+        """What the best fix of one issue does to the other issue's currently failing tests: "full" when it
+        makes all of them pass, "part" when some, else None (also when it makes none of them pass)."""
         cover = self.fix_cover(fix_issue, check_issue)
         if cover is None:
             return None
@@ -573,10 +593,10 @@ class Catalogue:
         return "full" if m and k == m else "part"
 
     def fix_cover(self, fix_issue, check_issue):
-        """(k, m, fix): the fix of one issue that makes the most of the other issue's m failing checks pass
-        makes k of them pass; None when no fix of the one makes a check of the other pass."""
+        """(k, m, fix): the fix of one issue that makes the most of the other issue's m currently failing tests
+        pass makes k of them pass (k > 0); None when no fix of the one makes any of them pass."""
         made = {}
-        for line in self.effects(fix_issue, check_issue):
+        for line in self.shared_effects(fix_issue, check_issue):
             made.setdefault(line["with_fix"], set()).add(line["check"])
         if not made:
             return None
@@ -585,31 +605,27 @@ class Catalogue:
         return k, len(target), fix
 
     def model_view(self, a, b):
-        """What entry a's model said about issue b: ("names", part), ("discussed", anchor of the report's
-        related-issues section or None), or ("silent", None)."""
+        """What Codex's analysis of issue a said about issue b: ("names", part) when it lists b; ("ruled-out",
+        anchor) when its report mentions b among excluded candidates; ("mentions", anchor) when it mentions b
+        otherwise; ("silent", None)."""
         if self.names(a, b):
             return "names", self.part(a, b)
-        entry = self.entries.get(a) or {}
-        related = entry.get("related")
-        if related and mentions(related[1], b):
-            return "discussed", related[0]
-        if entry.get("report") and mentions(entry["report"], b):
-            return "discussed", None
-        return "silent", None
+        report = (self.entries.get(a) or {}).get("report")
+        return (report and report_mention(report, b)) or ("silent", None)
 
     def claimed_by_model(self, a, b):
-        """For a measured link between a and b, what Codex said in either report: "yes", "considered and
-        ruled out" or "not mentioned"."""
+        """For a measured link between a and b, what Codex said in either analysis: "yes", "considered and
+        ruled out", "mentioned, not linked" or "not mentioned"."""
         views = {self.model_view(a, b)[0], self.model_view(b, a)[0]}
-        if "names" in views:
-            return "yes"
-        return "considered and ruled out" if "discussed" in views else "not mentioned"
+        for view, text in (("names", "yes"), ("ruled-out", "considered and ruled out"),
+                           ("mentions", "mentioned, not linked")):
+            if view in views:
+                return text
+        return "not mentioned"
 
     def target_checks(self, issue):
-        """The checks a fix must make pass to count in full: those failing now, or if none fail now, those
-        that failed when the entry was published."""
-        return {m["check"] for m in self.failing(issue)} or {
-            check for check, lines in self.checks(issue).items() if lines[0]["result"] == "bug"}
+        """The tests of an issue that fail on SymPy master now: what another issue's fix is measured against."""
+        return {m["check"] for m in self.failing(issue)}
 
     def claim_kind(self, a, b):
         """"duplicate" when either entry names the other as a duplicate, "same-cause" when either names the
@@ -629,16 +645,23 @@ class Catalogue:
         return "duplicate" if "duplicate" in kinds else "same-cause" if "same-cause" in kinds else None
 
     def samefix(self, issue):
-        """The row's measurement chip: "yes" (a fix makes every failing check of the other pass, either way)
-        or "part" (some), the strongest over its links, or None."""
+        """The row's measurement chip: "yes" (a fix makes all currently failing tests of the other pass, either
+        way) or "part" (some), the strongest over its links; "no" when the issue has been compared with the
+        others (its fixes and tests tried against theirs) and none was found; None when never compared."""
         evidence = {self.evidence(issue, other) for other in self.linked(issue)}
-        return "yes" if "yes" in evidence else "part" if "part" in evidence else None
+        if "yes" in evidence or "part" in evidence:
+            return "yes" if "yes" in evidence else "part"
+        return "no" if self.compared(issue) else None
+
+    def compared(self, issue):
+        """Whether the issue's analysis has been tried against the other issues (listed in state.json)."""
+        return issue in self.current and self.current[issue] in set(self.state["cross_checked_runs"])
 
     def linked(self, issue):
         """The issues linked with this one: named by it, naming it, or measured either way."""
         out = {b for b, _ in self.claims.get(issue, [])} | {a for a, _ in self.named_by.get(issue, [])}
-        out |= {int(m["check"].split("/")[0]) for m in self.effects(fix_issue=issue)}
-        out |= {int(m["with_fix"].split("/")[0]) for m in self.effects(check_issue=issue)}
+        out |= {int(m["check"].split("/")[0]) for m in self.shared_effects(fix_issue=issue)}
+        out |= {int(m["with_fix"].split("/")[0]) for m in self.shared_effects(check_issue=issue)}
         return out
 
     def statuses(self, a, b):
@@ -682,9 +705,9 @@ class Catalogue:
         }
 
     def measured_pairs(self):
-        """Every pair (a, b), a < b, where a fix of one makes a check of the other pass."""
+        """Every pair (a, b), a < b, where a fix of one makes a currently failing test of the other pass."""
         return sorted({tuple(sorted((int(m["with_fix"].split("/")[0]), int(m["check"].split("/")[0]))))
-                       for m in self.effects()})
+                       for m in self.shared_effects()})
 
     def claim_pairs(self, kind):
         """Every pair (a, b), a < b, where an entry names the other and the stronger claim has this kind."""
@@ -807,7 +830,7 @@ class Site:
             ("type:confirmed-bug,needs-decision", "a comma means or; different qualifiers combine with and"),
             ("-type:usage-error", "a leading - excludes"),
             ("type:confirmed-bug|already-fixed|could-not-reproduce|usage-error|works-as-intended|needs-decision|"
-             "feature-request|not-a-bug-report", "Codex's assessment of the report"),
+             "feature-request|question", "Codex's assessment of the report (question: not a bug report)"),
             ("claim:duplicate|same-cause|none", "Codex's judgement (outlined chips): a likely duplicate of another "
              "issue; the same or related root cause as another issue; neither"),
             ("samefix:yes|part|no", "measured (filled chips): a fix for one issue makes all of another issue's "
@@ -816,7 +839,7 @@ class Site:
             ("fix:passes|partial|nothing|none", "the issue's own fix makes every failing test pass, some, none of "
              "them; or there is no fix"),
             ("tests:failing|passing", "the issue's tests on SymPy master now"),
-            ("fails:wrong-result|exception|hang", "how the failing tests fail"),
+            ("fails:wrong|exception|hang", "how the failing tests fail: a wrong result, an exception, a hang"),
             ('label:"Wrong Result"', "a label on the SymPy issue (quotes for spaces)"),
             ("has:pr, no:pr", "a pull request is linked to the issue, or none"),
             ("state:open|closed", "the issue's state on GitHub"),
@@ -862,7 +885,7 @@ class Site:
             title = (f'<a href="{r["n"]}.html">{e(r["title"] or "analysis")}</a>' if r["entry"]
                      else f'<span class="muted">{e(r["title"])} (not analysed yet)</span>')
             chips = [CLAIM_CHIPS[r["claim"]]] if r["claim"] else []
-            chips += [FIX_CHIPS[r["samefix"]]] if r["samefix"] else []
+            chips += [FIX_CHIPS[r["samefix"]]] if r["samefix"] in FIX_CHIPS else []
             out.append([f'<a href="{e(issue_url(r["n"]))}">{r["n"]}</a>', title,
                         {"yes": "yes", "no-longer": "no longer"}.get(r["repro"], ""),
                         day(r["created"][:10]) if r["created"] else "", e(", ".join(name for name, _ in r["labels"])),
@@ -872,17 +895,16 @@ class Site:
                       "Duplicates and related", "Fix", "PRs", "Root cause"], out, num=(9,))
 
     def claim_rows(self, kind):
-        """The links Codex made with this kind: one row per report and issue it lists."""
+        """The pairs whose stronger link has this kind: one row per direction Codex linked, in that direction's
+        own words and part."""
         c, rows = self.c, []
-        for a, named in c.claims.items():
-            for b, part in named:
-                if c.kinds[a, b] == kind:
-                    measured = c.evidence(a, b)
-                    rows.append([self.link(a, self.label(a)), self.named_issue(b), e(part),
-                                 "yes" if c.names(b, a) else "", e(FIX_CHIPS.get(measured, ""))])
-        return table(["Issue", "Codex links it to", "Which part", "Linked back?", "Same fix (measured)"], rows) \
-            if rows else \
-            "<p>None.</p>\n"
+        for a, b in c.claim_pairs(kind):
+            for x, y in ((a, b), (b, a)):
+                if (x, y) in c.kinds:
+                    rows.append([f"{a} and {b}", self.link(x, self.label(x)), e(CLAIM_CHIPS[c.kinds[x, y]]),
+                                 self.named_issue(y), e(c.part(x, y)), e(FIX_CHIPS.get(c.evidence(a, b), ""))])
+        return table(["Pair", "Codex's analysis of", "lists as", "issue", "Which part", "Same fix (measured)"],
+                     rows) if rows else "<p>None.</p>\n"
 
     def shared_causes(self):
         c = self.c
@@ -897,10 +919,11 @@ class Site:
                  "A report often lists one example or item of a "
                  "longer issue (shown under Which part).</p>\n" + self.claim_rows("same-cause"))
         body += ('<h2 id="same-fix">Same fix</h2>\n<p>Measured: a fix written for one issue, applied to SymPy '
-                 "master, makes the other issue's failing tests pass (all of them first, then some). This shows "
-                 "that one change settles both, not that the cause is shared.</p>\n")
-        if c.effects():
-            body += self.measured_rows(c.effects())
+                 "master, makes the other issue's currently failing tests pass (all of them first, then some). The "
+                 "counts show how many of the other issue's failing tests pass with this patch. The two issues may "
+                 "still have different causes.</p>\n")
+        if c.shared_effects():
+            body += self.measured_rows(c.shared_effects())
         else:
             waiting, total = c.waiting()
             body += (f"<p>None found yet. For {waiting} of {total} issues, the fix has not yet been tried on "
@@ -919,12 +942,27 @@ class Site:
         self.static_page("shared-causes.html", "Duplicates and related issues", body)
 
     def model_said(self, a, b):
-        """One sentence on what Codex's report for issue a said about issue b, for a measured link it did not
-        make."""
-        view, detail = self.c.model_view(a, b)
-        if view == "discussed":
-            where = f'<a href="{a}.html#{e(detail)}">its report</a>' if detail else "its report"
-            return f"Codex did not link the two: {where} discusses issue {b} and rules it out."
+        """What Codex's analyses of issues a and b said about each other, for a measured link that neither
+        made (a is the page's issue)."""
+        def where(issue, anchor, words):
+            return f'<a href="{issue}.html#{e(anchor or "report")}">{words}</a>'
+
+        own, anchor = self.c.model_view(a, b)
+        if own == "ruled-out":
+            return (f"Codex did not link the two: {where(a, anchor, 'its report')} discusses issue {b} and rules it "
+                    "out.")
+        if own == "mentions":
+            return (f"Codex did not link the two: {where(a, anchor, 'its report')} mentions issue {b} but does not "
+                    "list it as sharing a cause.")
+        other, anchor = self.c.model_view(b, a) if b in self.c.entries else ("silent", None)
+        theirs = f"issue {b}'s report"
+        if other == "ruled-out":
+            return (f"Codex did not link the two: this issue's report does not mention issue {b}, and "
+                    f"{where(b, anchor, theirs)} discusses this issue and rules it out.")
+        if other == "mentions":
+            return (f"Codex did not link the two: this issue's report does not mention issue {b}, and "
+                    f"{where(b, anchor, theirs)} mentions this issue but does not list it as "
+                    "sharing a cause.")
         return f"Codex did not link the two: its report does not mention issue {b}."
 
     def measured_sentence(self, issue, fix_issue, check_issue):
@@ -955,7 +993,7 @@ class Site:
                        f"{e(sentence(c.part(other, issue)))}")
         measured = [self.measured_sentence(issue, issue, other), self.measured_sentence(issue, other, issue)]
         out += [m for m in measured if m]
-        if any(measured) and (issue, other) not in c.kinds:
+        if any(measured) and (issue, other) not in c.kinds and (other, issue) not in c.kinds:
             out.append(self.model_said(issue, other))
         return " ".join(out)
 
@@ -968,8 +1006,9 @@ class Site:
             body += '<ul class="links">\n' + "".join(
                 f"<li>{self.link_sentences(issue, other)}</li>\n" for other in others) + "</ul>\n"
         else:
-            body += ("<p>None: Codex linked no other issue to this one, and no fix tried on the other issues' "
-                     "tests works for both.</p>\n")
+            body += ("<p>None: Codex linked no other issue to this one, and "
+                     + ("no fix tried between this issue and the others works for both" if c.compared(issue) else
+                        "no shared fix recorded yet") + ".</p>\n")
         measured = c.measured_with(issue)
         if measured:
             body += ('<div class="measured"><p>Fixes tried on the other issue\'s tests:</p>\n'
@@ -993,7 +1032,7 @@ class Site:
             rows = [[e(name.split("/", 1)[1]), outcome(lines[-1]), e(lines[-1].get("detail", "")),
                      commit_link(lines[-1]["commit"]), day(lines[-1]["date"])] for name, lines in checks.items()]
             body += (table(["Test", "On SymPy master", "Detail", "Since commit", "Date"], rows) if rows else
-                     "<p>Not run yet.</p>\n")
+                     "<p>Results pending.</p>\n")
         if entry["report"] is not None:
             body += f'<h2 id="report">Report</h2>\n<div class="report">\n{render_markdown(entry["report"])}\n</div>\n'
         if entry["cause"] is not None:
@@ -1012,7 +1051,9 @@ class Site:
                 for effect, verb in (("pass", "Makes these tests pass"),
                                      ("fail", "Makes these tests fail (they pass without it)"),
                                      ("changed", "These tests fail differently with this fix")):
-                    lines = [m for m in c.fix_effects if m["with_fix"] == full and c.effect(m) == effect]
+                    lines = [m for m in c.fix_effects if m["with_fix"] == full and c.effect(m) == effect
+                             and (m["check"].startswith(f"{issue}/") or effect != "pass"
+                                  or m in c.shared_effects(fix_issue=issue))]
                     if lines:
                         items = ", ".join(
                             e(m["check"].split("/", 1)[1]) if m["check"].startswith(f"{issue}/") else
@@ -1020,7 +1061,8 @@ class Site:
                                       f'{m["check"].split("/", 1)[1]}') for m in lines)
                         body += f"<p>{verb}: {items}.</p>\n"
                     elif effect == "pass":
-                        body += "<p>Makes no test pass.</p>\n"
+                        body += ("<p>Makes no test pass.</p>\n" if checks else
+                                 "<p>Which tests it makes pass: results pending.</p>\n")
                 body += f"<details><summary>The patch</summary>\n<pre><code>{e(text)}</code></pre>\n</details>\n"
         prefix = f"{issue}/"
         log = [m for m in c.log if m["check"].startswith(prefix)]
@@ -1032,10 +1074,19 @@ class Site:
                  e(m["check"].split("/", 1)[1]), e(m.get("with_fix", "")), outcome(m), e(m.get("detail", ""))]
                 for m in log])
         if run:
+            steps = [STEP_LONG.get(step, step) for step in run["steps"]]
+            fixes = len(entry["fixes"])
+            parts = [name for name, present in (
+                ("the assessment", True), ("tests", entry["script"]),
+                ("a report on the root cause", entry["report"] is not None),
+                (f"{fixes} fix{'es' if fixes != 1 else ''}", bool(fixes))) if present]
+            has = (", ".join(parts[:-1]) + " and " if len(parts) > 1 else "") + parts[-1]
+            ran = ""
+            if entry["script"]:
+                ran = " Scripts ran the tests on SymPy master" + (", with and without each fix" if fixes else "") + "."
             body += ('<details class="produced"><summary>How this was produced</summary>\n<p>Codex, OpenAI\'s coding '
-                     "agent, analysed the issue in three steps (is it a bug, with tests that show it; its root cause "
-                     "and which other issues it duplicates or relates to; a fix). The tests were then run by scripts "
-                     "on SymPy master, with and without each fix.</p>\n")
+                     f"agent, analysed the issue in {len(steps)} step{'s' if len(steps) != 1 else ''} "
+                     f"({'; '.join(steps)}). This analysis has {has}.{ran}</p>\n")
             body += table(None, [["Date", e(run["date"])], ["SymPy commit", commit_link(run["sympy_commit"])],
                                  ["Codex version", e(run["codex"])]])
             body += table(["Step", "Model", "Reasoning level", "Prompt version", "Time", "Tokens"], [
@@ -1048,19 +1099,21 @@ class Site:
     def about(self):
         body = (
             "<p>This site lists SymPy issues together with an analysis of each one. It is unofficial: it is not "
-            "part of the SymPy project, and nobody reviews the analyses before they appear here.</p>\n"
-            "<p>Each issue is analysed by Codex, OpenAI's coding agent, in three steps. First it decides whether "
-            "the report describes a bug, and writes tests that show it (the triage; its outcome is the "
-            "assessment). Then it looks for the root cause and lists other issues that it judges to be duplicates "
-            "or to have the same or a related root cause. Last, it writes a fix.</p>\n"
-            "<p>Scripts then run the tests on SymPy master, with and without each fix, and run them again when "
-            "master changes. Each fix is also tried on the other issues' tests (the cross-check). Every such run "
-            "is recorded in a log of results.</p>\n"
-            "<p>\"Measured\" always means that a script ran the tests: for example, a \"same fix\" link means that a "
-            "fix written for one issue makes the other issue's failing tests pass. \"Likely duplicate\" and "
-            "\"related root cause\" are Codex's judgement and are not measured.</p>\n"
-            "<p>Each issue's page ends with a collapsed section on how its analysis was produced: the model and "
-            "reasoning level of each step, the Codex version, and the SymPy commit (the provenance).</p>\n"
+            "part of the SymPy project, and nobody reviews the analyses before they appear here. Only some of the "
+            "listed issues have an analysis; the others appear because an analysis links to them.</p>\n"
+            "<p>Each analysis is made by Codex, OpenAI's coding agent. First it decides whether the report describes "
+            "a bug (the triage; its outcome is the assessment), and for a bug it writes tests that show it. Only for "
+            "a confirmed bug does it go on: it looks for the root cause and lists other issues that it judges to be "
+            "duplicates or to have the same or a related root cause, and then it writes fixes.</p>\n"
+            "<p>Scripts run the tests on SymPy master, with and without each fix, and again when master changes. "
+            "Each fix is also tried on the other issues' tests (the cross-check). A log records the first results "
+            "and every later change of a result, not every run.</p>\n"
+            "<p>\"Measured\" always means that a script ran the tests: for example, a \"same fix\" link means that "
+            "a fix written for one issue makes some or all of the other issue's currently failing tests pass. "
+            "\"Likely duplicate\" and \"related root cause\" are Codex's judgement and are not measured.</p>\n"
+            "<p>Each issue's page ends with a collapsed section on how its analysis was produced: the steps that "
+            "were run, the model and reasoning level of each, the Codex version, and the SymPy commit (the "
+            "provenance).</p>\n"
             f'<p>The analyses, the tests, the fixes and the log of results are in the <a href="{REPO_URL}">'
             "repository</a>.</p>\n")
         self.static_page("about.html", "About", body)

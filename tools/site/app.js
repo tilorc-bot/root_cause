@@ -7,13 +7,13 @@ const HIDDEN = ["not-a-bug-report", "missing-feature"];
 // The words shown for the stored values.
 const TYPE_OF = { confirmed: "confirmed-bug", "already-fixed": "already-fixed", "cannot-reproduce": "could-not-reproduce",
   "user-error": "usage-error", "expected-behaviour": "works-as-intended", unclear: "needs-decision",
-  "missing-feature": "feature-request", "not-a-bug-report": "not-a-bug-report" };
+  "missing-feature": "feature-request", "not-a-bug-report": "question" };
 const TYPE_TEXT = { "confirmed-bug": "confirmed bug", "already-fixed": "already fixed",
   "could-not-reproduce": "could not reproduce", "usage-error": "usage error", "works-as-intended": "works as intended",
   "needs-decision": "needs a maintainer's decision", "feature-request": "feature request",
-  "not-a-bug-report": "not a bug report" };
-const FAILS_OF = { "wrong-result": "wrong-result", exception: "exception", timeout: "hang" };
-const FAILS_TEXT = { "wrong-result": "wrong result", exception: "raises an exception", hang: "hangs" };
+  question: "not a bug report" };
+const FAILS_OF = { "wrong-result": "wrong", exception: "exception", timeout: "hang" };
+const FAILS_TEXT = { wrong: "wrong result", exception: "raises an exception", hang: "hangs" };
 // Two independent chips: Codex's judgement (outlined) and what running the tests measured (filled).
 const CLAIM_CHIPS = { duplicate: "likely duplicate", "same-cause": "related root cause" };
 const FIX_CHIPS = { yes: "same fix", part: "same fix (in part)" };
@@ -21,13 +21,14 @@ const QUALIFIERS = {
   type: { label: "Assessment", values: Object.keys(TYPE_TEXT), test: (r, v) => TYPE_OF[r.verdict] === v },
   claim: { label: "Codex's judgement", values: ["duplicate", "same-cause", "none"],
     test: (r, v) => (v === "none" ? !r.claim : r.claim === v) },
-  samefix: { label: "Same fix", values: ["yes", "part", "no"], test: (r, v) => (v === "no" ? !r.samefix : r.samefix === v) },
+  // samefix:no means compared with the other issues and no shared fix found; never compared matches none.
+  samefix: { label: "Same fix", values: ["yes", "part", "no"], test: (r, v) => r.samefix === v },
   shares: { label: "Shared cause", values: ["measured", "both", "names", "named-by", "named", "none"],
     test: (r, v) => r.shares.includes(v) },
   fix: { label: "Fix", values: ["passes", "partial", "nothing", "none"], test: (r, v) => r.fix === v },
   module: { label: "Module", values: null, test: (r, v) => r.area.includes(v) },
   label: { label: "Label", values: null, test: (r, v) => r.labels.some(l => l[0].toLowerCase() === v) },
-  fails: { label: "Fails", values: ["wrong-result", "exception", "hang"],
+  fails: { label: "Fails", values: ["wrong", "exception", "hang"],
     test: (r, v) => r.symptom.some(k => FAILS_OF[k] === v) },
   state: { label: "State", values: ["open", "closed"], test: (r, v) => r.state === v },
   tests: { label: "Tests", values: ["failing", "passing"], test: (r, v) => r.status === v },
@@ -37,14 +38,14 @@ const QUALIFIERS = {
 };
 // Old qualifier names and values, still understood so that shared links keep working.
 const ALIASES = { verdict: "type", area: "module", symptom: "fails", status: "tests", names: "links", is: "show" };
-const VALUE_ALIASES = { type: TYPE_OF, fails: { timeout: "hang" } };
+const VALUE_ALIASES = { type: TYPE_OF, fails: FAILS_OF };
 const ORDER = Object.keys(QUALIFIERS);
 const STRENGTH = r => (r.samefix === "yes" ? 4 : r.samefix === "part" ? 2 : 0) + (r.claim === "duplicate" ? 3 : r.claim ? 1 : 0);
 const SORTS = {
   opened: ["Newest", (a, b) => b.n - a.n],
   comments: ["Most commented", (a, b) => (b.comments || 0) - (a.comments || 0) || b.n - a.n],
   analysed: ["Recently analysed", (a, b) => (b.time || "").localeCompare(a.time || "") || b.n - a.n],
-  links: ["Most linked", (a, b) => STRENGTH(b) - STRENGTH(a) || b.dups - a.dups || b.n - a.n],
+  links: ["Most linked", (a, b) => b.dups - a.dups || STRENGTH(b) - STRENGTH(a) || b.n - a.n],
   failing: ["Most failing tests", (a, b) => (b.failing || 0) - (a.failing || 0) || b.n - a.n],
 };
 const SORT_ALIASES = { newest: "opened", shared: "links", duplicates: "links", triaged: "analysed" };
@@ -57,7 +58,7 @@ const TABS = [
 ];
 // More preset views, in a menu of their own.
 const VIEWS = [
-  ["Reproduces on SymPy master", "type:confirmed-bug tests:failing"],
+  ["Reproduces on SymPy master", "tests:failing type:confirmed-bug,already-fixed"],
   ["Fix passes", "fix:passes"],
   ["No longer reproduces", "tests:passing type:confirmed-bug,already-fixed"],
   ["Judged not a bug", "type:usage-error,works-as-intended,could-not-reproduce"],
@@ -65,9 +66,14 @@ const VIEWS = [
 ];
 const MENUS = ["type", "module", "label"];
 
+// A token runs to the next whitespace outside quotes: label:"wrong result",integrals is one token.
 function tokenize(q) {
-  return String(q || "").match(/-?[\w-]*:"[^"]*"?|-?"[^"]*"?|\S+/g) || [];
+  return String(q || "").match(/(?:[^\s"]+|"[^"]*"?)+/g) || [];
 }
+
+// The values of a qualifier, split on commas outside quotes, without the quotes.
+const splitValues = v => (v.match(/(?:[^,"]+|"[^"]*"?)+/g) || []).map(x => x.replace(/"/g, "").trim().toLowerCase())
+  .filter(Boolean);
 
 // A query: qualifiers (key:a,b means a or b; -key:a excludes; different keys combine with and; a value with a
 // space in quotes), show:all, sort:<name>, and free text (a leading - excludes the word).
@@ -78,7 +84,7 @@ function parseQuery(q) {
     const key = m && (ALIASES[m[2].toLowerCase()] || m[2].toLowerCase());
     if (m && (QUALIFIERS[key] || key === "show" || key === "sort")) {
       const neg = m[1] === "-";
-      const vals = m[3].replace(/"/g, "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+      const vals = splitValues(m[3]);
       for (const raw of vals) {
         const v = (VALUE_ALIASES[key] && VALUE_ALIASES[key][raw]) || raw;
         if (key === "show") {
@@ -121,7 +127,7 @@ function serialize(st) {
 
 function haystack(r) {
   return [r.n, r.title, r.reason, r.cause, ...(r.checknames || []), ...r.names.map(x => x[0]),
-    ...r.named_by.map(x => x[0])].join("\n").toLowerCase();
+    ...r.named_by.map(x => x[0]), ...(r.linked || [])].join("\n").toLowerCase();
 }
 
 // Whether row r matches the parsed query; `skip` ignores one qualifier (for the counts in its menu).
@@ -213,11 +219,32 @@ const STATE_ICONS = {
   closed: '<svg class="sticon closed" viewBox="0 0 16 16" width="16" height="16" aria-label="closed" role="img"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 8.2l1.9 1.9 3.7-3.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   unknown: '<svg class="sticon unknown" viewBox="0 0 16 16" width="16" height="16" aria-label="state unknown" role="img"><path d="M4.5 8h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
 };
+// The mark of a label that SymPy's tracker carries (not ours).
+const TAG = '<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>';
 // Whether a confirmed bug still reproduces on SymPy master: a check, or a struck check when it no longer does.
 const REPRO_MARKS = {
   yes: '<svg class="mark repro" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Reproduces on SymPy master"><title>Reproduces on SymPy master</title><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   "no-longer": '<svg class="mark fixed" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="No longer reproduces on SymPy master"><title>No longer reproduces on SymPy master</title><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
 };
+
+// The issue to keep open in the detail pane: the selected one while it is in the list shown, else none.
+const keepSelected = (n, shown) => (n !== null && shown.some(r => r.n === n) ? n : null);
+
+// The top of the detail pane: no assessment here (the page below shows it once).
+function paneBarHTML(r) {
+  return `<div class="dbar"><span class="grow">Issue ${r.n}</span>${r.entry ? `<a class="btn" href="${r.n}.html">Open page</a>` : ""}
+    <button type="button" class="btn" data-close="1">Close <span class="kbd">Esc</span></button></div>`;
+}
+
+// The detail of an issue that has no analysis of its own; `byN` maps numbers to rows.
+function namedOnlyHTML(r, byN) {
+  const esc = escapeHTML, issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
+  const title = n => (byN.get(n) && byN.get(n).title ? ": " + esc(byN.get(n).title) : "");
+  return `<h1>Issue ${r.n}${r.title ? ": " + esc(r.title) : ""}</h1>
+    <p><a href="${issueUrl}">SymPy issue ${r.n}</a> on GitHub${r.state ? ` (${esc(r.state)})` : ""}. Not analysed yet.</p>
+    <h2>Duplicates and related issues</h2>
+    <ul class="links">${r.named_by.map(([a, part, kind]) => `<li><a href="${a}.html">Issue ${a}${title(a)}</a>'s analysis lists this issue ${kind === "duplicate" ? "as a likely duplicate" : "as having the same or related root cause"} (Codex's judgement, not measured): ${esc(part)}</li>`).join("")}</ul>`;
+}
 
 // The HTML of one row of the list; `now` is a Date, `words` the search words to mark.
 function rowHTML(r, words, now, selected) {
@@ -225,8 +252,8 @@ function rowHTML(r, words, now, selected) {
   const issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
   const chips = [];
   if (r.claim) chips.push(`<span class="lbl claim" title="Codex's judgement, not measured">${esc(CLAIM_CHIPS[r.claim])}</span>`);
-  if (r.samefix) chips.push(`<span class="lbl measured" title="Measured by running the tests">${esc(FIX_CHIPS[r.samefix])}</span>`);
-  for (const [name, color] of r.labels) chips.push(`<span class="lbl" style="${labelStyle(color)}">${esc(name)}</span>`);
+  if (FIX_CHIPS[r.samefix]) chips.push(`<span class="lbl measured" title="Measured by running the tests">${esc(FIX_CHIPS[r.samefix])}</span>`);
+  for (const [name, color] of r.labels) chips.push(`<span class="lbl tracker" style="${labelStyle(color)}" title="Label on the SymPy issue">${TAG}${esc(name)}</span>`);
   // Confirmed bugs and already-fixed issues carry a mark instead; other assessments a short chip.
   if (r.verdict && !r.repro && r.verdict !== "confirmed") chips.push(`<span class="lbl verdict">${esc(TYPE_TEXT[TYPE_OF[r.verdict]])}</span>`);
   const opened = r.created ? `<span title="${esc(r.created.slice(0, 10))}">opened ${esc(relativeDate(r.created, now))}</span>` : "";
@@ -245,17 +272,18 @@ function rowHTML(r, words, now, selected) {
     [r.fix_score ? `${fn}/${fm}` : "", "fix", r.fix_text, r.fix === "passes" ? " pass" : ""],
     [r.prs || "", r.prs === 1 ? "PR" : "PRs", `${r.prs} linked pull request${r.prs === 1 ? "" : "s"}, ${r.prs_open} open`, ""],
     [r.comments || "", "comments", `${r.comments} comment${r.comments === 1 ? "" : "s"}`, ""],
-  ].map(([value, label, tip, cls]) => value === "" ? '<span class="col"></span>' :
-    `<span class="col${cls}" title="${esc(tip)}">${esc(String(value))}<small>${esc(label)}</small></span>`).join("");
+  ].map(([value, label, tip, cls]) => value === "" ? `<span class="col empty" aria-hidden="true"></span>` :
+    `<span class="col${cls}" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(String(value))}<small>${esc(label)}</small></span>`).join("");
   return `<li class="row${r.entry ? "" : " ghost"}${r.n === selected ? " sel" : ""}" data-n="${r.n}">` +
     `<span class="marks">${STATE_ICONS[r.state] || STATE_ICONS.unknown}${REPRO_MARKS[r.repro] || '<span class="mark"></span>'}</span>` +
     `<div class="rmain"><div class="l1"><a class="row-title" href="${r.entry ? `${r.n}.html` : issueUrl}">` +
-    `${titleHTML(r.title || `Issue ${r.n}`, words)}</a>${chips.join("")}<span class="cnum">${r.n}</span></div>` +
+    `${titleHTML(r.title || `Issue ${r.n}`, words)}</a><span class="chips">${chips.join("")}</span><span class="cnum">${r.n}</span></div>` +
     `<div class="l2">${meta.join(sep)}</div></div><div class="rcols">${cols}</div></li>`;
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, VIEWS, CLAIM_CHIPS, FIX_CHIPS, TYPE_OF, TYPE_TEXT, parseQuery, serialize, matches, filterRows, toggle, same,
+  module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, VIEWS, CLAIM_CHIPS, FIX_CHIPS, TYPE_OF, TYPE_TEXT, paneBarHTML,
+    namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML };
 } else {
   document.documentElement.classList.add("js");
@@ -337,15 +365,9 @@ function start() {
     $("#reset").hidden = !query;
     const list = $("#list");
     list.classList.toggle("compact", view === "compact");
+    if (selected !== null && keepSelected(selected, shown) === null) close();
     list.innerHTML = shown.length ? shown.map(r => rowHTML(r, words, now, selected)).join("") :
       '<li class="list-empty"><b>No issues match.</b> Remove a filter, or <button type="button" class="linkbtn" data-reset="1">go back to the default view</button>.</li>';
-  }
-
-  function namedOnlyHTML(r) {
-    return `<h1>Issue ${r.n}${r.title ? ": " + esc(r.title) : ""}</h1>
-      <p><a href="${issueUrl(r.n)}">SymPy issue ${r.n}</a> on GitHub${r.state ? ` (${esc(r.state)})` : ""}. Not analysed yet.</p>
-      <h2>Duplicates and related issues</h2>
-      <ul class="links">${r.named_by.map(([a, part, kind]) => `<li><a href="${a}.html">Issue ${a}${byN.get(a) && byN.get(a).title ? ": " + esc(byN.get(a).title) : ""}</a>'s analysis lists this issue ${kind === "duplicate" ? "as a likely duplicate" : "as having the same or related root cause"} (Codex's judgement, not measured): ${esc(part)}</li>`).join("")}</ul>`;
   }
 
   async function select(n, scroll) {
@@ -357,11 +379,10 @@ function start() {
     if (scroll) { const li = document.querySelector(`.row[data-n="${n}"]`); if (li) li.scrollIntoView({ block: "nearest" }); }
     history.replaceState(null, "", location.pathname + location.search + "#" + n);
     const pane = $("#detail");
-    const bar = `<div class="dbar"><span class="grow">${r.entry ? esc(TYPE_TEXT[TYPE_OF[r.verdict]]) : "Not analysed yet"}</span>${r.entry ? `<a class="btn" href="${n}.html">Open page</a>` : ""}
-      <button type="button" class="btn" data-close="1">Close <span class="kbd">Esc</span></button></div>`;
+    const bar = paneBarHTML(r);
     pane.hidden = false;
     $("main.app").classList.remove("no-detail");
-    if (!r.entry) { pane.innerHTML = bar + namedOnlyHTML(r); return; }
+    if (!r.entry) { pane.innerHTML = bar + namedOnlyHTML(r, byN); return; }
     pane.innerHTML = bar + '<p class="muted">Loading...</p>';
     try {
       const html = await (await fetch(`${n}.html`)).text();
@@ -438,5 +459,6 @@ function start() {
   if (!window.matchMedia("(min-width: 601px)").matches) $("#legend").open = false;
   document.documentElement.classList.add("ready");  // only now is the table without JavaScript hidden
   const fromHash = Number(location.hash.slice(1));
-  if (fromHash && byN.has(fromHash) && (wide() || !byN.get(fromHash).entry)) select(fromHash, true); else close();
+  if (keepSelected(fromHash || null, shown) !== null && (wide() || !byN.get(fromHash).entry)) select(fromHash, true);
+  else close();
 }

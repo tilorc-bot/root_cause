@@ -27,16 +27,20 @@ const ROWS = [
   row(50, { verdict: "not-a-bug-report", checks: null, failing: null, status: null, title: "please add a feature" }),
   row(60, { verdict: "missing-feature", checks: null, failing: null, status: null }),
   row(70, { verdict: "unclear", checks: null, failing: null, status: null }),
-  row(80, { fix: "none", failing: 2, checks: 2, status: "failing", symptom: ["timeout"], repro: "yes", prs: 1 }),
+  row(80, { fix: "none", failing: 2, checks: 2, status: "failing", symptom: ["timeout"], repro: "yes", prs: 1,
+    samefix: "no", linked: [], dups: 0 }),
+  row(85, { verdict: "already-fixed", repro: "yes", failing: 1, checks: 1, status: "failing", linked: [31761], dups: 1,
+    samefix: "yes" }),
   row(99, { entry: false, verdict: null, title: "a list of bugs", named_by: [[10, "the zero case", "same-cause"]],
     linked: [10], claim: "same-cause", checks: null, failing: null, status: null, date: null, time: null }),
 ];
 const ns = q => app.filterRows(ROWS, q).map(r => r.n);
 
 test("the default view hides feature requests and questions, newest issue first", () => {
-  assert.deepEqual(ns(""), [99, 80, 70, 40, 30, 20, 10]);
-  assert.deepEqual(ns("show:all"), [99, 80, 70, 60, 50, 40, 30, 20, 10]);
-  assert.deepEqual(ns("type:not-a-bug-report"), [50]);  // asking for a hidden type shows it
+  assert.deepEqual(ns(""), [99, 85, 80, 70, 40, 30, 20, 10]);
+  assert.deepEqual(ns("show:all"), [99, 85, 80, 70, 60, 50, 40, 30, 20, 10]);
+  assert.deepEqual(ns("type:question"), [50]);  // asking for a hidden type shows it
+  assert.deepEqual(ns("type:not-a-bug-report"), [50]);  // the old value still works
   assert.deepEqual(ns("feature"), []);
   assert.deepEqual(ns("feature show:all"), [50]);
 });
@@ -47,10 +51,10 @@ test("each qualifier", () => {
   assert.deepEqual(ns("type:needs-decision"), [70]);
   assert.deepEqual(ns("claim:duplicate"), [20, 10]);
   assert.deepEqual(ns("claim:same-cause"), [99]);
-  assert.deepEqual(ns("claim:none"), [80, 70, 40, 30]);
-  assert.deepEqual(ns("samefix:yes"), [20]);
+  assert.deepEqual(ns("claim:none"), [85, 80, 70, 40, 30]);
+  assert.deepEqual(ns("samefix:yes"), [85, 20]);
   assert.deepEqual(ns("samefix:part"), [10]);
-  assert.deepEqual(ns("samefix:no"), [99, 80, 70, 40, 30]);
+  assert.deepEqual(ns("samefix:no"), [80]);  // compared and none found; never compared is not "no"
   assert.deepEqual(ns("fix:passes"), [10]);
   assert.deepEqual(ns("fix:none"), [80]);
   assert.deepEqual(ns("module:core"), [20, 10]);
@@ -59,9 +63,10 @@ test("each qualifier", () => {
   assert.deepEqual(ns("has:pr"), [80, 10]);
   assert.deepEqual(ns("no:pr"), [20]);  // unknown counts (no tracker data) match neither
   assert.deepEqual(ns("fails:hang"), [80]);
+  assert.deepEqual(ns("fails:wrong"), [10]);
   assert.deepEqual(ns("fails:exception"), [20]);
   assert.deepEqual(ns("state:closed"), [20]);
-  assert.deepEqual(ns("tests:failing"), [80, 20, 10]);
+  assert.deepEqual(ns("tests:failing"), [85, 80, 20, 10]);
   assert.deepEqual(ns("tests:passing"), [30]);
   assert.deepEqual(ns("links:10"), [99, 20]);
   assert.deepEqual(ns("links:99"), [10]);
@@ -72,22 +77,26 @@ test("old qualifier names still work", () => {
   assert.deepEqual(ns("verdict:unclear"), [70]);
   assert.deepEqual(ns("area:core"), ns("module:core"));
   assert.deepEqual(ns("symptom:timeout"), [80]);
+  assert.deepEqual(ns("symptom:wrong-result"), [10]);
+  assert.deepEqual(ns("fails:wrong-result"), [10]);
   assert.deepEqual(ns("status:passing"), [30]);
   assert.deepEqual(ns("names:99"), [10]);
-  assert.deepEqual(ns("is:all").length, 9);
+  assert.deepEqual(ns("is:all").length, 10);
   assert.equal(app.serialize(app.parseQuery("verdict:confirmed area:core is:all sort:triaged")),
     "type:confirmed-bug module:core show:all sort:analysed");
 });
 
 test("or-lists, exclusion, and qualifiers combined with and", () => {
   assert.deepEqual(ns("type:usage-error,needs-decision"), [70, 40]);
-  assert.deepEqual(ns("-type:confirmed-bug"), [99, 70, 40, 30]);
+  assert.deepEqual(ns("-type:confirmed-bug"), [99, 85, 70, 40, 30]);
   assert.deepEqual(ns("type:confirmed-bug -module:integrals"), [80, 20]);
   assert.deepEqual(ns("claim:duplicate,same-cause samefix:yes,part"), [20, 10]);
 });
 
 test("free text: number, title, reason, test names, linked issues; - excludes", () => {
   assert.deepEqual(ns("99"), [99, 10]);
+  assert.deepEqual(ns("31761"), [85]);  // a link that only a fix shows is found too
+  assert.deepEqual(ns("-31761 tests:failing"), [80, 20, 10]);
   assert.deepEqual(ns("integrate"), [10]);
   assert.deepEqual(ns("gaussian"), [10]);
   assert.deepEqual(ns("bugs"), [99]);
@@ -99,9 +108,11 @@ test("sorts", () => {
   assert.deepEqual(ns("sort:opened type:confirmed-bug"), [80, 20, 10]);
   assert.deepEqual(ns("sort:newest type:confirmed-bug"), [80, 20, 10]);
   assert.deepEqual(ns("sort:comments type:confirmed-bug"), [10, 20, 80]);
-  assert.deepEqual(ns("sort:analysed type:confirmed-bug,already-fixed"), [80, 30, 20, 10]);
-  assert.deepEqual(ns("sort:links claim:duplicate,same-cause"), [20, 10, 99]);  // same fix in full first
-  assert.deepEqual(ns("sort:failing tests:failing"), [10, 80, 20]);
+  assert.deepEqual(ns("sort:analysed type:confirmed-bug,already-fixed"), [85, 80, 30, 20, 10]);
+  // The number of linked issues first; the chips only break ties.
+  assert.deepEqual(app.filterRows([row(1, { dups: 3, samefix: "yes", claim: "duplicate" }), row(2, { dups: 16 }),
+    row(3, { dups: 3 })], "sort:links").map(r => r.n), [2, 1, 3]);
+  assert.deepEqual(ns("sort:failing tests:failing"), [10, 80, 85, 20]);
 });
 
 test("parsing, warnings and serializing", () => {
@@ -129,8 +140,10 @@ test("toggling a value, the tabs and the views", () => {
   assert.equal(app.toggle("foo", "show", "all"), "show:all foo");
   assert.equal(app.toggle("", "sort", "comments"), "sort:comments");
   const counts = app.TABS.map(([label, q]) => [label, app.filterRows(ROWS, q).length]);
-  assert.deepEqual(counts, [["Open", 6], ["Closed", 1], ["Likely duplicates", 2], ["Same or related root cause", 1],
-    ["Same fix", 2]]);
+  assert.deepEqual(counts, [["Open", 7], ["Closed", 1], ["Likely duplicates", 2], ["Same or related root cause", 1],
+    ["Same fix", 3]]);
+  // The reproduces view takes both tested assessments.
+  assert.deepEqual(app.filterRows(ROWS, app.VIEWS[0][1]).map(r => r.n), [85, 80, 20, 10]);
   assert.equal(app.VIEWS.length, 5);
 });
 
@@ -167,18 +180,25 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
   assert.match(html, /aria-label="Reproduces on SymPy master"/);
   assert.match(html, /<span class="lbl claim"[^>]*>likely duplicate<\/span>/);
   assert.match(html, /<span class="lbl measured"[^>]*>same fix \(in part\)<\/span>/);
-  assert.match(html, /<span class="lbl" style="background:#e11d21;[^"]*">Wrong Result<\/span>/);
+  // A SymPy label is drawn as a tracker label, with a tag mark, unlike our chips.
+  assert.match(html, /<span class="lbl tracker" style="background:#e11d21;[^"]*" title="Label on the SymPy issue"><svg class="tag"[^]*?<\/svg>Wrong Result<\/span>/);
   assert.doesNotMatch(html, /confirmed/);  // a confirmed bug has a mark, not a chip
   assert.match(html, /<div class="l2">.*opened 1d ago.*integrals, core.*wrong result<\/div>/);
-  assert.match(html, /<span class="col pass" title="fix: [^"]*">3\/3<small>fix<\/small><\/span>/);
+  assert.match(html, /<span class="col pass" title="fix: [^"]*" aria-label="fix: [^"]*">3\/3<small>fix<\/small><\/span>/);
+  // Every count has its slot, empty or not, so that positions do not shift; the number sits outside the title.
+  assert.equal((html.match(/class="col/g) || []).length, 4);
+  assert.match(html, /<span class="col empty" aria-hidden="true"><\/span>/);
+  assert.match(html, /<\/a><span class="chips">.*<\/span><span class="cnum">10<\/span>/);
   assert.match(html, /2<small>PRs<\/small>/);
   assert.match(html, /5<small>comments<\/small>/);
   assert.match(html, /<span class="cnum">10<\/span>/);  // the number shown inline in the compact view
+  // "Compared, none found" is no chip at all.
+  assert.doesNotMatch(app.rowHTML(ROWS[7], [], now, null), /lbl measured/);
   const fixed = app.rowHTML(ROWS[2], [], now, null);
   assert.match(fixed, /No longer reproduces on SymPy master/);
   assert.doesNotMatch(fixed, /class="lbl verdict"/);
   assert.match(app.rowHTML(ROWS[3], [], now, null), /<span class="lbl verdict">usage error<\/span>/);
-  const ghost = app.rowHTML(ROWS[8], [], now, null);
+  const ghost = app.rowHTML(ROWS[9], [], now, null);
   assert.match(ghost, /class="row ghost"/);
   assert.match(ghost, /not analysed yet<span class="sep">·<\/span>linked from 10/);
   assert.match(ghost, /aria-label="open"/);
@@ -187,6 +207,44 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
     for (const word of ["entry", "verdict", "triaged", "named by", "wrong-result", "not-a-bug-report",
       "missing-feature", "expected-behaviour", "the model"]) {
       assert.ok(!new RegExp(`(^|[^\\w-])${word}([^\\w-]|$)`).test(visible), `${r.n}: ${word}`);
+    }
+  }
+});
+
+test("two label choices in a row, in either order, and quoted values with commas", () => {
+  let q = app.toggle("", "label", "Wrong Result");
+  q = app.toggle(q, "label", "integrals");
+  assert.equal(q, 'label:"wrong result",integrals');
+  assert.deepEqual(app.parseQuery(q).filters.label.inc, ["wrong result", "integrals"]);
+  let r = app.toggle("", "label", "integrals");
+  r = app.toggle(r, "label", "Wrong Result");
+  assert.deepEqual(app.parseQuery(r).filters.label.inc, ["integrals", "wrong result"]);
+  const rows = [row(1, { labels: [["Wrong Result", null]] }), row(2, { labels: [["integrals", null]] }), row(3)];
+  assert.deepEqual(app.filterRows(rows, q).map(x => x.n), [2, 1]);
+  assert.deepEqual(app.filterRows(rows, '-label:"Wrong Result","Could Close"').map(x => x.n), [3, 2]);
+  assert.deepEqual(app.parseQuery('-label:"Wrong Result","Could Close"').filters.label.exc, ["wrong result", "could close"]);
+  assert.deepEqual(app.splitValues('"a, b",c'), ["a, b", "c"]);
+  assert.deepEqual(app.tokenize('label:"wrong result",integrals foo "two words"'),
+    ['label:"wrong result",integrals', "foo", '"two words"']);
+});
+
+test("the pane is closed when its issue leaves the list", () => {
+  assert.equal(app.keepSelected(10, ROWS), 10);
+  assert.equal(app.keepSelected(10, app.filterRows(ROWS, "type:usage-error")), null);
+  assert.equal(app.keepSelected(null, ROWS), null);
+  assert.equal(app.keepSelected(12345, ROWS), null);  // a fragment for a row that is not shown is not restored
+});
+
+test("the pane and the help use the tracker's words", () => {
+  const byN = new Map(ROWS.map(r => [r.n, r]));
+  const pane = (app.paneBarHTML(ROWS[0]) + app.namedOnlyHTML(ROWS[9], byN)).replace(/<[^>]+>/g, " ").toLowerCase();
+  assert.ok(!/confirmed bug/.test(app.paneBarHTML(ROWS[0])));  // the assessment is shown once, below
+  for (const word of ["entry", "verdict", "triaged", "named by", "wrong-result", "not-a-bug-report", "the model"]) {
+    assert.ok(!new RegExp(`(^|[^\\w-])${word}([^\\w-]|$)`).test(pane), word);
+  }
+  for (const key of Object.keys(app.QUALIFIERS)) {
+    for (const v of app.QUALIFIERS[key].values || []) {
+      assert.ok(!["wrong-result", "not-a-bug-report", "missing-feature", "expected-behaviour"].includes(v), `${key}:${v}`);
     }
   }
 });

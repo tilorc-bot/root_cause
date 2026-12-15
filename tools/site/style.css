@@ -119,15 +119,20 @@ details.menu.on > summary { color: var(--ink); }
 .l2 .sep { margin: 0 5px; color: var(--faint); }
 .cnum { display: none; color: var(--muted); font-size: 12px; margin-left: 2px; }
 .rcols { display: grid; grid-template-columns: repeat(4, 46px); gap: 0 4px; padding-top: 2px; }
+.chips { display: inline; }
 .col { text-align: right; color: var(--muted); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .col small { display: block; font-size: 10px; line-height: 14px; color: var(--faint); }
 .col.pass { color: var(--ok); font-weight: 600; }
 #list.compact .row { padding-top: 4px; padding-bottom: 4px; }
-#list.compact .l2, #list.compact .col small { display: none; }
-#list.compact .cnum { display: inline; }
+#list.compact .l2 { display: none; }
+#list.compact .l1 { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; min-width: 0; }
+#list.compact .row-title { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  flex: 0 1 auto; margin-right: 0; }
+#list.compact .chips { flex: 0 1 auto; overflow: hidden; min-width: 0; }
+#list.compact .cnum { display: inline; flex: none; }
 #list.compact .marks { padding-top: 2px; }
-#list.compact .row-title { font-size: 14px; font-weight: 500; }
-#list.compact .l1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#list.compact .rcols { grid-template-columns: repeat(4, 64px); }
+#list.compact .col small { display: inline; font-size: 10px; margin-left: 3px; }
 .views { display: inline-flex; margin-left: 4px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .views button { font: inherit; font-size: 12px; line-height: 18px; color: var(--muted); background: var(--panel); border: 0; padding: 2px 8px;
   cursor: pointer; }
@@ -140,6 +145,8 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .lbl.claim { color: var(--done); background: none; border-color: var(--done); }
 .lbl.measured { color: #fff; background: var(--done); border-color: var(--done); }
 .lbl.verdict { color: var(--muted); background: none; }
+.lbl.tracker { border-radius: 4px; padding-left: 5px; }
+.lbl.tracker .tag { margin-right: 3px; vertical-align: -1px; }
 .dcause { color: var(--muted); margin: 4px 0 8px; }
 ul.links li { margin-bottom: 6px; }
 .list-empty { padding: 48px 16px; text-align: center; color: var(--muted); }
@@ -185,9 +192,9 @@ html:not(.ready) .jsonly { display: none; }
 @media (max-width: 600px) {
   .wrap { padding: 0 12px; }
   .legend > summary { display: list-item; }
-  .rcols { grid-template-columns: repeat(4, auto); gap: 0 10px; grid-column: 2; justify-content: start; }
-  .col small { display: inline; margin-left: 2px; font-size: 11px; }
-  .col:empty { display: none; }
+  .rcols, #list.compact .rcols { grid-template-columns: repeat(4, 72px); gap: 0 4px; grid-column: 2; justify-content: start; }
+  .col { text-align: left; }
+  .col small, #list.compact .col small { display: inline; margin-left: 2px; font-size: 11px; }
   .row { grid-template-columns: auto minmax(0, 1fr); }
   details.menu { position: static; }
   .pop { left: 8px; right: 8px; width: auto; max-width: none; top: 100%; }

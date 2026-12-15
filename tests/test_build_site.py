@@ -58,6 +58,13 @@ class Page(HTMLParser):
             self.problems.append(f"unexpected </{tag}>")
 
 
+def internal_wording(root):
+    """Issue 109's report starts in the catalogue's own words; the preview line must not show them."""
+    report = root / "entries" / "109" / "report.md"
+    report.write_text(report.read_text().replace("# 109: mul(0, 3) raises\n\n",
+                                                 "# 109: mul(0, 3) raises\n\nIn 1 failing check this entry fails.\n\n"))
+
+
 def format_2(root):
     """Entry 120 in entry format 2: it names 102 as a duplicate and 99999 with the same root cause."""
     (root / "entries" / "120" / "cause.json").write_text(json.dumps({"cause_in": "sympy", "same_cause_as": [
@@ -70,6 +77,7 @@ def site(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("site")
     root, _, c1, c2 = build(tmp)
     format_2(root)
+    internal_wording(root)
     out = tmp / "site"
     Site(Catalogue(root), out).build()
     titled = tmp / "titled"
@@ -154,7 +162,7 @@ def test_no_internal_words_for_readers(site):
                 continue
             html = read(folder, name)
             for pattern in (r'<details class="produced">.*?</details>', r'<div class="report">.*?</div>',
-                            r"<script.*?</script>", r"<dt>.*?</dt>"):
+                            r"<script.*?</script>"):
                 html = re.sub(pattern, " ", html, flags=re.S)
             visible = text(html).lower()
             for word in INTERNAL:
@@ -218,9 +226,13 @@ def test_rows_of_the_list(site):
     assert (r["claim"], r["samefix"], r["repro"], r["fix_text"]) == (
         "duplicate", "yes", "yes", "fix: 3 of 3 failing tests pass")
     assert r["named_by"] == [[120, "add 2 3", "duplicate"]]
-    r = rows[109]  # passes on master since mul was fixed; the root cause is outside SymPy, so no fix
-    assert (r["claim"], r["samefix"], r["repro"], r["fix"], r["fix_text"], r["area"]) == (
-        "same-cause", "yes", "no-longer", "none", "no fix", [])
+    # 109 passes on master since mul was fixed: 102's fix made its test pass once, but covers none of its
+    # current failures, so there is no same-fix link; it was compared, so "no". No fix (cause outside SymPy).
+    r = rows[109]
+    assert (r["claim"], r["samefix"], r["repro"], r["fix"], r["fix_text"], r["area"], r["linked"]) == (
+        "same-cause", "no", "no-longer", "none", "no fix", [], [102, 99999])
+    # Its report starts in the catalogue's own words, so the preview is the reason.
+    assert r["cause"] == "mul(0, 3) raises ValueError"
     r = rows[99999]  # named by two analyses, not analysed itself
     assert (r["entry"], r["claim"], r["samefix"], r["repro"]) == (False, "same-cause", None, None)
     assert r["named_by"] == [[109, "the zero case", "same-cause"], [120, "the same zero case", "same-cause"]]
@@ -251,33 +263,37 @@ def test_claim_and_same_fix_chips(tmp_path):
 
 
 def test_what_codex_said_about_a_measured_link(tmp_path):
-    """Codex also linked them, considered and ruled them out, or did not mention them."""
-    reports = {109: "# 109\n\nThe cause.\n\n## Related issues\n\n- #120 looks similar but is unrelated.\n"}
+    """Codex also linked them, considered and ruled one out, mentioned it without linking, or said nothing."""
+    reports = {109: "# 109\n\nThe cause.\n\n## What is wrong\n\nThe same function appears in issue 102.\n\n"
+                    "## Related issues\n\nCandidates checked and excluded:\n\n- #120 looks similar.\n"}
     causes = {120: {"cause_in": "sympy", "same_cause_as": [{"issue": 102, "part": "add 2 3"}]},
               109: {"cause_in": "mpmath", "same_cause_as": []}, 102: {"cause_in": "sympy", "same_cause_as": []}}
-    log = [line("102/add 2 3"), line("109/mul 0 3"), line("120/add 1 1"), line("103/add 0 0", "ok"),
+    log = [line("102/add 2 3"), line("109/mul 0 3"), line("120/add 1 1"),
            line("102/add 2 3", "ok", "120/add-sign.diff", "cross-check"),
-           line("109/mul 0 3", "ok", "120/add-sign.diff", "cross-check")]
-    root = small_catalogue(tmp_path, (102, 109, 120), log, causes, reports)
-    c = Catalogue(root)
+           line("109/mul 0 3", "ok", "120/add-sign.diff", "cross-check"),
+           line("109/mul 0 3", "ok", "102/mul.diff", "cross-check")]
+    c = Catalogue(small_catalogue(tmp_path, (102, 109, 120), log, causes, reports))
     assert c.model_view(120, 102) == ("names", "add 2 3")
-    assert c.model_view(109, 120) == ("discussed", "r-related-issues")
-    assert c.model_view(102, 120) == ("silent", None)
-    assert (c.claimed_by_model(120, 102), c.claimed_by_model(120, 109)) == ("yes", "considered and ruled out")
+    assert c.model_view(109, 120) == ("ruled-out", "r-related-issues")
+    assert c.model_view(109, 102) == ("mentions", "r-what-is-wrong")
+    assert c.model_view(102, 109) == ("silent", None)
+    assert (c.claimed_by_model(120, 102), c.claimed_by_model(120, 109), c.claimed_by_model(102, 109)) == (
+        "yes", "considered and ruled out", "mentioned, not linked")
     Site(c, tmp_path / "site").build()
     page = text(read(tmp_path / "site", "109.html"))
     assert ("Same fix (measured): the fix for issue 120 makes the failing test of this issue pass. Codex did not "
             "link the two: its report discusses issue 120 and rules it out.") in page
+    assert ("Same fix (measured): the fix for issue 102 makes the failing test of this issue pass. Codex did not "
+            "link the two: its report mentions issue 102 but does not list it as sharing a cause.") in page
     assert 'href="109.html#r-related-issues"' in read(tmp_path / "site", "109.html")
+    assert 'href="109.html#r-what-is-wrong"' in read(tmp_path / "site", "109.html")
     page = text(read(tmp_path / "site", "102.html"))
-    assert ("Same fix (measured): the fix for issue 120 makes the failing test of this issue pass. Codex did not "
-            "link the two: its report does not mention issue 120.") in page
-    assert "Issue 120 's analysis lists this issue as having the same or related root cause (Codex's judgement)" \
-        in page
+    assert ("Codex did not link the two: this issue's report does not mention issue 109, and issue 109's report "
+            "mentions this issue but does not list it as sharing a cause.") in page
     summary = text(read(tmp_path / "site", "shared-causes.html"))
     assert "Did Codex also link them?" in summary
-    assert "120/add-sign.diff issue 102 the failing test" not in summary  # the count reads "all 1 of 1"
     assert "120/add-sign.diff issue 109 all 1 of 1 mul 0 3" in summary and "considered and ruled out" in summary
+    assert "102/mul.diff issue 109 all 1 of 1 mul 0 3 cccccccccc mentioned, not linked" in summary
 
 
 def test_the_list_without_javascript(site):
@@ -293,17 +309,19 @@ def test_the_list_without_javascript(site):
     assert "99999 zero case (not analysed yet) closed related root cause" in page
     assert "102 add and mul give wrong results yes 2026-12-10 Wrong Result, core &lt;b&gt; open confirmed bug " \
            "likely duplicate; same fix fix: 3 of 3 failing tests pass 2" in page
-    assert "109 analysis no longer confirmed bug related root cause; same fix no fix" in text(read(out, "index.html"))
+    assert "109 analysis no longer confirmed bug related root cause no fix mul(0, 3) raises ValueError" in \
+        text(read(out, "index.html"))
     header = text(html.split("</header>")[0])
     assert "Unofficial. Written by an AI model and checked by scripts, not reviewed by a person." in header
     assert f"Measured on SymPy master {c2[:10]} , 2026-12-16." in text(html.split("<footer")[1])
     assert "claim:duplicate" in header and "samefix:yes" in header and "show:all" in header  # the search syntax
-    assert "outlined Codex's judgement filled measured by running the tests" in header  # the legend
+    assert ("outlined Codex's judgement same fix measured by running the tests label a label on the SymPy issue"
+            in header)  # the legend
 
 
 SUMMARY = ("Likely duplicates (Codex's judgement), pairs of issues 1 "
            "Same or related root cause (Codex's judgement), pairs of issues 3 "
-           "Same fix (measured), pairs of issues 2 Same fix, in part (measured), pairs of issues 0 "
+           "Same fix (measured), pairs of issues 1 Same fix, in part (measured), pairs of issues 0 "
            "Issues listed in more than one report 1 Confirmed bugs whose report lists other issues 3 of 3 "
            "Issues those reports list 4 , of which 1 not analysed yet")
 
@@ -312,18 +330,27 @@ def test_summary_page(site):
     _, out, _, c1, _ = site
     html = read(out, "shared-causes.html")
     page = text(html)
-    assert "each issue is analysed by Codex, OpenAI's coding agent" in page and "a script ran the tests" in page
+    assert "some of the listed issues are analysed by Codex, OpenAI's coding agent" in page
+    assert "a script ran the tests" in page
     summary, duplicates, same_cause, same_fix, several = (text(part) for part in html.split("<h2")[1:])
     assert summary.startswith('id="summary">Summary') and SUMMARY in summary
     assert duplicates.startswith('id="duplicates">Likely duplicates Codex\'s judgement, not measured: the same bug')
-    assert "Issue 120 Issue 102 add 2 3 yes same fix" in duplicates
+    # The pair 102 and 120 is under its stronger kind, each direction in its own words and part.
+    assert "102 and 120 Issue 102 related root cause Issue 120 add(1, 1) same fix" in duplicates
+    assert "102 and 120 Issue 120 likely duplicate Issue 102 add 2 3 same fix" in duplicates
     assert same_cause.startswith('id="same-cause">Same or related root cause Codex\'s judgement, not measured')
-    assert "Issue 102 Issue 109 mul with a zero argument same fix" in same_cause
-    assert "Issue 120 Issue 99999 the same zero case" in same_cause
-    assert same_fix.startswith('id="same-fix">Same fix Measured:') and "not that the cause is shared" in same_fix
-    for row in ["102/add.diff issue 120 all 1 of 1 add 1 1", "102/mul.diff issue 109 all 1 of 1 mul 0 3",
-                "120/add-sign.diff issue 102 all 1 of 1 add 2 3"]:
+    assert "102 and 109 Issue 102 related root cause Issue 109 mul with a zero argument" in same_cause
+    assert "120 and 99999 Issue 120 related root cause Issue 99999 the same zero case" in same_cause
+    assert same_fix.startswith('id="same-fix">Same fix Measured:')
+    assert ("The counts show how many of the other issue's failing tests pass with this patch. The two issues may "
+            "still have different causes.") in same_fix and "settles" not in same_fix
+    for row in ["102/add.diff issue 120 all 1 of 1 add 1 1", "120/add-sign.diff issue 102 all 1 of 1 add 2 3"]:
         assert f"{row} {c1[:10]} yes" in same_fix
+    assert "issue 109" not in same_fix  # 102's fixes cover none of 109's current failures
+    # Each section counts distinct pairs, as its rows do.
+    for section, kind in ((duplicates, "duplicate"), (same_cause, "same-cause")):
+        pairs = set(re.findall(r"(\d+) and (\d+) Issue", section))
+        assert len(pairs) == {"duplicate": 1, "same-cause": 3}[kind]
     assert several.startswith('id="several">Issues listed in more than one report')
     assert "Issue 99999 , not analysed yet listed in the analysis of Issue 109 : the zero case" in several
 
@@ -354,8 +381,8 @@ def test_issue_page(site):
     sections = re.findall(r'<h2 id="([a-z-]+)">', html)
     assert sections == ["duplicates", "assessment", "tests", "report", "cause", "fixes", "history"]
     links = text(html.split('<h2 id="duplicates">')[1].split("Fixes tried")[0])
-    assert ("Same or related root cause (Codex's judgement): issue 109 , mul with a zero argument. Same fix "
-            "(measured): this issue's fix makes the failing test of issue 109 pass.") in links
+    assert ("Same or related root cause (Codex's judgement, not measured): issue 109 , mul with a zero "
+            "argument.") in links and "issue 109 pass" not in links
     assert "Issue 120 's analysis lists this issue as a likely duplicate (Codex's judgement): add 2 3." in links
     assert "Same fix (measured): the fix for issue 120 makes the failing test of this issue pass." in links
     assert "Assessment Confirmed bug, Codex judged: add subtracts and mul adds" in page
@@ -364,7 +391,7 @@ def test_issue_page(site):
     assert "Root cause In SymPy (module: sympy)." in page
     assert "Make mul multiply. mul added its arguments" in page  # the description of mul.diff
     assert "Makes these tests pass: add 2 3, issue 120: add 1 1 ." in page
-    assert "Makes these tests pass: mul 2 3, mul 0 3, issue 109: mul 0 3 ." in page
+    assert "Makes these tests pass: mul 2 3, mul 0 3." in page  # 109's test passes on master now
     assert html.count("<details>") == 3 and "-    return a - b" in html
     assert f"2026-12-16 {c2[:10]} on a newer SymPy mul 2 3 passes" in page
     produced = text(html.split('<details class="produced">')[1].split("</details>")[0])
@@ -373,8 +400,14 @@ def test_issue_page(site):
             "output 2,345 (of which reasoning 1,000)") in produced
     assert "Record id: 102-20261215-120000" in produced and "Codex version codex-cli 1.0" in produced
     assert "Tests" not in text(read(out, "101.html")).split("How this was produced")[0]
-    assert ("None: Codex linked no other issue to this one, and no fix tried on the other issues' tests works for "
-            "both.") in text(read(out, "103.html"))
+    assert ("None: Codex linked no other issue to this one, and no fix tried between this issue and the others "
+            "works for both.") in text(read(out, "103.html"))
+    produced = text(read(out, "101.html").split('<details class="produced">')[1].split("</details>")[0])
+    assert ("analysed the issue in 2 steps (is it a bug, and if so tests that show it; the root cause, and which "
+            "other issues it duplicates or relates to). This analysis has the assessment.") in produced
+    produced = text(read(out, "102.html").split('<details class="produced">')[1].split("</details>")[0])
+    assert ("This analysis has the assessment, tests, a report on the root cause and 3 fixes. Scripts ran the "
+            "tests on SymPy master, with and without each fix.") in produced
     assert "Root cause Outside SymPy, in mpmath ." in text(read(out, "109.html"))
 
 
@@ -393,7 +426,7 @@ def test_fix_states(tmp_path):
     (root / "measurements.jsonl").write_text("".join(json.dumps(m) + "\n" for m in log[6:8]))
     c = Catalogue(root)
     assert (c.fix_state(120), c.fix_text(120)) == ("nothing", "fix: 0 of 1 failing tests pass")
-    assert (c.fix_state(102), c.fix_text(102)) == (None, "fix not tested yet")
+    assert (c.fix_state(102), c.fix_text(102)) == (None, "fix: results pending")
     assert c.record(102)["fix"] is None
 
 
@@ -524,6 +557,54 @@ def test_report_images_and_inline_code():
 def test_about_page(site):
     _, out, _, _, _ = site
     page = text(read(out, "about.html"))
-    assert "analysed by Codex, OpenAI's coding agent, in three steps" in page
+    assert "Only some of the listed issues have an analysis" in page
+    assert "Only for a confirmed bug does it go on" in page
+    assert "records the first results and every later change of a result, not every run" in page
     assert "nobody reviews the analyses" in page and "not part of the SymPy project" in page
     assert '"Measured" always means that a script ran the tests' in page
+
+
+def test_reproduces_follows_the_latest_results(tmp_path):
+    """An already-fixed issue whose test fails again shows that it reproduces."""
+    log = [line("103/add 0 0", "ok"), line("103/add 0 0", job="rerun")]
+    c = Catalogue(small_catalogue(tmp_path, (103,), log))
+    assert c.reproduces(103) == "yes" and c.record(103)["repro"] == "yes"
+    log = [line("103/add 0 0", "ok")]
+    c = Catalogue(small_catalogue(tmp_path / "b", (103,), log))
+    assert c.reproduces(103) == "no-longer"
+
+
+def test_missing_results_are_pending_not_negative(tmp_path):
+    """Between an issue's merge and its results, and before it is compared with the others, nothing is shown as
+    a negative result."""
+    root = small_catalogue(tmp_path, (102, 120), [line("120/add 1 1")])  # 102's own results not in yet
+    (root / "state.json").write_text(json.dumps({"cross_checked_runs": [run_id(120)], "rerun_commit": None}))
+    c = Catalogue(root)
+    Site(c, tmp_path / "site").build()
+    page = text(read(tmp_path / "site", "102.html"))
+    assert "Tests Results pending." in page and "Which tests it makes pass: results pending." in page
+    assert "Makes no test pass" not in page
+    assert c.record(102)["fix_text"] == "fix: results pending"
+    # 120 was compared with the others and no shared fix was found; 102 never was.
+    assert (c.samefix(120), c.samefix(102)) == ("no", None)
+    causes = {120: {"cause_in": "sympy", "same_cause_as": []}, 102: {"cause_in": "sympy", "same_cause_as": []}}
+    root = small_catalogue(tmp_path / "b", (102, 120), [line("120/add 1 1"), line("102/add 2 3")], causes)
+    (root / "state.json").write_text(json.dumps({"cross_checked_runs": [run_id(120)], "rerun_commit": None}))
+    Site(Catalogue(root), tmp_path / "b" / "site").build()
+    assert "no shared fix recorded yet" in text(read(tmp_path / "b" / "site", "102.html"))
+    assert "no fix tried between this issue and the others works for both" in \
+        text(read(tmp_path / "b" / "site", "120.html"))
+
+
+def test_a_fix_that_covers_no_current_failure_links_nothing(tmp_path):
+    """A fix made another issue's test pass once, but that test passes on master now: no link, no chip."""
+    log = [line("102/add 2 3"), line("120/add 1 1"), line("102/add 2 3", "ok", "120/add-sign.diff", "cross-check"),
+           line("102/add 2 3", "ok", job="rerun")]
+    causes = {120: {"cause_in": "sympy", "same_cause_as": []}, 102: {"cause_in": "sympy", "same_cause_as": []}}
+    c = Catalogue(small_catalogue(tmp_path, (102, 120), log, causes))
+    assert (c.fix_cover(120, 102), c.evidence(102, 120), c.linked(102), c.samefix(102)) == (None, "no", set(), None)
+    assert c.measured_pairs() == [] and c.shared_effects() == []
+    Site(c, tmp_path / "site").build()
+    page = text(read(tmp_path / "site", "102.html"))
+    assert "Same fix" not in page.split("Test results over time")[0]
+    assert "120/add-sign.diff passes" in page  # the history still shows the old measurement
