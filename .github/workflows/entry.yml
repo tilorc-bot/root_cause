@@ -1,0 +1,43 @@
+name: entry
+
+# Checks a pull request that adds or replaces entries: both tables validate,
+# and each changed entry is measured again (tools/check_pr.py) at its run's
+# SymPy commit and compared with the measurement lines the pull request adds.
+# The scripts in entries are untrusted code: read-only token, no secrets, no
+# credentials kept in the checkout.
+on:
+  pull_request:
+    paths:
+      - "entries/**"
+      - "runs.jsonl"
+      - "measurements.jsonl"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  entry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install mpmath
+      - name: Validate runs.jsonl and measurements.jsonl
+        run: python tools/tables.py validate
+      - name: Verify the changed entries and compare with their measurements
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            python tools/check_pr.py --base "origin/$BASE_REF" --work "$RUNNER_TEMP"
+          else
+            python tools/check_pr.py --work "$RUNNER_TEMP"
+          fi

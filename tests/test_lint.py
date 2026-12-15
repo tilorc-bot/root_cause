@@ -1,0 +1,265 @@
+import json
+import shutil
+import subprocess
+import sys
+
+import pytest
+from conftest import FIXTURES, TOOLS
+
+from lint import diff_problems, lint
+
+VERDICT_FIXTURES = {
+    "101": "not-a-bug-report", "102": "confirmed", "103": "already-fixed", "104": "cannot-reproduce",
+    "105": "user-error", "106": "expected-behaviour", "107": "missing-feature", "108": "unclear",
+    "109": "confirmed",
+}
+GOOD_DIFF = (FIXTURES / "102" / "fixes" / "add.diff").read_text()
+
+
+def write_json(path, data):
+    path.write_text(json.dumps(data))
+
+
+def one(problems, text):
+    """Assert that exactly one problem was found and that it contains `text`."""
+    assert len(problems) == 1 and text in problems[0], problems
+
+
+@pytest.mark.parametrize("name", sorted(VERDICT_FIXTURES))
+def test_fixture_entries_are_clean(name):
+    assert json.loads((FIXTURES / name / "triage.json").read_text())["verdict"] == VERDICT_FIXTURES[name]
+    assert lint(FIXTURES / name) == []
+
+
+def test_31760_is_clean_at_the_cause_stage_but_needs_fixes_at_the_end():
+    assert lint(FIXTURES / "31760", "triage") == [
+        "report.md: not allowed for verdict 'confirmed' at stage 'triage'",
+        "cause.json: not allowed for verdict 'confirmed' at stage 'triage'",
+    ]
+    assert lint(FIXTURES / "31760", "cause") == []
+    one(lint(FIXTURES / "31760", "fix"), "needs at least one .diff")
+    one(lint(FIXTURES / "31760"), "needs at least one .diff")
+
+
+def test_folder_name(entry):
+    one(lint(entry("101", "abc")), "not an issue number")
+    one(lint(entry("101", "0101")), "not an issue number")
+
+
+def test_unexpected_files(entry):
+    e = entry("102")
+    (e / "notes.txt").write_text("x")
+    (e / "fixes" / "README").write_text("x")
+    problems = lint(e)
+    assert "notes.txt: unexpected file" in problems
+    assert any(p.startswith("fixes/README:") for p in problems)
+    assert len(problems) == 2
+
+
+def test_wrong_kind_of_file(entry):
+    e = entry("101")
+    (e / "fixes").write_text("not a folder")
+    assert "fixes: must be a directory" in lint(e)
+
+
+@pytest.mark.parametrize("content, text", [
+    ("{", "not valid JSON"),
+    ("[]", "must be a JSON object"),
+    ('{"verdict": "unclear"}', "keys must be exactly verdict, reason"),
+    ('{"verdict": "unclear", "reason": "r", "extra": 1}', "keys must be exactly"),
+    ('{"verdict": "bug", "reason": "r"}', "is not one of"),
+    ('{"verdict": "unclear", "reason": " "}', "reason must be a non-empty string"),
+    ('{"verdict": "unclear", "reason": 3}', "reason must be a non-empty string"),
+])
+def test_triage_json(entry, content, text):
+    e = entry("108")
+    (e / "triage.json").write_text(content)
+    assert any(text in p for p in lint(e)), lint(e)
+
+
+def test_missing_triage_json(entry):
+    e = entry("108")
+    (e / "triage.json").unlink()
+    assert lint(e) == ["triage.json: missing"]
+
+
+def test_repro_must_compile(entry):
+    e = entry("103")
+    (e / "repro.py").write_text("def f(:\n")
+    one(lint(e), "repro.py: does not compile")
+
+
+def test_report_must_not_be_empty(entry):
+    e = entry("102")
+    (e / "report.md").write_text("\n  \n")
+    one(lint(e), "report.md: is empty")
+
+
+@pytest.mark.parametrize("cause, text", [
+    ({"cause_in": "sympy"}, "keys must be exactly cause_in, same_cause_as"),
+    ({"cause_in": "", "same_cause_as": []}, "cause_in must be a non-empty string"),
+    ({"cause_in": "sympy", "same_cause_as": {}}, "same_cause_as must be a list"),
+    ({"cause_in": "sympy", "same_cause_as": [30319]}, "exactly the keys issue, part"),
+    ({"cause_in": "sympy", "same_cause_as": [{"issue": 1}]}, "exactly the keys issue, part"),
+    ({"cause_in": "sympy", "same_cause_as": [{"issue": "1", "part": "p"}]}, "positive integer"),
+    ({"cause_in": "sympy", "same_cause_as": [{"issue": 0, "part": "p"}]}, "positive integer"),
+    ({"cause_in": "sympy", "same_cause_as": [{"issue": True, "part": "p"}]}, "positive integer"),
+    ({"cause_in": "sympy", "same_cause_as": [{"issue": 102, "part": "p"}]}, "own issue"),
+    ({"cause_in": "sympy", "same_cause_as": [{"issue": 5, "part": ""}]}, "part must be a non-empty string"),
+])
+def test_cause_json(entry, cause, text):
+    e = entry("102")
+    write_json(e / "cause.json", cause)
+    one(lint(e), text)
+
+
+@pytest.mark.parametrize("name", ["Add.diff", "-add.diff", "add.patch", "add_x.diff", "add.diff.orig"])
+def test_fix_names(entry, name):
+    e = entry("102")
+    (e / "fixes" / "add.diff").rename(e / "fixes" / name)
+    assert any("a fix must be named" in p for p in lint(e)), lint(e)
+
+
+def test_combined_rule(entry):
+    e = entry("102")
+    (e / "fixes" / "combined.diff").unlink()
+    one(lint(e), "one must be combined.diff")
+    (e / "fixes" / "mul.diff").unlink()
+    assert lint(e) == []  # a single fix may have any name
+
+
+def test_fixes_per_verdict(entry):
+    e = entry("102")
+    shutil.rmtree(e / "fixes")
+    one(lint(e), "needs at least one .diff")
+    (e / "fixes").mkdir()  # an empty folder counts as no fixes
+    one(lint(e), "needs at least one .diff")
+    e = entry("109")  # cause outside SymPy: fixes optional, but allowed
+    assert lint(e) == []
+    (e / "fixes").mkdir()
+    (e / "fixes" / "workaround.diff").write_text(GOOD_DIFF)
+    assert lint(e) == []
+
+
+@pytest.mark.parametrize("name, verdict", [("101", "not-a-bug-report"), ("103", "already-fixed")])
+def test_files_per_verdict(entry, name, verdict):
+    e = entry(name)
+    shutil.copy(FIXTURES / "102" / "report.md", e / "report.md")
+    one(lint(e), f"report.md: not allowed for verdict '{verdict}'")
+
+
+def test_already_fixed_needs_repro(entry):
+    e = entry("103")
+    (e / "repro.py").unlink()
+    one(lint(e), "repro.py: missing")
+    e = entry("101", "201")
+    shutil.copy(FIXTURES / "103" / "repro.py", e)
+    one(lint(e), "repro.py: not allowed for verdict 'not-a-bug-report'")
+
+
+def test_stages(entry):
+    e = entry("102")
+    assert lint(e, "final") == lint(e, "fix") == []
+    assert len(lint(e, "cause")) == 1  # fixes/ not yet allowed
+    assert len(lint(e, "triage")) == 3  # nor report.md, cause.json
+    shutil.rmtree(e / "fixes")
+    assert lint(e, "cause") == []
+    (e / "report.md").unlink()
+    (e / "cause.json").unlink()
+    assert lint(e, "triage") == []
+    assert sorted(lint(e, "cause")) == [
+        "cause.json: missing (required for verdict 'confirmed' at stage 'cause')",
+        "report.md: missing (required for verdict 'confirmed' at stage 'cause')",
+    ]
+    (e / "repro.py").unlink()
+    one(lint(e, "triage"), "repro.py: missing")
+
+
+def test_later_stages_only_for_confirmed(entry):
+    e = entry("103")
+    assert lint(e, "triage") == lint(e, "final") == []
+    one(lint(e, "cause"), "applies only to confirmed entries")
+
+
+def test_good_diffs():
+    for name in ("add", "mul", "combined"):
+        assert diff_problems((FIXTURES / "102" / "fixes" / f"{name}.diff").read_bytes()) == []
+
+
+def test_diff_with_preamble():
+    text = "Fix add.\n\nIt subtracted; now it adds.\n---\n sympy/adding.py | 2 +-\n\n" + GOOD_DIFF
+    assert diff_problems(text.encode()) == []
+    assert (FIXTURES / "102" / "fixes" / "mul.diff").read_text().startswith("Make mul multiply.")
+
+
+def test_plain_unified_diff_and_new_file():
+    plain = GOOD_DIFF.split("\n", 2)[2]  # without the diff --git and index lines
+    assert diff_problems(plain.encode()) == []
+    new = "--- /dev/null\n+++ b/sympy/new.py\n@@ -0,0 +1,2 @@\n+x = 1\n+y = 2\n"
+    assert diff_problems(new.encode()) == []
+    no_newline = "--- a/sympy/x.py\n+++ b/sympy/x.py\n@@ -1 +1 @@\n-x = 1\n\\ No newline at end of file\n+x = 2\n"
+    assert diff_problems(no_newline.encode()) == []
+    assert diff_problems((no_newline + "\\ No newline at end of file\n").encode()) == []
+
+
+@pytest.mark.parametrize("text, problem", [
+    ("", "contains no diff"),
+    ("just some words\n", "contains no diff"),
+    (GOOD_DIFF.replace("@@ -1,3 +1,3 @@", "@@ -1,4 +1,3 @@"), "ends inside a hunk"),
+    (GOOD_DIFF.replace("@@ -1,3 +1,3 @@", "@@ -1,2 +1,3 @@"), "does not fit the hunk"),
+    (GOOD_DIFF.replace("@@ -1,3 +1,3 @@", "@@ nonsense @@"), "malformed hunk header"),
+    (GOOD_DIFF + "trailing words\n", "not part of a unified diff"),
+    (GOOD_DIFF.replace("a/sympy/adding.py", "a/../etc/passwd"), "not a plain relative path"),
+    (GOOD_DIFF.replace("b/sympy/adding.py", "b/.git/hooks/pre-commit"), "not a plain relative path"),
+    (GOOD_DIFF.replace("--- a/sympy", "--- /tmp/sympy"), "must start with 'a/'"),
+    (GOOD_DIFF.replace("+++ b/", "+++ "), "must start with 'b/'"),
+    ("diff --git a/x.png b/x.png\nindex 1..2 100644\nBinary files a/x.png and b/x.png differ\n", "binary"),
+    ("diff --git a/x.png b/x.png\nindex 1..2 100644\nGIT binary patch\nliteral 1\n", "binary"),
+    ("diff --git a/s b/s\nnew file mode 120000\n--- /dev/null\n+++ b/s\n@@ -0,0 +1 @@\n+/etc\n",
+     "symbolic links"),
+    ("diff --git a/x b/y\nrename from x\nrename to ../y\n", "not a plain relative path"),
+])
+def test_bad_diffs(text, problem):
+    problems = diff_problems(text.encode())
+    assert any(problem in p for p in problems), problems
+
+
+def test_bad_diff_in_entry(entry):
+    e = entry("102")
+    (e / "fixes" / "add.diff").write_bytes(b"\xff\xfe")
+    one(lint(e), "fixes/add.diff: is not UTF-8")
+
+
+@pytest.mark.parametrize("tree", ["sympy_git", "sympy_tree"])
+def test_fixes_apply_to_sympy(entry, request, tree):
+    sympy = request.getfixturevalue(tree)
+    e = entry("102")
+    assert lint(e, sympy=sympy) == []
+    (sympy / "sympy" / "adding.py").write_text("def add(a, b):\n    return 0\n")
+    problems = lint(e, sympy=sympy)
+    assert [p.split(":")[0] for p in problems] == ["fixes/add.diff", "fixes/combined.diff"]
+    assert "does not apply" in problems[0]
+    if tree == "sympy_git":
+        assert subprocess.run(["git", "status", "--short"], cwd=sympy, capture_output=True,
+                              text=True).stdout.strip() == "M sympy/adding.py"
+
+
+def test_command_line(entry, tmp_path):
+    e = entry("102")
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e)], capture_output=True, text=True)
+    assert (run.returncode, run.stdout) == (0, "")
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--stage", "triage"],
+                         capture_output=True, text=True)
+    assert run.returncode == 1 and len(run.stdout.splitlines()) == 3
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), "--help"], capture_output=True, text=True)
+    assert run.returncode == 0 and "--stage" in run.stdout
+
+
+def test_lint_works_alone(entry, tmp_path):
+    """lint.py must work when copied alone into another folder."""
+    alone = tmp_path / "alone"
+    alone.mkdir()
+    shutil.copy(TOOLS / "lint.py", alone)
+    run = subprocess.run([sys.executable, "-I", str(alone / "lint.py"), str(entry("102"))],
+                         capture_output=True, text=True, cwd=alone)
+    assert (run.returncode, run.stdout, run.stderr) == (0, "", "")
