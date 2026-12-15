@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On clean master, manualintegrate(x**2*sec(2*x + 1), x) raises ValueError at Python's 4300-digit integer conversion limit, while the result for x**2*sec(x) differentiates back to its integrand. The manualintegrate documentation specifies an indefinite integral, and DontKnowRule allows unresolved terms to remain as Integral objects. The parent of ed5e2f9b47 returned such a partial result whose derivative simplifies to x**2*sec(2*x + 1), while ed5e2f9b47 itself raises the same exception as master."
+}
