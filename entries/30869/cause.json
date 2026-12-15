@@ -1,0 +1,9 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 30677,
+      "part": "the follow-up reporting that the same definite integral still hangs on 50e68debd2"
+    }
+  ]
+}
