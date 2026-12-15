@@ -148,10 +148,12 @@ measurements, only those the rules above select).
 
     python tools/check_pr.py --base origin/main
 
-What CI runs for a pull request that adds or replaces entries: for each
-changed entry, SymPy is checked out at its run's `sympy_commit`, `verify.py`
-measures it again, and the results must match the `check` lines the pull
-request adds to `measurements.jsonl`.
+What CI runs for a pull request that adds or replaces entries. Such a pull
+request adds the entry folder and its run's line in `runs.jsonl`; the
+entry's measurement lines may come with it or be appended later. For each
+changed entry, SymPy is checked out at its run's `sympy_commit` and
+`verify.py` checks the entry, which must pass. When the pull request also
+adds `check` lines for that run, the results must match them.
 
 To get a SymPy to run against:
 

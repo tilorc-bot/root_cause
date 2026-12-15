@@ -14,8 +14,9 @@ table. For measurements only the lines the append rules select are added:
   * a baseline line (no with_fix) when its (result, kind) differs from the
     last baseline line for the same (check, run), or there is none;
   * a with-fix line when its (result, kind) differs from the baseline of the
-    same check on the same commit, and the same line is not already the last
-    one recorded for its (check, run, with_fix, fix_run).
+    same check on the same commit (from FILE, or else recorded on that
+    commit; it is an error when there is none), and the same line is not
+    already the last one recorded for its (check, run, with_fix, fix_run).
 
 --root is the catalogue repository (default: the folder above tools/).
 """
@@ -46,7 +47,11 @@ def read_jsonl(path):
     if not path.exists():
         return []
     rows = []
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    # Split on "\n" only: str.splitlines() would also split inside a JSON string at U+2028 and the like.
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    for n, line in enumerate(lines, 1):
         try:
             rows.append(json.loads(line))
         except ValueError as e:
@@ -55,7 +60,11 @@ def read_jsonl(path):
 
 
 def append_jsonl(path, rows):
+    path = Path(path)
+    missing_newline = path.exists() and path.stat().st_size and not path.read_bytes().endswith(b"\n")
     with open(path, "a", encoding="utf-8") as f:
+        if missing_newline:
+            f.write("\n")
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -224,7 +233,10 @@ def baseline_status(measurements, runs=None):
 
 
 def lines_to_append(existing, candidates):
-    """Return the candidate measurement lines to append to `existing`, in order, under the append rules."""
+    """Return the candidate measurement lines to append to `existing`, in order, under the append rules.
+
+    Raises ValueError for a with-fix candidate with no baseline on its commit,
+    neither among the candidates nor in `existing`."""
     last_baseline = {}  # (check, run) -> last baseline line
     last_with_fix = {}  # (check, run, with_fix, fix_run) -> last with-fix line
     for line in existing:
@@ -232,8 +244,10 @@ def lines_to_append(existing, candidates):
             last_with_fix[line["check"], line["run"], line["with_fix"], line["fix_run"]] = line
         else:
             last_baseline[line["check"], line["run"]] = line
-    # The baseline measured in the same batch, on the same commit.
-    same_commit = {(c["check"], c["run"], c["commit"]): c for c in candidates if "with_fix" not in c}
+    # A with-fix line is compared with the baseline on the same commit: the one in
+    # the batch, or else the last one recorded on that commit. There is no guessing.
+    same_commit = {(m["check"], m["run"], m["commit"]): m for m in existing if "with_fix" not in m}
+    same_commit.update({(c["check"], c["run"], c["commit"]): c for c in candidates if "with_fix" not in c})
     added = []
     for line in candidates:
         if "with_fix" not in line:
@@ -244,8 +258,9 @@ def lines_to_append(existing, candidates):
             continue
         base = same_commit.get((line["check"], line["run"], line["commit"]))
         if base is None:
-            base = last_baseline.get((line["check"], line["run"]))
-        if base is not None and outcome(base) == outcome(line):
+            raise ValueError(f"no baseline for {line['check']} (run {line['run']}) on commit {line['commit']}: "
+                             "give the baseline measured with the with-fix line")
+        if outcome(base) == outcome(line):
             continue
         key = line["check"], line["run"], line["with_fix"], line["fix_run"]
         if key in last_with_fix and outcome(last_with_fix[key]) == outcome(line):
@@ -273,6 +288,9 @@ def main(argv=None):
         return 1 if problems else 0
 
     path = root / f"{args.table}.jsonl"
+    if not Path(args.file).is_file():
+        print(f"{args.file}: no such file")
+        return 1
     rows = read_jsonl(args.file)
     check = run_problems if args.table == "runs" else measurement_problems
     problems = [f"{args.file} line {n}: {p}" for n, row in enumerate(rows, 1) for p in check(row)]
@@ -293,7 +311,11 @@ def main(argv=None):
             print(p)
         return 1
     if args.table == "measurements":
-        rows = lines_to_append(read_jsonl(path), rows)
+        try:
+            rows = lines_to_append(read_jsonl(path), rows)
+        except ValueError as e:
+            print(e)
+            return 1
     append_jsonl(path, rows)
     print(f"appended {len(rows)} line(s) to {path.name}")
     return 0

@@ -115,11 +115,18 @@ def test_append_with_fix_only_when_it_changes_something():
     no_change = line(commit=C2, with_fix="combined.diff")
     broken = line("left half", kind="exception", commit=C2, with_fix="combined.diff")
     assert lines_to_append([], baseline + [fixed, no_change, broken]) == baseline + [fixed, broken]
-    # The baseline on the same commit may be unchanged and so not recorded: use the last one recorded.
+    # The baseline on the same commit comes from the batch (even when not itself added) ...
     assert lines_to_append([line(commit=C1)], [line(commit=C2), fixed]) == [fixed]
-    assert lines_to_append([line(commit=C1)], [fixed]) == [fixed]
-    # The baseline in the batch on the same commit wins over the recorded one.
     assert lines_to_append([line(commit=C1)], [ok(commit=C2), fixed]) == [ok(commit=C2)]
+    # ... or else from a baseline recorded on that same commit ...
+    assert lines_to_append([line(commit=C2)], [fixed]) == [fixed]
+    assert lines_to_append([line(commit=C2), ok(commit=C1)], [fixed]) == [fixed]
+    assert lines_to_append([ok(commit=C2)], [fixed]) == []
+    # ... and never from another commit: that is an error.
+    with pytest.raises(ValueError, match=f"no baseline for 31760/Gaussian .* on commit {C2}"):
+        lines_to_append([line(commit=C1)], [fixed])
+    with pytest.raises(ValueError):
+        lines_to_append([], [fixed])
     # The same with-fix line is not repeated ...
     assert lines_to_append([line(commit=C1), fixed], [line(commit=C2), fixed]) == []
     # ... unless something else was recorded for the key since.
@@ -205,3 +212,29 @@ def test_command_line(tmp_path):
     assert r.returncode == 1 and "is not in runs.jsonl" in r.stdout
     assert tables_tool(root, "validate").returncode == 0
     assert tables_tool(root, "--help").returncode == 0
+
+
+def test_command_line_errors(tmp_path):
+    root = make_catalogue(tmp_path / "cat", [RUN], [], [31760])
+    r = tables_tool(root, "append", "measurements", tmp_path / "missing.jsonl")
+    assert r.returncode == 1 and "no such file" in r.stdout
+    (tmp_path / "fix-only.jsonl").write_text(json.dumps(ok(with_fix="a.diff")) + "\n")
+    r = tables_tool(root, "append", "measurements", tmp_path / "fix-only.jsonl")
+    assert r.returncode == 1 and "no baseline for 31760/Gaussian" in r.stdout
+    assert read_jsonl(root / "measurements.jsonl") == []
+
+
+def test_lines_are_split_on_newline_only(tmp_path):
+    root = make_catalogue(tmp_path / "cat", [RUN], [], [31760])
+    # U+2028, U+2029, U+0085 and the like are line breaks for str.splitlines(), not for JSON lines.
+    odd = dict(line(), detail="gave a\u2028b\u2029c\x85d\x1ce, expected f")
+    (tmp_path / "m.jsonl").write_text(json.dumps(odd, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert tables_tool(root, "append", "measurements", tmp_path / "m.jsonl").returncode == 0
+    assert "\u2028" in (root / "measurements.jsonl").read_text(encoding="utf-8")
+    assert read_jsonl(root / "measurements.jsonl") == [odd]
+    assert validate(root) == []
+    # Appending to a file whose last line has no newline starts a new line.
+    (root / "measurements.jsonl").write_text(json.dumps(odd, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "m2.jsonl").write_text(json.dumps(ok()) + "\n")
+    assert tables_tool(root, "append", "measurements", tmp_path / "m2.jsonl").returncode == 0
+    assert read_jsonl(root / "measurements.jsonl") == [odd, ok()]

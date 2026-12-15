@@ -11,12 +11,13 @@ With --base (the target branch, e.g. origin/main):
 Without --base every entry is checked against every line.
 
 For each changed entry, SymPy is checked out at its run's sympy_commit (one
-blobless clone in --work, shared by all entries), tools/verify.py measures
-the entry, and the (check, with_fix, result) of the "check" job lines added
-for that run are compared with what was measured. A different result fails;
-a different kind or detail is only reported, since timings vary. A missing
-line fails too: every check needs a baseline line, and every fix that
-changes a check's result needs a with-fix line.
+blobless clone in --work, shared by all entries) and tools/verify.py checks
+the entry; its problems fail. When the pull request also adds "check" job
+lines for that run (it need not: they may be appended later), their (check,
+with_fix, result) are compared with what was measured. A different result
+fails; a different kind or detail is only reported, since timings vary. A
+missing line fails too: every check needs a baseline line, and every fix
+that changes a check's result needs a with-fix line.
 
 Exit status 0 when everything matches, 1 otherwise.
 """
@@ -42,10 +43,10 @@ def git(*args, cwd=None):
 
 def lines_at(root, rev, name):
     """The JSON lines of `name` at revision `rev` (empty if the file is not there)."""
-    r = subprocess.run(["git", "show", f"{rev}:{name}"], cwd=root, capture_output=True, text=True)
+    r = subprocess.run(["git", "show", f"{rev}:{name}"], cwd=root, capture_output=True, encoding="utf-8")
     if r.returncode:
         return []
-    return [json.loads(line) for line in r.stdout.splitlines()]
+    return [json.loads(line) for line in r.stdout.split("\n") if line]
 
 
 def changed_issues(root, base):
@@ -135,8 +136,10 @@ def check(root, base=None, work=None, url=SYMPY_URL, timeout=DEFAULT_TIMEOUT, lo
         problems, measured, _ = verify(root / "entries" / str(issue), sympy, run, commit=commit, timeout=timeout,
                                        log=log)
         failures += [f"entries/{issue}/: {p}" for p in problems]
-        if not problems:
-            published = [m for m in added if m["job"] == "check" and m["run"] == run]
+        published = [m for m in added if m["job"] == "check" and m["run"] == run]
+        if not problems and not published:
+            notes.append(f"entries/{issue}/: no measurement lines added for run {run}; verified only")
+        elif not problems:
             f, n = compare(published, measured)
             failures += [f"entries/{issue}/: {x}" for x in f]
             notes += [f"entries/{issue}/: {x}" for x in n]

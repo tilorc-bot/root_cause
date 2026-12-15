@@ -61,6 +61,25 @@ def test_matching_measurements_pass(pr):
     assert run_check() == ([], [])
 
 
+def test_entry_without_measurement_lines_is_verified_only(pr):
+    _, add_entry, run_check, _ = pr
+    add_entry([])
+    failures, notes = run_check()
+    assert failures == []
+    assert notes == [f"entries/102/: no measurement lines added for run {RUN}; verified only"]
+
+
+def test_entry_without_measurement_lines_must_pass_verify(pr):
+    root, add_entry, run_check, _ = pr
+    add_entry([])
+    (root / "entries" / "102" / "triage.json").write_text('{"verdict": "already-fixed", "reason": "r"}')
+    shutil.rmtree(root / "entries" / "102" / "fixes")
+    for name in ("report.md", "cause.json"):
+        (root / "entries" / "102" / name).unlink()
+    commit_all(root, "make 102 already-fixed")
+    assert run_check()[0] == ["entries/102/: verdict is already-fixed but 3 check(s) print BUG on the clean tree"]
+
+
 def test_no_entries_changed_passes(pr):
     root, _, run_check, _ = pr
     (root / "README.md").write_text("x")

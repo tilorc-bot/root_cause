@@ -113,7 +113,8 @@ def test_broken_script_and_fix_that_breaks_it(entry, sympy_tree):
     (e / "fixes" / "combined.diff").write_text(
         (e / "fixes" / "combined.diff").read_text().replace("+    return a + b", "+    return a +"))
     problems = verify(e, sympy_tree, "110-20261215-120000", commit="f" * 40, log=quiet)[0]
-    assert len(problems) == 1 and problems[0].startswith("with combined.diff: broken:")
+    assert problems == ["with combined.diff: broken: no checks printed", "with combined.diff: broken: exit status 99: "
+                        "the script raised an uncaught exception (traceback on stderr)"]
     (e / "repro.py").write_text((e / "repro.py").read_text().replace(
         'CHECKS = [', 'import sympy.adding\nCHECKS = [("new", lambda: 1, 1)] if "return a + b" in '
         'open(sympy.adding.__file__).read() else []\nCHECKS += ['))

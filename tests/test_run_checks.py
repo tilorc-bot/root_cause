@@ -97,6 +97,8 @@ def test_script_runs_in_an_empty_folder_with_the_tree_on_the_path(tmp_path, symp
     script = tmp_path / "repro.py"
     script.write_text("import os, sys, sympy\n"
                       "ok = os.listdir('.') == [] and sympy.__file__.startswith(os.environ['PYTHONPATH'])\n"
+                      f"ok = ok and sys.argv == [{str(script)!r}] and __file__ == {str(script)!r}\n"
+                      "ok = ok and __name__ == '__main__'\n"
                       "print('OK [env]' if ok else f'BUG [env] wrong-result: {os.listdir()} {sympy.__file__}')\n"
                       "sys.exit(0 if ok else 1)\n")
     # A sympy.py next to the script must not be imported instead of the tree.
@@ -105,13 +107,57 @@ def test_script_runs_in_an_empty_folder_with_the_tree_on_the_path(tmp_path, symp
     assert result["status"] == "ran" and results(result) == {"env": ("ok", None)}, result
 
 
+def test_script_that_raises_after_a_bug_line_is_broken(tmp_path, sympy_tree):
+    script = tmp_path / "repro.py"
+    script.write_text("print('BUG [a] wrong-result: gave 1, expected 2')\nraise RuntimeError('oops')\n")
+    result = run_checks(script, sympy_tree)
+    assert result["status"] == "broken" and result["exit_code"] == 99
+    assert result["problems"] == ["exit status 99: the script raised an uncaught exception (traceback on stderr)"]
+    assert "RuntimeError: oops" in result["stderr"]
+    # SystemExit passes through unchanged.
+    script.write_text("print('BUG [a] wrong-result: gave 1, expected 2')\nraise SystemExit(1)\n")
+    assert run_checks(script, sympy_tree)["status"] == "ran"
+    script.write_text("import sys\nprint('OK [a]')\nsys.exit(3)\n")
+    assert run_checks(script, sympy_tree)["problems"] == ["exit status 3 (must be 0 or 1)"]
+
+
+def test_tree_must_contain_sympy(tmp_path, sympy_tree):
+    empty = tmp_path / "not-sympy"
+    empty.mkdir()
+    result = run_checks(REPRO, empty)
+    assert result["status"] == "broken" and result["checks"] == []
+    assert result["problems"] == [f"{empty} is not a SymPy source tree (no sympy/__init__.py)"]
+    assert run_checks(REPRO, empty, [FIXES / "add.diff"])["status"] == "broken"
+    run = run_tool(TOOLS / "run_checks.py", REPRO, "--sympy", empty)
+    assert run.returncode == 2 and "not a SymPy source tree" in run.stdout
+    # A fix that deletes sympy/__init__.py leaves no SymPy to run against.
+    delete = tmp_path / "delete.diff"
+    text = (sympy_tree / "sympy" / "__init__.py").read_text().splitlines()
+    delete.write_text("diff --git a/sympy/__init__.py b/sympy/__init__.py\ndeleted file mode 100644\n"
+                      f"--- a/sympy/__init__.py\n+++ /dev/null\n@@ -1,{len(text)} +0,0 @@\n"
+                      + "".join(f"-{t}\n" for t in text))
+    result = run_checks(REPRO, sympy_tree, [delete])
+    assert result["status"] == "broken"
+    assert result["problems"] == ["with the fixes applied, the tree has no sympy/__init__.py"]
+
+
+def test_fixes_need_git(monkeypatch, sympy_tree):
+    import run_checks as module
+    monkeypatch.setattr(module.shutil, "which", lambda name: None)
+    result = run_checks(REPRO, sympy_tree, [FIXES / "add.diff"])
+    assert result["status"] == "fix-does-not-apply"
+    assert result["problems"] == ["git is needed to apply fixes; it is not on PATH"]
+
+
 def test_broken_script(tmp_path, sympy_tree):
     script = tmp_path / "repro.py"
     script.write_text("print('OK [a]')\nraise RuntimeError('oops')\n")
     result = run_checks(script, sympy_tree)
-    assert result["status"] == "broken" and result["exit_code"] == 1
-    assert result["problems"] == ["exit status 1 but only OK lines printed"]
+    assert result["status"] == "broken" and result["exit_code"] == 99
     assert "RuntimeError: oops" in result["stderr"]
+    script.write_text("print('OK [a]')\nraise SystemExit(1)\n")
+    result = run_checks(script, sympy_tree)
+    assert result["problems"] == ["exit status 1 but only OK lines printed"]
 
 
 def test_hard_timeout_kills_the_process_group(tmp_path, sympy_tree):
