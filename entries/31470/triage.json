@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, vector_integrate(C.k, region) gives 1 and -1 for the two parameter orders on the unit square, but gives -1/2 for both orders on the triangle with y <= 1-x and +1/2 for both with x <= 1-y. The vector integration guide and the discussion in #19320 identify the declared parameter order as the orientation convention, consistent with merged PR #20044. For r = (x, y, 0), r_x cross r_y = k, so either description of the same triangle of area 1/2 must give +1/2 for (x, y) and -1/2 for (y, x)."
+}
