@@ -1,0 +1,78 @@
+Reject zero mass before normalizing a finite conditional distribution
+
+Share the finite-space implementation with single finite variables after
+their symbolic-size check. Reject a known zero normalizer even when no
+outcome survives the filter. Leave undecidable weights symbolic.
+This does not cover false Boolean conditions or infinite discrete spaces.
+
+diff --git a/sympy/stats/frv.py b/sympy/stats/frv.py
+index 7387f6769b..abbdb967f6 100644
+--- a/sympy/stats/frv.py
++++ b/sympy/stats/frv.py
+@@ -343,6 +343,8 @@ def probability(self, condition):
+     def conditional_space(self, condition):
+         domain = self.where(condition)
+         prob = self.probability(condition)
++        if prob.is_zero:
++            raise ValueError("Cannot condition on an event of probability zero.")
+         density = {key: val / prob
+                 for key, val in self._density.items() if domain._test(key)}
+         return FinitePSpace(domain, density)
+@@ -475,11 +477,7 @@ def conditional_space(self, condition):
+             #TODO: Implement the mechanism for handling queries for symbolic sized distributions.
+             raise NotImplementedError("Conditional space is not supported "
+             "for random variables with symbolic sized distributions.")
+-        domain = self.where(condition)
+-        prob = self.probability(condition)
+-        density = {key: val / prob
+-                for key, val in self._density.items() if domain._test(key)}
+-        return FinitePSpace(domain, density)
++        return super().conditional_space(condition)
+ 
+ 
+ class ProductFinitePSpace(IndependentProductPSpace, FinitePSpace):
+diff --git a/sympy/stats/tests/test_finite_rv.py b/sympy/stats/tests/test_finite_rv.py
+index 6d5fc26654..e00fb7e26f 100644
+--- a/sympy/stats/tests/test_finite_rv.py
++++ b/sympy/stats/tests/test_finite_rv.py
+@@ -21,7 +21,7 @@
+ from sympy.matrices import Matrix
+ from sympy.stats import (DiscreteUniform, Die, Bernoulli, Coin, Binomial, BetaBinomial,
+                          Hypergeometric, Rademacher, IdealSoliton, RobustSoliton, P, E, variance,
+-                         covariance, skewness, density, where, FiniteRV, pspace, cdf,
++                         covariance, skewness, density, given, where, FiniteRV, pspace, cdf,
+                          correlation, moment, cmoment, smoment, characteristic_function,
+                          moment_generating_function, quantile,  kurtosis, median, coskewness)
+ from sympy.stats.frv_types import DieDistribution, BinomialDistribution, \
+@@ -164,6 +164,21 @@ def test_given():
+     assert where(X > 2, X > 5).as_boolean() == Eq(X.symbol, 6)
+ 
+ 
++def test_zero_probability_condition():
++    X, Y = Die('X', 6), Die('Y', 6)
++    raises(ValueError, lambda: given(X, X > 6))
++    raises(ValueError, lambda: P(X > 3, X > 6))
++    raises(ValueError, lambda: E(X + 10, X > 6))
++    raises(ValueError, lambda: variance(X, X > 6))
++    raises(ValueError, lambda: given(X, X + Y > 12))
++    assert P(X > 6, X > 5) == 0
++
++    B = Bernoulli('B', 0)
++    raises(ValueError, lambda: given(B, B > 0))
++    C = Bernoulli('C', Symbol('p'))
++    assert E(C, C > 0) == 1
++
++
+ def test_domains():
+     X, Y = Die('x', 6), Die('y', 6)
+     x, y = X.symbol, Y.symbol
+diff --git a/sympy/stats/tests/test_stochastic_process.py b/sympy/stats/tests/test_stochastic_process.py
+--- a/sympy/stats/tests/test_stochastic_process.py
++++ b/sympy/stats/tests/test_stochastic_process.py
+@@ -516,5 +516,5 @@
+     assert P(Eq(B[2], 1), B[2] > 0) == 1.0
+     assert P(Eq(B[5], 3)) == 0
+-    assert P(Eq(B[1], 1), B[1] < 0) == 0
++    raises(ValueError, lambda: P(Eq(B[1], 1), B[1] < 0))
+     assert P(B[2] > 0, Eq(B[2], 1)) == 1
+     assert P(B[2] < 0, Eq(B[2], 1)) == 0
