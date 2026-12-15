@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "Issue #30864 proposes limiting first-time contributors to one open pull request and having sympy-bot close pull requests based on activity in other repositories. A project member reports setting a limit of 10 open pull requests for contributors with fewer than three merged pull requests. The discussion concerns repository moderation and describes no malfunction in SymPy."
+}
