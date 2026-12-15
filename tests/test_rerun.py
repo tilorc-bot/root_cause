@@ -3,8 +3,10 @@ import subprocess
 import sys
 
 from catalogue import empty_catalogue, fix_mul, new_sympy, publish, quiet, run_id
-from conftest import TOOLS
+import pytest
+from conftest import TOOLS, commit_all
 
+from commit_log import record
 from rerun import rerun
 from tables import lines_to_append, measurement_problems, read_jsonl, validate
 
@@ -60,20 +62,34 @@ def test_script_that_no_longer_completes(tmp_path):
                                ("102/mul 2 3", "bug", "timeout"), ("102/mul 0 3", "bug", "timeout")]
 
 
-def test_lines_are_for_the_current_run(tmp_path):
+def test_lines_are_for_the_current_run_once_it_is_published(tmp_path):
     root, sympy, c1 = setup(tmp_path, (102,))
-    # Issue 102 is triaged again; its new entry has one check, and no measurement yet.
+    # Issue 102 is triaged again; its new entry has one check, and its publication lines are not there yet.
     (root / "entries" / "102" / "repro.py").write_text("print('OK [only]')\n")
     with open(root / "runs.jsonl", "a") as f:
         f.write(json.dumps(dict(json.loads((root / "runs.jsonl").read_text().splitlines()[0]),
                                 id=run_id(102, 1))) + "\n")
-    lines = rerun(root, sympy, c1, "2026-12-16", issues=[102], log=quiet)
-    assert [(m["check"], m["run"]) for m in lines] == [("102/only", run_id(102, 1))]
-    # A script that does not complete, with no known checks for the current run, records nothing.
-    (root / "entries" / "102" / "repro.py").write_text("raise SystemExit(5)\n")
     messages = []
     assert rerun(root, sympy, c1, "2026-12-16", issues=[102], log=messages.append) == []
-    assert "0 known check(s)" in messages[0]
+    assert messages == [f"102: run {run_id(102, 1)} has no publication lines in measurements.jsonl yet; skipped"]
+    # The publisher appends them; now the run is measured, and its lines are for the current run.
+    record(root, [{"commit": c1, "date": "2026-12-15", "job": "check", "check": "102/only", "run": run_id(102, 1),
+                   "result": "ok"}])
+    lines = rerun(root, sympy, c1, "2026-12-16", issues=[102], log=quiet)
+    assert [(m["check"], m["run"]) for m in lines] == [("102/only", run_id(102, 1))]
+
+
+def test_nothing_is_measured_when_sympy_does_not_import(tmp_path):
+    root, sympy, c1 = setup(tmp_path)
+    (sympy / "sympy" / "__init__.py").write_text("raise ImportError('SymPy could not determine its version')\n")
+    commit_all(sympy, "break the import")
+    with pytest.raises(RuntimeError, match="import sympy fails against .*could not determine its version"):
+        rerun(root, sympy, c1, "2026-12-16", log=quiet)
+    before = (root / "measurements.jsonl").read_text()
+    run = subprocess.run([sys.executable, str(TOOLS / "rerun.py"), "--root", str(root), "--sympy", str(sympy),
+                          "--write"], capture_output=True, text=True)
+    assert run.returncode == 1 and run.stdout == "" and "nothing was measured" in run.stderr
+    assert (root / "measurements.jsonl").read_text() == before
 
 
 def test_command_line(tmp_path):

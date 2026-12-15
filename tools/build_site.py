@@ -154,11 +154,23 @@ def duration(seconds):
     return f"{minutes} min {s} s" if minutes else f"{s} s"
 
 
+TOKEN_PARTS = (("input_tokens", "cached_input_tokens", "cached"),
+               ("output_tokens", "reasoning_output_tokens", "reasoning"))
+
+
 def tokens(counts):
+    """The named counts, without a total: cached input is part of input, reasoning part of output."""
     if not counts:
         return "not recorded"
-    parts = ", ".join(f"{e(k)} {v:,}" for k, v in counts.items())
-    return f"{sum(counts.values()):,} ({parts})"
+    counts, parts = dict(counts), []
+    for whole, part, label in TOKEN_PARTS:
+        if whole in counts:
+            text = f"{whole.split('_')[0]} {counts.pop(whole):,}"
+            if part in counts:
+                text += f" (of which {label} {counts.pop(part):,})"
+            parts.append(text)
+    parts += [f"{e(k)} {v:,}" for k, v in counts.items()]
+    return ", ".join(parts)
 
 
 class Catalogue:
@@ -182,12 +194,25 @@ class Catalogue:
         for line in self.log:
             if "with_fix" not in line and line["run"] in current:
                 self.history.setdefault(line["check"], []).append(line)
-        # The last with-fix line for each (check, run, fix, fix run), between current runs.
-        last = {}
+        # The last with-fix line for each (check, run, fix, fix run), between current runs, and the
+        # baseline result it was measured against (the last baseline line before it in the log).
+        last, baseline, self.base_result = {}, {}, {}
         for line in self.log:
-            if "with_fix" in line and line["run"] in current and line["fix_run"] in current:
-                last[line["check"], line["run"], line["with_fix"], line["fix_run"]] = line
+            if "with_fix" not in line:
+                baseline[line["check"], line["run"]] = line["result"]
+            elif line["run"] in current and line["fix_run"] in current:
+                key = line["check"], line["run"], line["with_fix"], line["fix_run"]
+                last[key] = line
+                self.base_result[key] = baseline.get((line["check"], line["run"]))
         self.fix_effects = list(last.values())
+
+    def effect(self, line):
+        """What a with-fix line says the fix does: "pass" (BUG to OK), "fail" (OK to BUG) or
+        "changed" (BUG to BUG of another kind)."""
+        if line["result"] == "ok":
+            return "pass"
+        key = line["check"], line["run"], line["with_fix"], line["fix_run"]
+        return "fail" if self.base_result.get(key) == "ok" else "changed"
 
     def read_entry(self, folder):
         entry = {"issue": int(folder.name), "triage": json.loads((folder / "triage.json").read_text("utf-8")),
@@ -305,15 +330,16 @@ class Site:
             lines = c.now_passing(issue)
             if lines:
                 total = len(c.checks(issue))
-                groups.append((len(lines) != total, issue, lines, total))
+                passing = total - len(c.failing(issue))
+                groups.append((passing != total, issue, lines, passing, total))
         body = ("<p>Checks that printed BUG when their entry was published and print OK in their latest run on "
                 "SymPy master, by issue, with the commit at which the change was first measured. Issues where "
                 "every check now passes come first.</p>\n")
         if not groups:
             body += "<p>None yet.</p>\n"
-        for partial, issue, lines, total in sorted(groups):
+        for partial, issue, lines, passing, total in sorted(groups):
             heading = f"Issue {issue}" + (f": {self.title(issue)}" if self.title(issue) else "")
-            body += (f'<h3 id="i{issue}">{self.link(issue, heading)}</h3>\n<p>{len(lines)} of {total} checks now '
+            body += (f'<h3 id="i{issue}">{self.link(issue, heading)}</h3>\n<p>{passing} of {total} checks now '
                      f"pass{' (all)' if not partial else ''}. Verdict: {e(c.verdict(issue))}.</p>\n")
             body += table(["Check", "Passing since", "Date"],
                           [[e(line["check"].split("/", 1)[1]), commit_link(line["commit"]), day(line["date"])]
@@ -416,14 +442,15 @@ class Site:
                 body += f'<h3 id="fix-{e(name)}"><code>{e(name)}</code></h3>\n'
                 description = fix_description(text)
                 body += f'<p class="description">{e(description)}</p>\n' if description else ""
-                for result, verb in (("ok", "Makes pass"), ("bug", "Makes fail")):
-                    lines = [m for m in c.fix_effects if m["with_fix"] == full and m["result"] == result]
+                for effect, verb in (("pass", "Makes pass"), ("fail", "Makes fail (OK without it)"),
+                                     ("changed", "Fails differently with this fix")):
+                    lines = [m for m in c.fix_effects if m["with_fix"] == full and c.effect(m) == effect]
                     if lines:
                         items = ", ".join(
                             e(m["check"].split("/", 1)[1]) if m["check"].startswith(f"{issue}/") else
                             f'{self.link(int(m["check"].split("/")[0]), m["check"])}' for m in lines)
                         body += f"<p>{verb}: {items}.</p>\n"
-                    elif result == "ok":
+                    elif effect == "pass":
                         body += "<p>Makes pass: no check measured.</p>\n"
                 body += f"<details><summary>The diff</summary>\n<pre><code>{e(text)}</code></pre>\n</details>\n"
         if run:

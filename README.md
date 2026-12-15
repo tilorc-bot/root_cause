@@ -67,7 +67,8 @@ per check on stdout, and nothing else:
     BUG [name] kind: detail
 
 `kind` is `wrong-result`, `exception` or `timeout`; `detail` is the rest of
-the line and is not empty. The exit status is 0 when every line is OK and 1
+the line and is not empty. A detail longer than 500 characters is kept as its
+first 497 characters and `...` (it is not a contract violation). The exit status is 0 when every line is OK and 1
 when at least one is BUG; anything else means the script is broken. A name
 has 1 to 60 characters, no `]`, `/` or newline, and is unique in the script.
 There is at least one check.
@@ -177,6 +178,10 @@ then work over the whole catalogue. They use no model and no secret.
 - **site**: builds the site below and deploys it to GitHub Pages, on every
   push to main and at the end of the two jobs above.
 
+Both jobs first check that SymPy imports from the tree they measure, and
+stop without writing anything when it does not. An entry with a script is
+re-run and cross-checked only once its own publication lines are in the log.
+
 The scripts and fixes are untrusted code: they run in a job whose token can
 only read and is never in their environment. A separate job takes the
 measured lines as data and appends them. The two jobs that write to
@@ -209,7 +214,7 @@ The tools:
 Runs the scripts on the SymPy checkout at PATH and prints the baseline lines
 (job `rerun`); with `--write`, appends those the rules select.
 
-    python tools/cross_check.py --sympy PATH --out DIR [--jobs J] [--budget-minutes 300]
+    python tools/cross_check.py --sympy PATH --out DIR [--jobs J] [--budget-minutes 240]
 
 Cross-checks the runs not yet in `state.json`, one at a time, and writes the
 lines of each to `DIR/<NNN>-<run>.jsonl`. It changes nothing in the

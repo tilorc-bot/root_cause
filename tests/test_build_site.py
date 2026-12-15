@@ -1,13 +1,14 @@
 import json
 import re
+import shutil
 import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
-from catalogue import build
-from conftest import TOOLS
+from catalogue import build, run_id, run_line
+from conftest import FIXTURES, TOOLS
 
 import build_site
 from build_site import Catalogue, Site, render_markdown
@@ -133,7 +134,8 @@ def test_now_passing(site):
     page = text(read(out, "now-passing.html"))
     # 109 passes completely, so it comes before 102 (2 of 4).
     assert page.index("Issue 109") < page.index("Issue 102") < page.index("Already fixed when triaged")
-    assert "1 of 1 checks now pass (all)" in page and "2 of 4 checks now pass." in page
+    # 102: add 2 3 still fails; mul 2 3 and mul 0 3 changed to OK, and add 0 0 always passed.
+    assert "1 of 1 checks now pass (all)" in page and "3 of 4 checks now pass." in page
     assert f"mul 2 3 {c2[:10]} 2026-12-16" in page and "add 2 3" not in page
     assert "Issue 103" in page.split("Already fixed when triaged")[1]
 
@@ -176,7 +178,8 @@ def test_entry_page(site):
     assert "Makes pass: add 2 3, 120/add 1 1 ." in page
     assert "Makes pass: mul 2 3, mul 0 3, 109/mul 0 3 ." in page
     assert html.count("<details>") == 3 and "-    return a - b" in html
-    assert "triage gpt-test high triage-v1 4 min 39 s 12,345 (input 10,000, output 2,345)" in page
+    assert ("triage gpt-test high triage-v1 4 min 39 s input 10,000 (of which cached 8,000), "
+            "output 2,345 (of which reasoning 1,000)") in page
     assert "cause gpt-test high cause-v1 not recorded not recorded" in page
     assert f"2026-12-16 {c2[:10]} rerun mul 2 3 OK" in page
     assert "Checks" not in text(read(out, "101.html"))
@@ -201,3 +204,26 @@ def test_empty_catalogue_and_command_line(tmp_path):
 def test_repository_site_builds(tmp_path):
     Site(Catalogue(Path(build_site.ROOT)), tmp_path / "site").build()
     assert (tmp_path / "site" / "index.html").is_file()
+
+
+def test_what_a_fix_does_to_other_checks(tmp_path):
+    """A with-fix BUG line is "makes fail" only when the check passed without the fix."""
+    root = tmp_path / "cat"
+    for issue in (102, 120):
+        shutil.copytree(FIXTURES / str(issue), root / "entries" / str(issue))
+    c = "c" * 40
+    (root / "runs.jsonl").write_text("".join(json.dumps(run_line(i, c)) + "\n" for i in (102, 120)))
+    base = {"commit": c, "date": "2026-12-16", "job": "cross-check", "run": run_id(102)}
+    fix = {"with_fix": "120/add-sign.diff", "fix_run": run_id(120)}
+    log = [dict(base, check="102/add 2 3", result="bug", kind="wrong-result", detail="gave -1"),
+           dict(base, check="102/add 0 0", result="ok"),
+           dict(base, check="102/mul 2 3", result="bug", kind="wrong-result", detail="gave 5"),
+           dict(base, check="102/add 2 3", **fix, result="bug", kind="exception", detail="E"),
+           dict(base, check="102/add 0 0", **fix, result="bug", kind="wrong-result", detail="gave 7"),
+           dict(base, check="102/mul 2 3", **fix, result="ok")]
+    (root / "measurements.jsonl").write_text("".join(json.dumps(m) + "\n" for m in log))
+    Site(Catalogue(root), tmp_path / "site").build()
+    page = text(read(tmp_path / "site", "120.html"))
+    assert "Makes pass: 102/mul 2 3 ." in page
+    assert "Makes fail (OK without it): 102/add 0 0 ." in page
+    assert "Fails differently with this fix: 102/add 2 3 ." in page

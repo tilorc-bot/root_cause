@@ -30,7 +30,8 @@ def run_id(issue, n=0):
 def run_line(issue, sympy_commit, n=0, date="2026-12-15"):
     return {"id": run_id(issue, n), "issue": issue, "format": 1,
             "steps": {"triage": {"model": "gpt-test", "effort": "high", "prompt": "triage-v1", "seconds": 279.1,
-                                 "tokens": {"input": 10000, "output": 2345}},
+                                 "tokens": {"input_tokens": 10000, "cached_input_tokens": 8000,
+                                            "output_tokens": 2345, "reasoning_output_tokens": 1000}},
                       "cause": {"model": "gpt-test", "effort": "high", "prompt": "cause-v1", "seconds": None,
                                 "tokens": None}},
             "codex": "codex-cli 1.0", "image": None, "python": None, "pipeline_commit": None,

@@ -22,7 +22,8 @@ The script contract: one line per check on stdout and nothing else,
     BUG [name] kind: detail
 
 with kind one of wrong-result, exception, timeout; exit status 0 when every
-line is OK, 1 when at least one is BUG. Names are 1 to 60 characters with no
+line is OK, 1 when at least one is BUG. A detail longer than 500 characters
+is cut to its first 497 and "...". Names are 1 to 60 characters with no
 ']', '/' or newline, unique within the script; at least one check.
 
 Result status: ran, broken (output or exit status breaks the contract, the
@@ -51,6 +52,7 @@ NAME = r"([^\]/\n]{1,60})"
 OK_LINE = re.compile(rf"OK \[{NAME}\]\Z")
 BUG_LINE = re.compile(rf"BUG \[{NAME}\] ({'|'.join(KINDS)}): (.*\S.*)\Z")
 DEFAULT_TIMEOUT = 120
+MAX_DETAIL = 500  # a longer detail is cut to its first 497 characters and "..."
 RAISED = 99  # exit status of the wrapper when the script raises an uncaught exception
 # Runs the script as __main__ (argv[0] and __file__ are its path). SystemExit
 # passes through unchanged; any other uncaught exception prints its traceback
@@ -79,7 +81,10 @@ def parse_output(stdout, exit_code):
         if ok:
             check = {"name": ok.group(1), "result": "ok", "kind": None, "detail": None}
         elif bug:
-            check = {"name": bug.group(1), "result": "bug", "kind": bug.group(2), "detail": bug.group(3)}
+            detail = bug.group(3)
+            if len(detail) > MAX_DETAIL:
+                detail = detail[:MAX_DETAIL - 3] + "..."
+            check = {"name": bug.group(1), "result": "bug", "kind": bug.group(2), "detail": detail}
         else:
             problems.append(f"stdout line {n} does not follow the contract: {line[:200]!r}")
             continue

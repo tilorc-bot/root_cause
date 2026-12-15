@@ -45,24 +45,30 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install mpmath
+      # Full history and tags (blobless): SymPy takes its version from git, and fails to import
+      # from a shallow clone.
       - name: Clone SymPy master
-        run: git clone --quiet --depth 1 https://github.com/sympy/sympy.git "$RUNNER_TEMP/sympy"
+        run: git clone --quiet --filter=blob:none https://github.com/sympy/sympy.git "$RUNNER_TEMP/sympy"
+      # The tool stops itself after 240 minutes, keeping the runs it finished. Should the step
+      # still be killed, the files of the finished runs are uploaded and recorded all the same.
       - name: Cross-check (untrusted code, no token)
+        timeout-minutes: 320
         run: |
           python tools/cross_check.py --sympy "$RUNNER_TEMP/sympy" --out "$RUNNER_TEMP/batches" \
-            --jobs 4 --budget-minutes 300
+            --jobs 4 --budget-minutes 240
       - id: count
-        run: echo "runs=$(find "$RUNNER_TEMP/batches" -name '*.jsonl' | wc -l)" >> "$GITHUB_OUTPUT"
-      - if: steps.count.outputs.runs != '0'
+        if: always()
+        run: echo "runs=$(find "$RUNNER_TEMP/batches" -name '*.jsonl' 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+      - if: always() && steps.count.outputs.runs != '0'
         uses: actions/upload-artifact@v7
         with:
           name: batches
-          path: ${{ runner.temp }}/batches
+          path: ${{ runner.temp }}/batches/*.jsonl
           retention-days: 7
 
   record:
     needs: measure
-    if: needs.measure.outputs.runs != '0'
+    if: ${{ !cancelled() && needs.measure.outputs.runs != '' && needs.measure.outputs.runs != '0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

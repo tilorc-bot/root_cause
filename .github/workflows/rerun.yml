@@ -60,8 +60,10 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install mpmath
+      # Full history and tags (blobless): SymPy takes its version from git, and fails to import
+      # from a shallow clone.
       - name: Clone SymPy master
-        run: git clone --quiet --depth 1 https://github.com/sympy/sympy.git "$RUNNER_TEMP/sympy"
+        run: git clone --quiet --filter=blob:none https://github.com/sympy/sympy.git "$RUNNER_TEMP/sympy"
       - name: Run the scripts (untrusted code, no token)
         run: |
           mkdir "$RUNNER_TEMP/out"

@@ -3,12 +3,16 @@
 
     python rerun.py --sympy PATH [--entries N ...] [--jobs J] [--write] [--root DIR]
 
+First, `import sympy` must work against PATH, run the way the scripts are
+run; when it does not, the tool stops with exit status 1 and writes nothing.
+
 For every entry that has a repro.py (or only the issues given), runs it on
 the clean tree at PATH, up to J scripts at a time (default 1), and prints a
 baseline line (job "rerun") for each check on stdout, as JSON lines: on the
 commit of PATH (git rev-parse HEAD), dated today (UTC), for the entry's
-current run (the last line for its issue in runs.jsonl). Progress goes to
-stderr.
+current run (the last line for its issue in runs.jsonl). A run is measured
+only once its own publication lines (job "check") are in measurements.jsonl.
+Progress goes to stderr.
 
 When a script no longer completes, the checks known from the entry's last
 baseline lines are recorded as failing:
@@ -29,6 +33,7 @@ import datetime
 import json
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -49,6 +54,26 @@ def sympy_commit(sympy):
     return r.stdout.strip()
 
 
+def preflight(sympy, timeout=DEFAULT_TIMEOUT):
+    """Raise RuntimeError unless `import sympy` works against the tree, run as the scripts are run."""
+    with tempfile.TemporaryDirectory(prefix="preflight-") as tmp:
+        script = Path(tmp) / "preflight.py"
+        script.write_text("import sympy\nprint('OK [import sympy]')\n")
+        result = run_in_tree(script, sympy, timeout)
+    if result["status"] != "ran" or result["checks"][0]["result"] != "ok":
+        last = result["stderr"].strip().splitlines()[-1:] or result["problems"][:1]
+        raise RuntimeError(f"import sympy fails against {sympy} ({result['status']}): {' '.join(last)}; "
+                           "nothing was measured")
+
+
+def published(root, runs, measurements):
+    """The current runs these jobs may measure: at once when the entry has no repro.py,
+    else once the log has a baseline line of job "check" for the run (its publication lines)."""
+    checked = {m["run"] for m in measurements if m["job"] == "check" and "with_fix" not in m}
+    return {run for issue, run in current_runs(runs).items()
+            if run in checked or not (Path(root) / "entries" / str(issue) / "repro.py").is_file()}
+
+
 def not_completed(result, timeout):
     """The (kind, detail) to record for every known check of a script that did not complete."""
     if result["status"] == "hard-timeout":
@@ -57,12 +82,17 @@ def not_completed(result, timeout):
 
 
 def rerun(root, sympy, commit, date, issues=None, jobs=1, timeout=DEFAULT_TIMEOUT, log=stderr):
-    """Run the scripts of the entries (all with a repro.py, or `issues`) on `sympy`. Return the baseline lines."""
+    """Run the scripts of the entries (all with a repro.py, or `issues`) on `sympy`. Return the baseline lines.
+
+    Raises RuntimeError, before measuring anything, when SymPy cannot be imported from `sympy`."""
     root = Path(root)
+    preflight(sympy, timeout)
     runs = read_jsonl(root / "runs.jsonl")
+    measurements = read_jsonl(root / "measurements.jsonl")
     current = current_runs(runs)
+    ready = published(root, runs, measurements)
     known = {}  # run id -> names of the checks with a baseline line, from the log
-    for check, line in baseline_status(read_jsonl(root / "measurements.jsonl"), runs).items():
+    for check, line in baseline_status(measurements, runs).items():
         known.setdefault(line["run"], []).append(check)
     if issues is None:
         issues = sorted(int(p.parent.name) for p in (root / "entries").glob("*/repro.py") if p.parent.name.isdigit())
@@ -73,6 +103,8 @@ def rerun(root, sympy, commit, date, issues=None, jobs=1, timeout=DEFAULT_TIMEOU
             log(f"{issue}: no repro.py; skipped")
         elif issue not in current:
             log(f"{issue}: no run in runs.jsonl; skipped")
+        elif current[issue] not in ready:
+            log(f"{issue}: run {current[issue]} has no publication lines in measurements.jsonl yet; skipped")
         else:
             todo.append((issue, repro))
     with ThreadPoolExecutor(max(1, jobs)) as pool:
@@ -109,7 +141,11 @@ def main(argv=None):
         print(e, file=sys.stderr)
         return 1
     date = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-    lines = rerun(root, args.sympy, commit, date, args.entries, args.jobs)
+    try:
+        lines = rerun(root, args.sympy, commit, date, args.entries, args.jobs)
+    except RuntimeError as e:
+        print(e, file=sys.stderr)
+        return 1
     sys.stdout.write("".join(json.dumps(line, ensure_ascii=False) + "\n" for line in lines))
     if args.write:
         added = lines_to_append(read_jsonl(root / "measurements.jsonl"), lines)

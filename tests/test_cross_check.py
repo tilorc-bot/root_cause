@@ -1,13 +1,15 @@
-import itertools
 import json
+import shutil
 import subprocess
 import sys
 
+import pytest
 from catalogue import apply_batches, empty_catalogue, fix_mul, new_sympy, publish, quiet, run_id, run_line
-from conftest import TOOLS
+from conftest import FIXTURES, TOOLS, commit_all
 
+import cross_check as cross_check_module
 from cross_check import cross_check, pairs, plan
-from tables import measurement_problems, read_jsonl, read_state, validate
+from tables import append_jsonl, measurement_problems, read_jsonl, read_state, validate
 
 C1 = "1" * 40
 R101, R102, R103, R120 = (run_id(i) for i in (101, 102, 103, 120))
@@ -32,10 +34,13 @@ def with_fix(lines):
 
 def test_plan_new_retriaged_and_dropped_runs():
     runs = [run_line(102, C1), run_line(103, C1), run_line(109, C1), run_line(102, C1, n=1)]
+    ready = {R103, run_id(109), run_id(102, 1)}
     # 102's first run was cross-checked, but 102 was triaged again: its old id is dropped.
-    assert plan(runs, {"cross_checked_runs": [R102, R103]}) == ([R103], [run_id(109), run_id(102, 1)])
-    assert plan(runs, {"cross_checked_runs": []}) == ([], [R103, run_id(109), run_id(102, 1)])
-    assert plan(runs, {"cross_checked_runs": [R103, run_id(109), run_id(102, 1)]})[1] == []
+    assert plan(runs, {"cross_checked_runs": [R102, R103]}, ready) == ([R103], [run_id(109), run_id(102, 1)])
+    assert plan(runs, {"cross_checked_runs": []}, ready) == ([], [R103, run_id(109), run_id(102, 1)])
+    assert plan(runs, {"cross_checked_runs": [R103, run_id(109), run_id(102, 1)]}, ready)[1] == []
+    # A run that is not published yet waits.
+    assert plan(runs, {"cross_checked_runs": [R103]}, ready - {run_id(109)}) == ([R103], [run_id(102, 1)])
 
 
 def test_pairs(tmp_path):
@@ -101,12 +106,24 @@ def test_script_that_does_not_complete_with_the_fix(tmp_path):
                                               ("102/combined.diff", "120/add 1 1", "ok", None)]
 
 
-def test_budget_stop_resume_and_retriage(tmp_path):
+def test_budget_stop_resume_and_retriage(tmp_path, monkeypatch):
     root, sympy, c1 = setup(tmp_path / "a", (101, 102, 103, 120))
-    clock = itertools.count(0, 100).__next__  # every look at the clock is 100 s later
-    written = cross_check(root, sympy, tmp_path / "a" / "out1", c1, "2026-12-17", budget_seconds=250,
-                          log=quiet, clock=clock)
-    assert [run for run, _ in written] == [R101, R102]
+    now = [0]
+    prepare = cross_check_module.prepare_tree
+
+    def slow_prepare(*args):  # each patched tree takes 100 s
+        now[0] += 100
+        return prepare(*args)
+
+    with monkeypatch.context() as m:
+        m.setattr(cross_check_module, "prepare_tree", slow_prepare)
+        messages = []
+        written = cross_check(root, sympy, tmp_path / "a" / "out1", c1, "2026-12-17", budget_seconds=150,
+                              log=messages.append, clock=lambda: now[0])
+    # 103 needs 102's three fixes: the deadline passes before the third, so 103 is discarded.
+    assert [run for run, _ in written] == [R101, R102] and now[0] == 200
+    assert sorted(p.name for p in (tmp_path / "a" / "out1").iterdir()) == [f"001-{R101}.jsonl", f"002-{R102}.jsonl"]
+    assert messages[-1] == "time budget used; 2 run(s) left for the next job (the unfinished one discarded)"
     apply_batches(root, written)
     assert read_state(root)["cross_checked_runs"] == [R101, R102]
     # A cancelled job records nothing; the next job starts again from state.json.
@@ -141,3 +158,28 @@ def test_command_line(tmp_path):
                          text=True)
     assert run.returncode == 0 and run.stdout == "" and "2 run(s) left for the next job" in run.stderr
     assert subprocess.run([*tool[:2], "--help"], capture_output=True).returncode == 0
+
+
+def test_unpublished_run_is_not_used_and_not_listed(tmp_path):
+    root, sympy, c1 = setup(tmp_path, (102,))
+    # 120 is merged, but its publication lines are not in the log yet.
+    shutil.copytree(FIXTURES / "120", root / "entries" / "120")
+    append_jsonl(root / "runs.jsonl", [run_line(120, c1)])
+    messages = []
+    written = cross_check(root, sympy, tmp_path / "out", c1, "2026-12-17", log=messages.append)
+    assert [run for run, _ in written] == [R102] and batch(written[0][1]) == []
+    assert f"waiting for their publication lines: {R120}" in messages
+    apply_batches(root, written)
+    assert read_state(root)["cross_checked_runs"] == [R102]
+
+
+def test_nothing_is_written_when_sympy_does_not_import(tmp_path):
+    root, sympy, c1 = setup(tmp_path, (102, 120))
+    (sympy / "sympy" / "__init__.py").write_text("raise ImportError('shallow clone')\n")
+    commit_all(sympy, "break the import")
+    out = tmp_path / "out"
+    with pytest.raises(RuntimeError, match="import sympy fails"):
+        cross_check(root, sympy, out, c1, "2026-12-17", log=quiet)
+    run = subprocess.run([sys.executable, str(TOOLS / "cross_check.py"), "--root", str(root), "--sympy", str(sympy),
+                          "--out", str(out)], capture_output=True, text=True)
+    assert run.returncode == 1 and "shallow clone" in run.stderr and not out.exists()

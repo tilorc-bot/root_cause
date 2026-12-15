@@ -3,8 +3,10 @@ name: site
 # Builds the site from main (tools/build_site.py) and deploys it to GitHub
 # Pages. Runs on a push to main, by hand, and at the end of the rerun and
 # cross-check workflows, whose pushes (made with the workflow token) do not
-# start other workflows. The deploy is its own job, so that a failure there
-# (for example while Pages is not enabled) fails nothing else.
+# start other workflows. Building and deploying are one job in one
+# concurrency group, so that an older build never deploys after a newer one.
+# The deploy step may fail (for example while Pages is not enabled) without
+# failing anything.
 on:
   push:
     branches: [main]
@@ -15,9 +17,19 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  site:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,20 +54,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
       - id: deploy
+        continue-on-error: true
         uses: actions/deploy-pages@v5
