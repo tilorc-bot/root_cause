@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "Issue #30820 follows up on a discussion in #13961 by proposing that SymPy keep normal term and factor ordering while selectively suppressing evaluation. It gives no specific operation that fails on a nested expression. On master, z + (y + x) and z * (y * x) retained their grouping and input order under evaluate(False), consistent with the Add and Mul docstrings listing flattening and sorting as evaluation steps."
+}
