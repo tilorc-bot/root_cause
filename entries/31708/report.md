@@ -1,10 +1,8 @@
-# Why the printed bounds cannot be reconstructed
+`srepr` spells the constructor of `b = AccumBounds(-1, 1)` as `AccumulationBounds`, its Python class name. Only the alias `AccumBounds` is available after `from sympy import *`. Python raises `NameError` on the printed call. SymPy's string parser instead constructs an undefined function with the same arguments, silently changing the expression.
 
-At SymPy `3de2294ddc`, nine failures come from one mismatch. The object constructed by `AccumBounds(-1, 1)` has the class name `AccumulationBounds`. The fallback in `srepr` uses that name as a callable, but the default import environment exposes the class only as `AccumBounds`. The two remaining failures involve the same fallback and two independently missing names.
+## How the name is chosen
 
-## Printer dispatch and the regression
-
-In `sympy/calculus/accumulationbounds.py` (15, 798) the class and alias are defined separately.
+In `sympy/calculus/accumulationbounds.py` (15, 798) the two names refer to one class.
 
 ```python
 class AccumulationBounds(Expr):
@@ -12,9 +10,9 @@ class AccumulationBounds(Expr):
 AccumBounds = AccumulationBounds
 ```
 
-`sympy/calculus/__init__.py:11` imports `from .accumulationbounds import AccumBounds`. The top-level import and `__all__` in `sympy/__init__.py:239,488` also use that spelling. I executed `from sympy import *` in a fresh dictionary and verified that `env['AccumBounds'] is type(b)` for the bounds above, while `'AccumulationBounds' in env` was false.
+`sympy/__init__.py` imports `AccumBounds` at line 239 and lists it in `__all__` at 488. I built a fresh dictionary with `exec("from sympy import *", public)`. Looking up every key whose value was `type(b)` gave just `['AccumBounds']`.
 
-`srepr` calls `ReprPrinter(settings).doprint(expr)` in `sympy/printing/repr.py:337–339`. After checking for an object hook, `Printer._print` in `sympy/printing/printer.py:341–347` searches the class hierarchy.
+`srepr` in `sympy/printing/repr.py:337–339` calls `ReprPrinter(settings).doprint(expr)`. After checking for the object's printing hook, `Printer._print` in `sympy/printing/printer.py:341–347` searches the class hierarchy.
 
 ```python
 for cls in classes:
@@ -26,7 +24,7 @@ for cls in classes:
 return self.emptyPrinter(expr)
 ```
 
-No hook or matching method handles these bounds. In `sympy/printing/repr.py:41–45`, `ReprPrinter.emptyPrinter` recursively prints the arguments and takes the constructor name directly from the class.
+I checked the method resolution orders of `AccumulationBounds`, `ExprCondPair` and `FourierSeries` on master (`3de2294ddc`). None had a matching printer method, `_sympyrepr` or `__srepr__`. Tracing the recorded script with `sys.settrace` showed all ten failures reaching this branch of `ReprPrinter.emptyPrinter` in `sympy/printing/repr.py:41–45` for the affected object.
 
 ```python
 elif hasattr(expr, "args") and hasattr(expr.args, "__iter__"):
@@ -36,26 +34,20 @@ elif hasattr(expr, "args") and hasattr(expr.args, "__iter__"):
     return expr.__class__.__name__ + '(%s)' % ', '.join(l)
 ```
 
-I traced returns with `sys.setprofile` on clean master. This branch produced `AccumulationBounds(Integer(-1), Integer(1))`. In contrast, `StrPrinter._print_AccumulationBounds` in `sympy/printing/str.py:277–279` explicitly uses the alias.
+The recursive calls preserve the endpoints. The final line uses the class name without checking its binding. `StrPrinter._print_AccumulationBounds` in `sympy/printing/str.py:277–279` explicitly uses the alias.
 
 ```python
 return "AccumBounds(%s, %s)" % (self._print(i.min),
                                 self._print(i.max))
 ```
 
-I ran the same input on both sides of commit `5229f38c85` using a logging `ReprPrinter` subclass. The only source change was the base class and its import. On parent `d6a1438afd`, the bounds inherited from `AtomicExpr` and reached `_print_AtomicExpr` (`return str(expr)`, still at `repr.py:124–125`). Both `eval` and `S` reconstructed the bounds from `AccumBounds(-1, 1)`. With the change to `Expr`, dispatch reached `emptyPrinter`, `eval` raised `NameError` and the result of `S` compared unequal. The ordinary string stayed the same.
+### When the bounds began taking this path
 
-## Why the two readers disagree
+I profiled `srepr(AccumBounds(-1, 1))` on both sides of commit `5229f38c85`. Its only functional change was the base class, from `AtomicExpr` to `Expr`. On its parent `d6a1438afd`, `ReprPrinter._print_AtomicExpr` called `return str(expr)` (also visible on master at `repr.py:124–125`). The output was `AccumBounds(-1, 1)` and both `eval` and `S` reconstructed the bounds. At `5229f38c85` the trace switched to `emptyPrinter`, yielding `AccumulationBounds(Integer(-1), Integer(1))` and both failures. The `str` output stayed the same.
 
-Python looks up the constructor before calling it. The missing binding explains the failed constructor lookup and the `NameError` checks. For strings, `SingletonRegistry.__call__` (`sympy/core/singleton.py:168–171`) calls `sympify`, which invokes `parse_expr` with the standard transformations (`sympy/core/sympify.py:498–507`). In `sympy/parsing/sympy_parser.py`, `parse_expr` initializes its globals at lines 1054–1056.
+## Why the checks differ
 
-```python
-if global_dict is None:
-    global_dict = {}
-    exec('from sympy import *', global_dict)
-```
-
-The standard transformation `auto_symbol` retains known callables. For an unknown name followed by `(`, lines 574–579 emit a call to `Function`.
+`S` calls `sympify` (`sympy/core/singleton.py:168–171`), which passes strings to `parse_expr` (`sympy/core/sympify.py:507`). In `sympy/parsing/sympy_parser.py:1054–1056` the default globals start with `exec('from sympy import *', global_dict)`. The standard transformation `auto_symbol` keeps known constructors (568–572). For an unbound name it emits these tokens (574–579).
 
 ```python
 result.extend([
@@ -66,48 +58,68 @@ result.extend([
 ])
 ```
 
-I captured the return of `stringify_expr` during `S(srepr(b))`. It began with `Function ('AccumulationBounds' )(`. The parsed object was an `AppliedUndef` with the original endpoint arguments. Printing it again reached `ReprPrinter._print_FunctionClass` (`repr.py:112–114`), which emits `return 'Function(%r)' % (expr.__name__)` for this type. That accounts for both unequal objects and changed text.
+I recorded the code passed to `eval_expr` and repeated the evaluations with unchanged strings, adding one class binding to the evaluation dictionary or to `S(..., locals=...)` at a time.
 
-## Checks and controls
+### AccumBounds and the sine limit
 
-I reran the recorded script against `/opt/sympy-git` and got 11 failures in 20 checks. For each failing expression I repeated the evaluation with the printed text unchanged, adding only the indicated class binding to a copy of the star-import dictionary. For `S` I supplied the binding through `locals`.
+The six failing `AccumBounds` checks and two failing `limit` checks all involve the same class. The limit itself equalled `b`.
 
-| Failing checks | Observation |
+| Check | Observed result |
 | --- | --- |
-| Constructor lookup, direct `eval`, direct `S` and reprinting after `S` (4) | Binding `AccumulationBounds` to `type(b)` restored both readers. Independently, changing only the name in the test string to `AccumBounds` also restored both. |
-| `eval` of the limit result (1) | `limit(sin(1/x), x, 0)` already equalled `b` and produced the identical fallback string. The same binding sufficed. |
-| `eval` and `S` for the unbounded interval with rational endpoint and for the tuple (4) | The trace showed the same constructor at the root and inside `Tuple`, respectively. The same binding restored all four comparisons. |
-| `eval` of `Piecewise` (1) | The outer `_print_Function` (repr.py:100–103) printed `Piecewise`, but both branches went through `emptyPrinter` as `ExprCondPair(...)`. Binding only `ExprCondPair` restored equality. |
-| `eval` of `FourierSeries` (1) | The zero series went through `emptyPrinter` as `FourierSeries(...)`. Its coefficients contain no `Piecewise`. Binding only `FourierSeries` restored equality. |
+| Public constructor lookup | `public.get('AccumulationBounds')` returned `None`. |
+| Three evaluations of `srepr` | `NameError` for the integer bounds, the symbolic and infinite endpoints, and the limit result. |
+| Three parses with `S` | The direct and limit results became undefined function applications. In the tuple the same substitution occurred at the second element. |
+| Second `srepr` after parsing | `Function('AccumulationBounds')(Integer(-1), Integer(1))` |
 
-The last two classes are defined in `sympy/functions/elementary/piecewise.py:30` and `sympy/series/fourier.py:128`. I checked that the star import provides `Piecewise` and `fourier_series` (`sympy/__init__.py:354,338`) and omits both printed class names. For the passing `S` check, I observed two `AppliedUndef` inputs to `Piecewise.__new__`. At `piecewise.py:179` it rebuilds each pair from its arguments, discarding the temporary function.
+For `q = S(srepr(b))`, both `isinstance(q, AppliedUndef)` and `q.args == b.args` were true, while `q.func is b.func` was false. The changed constructor explains the inequality. It also triggers `ReprPrinter._print_FunctionClass` in `sympy/printing/repr.py:112–114`.
+
+```python
+if issubclass(expr, AppliedUndef):
+    return 'Function(%r)' % (expr.__name__)
+```
+
+Binding `AccumulationBounds` to `type(b)` restored both round trips for all four inputs. The `S(str(b))` trace already showed the public constructor `AccumBounds`. Two more controls passed. `Interval` reached the same fallback but its class name was public. `AccumBounds(1, 1)` returned the endpoint at `accumulationbounds.py:197–198`, printing as `Integer(1)`.
+
+### Piecewise and FourierSeries
+
+Neither `ExprCondPair` nor `FourierSeries` had a binding under any spelling in the import dictionary. The related public entries in `sympy/__init__.py:338,354` are the function `fourier_series` and the class `Piecewise`.
+
+- **`Piecewise: eval of srepr`** failed at the nested `ExprCondPair(...)` calls. Binding only `ExprCondPair` restored evaluation.
+- **`FourierSeries: eval of srepr`** failed at the outer `FourierSeries(...)` call. The explicit sine series contained no `Piecewise`, and binding only `sympy.series.fourier.FourierSeries` restored evaluation.
+
+The `Piecewise` check with `S` passed even though parsing a single pair produced an `AppliedUndef`. Tracing the full parse showed two such objects entering `Piecewise.__new__` in `sympy/functions/elementary/piecewise.py:179`.
 
 ```python
 pair: ExprCondPair = ExprCondPair(*getattr(ec, 'args', ec))
 ```
 
-The other controls distinguish this failure from a general problem with recursion or numbers. Equal endpoints return the endpoint itself (`if max == min: return max` in `accumulationbounds.py:197–198`), so the printer only saw `Integer(1)`. An ordinary `Interval` reached the same fallback but its name resolved. Both readers succeeded on both controls. The two `str` checks and the explicit binding check also passed.
+The constructor rebuilds `ExprCondPair` instances from the arguments, so the completed expression compares equal. With Python `eval`, name lookup fails before `Piecewise` runs.
 
 ## Related issues
 
-I searched the SymPy and mpmath issue bodies and comments for `srepr`, printer hooks, the affected class names and terms for failed reconstruction, missing names and undefined functions. I counted cases where the same `emptyPrinter` branch emitted a class name absent from the relevant import environment. Only #30844 explicitly reports the current bounds failure.
+I searched the mirrored SymPy issue titles, bodies and comments for the class names and aliases, `srepr`, `ReprPrinter`, reconstruction, namespace errors and calls to `eval` or `S`. I compared the printed names, the dispatch paths and the effect of supplying the missing bindings.
 
-- **#30844, srepr section.** The unevaluable-names list explicitly includes `AccumulationBounds` and `ExprCondPair`. The traces above reproduce both. I also traced the matrix example below, `ComplexRegion(Interval(0, 1)*Interval(0, pi))` with and without `polar=True`, `Class()` from categories and `Normal('X', 0, 1).pspace`. The fallback emitted `MatrixElement`, `PolarComplexRegion`, `CartesianComplexRegion`, `Class` and `SingleContinuousPSpace`. Each raised `NameError`. Binding the missing types restored equality, including `NormalDistribution` for the probability space and `Str` for the matrix.
-- **#8467 and the MatrixElement observation in #30900.** I used `A = MatrixSymbol('A', 2, 2)`, made `B = A.as_explicit().as_mutable()` and set `B[0] = 6`. At `bf7bb48ede` the fallback printed `MatrixElement`. After `S(srepr(B))`, entry 1 was an undefined function without `.parent`, reproducing the reported display error. Supplying `MatrixElement` alone restored equality. On master, with `Str` supplied, three undefined `MatrixElement` applications remained until I bound that class too. The standalone `MatrixSymbol` example in #30900 only needs `Str`, which has its own printer (`repr.py:220–221`). I excluded that part.
-- **#30902, item 34.** With two 2×2 matrix symbols, `Derivative(X*Y, X, evaluate=False)` reached the fallback as `ArrayDerivative`. Even with `Str` bound, `eval` raised `NameError` and `S` produced an undefined `ArrayDerivative`. Adding that class restored both comparisons.
-- **#10672, original item 2.** At `0a15782f20`, tracing `srepr(S.Integers)` showed the fallback returning `Integers()`. Evaluation raised `NameError` and succeeded with `Integers=type(S.Integers)`. The later comment describes a different state with an instance bound to that name. On master `srepr` gives `Integers` and evaluation succeeds.
-- **#4447, comment 36991675.** I ran the isolated `Printer` and `ReprPrinter` class definitions from `8001f1d304` on the master checkout's singletons. The fallback gave `Pi()`, `Exp1()`, `ImaginaryUnit()` and `ComplexInfinity()`. Each raised `NameError` and evaluated correctly with its class bound. I verified the same class names and public aliases `pi`, `E`, `I`, `zoo` in that checkout's `core/numbers.py` and `core/__init__.py`. The original half-power example used a different printer. The other three names (`GoldenRatio`, `Catalan` and `EulerGamma`) resolved to non-callable instances in the replay.
+### Duplicate
 
-### Candidates excluded
+**#30844**, the “Not evaluable” bullet in the `srepr` section, explicitly lists `AccumulationBounds` and `ExprCondPair` in `Piecewise`. Running the direct bounds example and `Piecewise((10, Eq(x, 0)), (12, True))` gave the two named failures at the same fallback line. Each disappeared with its own binding. This is an exact overlap for those items. The bullet does not mention `FourierSeries`.
 
-- **#13158** establishes the expected behavior. At `3b9dcbc9e6` I reproduced `<-1, 1>` through `_print_AtomicExpr` and the old string printer. Evaluation failed at syntax parsing, before any name lookup.
-- **#5520** shows explicit `Function('Piecewise')` and `Function('ExprCondPair')` in the original output. No missing bare constructor is needed for that failure.
-- **#12676** and **#22666** discuss `e.i` or `C.i`, which require a previously created coordinate system. **#16074** requests qualified names even for constructors already available by star import.
-- **#16430** concerns dispatch to `_print_Mul` for `MatMul`. **#17663** reaches a tensor constructor and fails its rank assertion. **#11847** loses dummy identity. **#19644** loses polynomial domain information. None depends on an unbound fallback name.
-- **#9926** fails while reading symbol assumptions, **#15938** omits function assumptions, and **#19329** prints container elements without their constructors. **#10007** concerns re-evaluation and **#21943** concerns argument ordering. None shows an unknown constructor.
-- **#16769** mentions Fourier series in a list of test failures from changing dictionary conversion. **#31282** reports bounds arithmetic and series expansion problems. Neither reports a failure to read the printed forms.
-- **#22310** discusses the bounds class hierarchy and reconstruction through `.func`. **#22654** surveys formatting, and **#22704** supplies an `ArrayDerivative` string to illustrate a substitution problem. These reports do not establish a failure of name resolution.
+### Same cause on other inputs
 
-### Limits of the investigation
+- **#8467.** On `bf7bb48ede` (November 2014), I made `B = MatrixSymbol('A', 2, 2).as_explicit().as_mutable()` and set `B[0] = 6`. The fallback emitted `MatrixElement(...)`. `S(srepr(B))` contained undefined functions lacking `.parent`, reproducing the reported `AttributeError` on display. Supplying `MatrixElement` alone restored equality.
+- **#30900**, the revisit of #8467. On master the same matrix produced undefined `Str` and `MatrixElement` calls. Supplying `Str` left only the latter, and supplying both restored equality. For the report's bare `MatrixSymbol('A', 2, 2)`, only `Str` was needed. `Str` has its own printer (`repr.py:220–221`), but the same `auto_symbol` branch converts the unavailable name. `MatrixElement` also shares the exact printer fallback.
+- **#30902**, item 34. For two 2 × 2 matrix symbols, `Derivative(X*Y, X, evaluate=False)` reached line 45 for `ArrayDerivative`. Evaluation raised `NameError` for that name, then for `Str` after binding just the first. With both, evaluation reproduced the derivative. The separate `Str` problem mentioned in the follow-up does not account for the outer failure.
+- **#10672**, original item 2. At `0a15782f20` (February 2016), profiling `srepr(S.Integers)` showed `emptyPrinter` emitting `Integers()`. The missing name caused `NameError`. Supplying the class from `sympy.sets.fancysets` restored equality. This predates the later complaint about calling an exported singleton. Master prints `Integers` and passes.
+- **#4447**, comment 36991675 about singletons. I ran the historical printer modules from `00c9594a57` against present-day constants. The fallback emitted `Pi()`, `Exp1()`, `ImaginaryUnit()` and `ComplexInfinity()`. All four failed lookup and evaluated correctly with their classes supplied. The 2011 core exports likewise used `pi`, `E`, `I` and `zoo`. Repeating with the printer from `6817dd0c25` produced those public names. This comparison covers the printer mechanism only. The original `python()` example about halves uses a different printer.
 
-I used scratch checkouts for historical comparisons, with Python 3.13 compatibility aliases for removed standard-library APIs where needed. For #4447 I did not run the full Python 2 package or its parser. I did not run the full SymPy suite, exhaustively test every class or every finding in the review issues, or search external attachments, discussions or unmirrored review comments. Pull requests were excluded from the issue matches.
+These reports concern distinct constructors. Resolving any one name leaves the others unresolved.
+
+### Candidates excluded and limits
+
+- **#13158** concerned the same bounds. On `ac4a4b24b5`, both printers gave `<-1, 1>`, invalid syntax. At `61bd1caa08`, both gave executable `AccumBounds(-1, 1)`. Both traces used `_print_AtomicExpr` and hence `str`. The unavailable class name appeared later.
+- **#5520** already printed explicit `Function('Piecewise')` and `Function('ExprCondPair')` calls before parsing. **#12676** printed a reference to a user variable, `e.i`. Neither emitted a bare missing constructor through this fallback.
+- **#10035** and **#13232** concern the set `str` syntax. **#11847** lost dummy identity. **#17663** reached the tensor constructor and failed its symmetry assertion. **#16074** requests qualified output under a different import convention. **#22666** proposes general reconstruction tests.
+- **#22704** uses `srepr` to describe a substitution problem. **#31282** uses it to inspect an order term. Neither reports a reconstruction failure.
+- **#22654** discusses printer coverage and formatting. **#22939** asks for array constructors in `str`. **#10007** loses unevaluated structure, **#15938** loses assumptions and **#19644** loses polynomial domain information. In those three cases the constructor is available.
+- **#21943**, **#24480** and **#28252** concern argument order. **#10259** concerns Python's former argument count limit. **#15037** and **#26663** concern names in code generated by `lambdify`.
+
+I used isolated source snapshots under `/work/scratch`. The 2014–2017 runs used compatibility shims for Python APIs removed by Python 3.13. For #4447 I adapted imports and `iteritems` in the isolated Python 2 printer modules and did not run the 2011 parser. I did not search mpmath, discussions or external attachments, audit every SymPy class or run the full test suite.
