@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, nonlinsolve([x+y-4, 2**x+2**y-10], x, y) returned {(4 - y, Complexes)}, admitting (2, 2) even though 2**2 + 2**2 = 8. Substituting x = 4 - y and t = 2**y gives t + 16/t = 10, hence (t - 2)(t - 8) = 0. Thus y must be 1 or 3 plus an integer multiple of 2*pi*I/log(2), with x = 4 - y."
+}
