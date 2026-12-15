@@ -1,21 +1,8 @@
-# Why a wide matrix gives a false positive for positive definiteness
+The `MatMul` handler for `Q.positive_definite` treats full rank of `A.T` as sufficient to transfer positive definiteness from `M` to `A.T*M*A`. For wide `A`, this loses the nonzero kernel of `A`. The same branch accounts for all five failures, including both `A.T*A` checks.
 
-All five failures come from the same inference. SymPy transfers positive
-definiteness from the middle of a product to the whole product when the
-outer factors are transposes of each other and have full rank. It never
-establishes that the **right factor has independent columns**.
+## Where the inference goes wrong
 
-For real matrices, the quadratic form of `A.T*M*A` at `v` is
-`(A*v).T*M*(A*v)`. Even with positive definite `M`, this vanishes on the
-kernel of `A`. For an m × n matrix of rank min(m, n), the kernel has
-dimension n − min(m, n). This is positive for wide matrices and zero for
-square or tall ones. Independent symbolic dimensions allow both outcomes.
-
-## Execution path
-
-At commit `3de2294ddc`, the function `_` registered for
-`PositiveDefinitePredicate(MatMul)` in
-`sympy/assumptions/handlers/matrices.py`, lines 364–374, contains both product rules.
+In `sympy/assumptions/handlers/matrices.py:364–374`, the function named `_` registered for this predicate and type is
 
 ```python
 @PositiveDefinitePredicate.register(MatMul)
@@ -31,85 +18,35 @@ def _(expr, assumptions):
             MatMul(*mmul.args[1:-1])), assumptions)
 ```
 
-The rank query at line 372 is about `A.T`. The transpose handler in the
-same file (352–354) correctly preserves rank.
+For the wide cases the first test stops at `A.T`, which is rectangular. The second test matches the outer factors. The transpose handler for `FullRankPredicate` (lines 352–354) answers the rank query with `return _ask_recursive(Q.fullrank(expr.arg), assumptions)`. This correctly preserves rank under transpose. The error occurs when lines 370–374 discard both outer factors without distinguishing full row rank of `A` from full column rank.
 
-```python
-@FullRankPredicate.register_many(Inverse, Transpose, Adjoint, Conjugate)
-def _(expr, assumptions):
-    return _ask_recursive(Q.fullrank(expr.arg), assumptions)
-```
+For real `A` and positive definite `M`, the quadratic form at `v` is `(A*v).T*M*(A*v)`. It is strictly positive for every nonzero `v` exactly when `A` is injective. A full-rank m by n matrix with m < n has nullity n − m. Every vector in that kernel also lies in the kernel of both products.
 
-Thus the given `Q.fullrank(A)` suffices to reach line 373 in either
-orientation. For a 2 × 3 matrix this certifies rank 2. The error is using
-that fact to discard both outer factors even though the product acts on
-three-dimensional vectors.
+## Experiments on master
 
-## Experiments
+I used `sys.settrace` on the unchanged reproducer at `3de2294ddce7` to record recursive queries and handler returns. In all five failures, positive definiteness of the transpose returned `False`, its full rank returned `True`, and the outer product handler returned `True` at line 373.
 
-I ran the unchanged `repro.py` against the clean checkout with
-`sys.settrace` recording handler returns and recursive queries. In all five
-failures the first factor's positive-definiteness query returned `False`,
-so the outer product skipped line 369. The rank query returned `True` and
-the outer handler returned `True` at line 373.
+- For the 2×3 and 3×5 `A.T*M*A` checks and the recursive `Y.T*X*Y` check, the middle expression was a one-factor `MatMul`. The assumption on `M` (or `X`) made its sole factor positive definite, so the inner call returned `True` at line 369.
+- For the 2×3 and 3×5 `A.T*A` checks, the middle slice was empty. `MatMul()` returned `GenericIdentity` (`sympy/matrices/expressions/matmul.py:41–45`). The `Identity` handler returned `True` at `handlers/matrices.py:397`.
 
-| Failing checks | What the inner query evaluated | Expected outer result |
-| --- | --- | --- |
-| `wide 2x3 congruence`, `wide 2x3 recursive congruence` | The one-factor `MatMul(M)` returned `True` at line 369 from the assumption on `M`. | `False` |
-| `wide 2x3 Gram` | The empty product `MatMul()` produced `GenericIdentity`. The identity handler returned `True` at line 397. | `False` |
-| `symbolically wide congruence` | `MatMul(P)` returned `True` even though the outer right factor has m + 1 columns and m rows. | `False` |
-| `unknown shape ordering` | The same inner query returned `True` for independent m and n. | `None` |
+The public queries returned directly at `sympy/assumptions/ask.py:544`, before SAT inference. The recursive check returned at line 661. It reproduces the assertion in `sympy/assumptions/tests/test_matrices.py:156–157`, which expects `True` for a 2×3 `Y`.
 
-The result went straight back through `ask` or `_ask_recursive`
-(`sympy/assumptions/ask.py`, lines 544 and 661 respectively). I also ran
-`test_positive_definite()` in `sympy/assumptions/tests/test_matrices.py`.
-It passed, including the assertion of `True` for wide `Y` at lines 156–157.
+To isolate the branch, I temporarily wrapped the handler module's `_ask_recursive` in memory, returning `None` only for calls from line 372 and delegating every other call unchanged. All five wrong answers changed to `None`. The four correct answers for square and tall real matrices also changed from `True` to `None`. The same branch therefore supplies the answer on both sides of the shape boundary. Independently, omitting only `Q.fullrank(Y)` on unmodified master gave `None` for both wide products.
 
-To isolate the branch, I temporarily wrapped the handlers module's
-`_ask_recursive` in memory, returning `None` only for calls from line 372.
-All ten results changed from `True` to `None`, including the five passing
-controls. This shows that the same inference accounts for both the valid
-and invalid answers. Separately, for unknown dimensions, replacing only
-the answer for `Q.positive_definite(S.T)` with `None` left the outer answer
-`True`. The first factor's treatment of an unknown square shape did not
-cause the false positive.
-
-As an independent check, I used explicit matrices
-`A = Matrix([[1, 0, 1], [0, 1, 1]])` and `M = Matrix([[2, 1], [1, 2]])`.
-I obtained rank 2 for `A`, `M.is_positive_definite == True` and
-`A*Matrix([-1, -1, 1]) == zeros(2, 1)`. Both `A.T*M*A` and `A.T*A` had
-rank 2 and `.is_positive_definite` equal to `False`. Reversing the Gram
-product gave `A*A.T == M`, which is positive definite.
-
-I did not test complex entries, scalar prefactors, or arbitrary products
-in the middle. I did not run the full SymPy suite or compare releases.
+As an exact check I used `Matrix([[1, 0, 1], [0, 1, 1]])` for `A` and `Matrix([[2, 1], [1, 2]])` for `M`. SymPy found rank 2 for `A` and confirmed that `M` was positive definite. Both 3×3 products had rank 2, annihilated `Matrix([-1, -1, 1])`, and returned `False` from `.is_positive_definite`. I did not test symbolic dimensions, complex entries, or older releases.
 
 ## Related issues
 
-**#30900, E4-5, second example** reproduces the same failure. With
-`Y` a 2 × 3 and `X` a 2 × 2 `MatrixSymbol`, I ran
+**#30900, E4-5, second example only, is a duplicate.** With 2×2 `X` and 2×3 `Y`, I ran `ask(Q.positive_definite(Y.T*X*Y), Q.positive_definite(X) & Q.fullrank(Y))`. It returned `True` at the same outer handler line 373 after the same transpose rank query. Masking line 372 changed it to `None`. This is the reported wide product with different symbol names.
 
-```python
-ask(Q.positive_definite(Y.T*X*Y), Q.positive_definite(X) & Q.fullrank(Y))
-```
+I excluded the first example in E4-5 and E4-7 of #30900. I traced the former with two positive definite 2×2 factors `X*Z`. It returned `True` at line 369 before testing for transposes. The latter, asking for full rank of `W*Y` with full-rank 3×2 and 2×3 factors, returned `True` in the separate `FullRankPredicate` handler at line 329. Both results persisted when I masked line 372. E4-14 concerns differentiation of a singular Gram determinant.
 
-The trace showed `Q.fullrank(Y.T)` resolving through `Q.fullrank(Y)`,
-then `MatMul(X)` and the outer product returning `True` at lines 369 and
-373 respectively. Masking the line 372 query changed the answer to
-`None`. Removing either assumption separately also gave `None`.
+Other candidates I ruled out were
 
-I excluded the following related reports and examples.
+- **#8803** asks about `X*X.T` for invertible `X`. I got the requested `True` for a 2×2 symbol. The same branch runs, but invertibility precludes the kernel at issue here.
+- **#31275 V1** concerns an implication from orthogonality for a single symbol. Its recursive query returned `None` on master without a product. **#16826** asks whether positive definiteness implies Hermitian symmetry.
+- **#31291 H2 and H3** concern inheritance of properties by slices and powers. **#31791** concerns the handlers for empty zero and one matrices.
+- **#30278** asks about `satask` and singularity of a rectangular symbol. **#21968** concerns inconsistent handler dispatch for explicit matrices. **#10265** concerns setting assumptions on matrix elements.
+- **#7146** and **#28232** concern determining rank or rank conditions from entries. **#19547** concerns the semidefiniteness algorithm for explicit matrices.
 
-- **#30900, first example of E4-5 and E4-7.** I traced the product of two positive definite square symbols to line 369 and the full-rank product of 3 × 2 and 2 × 3 symbols to `FullRankPredicate(MatMul)` at line 329. Both still returned `True` with line 372 masked.
-- **#8803.** I ran the Gram query with an invertible 2 × 2 symbol. It returned `True` through line 373. Invertibility excludes the kernel at issue here. The report concerned a missing inference.
-- **#31275, V1.** The orthogonality query on a single square symbol returned `None` on master. It involves no product.
-- **#31291.** The principal slice query with a parent assumed not positive definite returned `False` in the `MatrixSlice` handler at line 416. Its rank examples involve slices and powers.
-- **#31791.** I reproduced `False` for positive definiteness of an empty `OneMatrix` and full rank of an empty `ZeroMatrix`. These use the special matrix handlers.
-- **#16826.** The query asks about Hermitian symmetry of a single positive definite symbol. I obtained `False` with the reported 5 × 5 shape.
-- **#18955 and #19547.** Both concern explicit matrix properties, respectively positive definiteness and semidefiniteness. I checked the reports only.
-
-I searched SymPy and mpmath issue text including comments for variants
-of “positive definite” and “full rank” and for 31748, then examined the
-matrix assumption examples. I excluded pull requests from the matches
-and did not search discussions, external links or reports expressed
-solely in other terminology.
+I searched the cached SymPy and mpmath issue bodies and comments for predicate and handler names, full rank, positive definiteness, Gram matrices and related shape and assumptions terms. I screened the hits for matrix predicate queries. I did not search discussions or external links, run every example in the review issues, or treat pull requests as candidate issues.

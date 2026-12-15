@@ -1,66 +1,71 @@
-import signal
+"""Check positive definiteness on either side of the full column rank boundary."""
 
-from sympy import MatrixSymbol, Q, ask, symbols
+import signal
+import sys
+
+from sympy import MatrixSymbol, Q, ask
 from sympy.assumptions.ask import _ask_recursive
 
 
-def time_limit(signum, frame):
-    raise TimeoutError("query exceeded 4 seconds")
+def timeout(signum, frame):
+    raise TimeoutError("exceeded 4 seconds")
 
 
-def check(name, product, assumptions, expected, query=ask):
+def check(name, query, expected):
     signal.alarm(4)
     try:
-        result = query(Q.positive_definite(product), assumptions)
+        result = query()
     except TimeoutError as exc:
-        print(f"BUG [{name}] timeout: {exc}")
+        error = f"timeout: {exc}"
     except Exception as exc:
-        detail = f"{type(exc).__name__}: {exc}"
-        print(f"BUG [{name}] exception: {' '.join(detail.split())[:500]}")
+        error = f"exception: {type(exc).__name__}: {exc}"
     else:
         if result is expected:
             print(f"OK [{name}]")
-            return True
-        print(f"BUG [{name}] wrong-result: gave {result}, expected {expected}")
+            return 0
+        error = f"wrong-result: gave {result!r}, expected {expected!r}"
     finally:
         signal.alarm(0)
-    return False
+    print(f"BUG [{name}] {' '.join(error.splitlines())[:500]}")
+    return 1
 
 
-signal.signal(signal.SIGALRM, time_limit)
-A = MatrixSymbol("A", 2, 3)
-M = MatrixSymbol("M", 2, 2)
-given = Q.positive_definite(M) & Q.fullrank(A)
+def main():
+    signal.signal(signal.SIGALRM, timeout)
+    failures = 0
+    for rows, cols, expected in [(2, 3, False), (3, 5, False),
+                                 (2, 2, True), (3, 2, True)]:
+        A = MatrixSymbol("A", rows, cols)
+        M = MatrixSymbol("M", rows, rows)
+        facts = Q.fullrank(A)
+        label = f"{rows}x{cols} full rank"
+        if (rows, cols) != (2, 3):
+            # For real A of full column rank, Av is nonzero whenever v is.
+            facts &= Q.real_elements(A)
+            label += " over the reals"
 
-# Any nonzero vector in the kernel of A also lies in both product kernels.
-passed = [
-    check("wide 2x3 congruence", A.T*M*A, given, False),
-    check("wide 2x3 Gram", A.T*A, Q.fullrank(A), False),
-    # The cited test_positive_definite uses the recursive query directly.
-    check("wide 2x3 recursive congruence", A.T*M*A, given, False, _ask_recursive),
-]
+        failures += check(
+            f"A.T*M*A: {label}",
+            lambda: ask(Q.positive_definite(A.T*M*A), Q.positive_definite(M) & facts),
+            expected,
+        )
+        failures += check(
+            f"A.T*A: {label}",
+            lambda: ask(Q.positive_definite(A.T*A), facts),
+            expected,
+        )
 
-# With real entries, reversing the Gram product tests row independence.
-passed.append(check("wide 2x3 reversed Gram", A*A.T,
-                    Q.fullrank(A) & Q.real_elements(A), True))
+    # Repeat the query used by test_positive_definite in test_matrices.py.
+    X = MatrixSymbol("X", 2, 2)
+    Y = MatrixSymbol("Y", 2, 3)
+    failures += check(
+        "A.T*M*A: recursive query from test_positive_definite",
+        lambda: _ask_recursive(Q.positive_definite(Y.T*X*Y),
+                               Q.positive_definite(X) & Q.fullrank(Y)),
+        False,
+    )
+    return int(failures != 0)
 
-for rows, cols, shape in [(2, 2, "square 2x2"), (3, 2, "tall 3x2")]:
-    B = MatrixSymbol("B", rows, cols)
-    N = MatrixSymbol("N", rows, rows)
-    full = Q.fullrank(B) & Q.real_elements(B)
-    # B maps every nonzero vector to a nonzero vector.
-    passed.append(check(f"{shape} congruence", B.T*N*B,
-                        full & Q.positive_definite(N), True))
-    passed.append(check(f"{shape} Gram", B.T*B, full, True))
 
-m, n = symbols("m n", integer=True, positive=True)
-W = MatrixSymbol("W", m, m + 1)
-S = MatrixSymbol("S", m, n)
-P = MatrixSymbol("P", m, m)
-passed.append(check("symbolically wide congruence", W.T*P*W,
-                    Q.fullrank(W) & Q.positive_definite(P), False))
-# Independent dimensions permit both wide and tall full-rank matrices.
-passed.append(check("unknown shape ordering", S.T*P*S,
-                    Q.fullrank(S) & Q.real_elements(S) & Q.positive_definite(P), None))
-
-raise SystemExit(0 if all(passed) else 1)
+if __name__ == "__main__":
+    sys.exit(main())

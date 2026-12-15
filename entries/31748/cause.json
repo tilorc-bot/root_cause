@@ -3,7 +3,8 @@
   "same_cause_as": [
     {
       "issue": 30900,
-      "part": "E4-5, the second example asking whether Y.T*X*Y is positive definite for wide full-rank Y"
+      "kind": "duplicate",
+      "part": "E4-5, second example only (positive definiteness of Y.T*X*Y for wide Y)"
     }
   ]
 }
