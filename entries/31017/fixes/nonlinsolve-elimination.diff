@@ -1,0 +1,69 @@
+Eliminate a linearly determined variable in bivariate nonlinsolve
+
+If radical solving fails for a finite rational system, use a linear
+relation with constant leading coefficient to reduce it to univariate
+root isolation. This keeps constraints that substitution could lose.
+It does not change solve_poly_system or general ConditionSet handling.
+
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -3817,6 +3817,28 @@
+     return polys, polys_expr, nonpolys, denominators, unrad_changed
+ 
+ 
++def _solve_bivariate_linear(basis, symbols):
++    """Recover isolated points from a polynomial graph over QQ."""
++    if len(symbols) != 2 or not (basis.domain.is_ZZ or basis.domain.is_QQ):
++        return None
++    for u, v in (symbols, symbols[::-1]):
++        for eq in basis:
++            p = Poly(eq, u)
++            if p.degree() != 1 or not p.LC().is_Rational:
++                continue
++            # u = h(v) is valid for every v. The common roots of
++            # the remaining equations are exactly the roots of the gcd.
++            h = -p.TC()/p.LC()
++            eliminant = Poly(0, v)
++            for other in basis:
++                if other != eq:
++                    eliminant = eliminant.gcd(Poly(other.subs(u, h), v))
++            if not eliminant.is_zero:
++                return [{u: h.subs(v, r), v: r}
++                        for r, _ in eliminant.all_roots(multiple=False)]
++    return None
++
++
+ def _handle_poly(polys, symbols):
+     # _handle_poly(polys, symbols) -> (poly_sol, poly_eqs)
+     #
+@@ -3879,8 +3901,12 @@
+         try:
+             result = solve_poly_system(basis, *symbols, strict=True)
+         except UnsolvableFactorError:
+-            # Failure... not fully solvable in radicals. Return the lex-order
+-            # basis for substitution to handle.
++            # Look for a polynomial parametrization before handing
++            # algebraic coefficients to the substitution solver.
++            if not inexact:
++                points = _solve_bivariate_linear(basis, symbols)
++                if points is not None:
++                    return points, no_equations
+             poly_sol = no_information
+             poly_eqs = list(basis)
+         else:
+diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
+--- a/sympy/solvers/tests/test_solveset.py
++++ b/sympy/solvers/tests/test_solveset.py
+@@ -3878,3 +3878,11 @@
+     # capture original expression before simplification
+     f = (1 + cos(x))*sin(2*x)/sin(x)
+     assert pi not in _solve_trig2(f, x, S.Reals)
++
++
++def test_nonlinsolve_polynomial_graph():
++    h = x**5 - x - 1
++    system = [h - y, y**2 - 2]
++    roots = [CRootOf((h**2 - 2).expand(), i) for i in range(10)]
++    expected = FiniteSet(*[(r, h.subs(x, r)) for r in roots])
++    assert nonlinsolve(system, [x, y]) == expected

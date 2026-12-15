@@ -1,0 +1,55 @@
+Include polynomial right hand sides in the rational Riccati search
+
+A nonconstant polynomial has only the pole at infinity. Run the
+auxiliary polynomial search there and preserve an empty solution
+list if no particular solution is found. This adds no general solver
+for equations without rational particular solutions.
+
+diff --git a/sympy/solvers/ode/riccati.py b/sympy/solvers/ode/riccati.py
+--- a/sympy/solvers/ode/riccati.py
++++ b/sympy/solvers/ode/riccati.py
+@@ -553,7 +553,9 @@
+     N = -val_inf//2
+     # Multiplicity of oo as a pole
+     mul = -val_inf if val_inf < 0 else 0
+-    ser = rational_laurent_series(num, den, x, oo, mul, 1)
++    # The recurrence at infinity reads through the coefficient
++    # of degree N - 1, even when the polynomial has trailing zeros.
++    ser = rational_laurent_series(num, den, x, oo, mul, max(1, N + 2))
+ 
+     # Case 4
+     if val_inf < 0:
+@@ -821,7 +823,9 @@
+     poles, muls = list(poles.keys()), list(poles.values())
+     val_inf = val_at_inf(num, den, x)
+ 
+-    if len(poles):
++    # For a nonconstant polynomial there are no finite poles, but
++    # the choices at infinity still determine the auxiliary equation.
++    if poles or (den.degree() == 0 and num.degree() > 0):
+         # Check necessary conditions (outlined in the module docstring)
+         if not check_necessary_conds(val_inf, muls):
+             raise ValueError("Rational Solution doesn't exist")
+@@ -886,7 +890,7 @@
+     bp = -b2.diff(x)/(2*b2**2) - b1/(2*b2)
+ 
+     # If general solution is required, compute it from the particular solutions
+-    if gensol:
++    if gensol and sols:
+         for expr, is_general in sols:
+             if is_general:
+                 sols = [expr]
+diff --git a/sympy/solvers/ode/tests/test_riccati.py b/sympy/solvers/ode/tests/test_riccati.py
+--- a/sympy/solvers/ode/tests/test_riccati.py
++++ b/sympy/solvers/ode/tests/test_riccati.py
+@@ -896,3 +896,10 @@
+     )]
+     for eq, sol in tests:
+         check_dummy_sol(eq, sol, C0)
++
++
++def test_riccati_polynomial():
++    sols = solve_riccati(f(x), x, x**2 - 5, S.Zero, S.NegativeOne)
++    assert len(sols) == 1
++    assert (sols[0].rhs + x - 4*x/(2*x**2 - 1)).cancel() == 0
++    assert solve_riccati(f(x), x, x**2, S.Zero, S.NegativeOne, gensol=True) == []

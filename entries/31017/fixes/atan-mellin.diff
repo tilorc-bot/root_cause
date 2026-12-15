@@ -1,0 +1,43 @@
+Add a real positive argument Meijer G rewrite for atan
+
+The Mellin kernel follows by integration by parts and the beta
+integral. Restrict the rewrite to positive monomials on the
+integration ray. This leaves complex branches untreated.
+
+diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
+--- a/sympy/integrals/meijerint.py
++++ b/sympy/integrals/meijerint.py
+@@ -54,7 +54,7 @@
+         _rewrite_hyperbolics_as_exp, HyperbolicFunction)
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.piecewise import Piecewise, piecewise_fold
+-from sympy.functions.elementary.trigonometric import (cos, sin, sinc,
++from sympy.functions.elementary.trigonometric import (atan, cos, sin, sinc,
+         TrigonometricFunction)
+ from sympy.functions.special.bessel import besselj, bessely, besseli, besselk
+ from sympy.functions.special.delta_functions import DiracDelta, Heaviside
+@@ -172,6 +172,12 @@
+ 
+     # Section 8.4.6 (sinc function)
+     add(sinc(t), [], [], [0], [Rational(-1, 2)], t**2/4, sqrt(pi)/2)
++
++    # Mellin transform of atan(t) is -pi/(2*s*cos(pi*s/2))
++    # on -1 < re(s) < 0. Use a positive real argument to keep the
++    # branch of atan fixed when passing to the squared argument.
++    add(atan(t), [S.Half, 1], [], [S.Half], [0], t**2, S.Half,
++        cond=And(Eq(arg(p), 0), Eq(im(q), 0)))
+ 
+     # Section 8.5.5
+     def make_log1(subs):
+diff --git a/sympy/integrals/tests/test_transforms.py b/sympy/integrals/tests/test_transforms.py
+--- a/sympy/integrals/tests/test_transforms.py
++++ b/sympy/integrals/tests/test_transforms.py
+@@ -642,3 +642,8 @@
+ def test_issue_12591():
+     x, y = symbols("x y", real=True)
+     assert fourier_transform(exp(x), x, y) == FourierTransform(exp(x), x, y)
++
++
++def test_mellin_atan():
++    assert mellin_transform(atan(x), x, s) == (
++        -pi/(2*s*cos(pi*s/2)), (-1, 0), True)

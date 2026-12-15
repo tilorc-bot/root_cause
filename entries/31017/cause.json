@@ -1,0 +1,24 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 6774, "part": "The two Meijer G terms in the Bessel K antiderivative that hyperexpand leaves unevaluated"},
+    {"issue": 8033, "part": "The member's corrected product-order example in the March 2019 comment, failing during Groebner basis construction"},
+    {"issue": 11179, "part": "The empty solve_poly_system result for the two polynomial equations"},
+    {"issue": 12114, "part": "The historical zero divisor in the initial Buchberger remainder pass"},
+    {"issue": 13298, "part": "The wrong sign inference for the real LambertW expression with a spurious imaginary component"},
+    {"issue": 15743, "part": "The December 2021 comment comparing the cancelling cyclotomic CRootOf sum with the same sum plus one"},
+    {"issue": 17587, "part": "Loss of the series in cse when the displacement from the expansion point becomes a temporary"},
+    {"issue": 19183, "part": "The polynomial Riccati equation and the later dsolve traceback negating an empty list"},
+    {"issue": 22893, "part": "The unexpanded limit of the sum of two exponentials with positive symbolic rates"},
+    {"issue": 23637, "part": "The four-solution subset returned by solve_poly_system on the rationalized system in the opening example"},
+    {"issue": 23874, "part": "The reduced radical expression in the comments giving a false extended-negative predicate"},
+    {"issue": 26510, "part": "The opening integral of x**(1+m)*cosh(b*x+a)"},
+    {"issue": 27443, "part": "The member comment testing Q.imaginary(x*y) for real x and imaginary y"},
+    {"issue": 29904, "part": "The Riccati subsection where dsolve negates a list for y' = x**2 - y**2"},
+    {"issue": 31254, "part": "The spurious solutions from combining principal logarithms in solveset"},
+    {"issue": 31275, "part": "V23, the imaginary-product assertion in test_imaginary"},
+    {"issue": 31282, "part": "P12, the Product exception reached from fps and the direct quintic product"},
+    {"issue": 31288, "part": "P11, the unmodified Product crash with a linear factor times a quintic"},
+    {"issue": 31760, "part": "The opening definite integral whose primitive has an undetected interior jump"}
+  ]
+}
