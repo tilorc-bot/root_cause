@@ -356,6 +356,31 @@ def test_what_a_fix_does_to_other_checks(tmp_path):
     assert "Fails differently with this fix: 102/add 2 3 ." in page
 
 
+def test_a_time_out_with_a_fix_is_not_its_effect(tmp_path):
+    """Even when the log has them, with-fix lines of kind timeout are not shown as what a fix does."""
+    root = tmp_path / "cat"
+    for issue in (102, 120):
+        shutil.copytree(FIXTURES / str(issue), root / "entries" / str(issue))
+    c = "c" * 40
+    (root / "runs.jsonl").write_text("".join(json.dumps(run_line(i, c)) + "\n" for i in (102, 120)))
+    base = {"commit": c, "date": "2026-12-16", "job": "cross-check", "run": run_id(102)}
+    fix = {"with_fix": "120/add-sign.diff", "fix_run": run_id(120)}
+    log = [dict(base, check="102/add 2 3", result="bug", kind="wrong-result", detail="gave -1"),
+           dict(base, check="102/add 0 0", result="ok"),
+           dict(base, check="102/mul 2 3", result="bug", kind="wrong-result", detail="gave 5"),
+           dict(base, check="102/mul 2 3", **fix, result="ok"),  # measured earlier, then a time-out
+           dict(base, check="102/add 2 3", **fix, result="bug", kind="timeout", detail="time limit"),
+           dict(base, check="102/add 0 0", **fix, result="bug", kind="timeout", detail="time limit"),
+           dict(base, check="102/mul 2 3", **fix, result="bug", kind="timeout", detail="time limit")]
+    (root / "measurements.jsonl").write_text("".join(json.dumps(m) + "\n" for m in log))
+    catalogue = Catalogue(root)
+    Site(catalogue, tmp_path / "site").build()
+    page = text(read(tmp_path / "site", "120.html"))
+    assert "Makes fail" not in page and "Fails differently" not in page
+    assert "Makes pass: 102/mul 2 3 ." in page  # the last line that is not a time-out
+    assert [m.get("kind") for m in catalogue.fix_effects] == [None]
+
+
 def test_area_and_one_line_cause():
     diff = ("diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py\n"
             "--- a/sympy/integrals/meijerint.py\n+++ b/sympy/integrals/meijerint.py\n"

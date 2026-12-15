@@ -55,7 +55,7 @@ jobs:
         timeout-minutes: 320
         run: |
           python tools/cross_check.py --sympy "$RUNNER_TEMP/sympy" --out "$RUNNER_TEMP/batches" \
-            --jobs 4 --budget-minutes 240
+            --jobs 2 --budget-minutes 240
       - id: count
         if: always()
         run: echo "runs=$(find "$RUNNER_TEMP/batches" -name '*.jsonl' 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"

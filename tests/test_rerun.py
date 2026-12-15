@@ -2,7 +2,7 @@ import json
 import subprocess
 import sys
 
-from catalogue import empty_catalogue, fix_mul, new_sympy, publish, quiet, run_id
+from catalogue import empty_catalogue, fix_mul, load_script, new_sympy, publish, quiet, run_id
 import pytest
 from conftest import TOOLS, commit_all
 
@@ -110,3 +110,27 @@ def test_command_line(tmp_path):
     run = subprocess.run([*tool[:4], "--sympy", str(tmp_path)], capture_output=True, text=True)
     assert run.returncode == 1 and "not a git checkout" in run.stderr
     assert subprocess.run([*tool[:2], "--help"], capture_output=True).returncode == 0
+
+
+def test_a_time_out_under_load_is_measured_again_alone(tmp_path):
+    root, sympy, c1 = setup(tmp_path, (103, 102))
+    counter = tmp_path / "runs-103"
+    (root / "entries" / "103" / "repro.py").write_text(load_script(counter, 1))
+    messages = []
+    lines = rerun(root, sympy, c1, "2026-12-16", jobs=2, log=messages.append)
+    assert counter.read_text() == "2"  # once with the others, once alone
+    assert [m["result"] for m in lines if m["check"] == "103/add 0 0"] == ["ok"]
+    assert "103/repro.py timed out with others running; run again alone: completed in time" in messages
+    assert lines_to_append(read_jsonl(root / "measurements.jsonl"), lines) == []
+    # When it times out alone too, that is the result: OK -> timeout is recorded.
+    counter.write_text("0")
+    (root / "entries" / "103" / "repro.py").write_text(load_script(counter, 99))
+    lines = rerun(root, sympy, c1, "2026-12-16", jobs=2, log=quiet)
+    assert counter.read_text() == "2"
+    assert outcomes(lines_to_append(read_jsonl(root / "measurements.jsonl"), lines)) == [
+        ("103/add 0 0", "bug", "timeout")]
+    # A script killed at the hard time-out under load is run alone as well.
+    counter.write_text("0")
+    (root / "entries" / "103" / "repro.py").write_text(load_script(counter, 1, hard=True))
+    lines = rerun(root, sympy, c1, "2026-12-16", issues=[103], timeout=2, log=quiet)
+    assert counter.read_text() == "2" and outcomes(lines) == [("103/add 0 0", "ok", None)]

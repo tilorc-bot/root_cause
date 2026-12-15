@@ -174,9 +174,15 @@ then work over the whole catalogue. They use no model and no secret.
 - **cross-check** (when entries are added, and daily): tries each entry's
   fixes on every other entry's checks on master and appends a line where a
   fix changes a check's result (job `cross-check`, with `with_fix` and
-  `fix_run`). `state.json` lists the runs already cross-checked against each
-  other, so a job that stops at its time budget, or is cancelled, is
-  continued by the next.
+  `fix_run`). A time-out can come from a busy machine rather than the code,
+  so it is not taken for a result: a script that times out runs again
+  alone and that result counts (in both jobs); a check that times out with
+  a fix but not without it runs again alone after the other fixes, and is
+  not recorded if it times out again (nor shown by the site as an effect
+  of the fix); and a check whose baseline times out although the log says
+  it does not is left out of that job. `state.json` lists the runs already
+  cross-checked against each other, so a job that stops at its time
+  budget, or is cancelled, is continued by the next.
 - **site**: builds the site below and deploys it to GitHub Pages, on every
   push to main and at the end of the two jobs above.
 

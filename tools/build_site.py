@@ -267,7 +267,8 @@ class Catalogue:
         for line in self.log:
             if "with_fix" not in line:
                 baseline[line["check"], line["run"]] = line["result"]
-            elif line["run"] in current and line["fix_run"] in current:
+            elif line["run"] in current and line["fix_run"] in current and line.get("kind") != "timeout":
+                # A time-out with a fix applied is not shown as the fix's effect: it may be the load.
                 key = line["check"], line["run"], line["with_fix"], line["fix_run"]
                 last[key] = line
                 self.base_result[key] = baseline.get((line["check"], line["run"]))

@@ -7,7 +7,9 @@ First, `import sympy` must work against PATH, run the way the scripts are
 run; when it does not, the tool stops with exit status 1 and writes nothing.
 
 For every entry that has a repro.py (or only the issues given), runs it on
-the clean tree at PATH, up to J scripts at a time (default 1), and prints a
+the clean tree at PATH, up to J scripts at a time (default 1); a script that
+timed out (killed, or a check of kind timeout) runs once more alone, and
+that result counts, so that a time-out is never an effect of the load; and prints a
 baseline line (job "rerun") for each check on stdout, as JSON lines: on the
 commit of PATH (git rev-parse HEAD), dated today (UTC), for the entry's
 current run (the last line for its issue in runs.jsonl). A run is measured
@@ -66,6 +68,25 @@ def preflight(sympy, timeout=DEFAULT_TIMEOUT):
                            "nothing was measured")
 
 
+def timed_out(result):
+    """Whether a script was killed at the hard time-out or printed a check of kind timeout."""
+    return result["status"] == "hard-timeout" or any(c["kind"] == "timeout" for c in result["checks"])
+
+
+def run_scripts(scripts, tree, jobs=1, timeout=DEFAULT_TIMEOUT, log=stderr):
+    """Run the scripts against `tree`, up to `jobs` at a time. Then each script that timed out runs once
+    more alone, with nothing else running, and that result is the one returned: a time-out under load
+    is not a result."""
+    with ThreadPoolExecutor(max(1, jobs)) as pool:
+        results = list(pool.map(lambda script: run_in_tree(script, tree, timeout), scripts))
+    for i, script in enumerate(scripts):
+        if timed_out(results[i]):
+            results[i] = run_in_tree(script, tree, timeout)
+            log(f"{Path(script).parent.name}/repro.py timed out with others running; run again alone: "
+                f"{'timed out again' if timed_out(results[i]) else 'completed in time'}")
+    return results
+
+
 def published(root, runs, measurements):
     """The current runs these jobs may measure: at once when the entry has no repro.py,
     else once the log has a baseline line of job "check" for the run (its publication lines)."""
@@ -107,8 +128,7 @@ def rerun(root, sympy, commit, date, issues=None, jobs=1, timeout=DEFAULT_TIMEOU
             log(f"{issue}: run {current[issue]} has no publication lines in measurements.jsonl yet; skipped")
         else:
             todo.append((issue, repro))
-    with ThreadPoolExecutor(max(1, jobs)) as pool:
-        results = list(pool.map(lambda item: run_in_tree(item[1], sympy, timeout), todo))
+    results = run_scripts([repro for _, repro in todo], sympy, jobs, timeout, log)
     lines = []
     for (issue, _), result in zip(todo, results):
         run = current[issue]
