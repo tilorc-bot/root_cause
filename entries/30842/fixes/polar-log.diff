@@ -1,0 +1,36 @@
+Keep the phase of negative polar products in log.eval
+
+Extracting an ordinary minus sign from a polar number gives a second
+factor of -1 when expand_log later separates the polar exponential.
+Leave the phase on the original product. This fixes the extra turn in
+the log coefficient in #30842. The dilogarithm cut is independent.
+
+diff --git a/sympy/functions/elementary/exponential.py b/sympy/functions/elementary/exponential.py
+index f9ab3153fb..29517b5cd6 100644
+--- a/sympy/functions/elementary/exponential.py
++++ b/sympy/functions/elementary/exponential.py
+@@ -789,7 +789,9 @@ def eval(cls, arg, base=None):
+             return arg._eval_func(cls)
+ 
+         if arg.is_number:
+-            if arg.is_negative:
++            # Extracting a sign from a polar product can add a full
++            # turn when the remaining logarithm is expanded.
++            if arg.is_negative and not arg.is_polar:
+                 return pi * I + cls(-arg)
+             elif arg is S.ComplexInfinity:
+                 return S.ComplexInfinity
+diff --git a/sympy/functions/elementary/tests/test_exponential.py b/sympy/functions/elementary/tests/test_exponential.py
+index 8d862efd06..302d011242 100644
+--- a/sympy/functions/elementary/tests/test_exponential.py
++++ b/sympy/functions/elementary/tests/test_exponential.py
+@@ -773,6 +773,9 @@ def test_polar():
+     assert exp_polar(I*10).n() == exp_polar(I*10)
+ 
+     assert log(exp_polar(z)) == z
++    # A negative projection does not change the winding number (#30842).
++    for n in (-1, 1, 3):
++        assert expand_log(log(2*exp_polar(n*I*pi))) == log(2) + n*I*pi
+     assert log(x*y).expand() == log(x) + log(y)
+     assert log(x**z).expand() == z*log(x)
+ 
