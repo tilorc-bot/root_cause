@@ -6,7 +6,9 @@
 With --base (the target branch, e.g. origin/main):
   * runs.jsonl and measurements.jsonl may only gain lines at the end;
   * the changed entries are the entries/<issue>/ folders that differ from the
-    merge base; each one's run (the last line for its issue in runs.jsonl)
+    merge base, and the entries of the issues whose run lines this pull
+    request adds (a new run replaces the entry's run even when its files are
+    unchanged); each one's run (the last line for its issue in runs.jsonl)
     must be one this pull request adds.
 Without --base every entry is checked against every line.
 
@@ -115,6 +117,8 @@ def check(root, base=None, work=None, url=SYMPY_URL, timeout=DEFAULT_TIMEOUT, lo
             if new[:len(old)] != old:
                 failures.append(f"{name}: existing lines were changed or removed (lines may only be appended)")
         added_runs, added = runs[len(old_runs):], measurements[len(old_measurements):]
+        # A new run replaces an entry's run even when the entry's files did not change.
+        issues = sorted(set(issues) | {r["issue"] for r in added_runs})
     current = current_runs(runs)
     by_id = {r["id"]: r for r in runs}
     added_ids = {r["id"] for r in added_runs}

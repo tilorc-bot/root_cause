@@ -278,9 +278,12 @@ def test_format_2_entry():
     assert lint_entry(FIXTURES / "130", entry_format=1) == [
         f"cause.json: same_cause_as[{i}]: must be an object with exactly the keys issue, part (entry format 1)"
         for i in (0, 1)]
-    # Entries without items in same_cause_as are the same in both formats.
-    for name in ("101", "103", "108"):
-        assert lint_entry(FIXTURES / name, entry_format=1) == lint_entry(FIXTURES / name, entry_format=2) == []
+
+
+def test_empty_same_cause_as_is_valid_in_both_formats(entry):
+    e = entry("130")
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": []})
+    assert lint_entry(e, entry_format=1) == lint_entry(e, entry_format=2) == []
 
 
 def test_format_1_entry_fails_as_format_2():
