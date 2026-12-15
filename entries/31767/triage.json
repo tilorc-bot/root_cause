@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, f = fps(a*exp(x), x) truncates correctly, but diff(f, a).truncate(4) starts with 1 + a + a*x even though the derivative's .function is exp(x). Differentiating the coefficient a/n! with respect to a gives 1/n! and then zero, so the first derivative must start with 1 + x and the second must vanish, both of which fail. The polynomial, additive, product and mixed-series cases raise TypeError, and the derivative of fps(x**y*exp(x), x) with respect to y omits the required log(x) factor from higher terms."
+}
