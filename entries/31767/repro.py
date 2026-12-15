@@ -1,112 +1,122 @@
-"""Check parameter derivatives of formal power series for SymPy issue 31767."""
+"""Parameter derivatives of formal power series, SymPy issue 31767."""
 
 import signal
 
-from sympy import Derivative, O, cos, diff, exp, fps, log, sin, symbols
+from sympy import Derivative, O, cos, diff, exp, fps, log, symbols
 from sympy.series.formal import FormalPowerSeries
 
-x, a, y, k = symbols("x a y k")
-exp3 = 1 + x + x**2/2 + x**3/6
-order4 = O(x**4)
+
+class CheckTimeout(BaseException):
+    pass
+
+
+def expired(signum, frame):
+    raise CheckTimeout
+
+
+signal.signal(signal.SIGALRM, expired)
 failed = False
 
 
-def timeout(signum, frame):
-    raise TimeoutError("exceeded 2 seconds")
-
-
-signal.signal(signal.SIGALRM, timeout)
-
-
-def check(name, compute, expected):
+def check(name, compute, expected, *alternatives):
     global failed
     signal.alarm(2)
     try:
         actual = compute()
-        if actual == expected:
+        if actual in (expected, *alternatives):
             print(f"OK [{name}]")
             return
         kind = "wrong-result"
         detail = f"gave {actual}, expected {expected}"
-    except TimeoutError as exc:
-        kind, detail = "timeout", str(exc) or "timed out"
+        if alternatives:
+            detail += " or " + " or ".join(map(str, alternatives))
+    except CheckTimeout:
+        kind, detail = "timeout", "exceeded 2 seconds"
     except Exception as exc:
         kind, detail = "exception", f"{type(exc).__name__}: {exc}"
     finally:
         signal.alarm(0)
     failed = True
-    detail = " ".join(detail.split())
+    detail = " ".join(detail.splitlines())
     if len(detail) > 500:
-        detail = detail[:497].rstrip() + "..."
+        detail = detail[:497] + "..."
     print(f"BUG [{name}] {kind}: {detail}")
 
 
-def f():
-    return fps(a*exp(x), x)
+x, a, y = symbols("x a y")
+e3 = 1 + x + x**2/2 + x**3/6
+e2 = 1 + x + x**2/2
+c2 = 1 - x**2/2
+f = fps(a*exp(x), x)
 
-
-def power_formula():
-    powers = f().xk
-    return powers.formula.subs(powers.variables[0], k)
-
-
-check("original truncation", lambda: f().truncate(4), (a*exp3).expand() + order4)
-check("original constant", lambda: f()[0], a)
-check("original xk formula", power_formula, a*x**k)
-check("original ind", lambda: f().ind, a)
-check("differentiate constant directly", lambda: diff(f()[0], a), 1)
-check("parameter derivative function", lambda: diff(f(), a).function, exp(x))
-check("parameter derivative truncation", lambda: diff(f(), a).truncate(4), exp3 + order4)
+check("scaled exponential: original truncation",
+      lambda: f.truncate(4), (a*e3).expand() + O(x**4))
+check("scaled exponential: original constant", lambda: f[0], a)
+# Record the reported representation of the input, using its own dummy index.
+check("scaled exponential: original power sequence",
+      lambda: f.xk.formula, a*x**f.xk.variables[0])
+check("scaled exponential: original ind", lambda: f.ind, a)
+check("scaled exponential: differentiate constant directly",
+      lambda: diff(f[0], a), 1)
+check("scaled exponential: derivative function",
+      lambda: diff(f, a).function, exp(x))
+check("scaled exponential: derivative truncation",
+      lambda: diff(f, a).truncate(4), e3 + O(x**4))
+check("scaled exponential: independent of a",
+      lambda: diff(f, a).truncate(4).has(a), False)
 for n, term in enumerate((1, x, x**2/2, x**3/6)):
-    check(f"parameter derivative term {n}", lambda n=n: diff(f(), a)[n], term)
+    check(f"scaled exponential: derivative term {n}",
+          lambda n=n: diff(f, a)[n], term)
+check("scaled exponential: differentiate in x",
+      lambda: diff(f, x).truncate(4), (a*e3).expand() + O(x**4))
+check("scaled exponential: absent parameter", lambda: diff(f, y), 0)
+
+s = fps(y*exp(x), x)
+check("scaled exponential: method with parameter y",
+      lambda: s.diff(y).truncate(4), e3 + O(x**4))
+check("scaled exponential: second derivative", lambda: s.diff(y, 2), 0)
 
 
-def s():
-    return fps(y*exp(x), x)
+def polynomial_or_scalar(value, order):
+    if isinstance(value, FormalPowerSeries):
+        return value.polynomial(order).expand()
+    return value
 
 
-def second_polynomial():
-    result = s().diff(y, 2)
-    return result.polynomial(4) if isinstance(result, FormalPowerSeries) else result
+check("scaled exponential: second derivative through cubic",
+      lambda: polynomial_or_scalar(s.diff(y, 2), 4), 0)
+check("scaled exponential: multiply after construction",
+      lambda: (fps(exp(x))*a).diff(a).truncate(4), e3 + O(x**4))
+check("polynomial: derivative of y*x**2",
+      lambda: fps(y*x**2, x).diff(y).polynomial(4), x**2)
+check("additive parameter: derivative of y + exp(x)",
+      lambda: fps(y + exp(x), x).diff(y), 1)
+check("scalar product: derivative of s*y",
+      lambda: (s*y).diff(y).polynomial(3).expand(), (2*y*e2).expand())
 
 
 def mixed():
     return fps(exp(x))*y**2 + fps(cos(x))*y
 
 
-check("method derivative in y", lambda: s().diff(y).truncate(4), exp3 + order4)
-check("second derivative in y", lambda: s().diff(y, 2), 0)
-check("second derivative through cubic", second_polynomial, 0)
-check("polynomial parameter", lambda: fps(y*x**2, x).diff(y).polynomial(4), x**2)
-check("additive parameter", lambda: fps(y + exp(x), x).diff(y), 1)
-check("product with y", lambda: (s()*y).diff(y).polynomial(3).expand(),
-      2*y + 2*x*y + x**2*y)
-check("mixed series before differentiation", lambda: mixed().polynomial(3).expand(),
-      y**2 + y + x*y**2 + x**2*y**2/2 - x**2*y/2)
-check("mixed series derivative", lambda: mixed().diff(y).polynomial(3).expand(),
-      2*y + 1 + 2*x*y + x**2*y - x**2/2)
+check("mixed sum: original through quadratic",
+      lambda: mixed().polynomial(3).expand(), (y**2*e2 + y*c2).expand())
+check("mixed sum: parameter derivative",
+      lambda: mixed().diff(y).polynomial(3).expand(), (2*y*e2 + c2).expand())
 
+# An unevaluated derivative is valid here. If evaluated as a series,
+# every x**(y+n)/n! must acquire a factor of log(x).
+t = fps(x**y*exp(x), x)
+first_three = x**y + x**(y+1) + x**(y+2)/2
+check("variable exponent: original first three terms",
+      lambda: t.polynomial(3), first_three)
+check("variable exponent: log factor or unevaluated",
+      lambda: polynomial_or_scalar(t.diff(y), 3),
+      (log(x)*first_three).expand(), Derivative(t, y), x**y*exp(x)*log(x))
 
-def exponent_residual():
-    t = fps(x**y*exp(x), x)
-    result = t.diff(y)
-    # An unevaluated derivative is valid. An evaluated answer must
-    # differentiate each x**(y + n) into x**(y + n)*log(x).
-    if result == Derivative(t, y):
-        return 0
-    if isinstance(result, FormalPowerSeries):
-        expected = log(x)*(x**y + x**(y+1) + x**(y+2)/2)
-        return (result.polynomial(3) - expected).expand()
-    return (result - x**y*exp(x)*log(x)).simplify()
-
-
-check("parameter in exponent residual", exponent_residual, 0)
-check("expansion variable derivative", lambda: diff(f(), x).truncate(4),
-      (a*exp3).expand() + order4)
-check("absent parameter", lambda: diff(f(), y), 0)
-check("multiply after constructing series",
-      lambda: (fps(exp(x), x)*a).diff(a).truncate(4), exp3 + order4)
-check("sine parameter derivative", lambda: fps(a*sin(x), x).diff(a).truncate(4),
-      x - x**3/6 + order4)
+check("scaled cosine: parameter derivative",
+      lambda: fps(a*cos(x), x).diff(a).polynomial(4), c2)
+check("scaled cosine: differentiate in x",
+      lambda: fps(a*cos(x), x).diff(x).polynomial(4), -a*x + a*x**3/6)
 
 raise SystemExit(int(failed))

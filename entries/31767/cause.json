@@ -3,7 +3,8 @@
   "same_cause_as": [
     {
       "issue": 31282,
-      "part": "P7, the derivatives of 1/(1+x) at infinity and exp(2*x) with dir=-1"
+      "kind": "same-cause",
+      "part": "P7, the derivatives at plus and minus infinity and with dir=-1"
     }
   ]
 }

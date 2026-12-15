@@ -1,89 +1,119 @@
 # Parameter derivatives of formal power series
 
-At `3de2294ddce7`, `FormalPowerSeries._eval_derivative` differentiates the stored function and the separate initial terms with respect to the requested symbol. For the infinite tail it applies a power rule in the expansion variable. The two branches of that calculation account for all 15 failures. Ten checks get incorrect terms and five raise an exception before a derivative is returned.
+On SymPy master `3de2294ddc`, `FormalPowerSeries._eval_derivative` differentiates the stored function and separate terms in the requested variable, but treats the remaining series as powers of that variable. This gives 11 wrong results. Five more checks fail earlier because the method assumes that any coefficient formula containing the differentiation variable has the structure of a `Piecewise`.
 
-## Where the calculations diverge
+I ran all 27 checks against the clean tree and repeated them with `sys.settrace` on `FormalPowerSeries._eval_derivative`. I recorded the differentiation symbol, the exponent, both sequences, the separate terms and the line of each exception. All line numbers below refer to `sympy/series/formal.py` unless otherwise indicated.
 
-All line numbers refer to `sympy/series/formal.py`. Write the series as
-`ind + sum(A(k)*X(k), k >= ak.start)`, where `A` is the coefficient sequence `ak` and `X` the power sequence `xk` (see `infinite`, lines 1043–1050). A parameter can occur in either sequence. In `_eval_derivative` the argument named `x` is the requested differentiation symbol, called `s` below. The expansion variable is `self.x`.
+## Why the derivative keeps the parameter
 
-For the parameters here, the derivative of the term at index `k` is
-`diff(A(k), s)*X(k) + A(k)*diff(X(k), s)`. The index stays fixed. In lines 1143–1152 the only use of the requested symbol in the tail calculation is the test for its presence in `ak.formula`.
+In `FormalPowerSeries._eval_derivative` (1143–1150, 1160–1164), the argument named `x` is the requested differentiation symbol. For `diff(f, a)` it is `a`, while `self.x` is still `x`.
 
 ```python
-    def _eval_derivative(self, x):
-        f = self.function.diff(x)
-        ind = self.ind.diff(x)
+def _eval_derivative(self, x):
+    f = self.function.diff(x)
+    ind = self.ind.diff(x)
 
-        pow_xk = self._get_pow_x(self.xk.formula)
-        ak = self.ak
-        k = ak.variables[0]
-        if ak.formula.has(x):
-            form = []
-            for e, c in ak.formula.args:
+    pow_xk = self._get_pow_x(self.xk.formula)
+    ak = self.ak
+    k = ak.variables[0]
+    if ak.formula.has(x):
+        ...
+    else:
+        ak = sequence((ak.formula * pow_xk).subs(k, k + 1),
+                      (k, ak.start - 1, ak.stop))
+
+    return self.func(f, self.x, self.x0, self.dir, (ak, self.xk, ind))
 ```
 
-The exponent comes from `_get_pow_x` (line 1054), which examines the expansion variable regardless of `s`.
+`_get_pow_x` (1052–1057) extracts the exponent relative to the **expansion** variable.
 
 ```python
-        xterm, pow_x = term.as_independent(self.x)[1].as_base_exp()
+xterm, pow_x = term.as_independent(self.x)[1].as_base_exp()
+if not xterm.has(self.x):
+    return S.Zero
+return pow_x
 ```
 
-The end of `_eval_derivative` (lines 1158–1164) shows the index shift and reuse of the original power sequence.
+Write the sequence part as terms `A(k) X(k)`, with `A = ak` and `X = xk`. For exponent `k`, the else branch turns input term `j` into `j A(j) X(j-1)`. It never differentiates `X(j)` in the requested symbol. For instance, `a*x` contributes `a` at index zero even when the requested derivative is in `a`, for which its derivative is `x` at index one.
+
+For `f = fps(a*exp(x), x)`, I found `A(k) = 1/k!` for integer `k >= 1`, `X(k) = a*x**k`, and `ind = a`. The trace showed that `ak.formula.has(a)` was false. I compared `f.diff(a)` and `f.diff(x)` directly. The two results had identical sequences. In both, `ak.start` moved from 1 to 0 and the first four coefficients in `ak` were `1, 1, 1/2, 1/6`. The separate term was `1` for differentiation in `a` and `0` for differentiation in `x`.
+
+The result is already wrong before truncation. `FormalPowerSeries._eval_term` (1109–1131) combines the sequences and adds the applicable terms from `ind`.
 
 ```python
-            form = Piecewise(*form)
-            ak = sequence(form.subs(k, k + 1), (k, ak.start - 1, ak.stop))
-        else:
-            ak = sequence((ak.formula * pow_xk).subs(k, k + 1),
-                          (k, ak.start - 1, ak.stop))
-
-        return self.func(f, self.x, self.x0, self.dir, (ak, self.xk, ind))
+pt_xk = self.xk.coeff(pt)
+pt_ak = self.ak.coeff(pt).simplify()  # Simplify the coefficients
+# ... after the IndexError handler, on success ...
+term = (pt_ak * pt_xk)
+# ... after selecting the terms of self.ind at this index ...
+term += ind
 ```
 
-I used `sys.settrace` on this method in the clean checkout to record the requested symbol, `pow_xk`, the condition at line 1150, the returned sequences and the line of any exception. I also compared the first four input terms differentiated individually with the terms of the returned series.
+Thus at zero the new sequence contributes `1*a` in addition to the correctly differentiated constant `1`. At positive indices it contributes `a*x**k/k!` instead of `x**k/k!`. The stored `.function` is independently correct. This accounts for the **scaled exponential** checks for derivative truncation, independence of `a`, terms 0–3 and the method with parameter `y`. Differentiation in `x` passed. Differentiation in an absent symbol gave zero without entering `_eval_derivative`.
 
-## Wrong terms when A is independent of s
+The same trace explained the other four wrong results.
 
-The false branch acts as if `diff(X(j), s) = p(j)*X(j-1)`, where `p(j)` is the extracted exponent. This identity holds for `X(j) = a*x**j` when differentiating in `x`. For differentiation in `a`, the left side is `x**j` and the right side is `j*a*x**(j-1)`.
+* **Scaled exponential, both second derivative checks.** For `s = fps(y*exp(x), x)`, `s.diff(y, 2)` entered the method twice. The second call shifted the start from 0 to −1, retained `y*x**k` and again gave `1, 1, 1/2, 1/6` at indices 0–3. Both `.function` and `ind` were zero, yet the returned series still gave `y + x*y + x**2*y/2 + x**3*y/6`.
+* **Scaled cosine, parameter derivative.** I observed the same new coefficients `0, -1, 0, 1/6` for differentiation in either `a` or `x`. With `ind = 1` the parameter derivative gave `1 - a*x + a*x**3/6`. The shift changes even powers into odd ones, as appropriate for the passing derivative in `x`.
+* **Variable exponent, log factor or unevaluated.** For `fps(x**y*exp(x), x)` the exponent was `k+y`. The shifted sequence contributed `(k+1+y)*x**(k+y)/(k+1)!` starting at zero. Only the separate `x**y` acquired `log(x)` in the series. Direct differentiation of `x**(k+y)/k!` in `y` gives `x**(k+y)*log(x)/k!` at the same index.
 
-* **`parameter derivative truncation`, `parameter derivative term 0` through `3`, `method derivative in y`.** For `F = fps(a*exp(x), x)`, I observed `ind = a`, `X(k) = a*x**k` and `A(k) = 1/k!` on integers starting at 1. Both `F.diff(a)` and `F.diff(x)` took the false branch with exponent `k`. Both returned the same tail starting at 0, with coefficient `(k+1)/(k+1)! = 1/k!` and the original `X`. Only the function and `ind` differed. For `a`, the new `ind` is 1. In `_eval_term`, lines 1116 and 1129, `term = (pt_ak * pt_xk)` and then `term += ind` give `a + 1` at index 0. The next terms are `a*x, a*x**2/2, a*x**3/6`. Differentiating `F[:4]` individually gave `1, x, x**2/2, x**3/6`. The discrepancy is visible before truncation. With an absent symbol, `F.diff(y)` returned zero without entering this method.
-* **`second derivative in y`, `second derivative through cubic`.** For `fps(y*exp(x), x).diff(y, 2)` I saw two calls with starts changing from 1 to 0 to −1. The second returned zero for both `function` and `ind`, but retained `y*x**k` with coefficient `(k+1)*(k+2)/(k+2)!`. Its terms at indices 0 through 3 reproduce the original series.
-* **`sine parameter derivative`.** For `fps(a*sin(x), x)`, `ind` changed from `a*x` to `x`, and the tail start fell from 2 to 1. The cubic term became `-a*x**2/2` in place of the parameter derivative `-x**3/6`.
-* **`parameter in exponent residual`.** For `fps(x**y*exp(x), x)`, the exponent was `k+y`. The returned tail starts at 0 with `(k+1+y)*x**(k+y)/(k+1)!`. Direct differentiation gives `x**(k+y)*log(x)/k!` at each original index. Only `ind` supplied a logarithm. I verified that subtracting this `ind` and the first three returned sequence products from `polynomial(3)` gives zero. The error is already in the tail.
+## Why five cases raise TypeError
 
-## Exceptions when A contains s
+The other branch of `_eval_derivative` (1150–1159) uses a symbol occurrence test to select a loop over expression-condition pairs.
 
-Line 1150 tests symbol occurrence. Line 1152 then assumes each top-level argument is an expression–condition pair as in a `Piecewise`. The trace showed the following first arguments. Each raised `TypeError` on unpacking at line 1152, even though lines 1144–1145 had succeeded.
+```python
+if ak.formula.has(x):
+    form = []
+    for e, c in ak.formula.args:
+        temp = S.Zero
+        for t in Add.make_args(e):
+            pow_x = self._get_pow_x(t)
+            temp += t * (pow_xk + pow_x)
+        form.append((temp, c))
+    form = Piecewise(*form)
+    ak = sequence(form.subs(k, k + 1), (k, ak.start - 1, ak.stop))
+```
 
-| Check | Outer form of `ak.formula` | First argument |
-| --- | --- | --- |
-| `polynomial parameter` | `Coeff(y*x**2, x, k)` | `y*x**2` (Mul) |
-| `additive parameter` | Add | `Coeff(y, x, k)` |
-| `product with y` | Mul | `y` (Symbol) |
-| `mixed series derivative` | Add | a Mul containing `y` and a Piecewise |
-| `multiply after constructing series` | Mul | `a` (Symbol) |
+All five exceptions occurred at line 1152, on the first argument, before any coefficient arithmetic. The trace gave the following values. Each row identifies one failing check.
 
-I varied only the order of construction. The first four terms of `fps(a*exp(x), x)` and `fps(exp(x), x)*a` agreed. The former puts the factor in `X` via `xk_formula = powsimp(x**k * symb)` (`_compute_fps`, line 877). The latter puts it in `A` via `ak = self.ak.coeff_mul(other)` (`__mul__`, line 1484), switching the wrong result to an exception. Similarly, `fps(y + exp(x), x)` contains a symbolic `Coeff` even though the contribution of `y` vanishes at every positive integer index. Adding `y` after constructing `fps(exp(x), x)` leaves it only in `ind` and the function. That derivative took the false branch and began `2, x, x**2/2` instead of giving 1. No failing call reached a derivative of `Coeff` itself.
+| Check | Outer type of `ak.formula` | First argument being unpacked |
+|---|---|---|
+| Scaled exponential, multiply after construction | `Mul` | `a` (Symbol) |
+| Polynomial, derivative of `y*x**2` | `Coeff` | `x**2*y` (Mul) |
+| Additive parameter, derivative of `y + exp(x)` | `Add` | `Coeff(y, x, k)` |
+| Scalar product, derivative of `s*y` | `Mul` | `y` (Symbol) |
+| Mixed sum, parameter derivative | `Add` | `y` times the cosine coefficient formula (Mul) |
+
+For the polynomial, `_compute_fps` (819) constructs `ak = sequence(Coeff(f, x, k), (k, 1, oo))`. For a symbolic factor in the exponential input it instead uses `xk_formula = powsimp(x**k * symb)` (877). Multiplication after construction uses `ak = self.ak.coeff_mul(other)` in `FormalPowerSeries.__mul__` (1484). These representations explain how the same function reaches different branches.
+
+I compared `f` with `g = fps(exp(x))*a`. Their stored functions and terms 0–5 agreed. Differentiating those terms directly gave the first six exponential terms. Differentiating the series gave the wrong coefficients for `f` and an exception for `g`. For all five exception cases I also differentiated the original `.polynomial(3)` in the parameter. All five gave the expected expressions through degree two.
+
+To isolate the unpacking assumption, I rebuilt `g` with only its coefficient formula rewritten by `piecewise_fold(g.ak.formula)`, keeping the sequence bounds and other fields. This moved the factor `a` inside the branches. Terms 0–5 still agreed with `g`. Now the loop could unpack the pairs and the derivative gave the same erroneous `1 + a + a*x + a*x**2/2 + a*x**3/6` as for `f`, through degree three. The loop itself also applies the index shift.
 
 ## Related issues
 
-**#31282, P7, derivative examples only.** I traced `fps(1/(1+x), x, oo).diff(x)` and `fps(exp(2*x), x, dir=-1).diff(x)`. Both reached lines 1161–1164 with exponent `k` and unchanged `xk`. For each, and for the main example here, I checked at indices 0 through 3 that the returned sequence product was exactly `(k+1)*A(k+1)*X(k)`. The same false identity for the derivative of a power explains all three outputs.
+**#31282 P7, derivative examples only — shared cause.** I ran the following cases and compared the sequence contribution from each input index `j = 1, 2, 3` with both `j A(j) X(j-1)` and the direct derivative of `A(j) X(j)`. In every case, including #31767, the returned contribution matched the shifted expression. The table shows the first index.
 
-| Input power `X(2)` | Symbol | Actual derivative | Assumed `2*X(1)` |
-| --- | --- | --- | --- |
-| `a*x**2` | `a` | `x**2` | `2*a*x` |
-| `(1/x)**2` | `x` | `-2/x**3` | `2/x` |
-| `(-x)**2` | `x` | `2*x` | `-2*x` |
+| Series and differentiation variable | `X(k)` | Input term at 1 | Returned contribution at 0 | Direct derivative |
+|---|---|---|---|---|
+| `fps(a*exp(x), x)`, in `a` | `a*x**k` | `a*x` | `a` | `x` |
+| `fps(exp(2*x), x, dir=-1)`, in `x` | `(-x)**k` | `2*x` | `-2` | `2` |
+| `fps(1/(1+x), x, oo)`, in `x` | `(1/x)**k` | `1/x` | `1` | `-1/x**2` |
+| `fps(1/(1+x), x, -oo)`, in `x` | `(-1/x)**k` | `1/x` | `-1` | `-1/x**2` |
 
-P7 differentiates in the expansion variable, but the transformed bases invalidate the same shortcut. I got `1 - 2/x + ...` at infinity and `-2 - 4*x + ...` for the reverse direction. With the ordinary direction the exponential gave `2 + 4*x + ...`. P7's integrals use a separate method. Neither derivative example involves the unpacking failure.
+In each run `pow_xk` was `k` and the test at line 1150 was false. Lines 1161–1164 implicitly use `dX(j)/dz = j X(j-1)` for the requested symbol `z`. This loses the derivative of the prefactor here and the chain rule factor for the reversed or reciprocal variable in P7. Changing only `dir` to 1 for the exponential restored the correct `2 + 4*x + 4*x**2` through degree two. I ruled out a duplicate because P7 differentiates in the expansion variable itself. Its transformed powers would still expose the faulty shift even if parameter derivatives worked correctly.
 
-I searched issue text and comments in both tracker copies for `fps`, formal power series, class and module names, coefficient and power formula references, #31767 and the unpacking errors. I rejected these candidates.
+### Other candidates
 
-* **#31282 P4 and #31275 V210** combine different power sequences during addition. **#31282 P6** leaves a factor such as `exp(b*x)` unexpanded during construction. **P9** assigns degrees during term retrieval. I profiled both P4 addition examples, the V210 symbolic sum, the P6 sine product and P9's `fps(cos(x)+log(x), x)[:2]`. Each exhibited the reported problem with zero calls to `FormalPowerSeries._eval_derivative`.
-* **#29027** loses a factor during a series product. **#31259** uses the original constant during inversion. I got `a + 2*a*x + 2*a*x**2` for the product of the two scaled exponentials through degree two and `2 - x/4 + O(x**2)` for the inverse of `2+x`. Neither entered the derivative method.
-* **#26626** concerns the form of parity conditions in generated coefficients. **#12310** and **#26039** concern whether construction returns a series. **#24196** concerns the displayed expansion of `log(x)` at 1. None reports a parameter derivative.
-* **#29503** concerns FFT selection during convolution. **#17889** discusses extracting polynomial coefficients. Neither exercises the series derivative.
-* **#18634** and **#22654** contain matching unpacking errors. Their tracebacks point to separate loops in `piecewise_simplify` and `FiniteDomain.as_boolean` respectively.
+I monitored calls to `FormalPowerSeries._eval_derivative` while running the following examples. None entered it.
 
-I checked the supplied master only. I did not run the full test suite, test arbitrary coefficient formulas or survey other expansion points beyond the comparisons above. The search did not cover discussions, external links, image-only examples or reports without matching text. I did not run every example in the multi-part reports.
+* **#31282 P7, integrals.** The reversed exponential gave `1/2 + x - x**2 + O(x**3)` from the separate `integrate` method (1166–1209).
+* **#31282 P4 and P6.** Both ways of adding `b*exp(x)` and `sin(x)` in P4 already lost the cubic term. P6 left `exp(b*x)` in the terms of `fps(exp(b*x)*sin(x), x)`. These are construction or addition errors. In **#31275 V210**, I expanded `x**(n-2)*sin(x) + x**n*exp(x)` with `fps` and then set `n=3`. The quartic coefficient was already 1. Substituting first and using `series` gave `5/6`.
+* **#29027.** The product of the series for `a*exp(x)` and `b*exp(x)` lost `b` in `.product(...).polynomial(5)`. That operation combines two series by convolution. The scalar multiplication here gives the correct series before differentiation.
+* **#31259** gave constant 2 for the inverse of `2+x` in the reciprocal calculation. **#24196** gave both `x` and `-1` in the expansion of `log(x)` about 1, together forming the correct linear term.
+
+I also screened reports by their text. **#31282 P1** concerns extracting polynomial coefficients before differentiation and **P9** concerns assigning degrees during term evaluation. The failures here are visible in the returned sequences or occur before term evaluation. **#12310** and **#26039** concern failure to construct a series for polynomial or power inputs. **#26626** concerns the form of parity conditions, and **#26824** asks how to construct a series from a known expansion. **#9885** concerns integration dispatch. The matching unpacking errors in **#18634** and **#22654** have tracebacks in `piecewise_simplify` and a random domain's `as_boolean`, respectively.
+
+### Scope and limits
+
+I searched titles, bodies and comments of issues in both local trackers for `fps`, formal power series, `formal.py`, coefficient and power sequence attributes, derivative calls near truncation or polynomial extraction, and the unpacking errors. I excluded pull requests and discussions. I did not inspect external links or images, run every textual match or test older releases. I checked finite sets of terms on master. I did not examine convergence, arbitrary custom sequences or parameter-dependent expansion points.
