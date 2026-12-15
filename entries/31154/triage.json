@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, ImplicitRegion((x, y), y**2 - x**3).regular_point() raises TypeError: list[{(0, 0)}] is not a generic class. The docstring promises a point on the region, so (0, 0) qualifies even though the gradient (-3*x**2, 2*y) vanishes there. The same error occurs for (y - 1)**2 - (x - 2)**3, which has a regular point on the x-axis at (3, 0)."
+}
