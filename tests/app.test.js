@@ -114,3 +114,33 @@ test("toggling a value, and the tabs", () => {
   const counts = app.TABS.map(([, q]) => app.filterRows(ROWS, q).length);
   assert.deepEqual(counts, [3, 1, 1, 1, 1]);  // shares a cause, fix passes, now passing, not a bug, needs a decision
 });
+
+test("shares:names and shares:named-by, fix:nothing", () => {
+  const rows = [
+    row(1, { names: [[2, "p", []]], shares: ["names", "named"] }),
+    row(2, { named_by: [[1, "p"]], shares: ["named-by", "named"] }),
+    row(3, { fix: "nothing" }),
+  ];
+  assert.deepEqual(app.filterRows(rows, "shares:names").map(r => r.n), [1]);
+  assert.deepEqual(app.filterRows(rows, "shares:named-by").map(r => r.n), [2]);
+  assert.deepEqual(app.filterRows(rows, "shares:named").map(r => r.n), [2, 1]);
+  assert.deepEqual(app.filterRows(rows, "fix:nothing").map(r => r.n), [3]);
+  assert.deepEqual(app.parseQuery("fix:nothing shares:named-by").warnings, []);
+});
+
+test("the verdict menu counts the hidden verdicts too", () => {
+  const st = app.parseQuery("");
+  const count = v => ROWS.filter(r => app.matches(r, st, "verdict") && r.verdict === v).length;
+  assert.equal(count("not-a-bug-report"), 1);
+  assert.equal(count("missing-feature"), 1);
+  assert.equal(ROWS.filter(r => app.matches(r, st, "area") && r.verdict === "missing-feature").length, 0);
+});
+
+test("highlighting finds words in the text and escapes the pieces", () => {
+  assert.equal(app.highlight("0 < x < 1", ["lt"]), "0 &lt; x &lt; 1");
+  assert.equal(app.highlight("0 < xy & y", ["xy"]), "0 &lt; <mark>xy</mark> &amp; y");
+  assert.equal(app.highlight("A <b>bold</b> AB", ["ab"]), "A &lt;b&gt;bold&lt;/b&gt; <mark>AB</mark>");
+  assert.equal(app.highlight("a.b", ["."]), "a.b");  // one-letter words are not marked
+  assert.equal(app.highlight("x(1)+x(1)", ["(1)"]), "x<mark>(1)</mark>+x<mark>(1)</mark>");
+  assert.equal(app.highlight(null, ["ab"]), "");
+});

@@ -95,7 +95,8 @@ def table(headers, rows, num=()):
 
 
 def render_markdown(text):
-    """Render a model-written report: raw HTML is shown as text, unsafe links are dropped, headings start at h3."""
+    """Render a model-written report: raw HTML is shown as text, unsafe links are dropped, images are
+    replaced by their alt text, headings start at h3."""
     try:
         import markdown
         from markdown.treeprocessors import Treeprocessor
@@ -105,6 +106,10 @@ def render_markdown(text):
     class Clean(Treeprocessor):
         def run(self, root):
             for el in root.iter():
+                if el.tag == "img":  # no image is loaded from another site: show its alt text
+                    alt = el.get("alt", "")
+                    el.tag, el.text = "span", f"[image: {alt}]" if alt else "[image]"
+                    el.attrib.clear()
                 if re.fullmatch(r"h[1-6]", el.tag):
                     el.tag = f"h{min(6, int(el.tag[1]) + 2)}"
                 for attr in ("href", "src"):
@@ -152,11 +157,15 @@ def first_paragraph(text):
 
 
 def plain(text):
-    """Markdown inline syntax removed: links and images keep their text, code and emphasis their content."""
+    """Markdown inline syntax removed: links and images keep their text, inline code its content
+    verbatim, and emphasis in the prose around it its content."""
     text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
-    text = re.sub(r"`+([^`]*)`+", r"\1", text)
-    text = re.sub(r"(\*\*|__|\*)(\S(?:.*?\S)?)\1", r"\2", text)
-    return " ".join(text.split())
+    pieces = re.split(r"(`+[^`]*`+)", text)
+    for i in range(0, len(pieces), 2):
+        pieces[i] = re.sub(r"(\*\*|__|\*)(\S(?:.*?\S)?)\1", r"\2", pieces[i])
+    for i in range(1, len(pieces), 2):
+        pieces[i] = pieces[i].strip("`")
+    return " ".join("".join(pieces).split())
 
 
 def one_line_cause(report):
@@ -237,7 +246,11 @@ class Catalogue:
         # The model's claims: the issues each entry names in same_cause_as, and who names each issue.
         self.claims, self.named_by = {}, {}
         for issue, entry in self.entries.items():
-            named = [(c["issue"], c["part"]) for c in (entry["cause"] or {}).get("same_cause_as", [])]
+            # One claim per named issue: the parts of an issue named more than once are joined.
+            parts = {}
+            for claim in (entry["cause"] or {}).get("same_cause_as", []):
+                parts.setdefault(claim["issue"], []).append(claim["part"])
+            named = [(other, "; ".join(p)) for other, p in parts.items()]
             if named:
                 self.claims[issue] = named
             for other, part in named:
@@ -343,13 +356,18 @@ class Catalogue:
         return n, len(failed), name
 
     def fix_state(self, issue):
-        """For a confirmed entry: "passes" (a fix makes every failing check pass), "partial" or "none"."""
+        """For a confirmed entry: "passes" (a fix makes every failing check pass), "partial" (some but
+        not all), "nothing" (none of them) or "none" (no fix file); None when its fixes are not
+        measured yet, and for other verdicts."""
         if self.verdict(issue) != "confirmed":
             return None
         best = self.best_fix(issue)
         if best is None:
             return "none"
-        return "passes" if best[1] and best[0] == best[1] else "partial"
+        n, m, _ = best
+        if not m:
+            return None
+        return "passes" if n == m else "partial" if n else "nothing"
 
     def measured_with(self, issue):
         """Measured links in either direction: a fix of this issue makes another issue's check pass,
@@ -360,6 +378,10 @@ class Catalogue:
         out = ["measured"] if self.measured_with(issue) else []
         if any(self.names(b, issue) for b, _ in self.claims.get(issue, [])):
             out.append("both")
+        if self.claims.get(issue):
+            out.append("names")
+        if self.named_by.get(issue):
+            out.append("named-by")
         if self.claims.get(issue) or self.named_by.get(issue):
             out.append("named")
         return out or ["none"]
@@ -386,11 +408,11 @@ class Catalogue:
     def fix_text(self, issue):
         state = self.fix_state(issue)
         if state is None:
-            return ""
+            return "not measured yet" if self.verdict(issue) == "confirmed" else ""
         if state == "none":
             return "no fix"
         n, m, _ = self.best_fix(issue)
-        return f"fix passes {n} of {m}" if state == "passes" else f"best fix passes {n} of {m}"
+        return f"best fix passes {n} of {m}" if state == "partial" else f"fix passes {n} of {m}"
 
     def record(self, issue):
         """The row of the list for an entry, or for an issue that is only named by entries."""
@@ -491,10 +513,11 @@ class Site:
     def summary_table(self):
         n = self.c.summary()
         rows = [
-            ['<a href="index.html?q=shares:named">Confirmed bugs that name another issue as sharing their cause</a>',
-             f"{n['naming']} of {n['confirmed']}"],
-            ['<a href="index.html?q=shares:named">Links they name</a>',
-             f"{n['links']}, to {n['issues']} issues ({n['untriaged']} not triaged)"],
+            ["Confirmed bugs that name another issue as sharing their cause",
+             f'<a href="index.html?q=shares:names">{n["naming"]}</a> of {n["confirmed"]}'],
+            ["Links they name (each pair of entry and named issue once)",
+             f'{n["links"]}, to <a href="index.html?q=shares:named-by">{n["issues"]} issues</a> '
+             f'({n["untriaged"]} not triaged)'],
             ['<a href="#measured">Links confirmed by a measurement</a>', n["measured"]],
             ['<a href="#mutual">Pairs of entries that name each other</a>', n["mutual"]],
             ['<a href="#several">Issues named by more than one entry</a>', n["several"]],
@@ -553,14 +576,18 @@ class Site:
 
     def index(self):
         rows = self.c.records()
-        data = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        # Characters the HTML parser would act on inside the script element are written as JSON escapes.
+        data = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+        data = data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
         help_rows = [
             ("words", "number, title, reason, cause, check names, numbers of named issues"),
             ("-word", "leave out rows that contain the word"),
             ("verdict:confirmed,unclear", "a comma means or; different qualifiers combine with and"),
             ("-verdict:user-error", "a leading - excludes"),
             ("shares:measured|both|named|none", "measured link, named by both sides, any claim, none"),
-            ("fix:passes|partial|none", "a fix makes every failing check pass, some, or there is no fix"),
+            ("shares:names|named-by", "entries that name another issue; issues that an entry names"),
+            ("fix:passes|partial|nothing|none", "a fix makes every failing check pass, some, none of them; "
+             "or there is no fix"),
             ("area:integrals", "the SymPy subpackage the fixes change"),
             ("symptom:wrong-result|exception|timeout", "how the failing checks fail"),
             ("state:open|closed", "the issue's state on GitHub"),

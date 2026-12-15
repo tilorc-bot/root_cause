@@ -136,8 +136,9 @@ a:not([href]) { color: inherit; }
 details { margin: 4px 0 12px; }
 summary { cursor: pointer; color: var(--accent); }
 footer { margin-top: 32px; padding: 12px 0 24px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 12px; }
-.js .nojs { display: none; }
-html:not(.js) .jsonly { display: none; }
+.ready .nojs { display: none; }
+html:not(.ready) .jsonly { display: none; }
+.report table { display: block; overflow-x: auto; max-width: 100%; }
 
 @media (max-width: 1000px) {
   main.app { grid-template-columns: minmax(0, 1fr); }
@@ -145,6 +146,8 @@ html:not(.js) .jsonly { display: none; }
 }
 @media (max-width: 600px) {
   .wrap { padding: 0 12px; }
+  details.menu { position: static; }
+  .pop { left: 8px; right: 8px; width: auto; max-width: none; top: 100%; }
   .row { grid-template-columns: minmax(0, 1fr); padding: 8px 12px; }
   .row-side { padding-top: 0; }
   .fbtns { margin-left: 0; }

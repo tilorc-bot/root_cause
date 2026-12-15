@@ -8,8 +8,9 @@ const VERDICTS = ["confirmed", "already-fixed", "cannot-reproduce", "user-error"
   "not-a-bug-report", "missing-feature"];
 const QUALIFIERS = {
   verdict: { label: "Verdict", values: VERDICTS, test: (r, v) => r.verdict === v },
-  shares: { label: "Shared cause", values: ["measured", "both", "named", "none"], test: (r, v) => r.shares.includes(v) },
-  fix: { label: "Fix", values: ["passes", "partial", "none"], test: (r, v) => r.fix === v },
+  shares: { label: "Shared cause", values: ["measured", "both", "names", "named-by", "named", "none"],
+    test: (r, v) => r.shares.includes(v) },
+  fix: { label: "Fix", values: ["passes", "partial", "nothing", "none"], test: (r, v) => r.fix === v },
   area: { label: "Area", values: null, test: (r, v) => r.area.includes(v) },
   symptom: { label: "Symptom", values: ["wrong-result", "exception", "timeout"], test: (r, v) => r.symptom.includes(v) },
   state: { label: "State", values: ["open", "closed"], test: (r, v) => r.state === v },
@@ -88,9 +89,10 @@ function haystack(r) {
 }
 
 // Whether row r matches the parsed query; `skip` ignores one qualifier (for the counts in its menu).
+// The verdict menu also ignores the default hiding of two verdicts, so that it counts them.
 function matches(r, st, skip) {
   const verdicts = st.filters.verdict ? st.filters.verdict.inc : [];
-  if (!st.all && HIDDEN.includes(r.verdict) && !verdicts.includes(r.verdict)) return false;
+  if (skip !== "verdict" && !st.all && HIDDEN.includes(r.verdict) && !verdicts.includes(r.verdict)) return false;
   for (const key of Object.keys(st.filters)) {
     if (key === skip) continue;
     const f = st.filters[key], test = v => QUALIFIERS[key].test(r, v);
@@ -126,18 +128,35 @@ function toggle(q, key, value) {
 
 const same = (a, b) => serialize(parseQuery(a)) === serialize(parseQuery(b));
 
+const escapeHTML = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// The text as HTML with the search words marked: matches are found in the text itself, then each piece is escaped.
+function highlight(text, words) {
+  text = String(text ?? "");
+  words = words.filter(w => w.length > 1);
+  if (!words.length) return escapeHTML(text);
+  const re = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+  let out = "", last = 0, m;
+  while ((m = re.exec(text))) {
+    out += escapeHTML(text.slice(last, m.index)) + "<mark>" + escapeHTML(m[0]) + "</mark>";
+    last = m.index + m[0].length;
+  }
+  return out + escapeHTML(text.slice(last));
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, parseQuery, serialize, matches, filterRows, toggle, same, tokenize };
+  module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, parseQuery, serialize, matches, filterRows, toggle, same, tokenize,
+    highlight, escapeHTML };
 } else {
   document.documentElement.classList.add("js");
-  document.addEventListener("DOMContentLoaded", start);
+  document.addEventListener("DOMContentLoaded", start);  // start() marks the page "ready" when the list is shown
 }
 
 /* ------------------------------------------------------------------ browser only */
 
 function start() {
   const $ = s => document.querySelector(s);
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = escapeHTML;
   const ROWS = JSON.parse($("#data").textContent);
   const byN = new Map(ROWS.map(r => [r.n, r]));
   const issueUrl = n => `https://github.com/sympy/sympy/issues/${n}`;
@@ -157,12 +176,7 @@ function start() {
     render();
   }
 
-  function mark(text, st) {
-    let h = esc(text);
-    const terms = st.text.filter(t => !t.neg && t.s.length > 1).map(t => esc(t.s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    if (terms.length) h = h.replace(new RegExp(`(${terms.join("|")})`, "gi"), "<mark>$1</mark>");
-    return h;
-  }
+  const mark = (text, st) => highlight(text, st.text.filter(t => !t.neg).map(t => t.s));
 
   function rowHTML(r, st) {
     const sep = '<span class="sep">·</span>';
@@ -274,10 +288,12 @@ function start() {
     if (e.target.closest("[data-reset]")) { setQuery(""); return; }
     if (e.target.closest("[data-close]")) { close(); return; }
     for (const d of document.querySelectorAll("details.menu[open]")) if (!d.contains(e.target)) d.open = false;
-    const row = e.target.closest(".row");
-    if (row && !e.target.closest(".row-meta a") && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+    const row = e.target.closest(".row"), link = e.target.closest("a");
+    if (row && (!link || link.classList.contains("row-title")) && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       const r = byN.get(Number(row.dataset.n));
-      if (r && (wide() || !r.entry)) { e.preventDefault(); select(r.n); }
+      if (!r) return;
+      if (wide() || !r.entry) { e.preventDefault(); select(r.n); }
+      else if (!link) location.href = `${r.n}.html`;  // a tap anywhere on a triaged row opens its page
     }
   });
   document.addEventListener("change", e => { if (e.target.id === "showall") setQuery(toggle(query, "is", "all")); });
@@ -300,6 +316,7 @@ function start() {
   });
 
   render();
+  document.documentElement.classList.add("ready");  // only now is the table without JavaScript hidden
   const fromHash = Number(location.hash.slice(1));
   if (fromHash && byN.has(fromHash) && (wide() || !byN.get(fromHash).entry)) select(fromHash, true); else close();
 }

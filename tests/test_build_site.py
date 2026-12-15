@@ -147,7 +147,7 @@ def test_rows_of_the_list(site):
         "area": ["sympy"], "symptom": ["wrong-result"], "failing": 1, "checks": 1, "status": "failing",
         "fix": "passes", "fix_text": "fix passes 1 of 1", "date": "2026-12-15", "checknames": ["add 1 1"],
         "names": [[102, "add 2 3", ["measured", "named back"]], [99999, "an issue with no entry", ["not triaged"]]],
-        "named_by": [[102, "add(1, 1)"]], "shares": ["measured", "both", "named"],
+        "named_by": [[102, "add(1, 1)"]], "shares": ["measured", "both", "names", "named-by", "named"],
         "shared_text": "names 2 issues, 1 named back; measured: fix makes checks of 102 pass; "
                        "measured: a fix of 102 makes checks pass"}
     assert r["reason"].startswith("add(1, 1) gives 0") and r["time"] == "20261215-120000"
@@ -161,12 +161,12 @@ def test_rows_of_the_list(site):
     r = rows[109]  # passes on master since mul was fixed; the cause is outside SymPy, so no fix
     assert (r["status"], r["failing"], r["fix"], r["fix_text"], r["area"], r["symptom"]) == (
         "passing", 0, "none", "no fix", [], [])
-    assert r["shares"] == ["measured", "named"]
+    assert r["shares"] == ["measured", "names", "named-by", "named"]
     assert r["shared_text"] == "names 1 issue; named by 102; measured: a fix of 102 makes checks pass"
     r = rows[99999]  # named by two entries, with no entry of its own
     assert {k: r[k] for k in ("entry", "verdict", "named_by", "shares", "shared_text", "status", "fix")} == {
         "entry": False, "verdict": None, "named_by": [[109, "the zero case"], [120, "an issue with no entry"]],
-        "shares": ["named"], "shared_text": "named by 109, 120", "status": None, "fix": None}
+        "shares": ["named-by", "named"], "shared_text": "named by 109, 120", "status": None, "fix": None}
     assert (rows[103]["verdict"], rows[103]["status"], rows[103]["fix"], rows[103]["shares"]) == (
         "already-fixed", "passing", None, ["none"])
     assert (rows[101]["verdict"], rows[101]["checks"], rows[101]["status"]) == ("not-a-bug-report", None, None)
@@ -196,7 +196,8 @@ def test_the_list_without_javascript(site):
 
 
 SUMMARY = ("Confirmed bugs that name another issue as sharing their cause 3 of 3 "
-           "Links they name 5, to 4 issues (1 not triaged) Links confirmed by a measurement 3 "
+           "Links they name (each pair of entry and named issue once) 5, to 4 issues (1 not triaged) "
+           "Links confirmed by a measurement 3 "
            "Pairs of entries that name each other 1 Issues named by more than one entry 1")
 
 
@@ -206,6 +207,8 @@ def test_shared_causes(site):
     page = text(html)
     summary, measured, mutual, several = (text(part) for part in html.split("<h2")[1:])
     assert summary.startswith('id="summary">Summary') and SUMMARY in summary
+    assert '<a href="index.html?q=shares:names">3</a> of 3' in html
+    assert '<a href="index.html?q=shares:named-by">4 issues</a>' in html
     assert measured.startswith('id="measured">Confirmed by measurement')
     assert mutual.startswith('id="mutual">Named by both sides')
     assert several.startswith('id="several">Issues named by more than one entry')
@@ -301,6 +304,12 @@ def test_fix_states(tmp_path):
     assert (c.fix_state(120), c.fix_state(102), c.fix_state(109)) == ("passes", "partial", "none")
     assert c.best_fix(102) == (1, 2, "combined.diff")  # a tie between add.diff and combined.diff
     assert c.fix_text(102) == "best fix passes 1 of 2" and c.fix_text(109) == "no fix"
+    # A fix that makes none of the failing checks pass; and an entry whose lines have not arrived yet.
+    (root / "measurements.jsonl").write_text("".join(json.dumps(m) + "\n" for m in log[6:8]))
+    c = Catalogue(root)
+    assert (c.fix_state(120), c.fix_text(120)) == ("nothing", "fix passes 0 of 1")
+    assert (c.fix_state(102), c.fix_text(102)) == (None, "not measured yet")
+    assert c.record(102)["fix"] is None
 
 
 def test_empty_catalogue_and_command_line(tmp_path):
@@ -371,3 +380,42 @@ def test_fetch_titles_asks_for_entries_and_named_issues(tmp_path):
     for issue in (101, 102, 109, 120):
         shutil.copytree(FIXTURES / str(issue), root / "entries" / str(issue))
     assert issues(root) == [101, 102, 109, 120, 99999]
+
+
+def test_untrusted_text_in_the_embedded_data(tmp_path):
+    root = tmp_path / "cat"
+    shutil.copytree(FIXTURES / "120", root / "entries" / "120")
+    (root / "runs.jsonl").write_text(json.dumps(run_line(120, "c" * 40)) + "\n")
+    title = "Document the syntax <!-- <script> in code </script> & examples"
+    Site(Catalogue(root, {"120": title, "102": "a > b"}), tmp_path / "site").build()
+    html = read(tmp_path / "site", "index.html")
+    raw = re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S).group(1)
+    assert "<" not in raw and ">" not in raw and "&" not in raw
+    rows = {r["n"]: r for r in json.loads(raw)}
+    assert rows[120]["title"] == title and rows[102]["title"] == "a > b"
+
+
+def test_an_issue_named_twice_is_one_claim(tmp_path):
+    root = tmp_path / "cat"
+    for issue in (102, 120):
+        shutil.copytree(FIXTURES / str(issue), root / "entries" / str(issue))
+    (root / "entries" / "120" / "cause.json").write_text(json.dumps({"cause_in": "sympy", "same_cause_as": [
+        {"issue": 102, "part": "add 2 3"}, {"issue": 99999, "part": "x"}, {"issue": 102, "part": "add 0 0"}]}))
+    (root / "runs.jsonl").write_text("".join(json.dumps(run_line(i, "c" * 40)) + "\n" for i in (102, 120)))
+    c = Catalogue(root)
+    assert c.claims[120] == [(102, "add 2 3; add 0 0"), (99999, "x")]
+    assert c.summary()["links"] == 4 and c.shared_text(120) == "names 2 issues, 1 named back"
+    Site(c, tmp_path / "site").build()
+    page = text(read(tmp_path / "site", "shared-causes.html"))
+    assert "120 names 102: add 2 3; add 0 0" in page
+
+
+def test_report_images_and_inline_code():
+    pytest.importorskip("markdown")
+    html = render_markdown("See ![a plot](https://example.org/x.png) and [a link](https://example.org).")
+    assert "<img" not in html and "example.org/x.png" not in html and "[image: a plot]" in html
+    assert '<a href="https://example.org">a link</a>' in html
+    assert one_line_cause("`Range.__getitem__` in **range.py** misses __this__.") == \
+        "Range.__getitem__ in range.py misses this."
+    assert ".report table { display: block; overflow-x: auto; max-width: 100%; }" in \
+        (TOOLS / "site" / "style.css").read_text()
