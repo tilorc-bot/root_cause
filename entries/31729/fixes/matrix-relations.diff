@@ -1,0 +1,159 @@
+Preserve explicit matrix disequalities in solve and reduce_inequalities
+
+Pass Ne through to the reducer in either input order. Compare explicit
+matrix entries before polynomial conversion, reducing equalities together
+and combining alternatives for Ne with Or. This avoids treating matrix
+entries as polynomial coefficients. It leaves symbolic matrix solving
+and the handling of bare numeric constraints unchanged.
+
+diff --git a/sympy/solvers/inequalities.py b/sympy/solvers/inequalities.py
+index 490b17ee0c..df9b6d0038 100644
+--- a/sympy/solvers/inequalities.py
++++ b/sympy/solvers/inequalities.py
+@@ -12,7 +12,8 @@
+ from sympy.core.singleton import S
+ from sympy.core.function import expand_mul
+ from sympy.functions.elementary.complexes import Abs
+-from sympy.logic import And
++from sympy.logic import And, Or
++from sympy.matrices import MatrixBase
+ from sympy.polys import Poly, PolynomialError, parallel_poly_from_expr
+ from sympy.polys.polyutils import _nsort
+ from sympy.solvers.solveset import solvify, solveset
+@@ -1027,6 +1028,13 @@ def reduce_inequalities(inequalities, symbols=[]):
+ 
+     >>> reduce_inequalities(0 <= x + y*2 - 1, [x])
+     (x < oo) & (x >= 1 - 2*y)
++
++    Explicit matrices differ when at least one entry differs.
++
++    >>> from sympy import Matrix, Ne, Symbol, zeros
++    >>> r = Symbol('r', real=True)
++    >>> reduce_inequalities([r >= 0, Ne(Matrix([r, -r]), zeros(2, 1))], r)
++    0 < r
+     """
+     if not iterable(inequalities):
+         inequalities = [inequalities]
+@@ -1050,7 +1058,27 @@ def reduce_inequalities(inequalities, symbols=[]):
+ 
+     # prefilter
+     keep = []
++    disjunctions = []
+     for i in inequalities:
++        if (isinstance(i, (Eq, Ne)) and i.lhs.is_Matrix and i.rhs.is_Matrix
++                and any(isinstance(a, MatrixBase) for a in i.args)):
++            lhs, rhs = i.args
++            if lhs.shape != rhs.shape:
++                if isinstance(i, Eq):
++                    return S.false
++                continue
++            # Poly would interpret a matrix as a list of coefficients.
++            pairs = zip(lhs.as_explicit(), rhs.as_explicit())
++            if isinstance(i, Eq):
++                inequalities.extend(Eq(a, b) for a, b in pairs)
++                continue
++            # Reduce a single distinct comparison with the other bounds.
++            # Keep genuine disjunctions separate to avoid distributing
++            # multiple matrix disequalities over one another.
++            i = Or(*(Ne(a, b) for a, b in pairs))
++            if isinstance(i, Or):
++                disjunctions.append(i)
++                continue
+         if not isinstance(i, Relational) and i not in (True, False):
+             i = Eq(i, 0)
+         if i == True:
+@@ -1066,6 +1094,8 @@ def reduce_inequalities(inequalities, symbols=[]):
+ 
+     # solve system
+     rv = _reduce_inequalities(inequalities, symbols)
++    for disjunction in disjunctions:
++        rv &= Or(*(reduce_inequalities(c, symbols) for c in disjunction.args))
+ 
+     # restore original symbols and return
+     return rv.xreplace({v: k for k, v in recast.items()})
+diff --git a/sympy/solvers/solvers.py b/sympy/solvers/solvers.py
+index f902129d9c..9a74d8964f 100644
+--- a/sympy/solvers/solvers.py
++++ b/sympy/solvers/solvers.py
+@@ -46,7 +46,7 @@
+ from sympy.simplify.fu import TR1, TR2i, TR10, TR11
+ from sympy.strategies.rl import rebuild
+ from sympy.matrices.exceptions import NonInvertibleMatrixError
+-from sympy.matrices import Matrix, zeros
++from sympy.matrices import ImmutableDenseMatrix, Matrix, zeros
+ from sympy.polys import roots, cancel, factor, Poly
+ from sympy.polys.solvers import sympy_eqs_to_ring, solve_lin_sys
+ from sympy.polys.polyerrors import GeneratorsNeeded, PolynomialError
+@@ -945,7 +945,10 @@ def _sympified_list(w):
+     # handle canonicalization of equation types
+     for i, fi in enumerate(f):
+         if isinstance(fi, (Eq, Ne)):
+-            if 'ImmutableDenseMatrix' in [type(a).__name__ for a in fi.args]:
++            # Only equality is a system of equations on all entries.
++            # Leave Ne intact for reduce_inequalities.
++            if isinstance(fi, Eq) and any(
++                    isinstance(a, ImmutableDenseMatrix) for a in fi.args):
+                 fi = fi.lhs - fi.rhs
+             else:
+                 L, R = fi.args
+diff --git a/sympy/solvers/tests/test_inequalities.py b/sympy/solvers/tests/test_inequalities.py
+index 1ab0146bf0..243f918cb2 100644
+--- a/sympy/solvers/tests/test_inequalities.py
++++ b/sympy/solvers/tests/test_inequalities.py
+@@ -14,6 +14,7 @@
+ from sympy.functions.elementary.trigonometric import cos, sin, tan
+ from sympy.integrals.integrals import Integral
+ from sympy.logic.boolalg import And, Or
++from sympy.matrices import Matrix, ZeroMatrix, zeros
+ from sympy.polys.polytools import Poly, PurePoly
+ from sympy.sets.sets import FiniteSet, Interval, Union
+ from sympy.solvers.inequalities import (reduce_inequalities,
+@@ -229,6 +230,24 @@ def test_reduce_inequalities_multivariate():
+         Or(And(Le(S.One, y), Lt(y, oo)), And(Le(y, -1), Lt(-oo, y))))
+ 
+ 
++def test_reduce_inequalities_matrix():
++    r = Symbol('r', real=True)
++    neq = Ne(Matrix([r, -r]), zeros(2, 1))
++    assert reduce_inequalities([r >= 0, neq], r) == Lt(0, r)
++    assert reduce_inequalities([neq, r >= 0], r) == Lt(0, r)
++
++    # The entries can never agree simultaneously.
++    lhs = Matrix([r, r])
++    rhs = Matrix([0, 1])
++    assert reduce_inequalities(Eq(lhs, rhs), r) is S.false
++    assert reduce_inequalities([Ne(lhs, rhs), r >= 0], r).as_set() == Interval(0, oo)
++
++    # Each matrix must have at least one nonzero entry.
++    a = Ne(Matrix([r*(r - 1), r*(r + 1)]), ZeroMatrix(2, 1))
++    b = Ne(Matrix([[r - 1, r**2 - 1]]), zeros(1, 2))
++    assert reduce_inequalities([a, b], r).as_set() == S.Reals - FiniteSet(0, 1)
++
++
+ def test_reduce_inequalities_errors():
+     raises(NotImplementedError, lambda: reduce_inequalities(Ge(sin(x) + x, 1)))
+     raises(NotImplementedError, lambda: reduce_inequalities(Ge(x**2*y + y, 1)))
+diff --git a/sympy/solvers/tests/test_solvers.py b/sympy/solvers/tests/test_solvers.py
+index 14a30fea9b..0785801c16 100644
+--- a/sympy/solvers/tests/test_solvers.py
++++ b/sympy/solvers/tests/test_solvers.py
+@@ -755,6 +755,19 @@ def test_solve_Matrix():
+     raises(ValueError, lambda: solve(grad_f, x))
+ 
+ 
++def test_solve_matrix_ne():
++    # Issue 31729
++    r = Symbol('r', real=True)
++    for entries in ([r, -r], [r]):
++        lhs = Matrix(entries)
++        rhs = Matrix.zeros(len(entries), 1)
++        different = Ne(lhs, rhs)
++        assert solve(different, r) == Ne(r, 0)
++        assert solve([different, r >= 0], r) == Lt(0, r)
++        assert solve([r >= 0, different], r) == Lt(0, r)
++        assert solve(Eq(lhs, rhs), r) == {r: 0}
++
++
+ def test_solve_linear():
+     w = Wild('w')
+     assert solve_linear(x, x) == (0, 1)
