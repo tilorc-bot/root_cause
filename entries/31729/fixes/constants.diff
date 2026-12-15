@@ -1,28 +1,32 @@
 Distinguish numeric equations from booleans in reduce_inequalities
 
-Treat a bare 0 as the equation 0 = 0 and a bare 1 as 1 = 0. This also
-keeps the zero left by matrix expansion in solve from rejecting a system.
-Leave Integer equality and the interpretation of matrix Ne unchanged.
+Check for sympified Boolean atoms so that 0 means 0 = 0 and 1 means
+1 = 0. This also handles the zero left by solve when expanding a
+matrix before a scalar inequality.
+
+This alone leaves matrix Ne subject to the equality and polynomial
+conversions. It does not change Integer comparisons.
 
 diff --git a/sympy/solvers/inequalities.py b/sympy/solvers/inequalities.py
-index 490b17ee0c..953b04c726 100644
+index 490b17ee0c..0946a3f2bc 100644
 --- a/sympy/solvers/inequalities.py
 +++ b/sympy/solvers/inequalities.py
-@@ -13,6 +13,7 @@
+@@ -12,7 +12,7 @@
+ from sympy.core.singleton import S
  from sympy.core.function import expand_mul
  from sympy.functions.elementary.complexes import Abs
- from sympy.logic import And
-+from sympy.logic.boolalg import BooleanAtom
+-from sympy.logic import And
++from sympy.logic.boolalg import And, BooleanAtom
  from sympy.polys import Poly, PolynomialError, parallel_poly_from_expr
  from sympy.polys.polyutils import _nsort
  from sympy.solvers.solveset import solvify, solveset
-@@ -1051,11 +1052,13 @@ def reduce_inequalities(inequalities, symbols=[]):
+@@ -1051,11 +1051,13 @@ def reduce_inequalities(inequalities, symbols=[]):
      # prefilter
      keep = []
      for i in inequalities:
 -        if not isinstance(i, Relational) and i not in (True, False):
-+        # Numeric 0 and 1 compare equal to Python False and True, but
-+        # bare expressions here represent equations with right side zero.
++        # Numeric 0 and 1 are equations, even though they compare equal
++        # to Python False and True. All inputs have been sympified.
 +        if not isinstance(i, (Relational, BooleanAtom)):
              i = Eq(i, 0)
 -        if i == True:
@@ -34,36 +38,36 @@ index 490b17ee0c..953b04c726 100644
          if not i.free_symbols and (i.lhs - i.rhs).is_number:
              raise NotImplementedError(
 diff --git a/sympy/solvers/tests/test_inequalities.py b/sympy/solvers/tests/test_inequalities.py
-index 1ab0146bf0..baf5751f9d 100644
+index 1ab0146bf0..11232a9efe 100644
 --- a/sympy/solvers/tests/test_inequalities.py
 +++ b/sympy/solvers/tests/test_inequalities.py
-@@ -223,6 +223,14 @@ def test_reduce_inequalities_boolean():
+@@ -223,6 +223,13 @@ def test_reduce_inequalities_boolean():
      assert reduce_inequalities(x**2 >= 0) is S.true  # issue 10196
  
  
 +def test_reduce_inequalities_numeric_constants():
-+    r = Symbol('r', real=True)
-+    assert reduce_inequalities([0, r >= 0], r) == Le(0, r)
-+    assert reduce_inequalities([r >= 0, 1], r) is S.false
-+    assert reduce_inequalities([S.false, r >= 0], r) is S.false
-+    assert reduce_inequalities([r >= 0, S.true], r) == Le(0, r)
++    assert reduce_inequalities([0, x >= 0], x) == reduce_inequalities(x >= 0, x)
++    assert reduce_inequalities([1, x >= 0], x) is S.false
++    assert reduce_inequalities([True, x >= 0], x) == reduce_inequalities(x >= 0, x)
++    assert reduce_inequalities([False, x >= 0], x) is S.false
 +
 +
  def test_reduce_inequalities_multivariate():
      assert reduce_inequalities([Ge(x**2, 1), Ge(y**2, 1)]) == And(
          Or(And(Le(S.One, x), Lt(x, oo)), And(Le(x, -1), Lt(-oo, x))),
 diff --git a/sympy/solvers/tests/test_solvers.py b/sympy/solvers/tests/test_solvers.py
-index 14a30fea9b..ce39feb573 100644
+index 14a30fea9b..2e9604f0c6 100644
 --- a/sympy/solvers/tests/test_solvers.py
 +++ b/sympy/solvers/tests/test_solvers.py
-@@ -755,6 +755,12 @@ def test_solve_Matrix():
+@@ -755,6 +755,13 @@ def test_solve_Matrix():
      raises(ValueError, lambda: solve(grad_f, x))
  
  
 +def test_matrix_equation_with_inequality():
-+    r = Symbol('r', real=True)
-+    # Expanding the matrix leaves a zero in the system.
-+    assert solve([Matrix([r, -r]), r >= 0], r) == Eq(r, 0)
++    # The zero left by matrix expansion represents a trivial equation.
++    x = Symbol('x', real=True)
++    eq = Eq(Matrix([x, 0]), Matrix.zeros(2, 1))
++    assert solve([eq, x >= 0], x) == Eq(x, 0)
 +
 +
  def test_solve_linear():
