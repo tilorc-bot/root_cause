@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, applying ThinLens(0.5) then ThinLens(2) to BeamParameter(530e-9, 1, w=0.001) gave an 11,553-character z with the correct value of -0.402704556670, and the third multiplication by ThinLens(3) did not return within 61 seconds. The documented thin-lens matrix gives 1/q_out = 1/q_in - sum(1/f), so for q_in = 1 + i*pi*w**2/wavelength, z = Re(q_out) remains a ratio of linear polynomials in pi**2 and should be -0.355208199054 after three lenses. Both multiplying the matrices first and using a floating-point Rayleigh range returned that value in under a second, and the first method gave an 88-character z that retained symbolic pi."
+}
