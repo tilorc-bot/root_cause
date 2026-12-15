@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, SymPy 1.14.0 and bcf9f79, EllipticCurve(Rational(1, 8), 0) returned 0 for discriminant and True for is_singular. For y^2 = x^3 + ax + b the Weierstrass discriminant is -16(4a^3 + 27b^2), which gives -1/8 here. The discriminant is nonzero, so is_singular should be False."
+}
