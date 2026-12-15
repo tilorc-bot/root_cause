@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, Range(10)[1.5] and Range(10)[Rational(3, 2)] returned 1.5 and 3/2 respectively, and Range(0, 10, 2)[Rational(3, 2)] returned 3. The Range docstring describes an ordered set of integers usable like Python's range, which rejects both fractional indices. Neither fraction is an integer, and 3 is absent from the stepped range {0, 2, 4, 6, 8}."
+}
