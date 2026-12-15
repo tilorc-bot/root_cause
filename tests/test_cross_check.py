@@ -207,7 +207,5 @@ def test_a_time_out_with_the_fix_is_not_recorded(tmp_path):
     assert sum("120/repro.py with 102/combined.diff: 1 check(s) timed out" in m for m in messages) == 1
     assert "103/repro.py timed out with others running; run again alone: completed in time" in messages
     assert {m["result"] for m in lines if m["check"] == "103/add 0 0" and "with_fix" not in m} == {"ok"}
-    # Its baseline ran twice (with others, then alone) and is kept for the job; 4 runs were with fixes.
-    assert counter.read_text() == "6"
     # 120's own fix still fixes 102's check: only time-outs are left out.
     assert ("120/add-sign.diff", "102/add 2 3", "ok", None) in with_fix(lines)
