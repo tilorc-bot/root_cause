@@ -1,0 +1,75 @@
+Count jumps at fixed polynomial poles of atan arguments
+
+Include the real roots of polynomial argument denominators in the
+interval evaluator's existing set of candidates. One-sided limits of
+the full expression account for coincident or cancelling jumps.
+This covers items 3 and 4 of #30319. Moving poles, other functions
+and general branch-cut crossings remain outside this change.
+
+Co-authored-by: OpenAI Codex <noreply@openai.com>
+
+diff --git a/sympy/core/expr.py b/sympy/core/expr.py
+index 553645dd1c..4226a219b7 100644
+--- a/sympy/core/expr.py
++++ b/sympy/core/expr.py
+@@ -999,6 +999,7 @@ def _eval_interval(self, x, a, b):
+         """
+         from sympy.calculus.accumulationbounds import AccumBounds
+         from sympy.functions.elementary.exponential import log
++        from sympy.functions.elementary.trigonometric import atan
+         from sympy.series.limits import limit, Limit
+         from sympy.sets.sets import Interval
+         from sympy.solvers.solveset import solveset
+@@ -1049,6 +1050,14 @@ def _eval_endpoint(left):
+             for logterm in self.atoms(log):
+                 singularities = singularities | solveset(logterm.args[0], x,
+                     domain=domain)
++            # A pole of the argument can give atan a finite jump even
++            # when the whole primitive has a constant denominator.
++            for angle in self.atoms(atan):
++                denom = angle.args[0].as_numer_denom()[1]
++                if denom.free_symbols == {x} and denom.is_polynomial(x):
++                    poles = solveset(denom, x, domain=domain)
++                    if poles.is_FiniteSet:
++                        singularities = singularities | poles
+             try:
+                 for s in singularities:
+                     if value is S.NaN:
+diff --git a/sympy/core/tests/test_expr.py b/sympy/core/tests/test_expr.py
+index 41be74857d..5620e2ad94 100644
+--- a/sympy/core/tests/test_expr.py
++++ b/sympy/core/tests/test_expr.py
+@@ -23,7 +23,7 @@
+ from sympy.functions.elementary.hyperbolic import sinh, tanh
+ from sympy.functions.elementary.miscellaneous import sqrt, Max
+ from sympy.functions.elementary.piecewise import Piecewise
+-from sympy.functions.elementary.trigonometric import tan, sin, cos
++from sympy.functions.elementary.trigonometric import atan, tan, sin, cos
+ from sympy.functions.special.delta_functions import (Heaviside,
+     DiracDelta)
+ from sympy.functions.special.error_functions import Si
+@@ -1899,6 +1899,24 @@ def test_eval_interval():
+     assert a._eval_interval(x, oo, -oo) == y
+ 
+ 
++def test_eval_interval_atan_poles():
++    p = x**3 - 4*x
++    assert (-atan(cos(x)/p))._eval_interval(x, -oo, oo) == -3*pi
++    angle = atan(1/x)
++    assert angle._eval_interval(x, -S.One, S.One) == -pi/2
++    assert angle._eval_interval(x, S.One, -S.One) == pi/2
++    assert angle._eval_interval(x, S.Zero, S.One) == -pi/4
++    assert atan(1/x**2)._eval_interval(x, -S.One, S.One) == 0
++    assert (angle - atan(2/x))._eval_interval(x, -S.One, S.One) == pi/2 - 2*atan(2)
++
++
++def test_integrate_atan_jump():
++    f = atan((3*x - x**3)/(1 - 3*x**2))
++    for opts in ({}, {'manual': True}):
++        result = integrate(f, (x, 0, sqrt(3)), **opts)
++        assert simplify(result - pi/sqrt(3) + 3*log(2)) == 0
++
++
+ def test_eval_interval_zoo():
+     # Test that limit is used when zoo is returned
+     assert Si(1/x)._eval_interval(x, S.Zero, S.One) == -pi/2 + Si(1)

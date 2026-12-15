@@ -1,0 +1,183 @@
+Solve periodic Piecewise conditions over the integration interval
+
+Use the requested bounded numerical interval when finding the sign
+changes of a periodic expression. Keep the resulting union in DNF
+to avoid distributing it through CNF first. Decline to enumerate an
+unbounded or symbolic set of periods. This leaves general symbolic
+periodic integration and the other failures in #30319 open.
+
+Co-authored-by: OpenAI Codex <noreply@openai.com>
+
+diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+index 1e270d0972..0a30af42fa 100644
+--- a/sympy/functions/elementary/piecewise.py
++++ b/sympy/functions/elementary/piecewise.py
+@@ -11,7 +11,7 @@
+ from sympy.core.sorting import ordered
+ from sympy.functions.elementary.miscellaneous import Max, Min
+ from sympy.logic.boolalg import (And, Boolean, distribute_and_over_or, Not,
+-    true, false, Or, ITE, simplify_logic, to_cnf, distribute_or_over_and)
++    true, false, Or, ITE, simplify_logic, to_dnf)
+ from sympy.utilities.iterables import uniq, sift, common_prefix
+ from sympy.utilities.misc import filldedent, func_name
+ 
+@@ -592,7 +592,7 @@ def handler(ipw):
+ 
+         # handle a Piecewise with lo <= hi and no x-independent relationals
+         # -----------------------------------------------------------------
+-        ok, abei = self._intervals(x)
++        ok, abei = self._intervals(x, bounds=(lo, hi))
+         if not ok:
+             from sympy.integrals.integrals import Integral
+             # not being able to do the interval of f(x) can
+@@ -634,7 +634,7 @@ def handler(ipw):
+                 upto = b
+         return sum
+ 
+-    def _intervals(self, sym, err_on_Eq=False):
++    def _intervals(self, sym, err_on_Eq=False, bounds=None):
+         r"""Return a bool and a message (when bool is False), else a
+         list of unique tuples, (a, b, e, i), where a and b
+         are the lower and upper bounds in which the expression e of
+@@ -647,12 +647,19 @@ def _intervals(self, sym, err_on_Eq=False):
+         routine should have removed such relationals before calling
+         this routine.
+ 
++        If supplied, ``bounds`` gives the integration limits for periodic
++        conditions that cannot be represented by finitely many ranges
++        on the whole real line.
++
+         The evaluated conditions will be returned as ranges.
+         Discontinuous ranges will be returned separately with
+         identical expressions. The first condition that evaluates to
+         True will be returned as the last tuple with a, b = -oo, oo.
+         """
+-        from sympy.solvers.inequalities import _solve_inequality
++        from sympy.calculus.util import periodicity
++        from sympy.sets.sets import Interval
++        from sympy.solvers.inequalities import (_solve_inequality,
++                                                solve_univariate_inequality)
+ 
+         assert isinstance(self, Piecewise)
+ 
+@@ -665,7 +672,17 @@ def _solve_relational(r):
+             if sym not in r.free_symbols:
+                 return nonsymfail(r)
+             try:
+-                rv = _solve_inequality(r, sym)
++                e = r.lhs - r.rhs
++                if not e.is_polynomial(sym) and periodicity(e, sym):
++                    # The unrestricted solver gives only a single period.
++                    if (bounds is None or r.free_symbols != {sym} or
++                            not all(v.is_number and v.is_finite for v in bounds)):
++                        return False, 'Cannot enumerate periodic intervals for %s' % r
++                    rv = solve_univariate_inequality(r, sym, domain=Interval(*bounds))
++                    if isinstance(rv, Relational) and rv.rhs == sym:
++                        rv = rv.reversed
++                else:
++                    rv = _solve_inequality(r, sym)
+             except NotImplementedError:
+                 return False, 'Unable to solve relational %s for %s.' % (r, sym)
+             if isinstance(rv, Relational):
+@@ -719,9 +736,8 @@ def _solve_relational(r):
+                     return False, 'encountered Eq condition: %s' % cond
+                 continue  # zero width interval
+ 
+-            cond = to_cnf(cond)
+-            if isinstance(cond, And):
+-                cond = distribute_or_over_and(cond)
++            # A union of intervals is already in disjunctive normal form.
++            cond = to_dnf(cond)
+ 
+             if isinstance(cond, Or):
+                 expr_cond.extend(
+diff --git a/sympy/functions/elementary/tests/test_piecewise.py b/sympy/functions/elementary/tests/test_piecewise.py
+index 9fb6264cb2..8c579b6aa1 100644
+--- a/sympy/functions/elementary/tests/test_piecewise.py
++++ b/sympy/functions/elementary/tests/test_piecewise.py
+@@ -1186,6 +1186,16 @@ def test_issue_4313():
+         True))
+ 
+ 
++def test_periodic_piecewise_integral():
++    assert integrate(Abs(sin(3*x)), (x, 0, 3*pi)) == 6
++    assert integrate(Abs(sin(2*x)), (x, 2*pi, 0), manual=True) == -4
++    assert integrate(Abs(cos(x)), (x, -pi/2, 0)) == 1
++    f = Piecewise((x, sin(x) >= 0), (0, True))
++    assert integrate(f, (x, -2*pi, 3*pi)) == 3*pi**2/2
++    k = Symbol('k', positive=True)
++    assert integrate(Abs(sin(k*x)), (x, 0, pi)).has(Integral)
++
++
+ def test__intervals():
+     assert Piecewise((x + 2, Eq(x, 3)))._intervals(x) == (True, [])
+     assert Piecewise(
+@@ -1194,9 +1204,9 @@ def test__intervals():
+         (1, True))._intervals(x) == (True, [(-oo, oo, 1, 1)])
+     assert Piecewise((1, Ne(x, I)), (0, True))._intervals(x) == (True,
+         [(-oo, oo, 1, 0)])
+-    assert Piecewise((-cos(x), sin(x) >= 0), (cos(x), True)
+-        )._intervals(x) == (True,
+-        [(0, pi, -cos(x), 0), (-oo, oo, cos(x), 1)])
++    periodic = Piecewise((-cos(x), sin(x) >= 0), (cos(x), True))
++    assert periodic._intervals(x)[0] is False
++    assert periodic._eval_interval(x, S.Zero, 4*pi) == 8
+     # the following tests that duplicates are removed and that non-Eq
+     # generated zero-width intervals are removed
+     assert Piecewise((1, Abs(x**(-2)) > 1), (0, True)
+diff --git a/sympy/solvers/inequalities.py b/sympy/solvers/inequalities.py
+index 490b17ee0c..6eea5892b7 100644
+--- a/sympy/solvers/inequalities.py
++++ b/sympy/solvers/inequalities.py
+@@ -480,8 +480,9 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+     relation.
+ 
+     Currently, we cannot solve all the inequalities due to limitations in
+-    :func:`sympy.solvers.solveset.solvify`. Also, the solution returned for trigonometric inequalities
+-    are restricted in its periodic interval.
++    :func:`sympy.solvers.solveset.solvify`. On the real line the solution
++    for a periodic inequality is restricted to one period. A bounded
++    numerical interval can cover multiple periods.
+ 
+     See Also
+     ========
+@@ -515,14 +516,17 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+         Inequalities in the complex domain are
+         not supported. Try the real domain by
+         setting domain=S.Reals'''))
+-    elif domain is not S.Reals:
+-        rv = solve_univariate_inequality(
+-        expr, gen, relational=False, continuous=continuous).intersection(domain)
+-        if relational:
+-            rv = rv.as_relational(gen)
+-        return rv
+-    else:
+-        pass  # continue with attempt to solve in Real domain
++    if domain is not S.Reals:
++        # Intersecting a single period with the requested interval
++        # would discard all translates outside the first period.
++        bounded_periodic = (
++            isinstance(domain, Interval) and domain.measure.is_finite
++            and not domain.free_symbols and isinstance(expr, Relational)
++            and expr.free_symbols == {gen} and periodicity(expr.lhs - expr.rhs, gen))
++        if not bounded_periodic:
++            rv = solve_univariate_inequality(
++                expr, gen, relational=False, continuous=continuous).intersection(domain)
++            return rv.as_relational(gen) if relational else rv
+ 
+     # This keeps the function independent of the assumptions about `gen`.
+     # `solveset` makes sure this function is called only when the domain is
+diff --git a/sympy/solvers/tests/test_inequalities.py b/sympy/solvers/tests/test_inequalities.py
+index 1ab0146bf0..1a7e393260 100644
+--- a/sympy/solvers/tests/test_inequalities.py
++++ b/sympy/solvers/tests/test_inequalities.py
+@@ -339,7 +339,8 @@ def test_solve_univariate_inequality():
+ 
+ 
+ def test_trig_inequalities():
+-    # all the inequalities are solved in a periodic interval.
++    assert isolve(sin(x) > 0, x, relational=False, domain=Interval(-2*pi, 2*pi)) == \
++        Union(Interval.open(-2*pi, -pi), Interval.open(0, pi))
+     assert isolve(sin(x) < S.Half, x, relational=False) == \
+         Union(Interval(0, pi/6, False, True), Interval.open(pi*Rational(5, 6), 2*pi))
+     assert isolve(sin(x) > S.Half, x, relational=False) == \
