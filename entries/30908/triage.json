@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master with positive x, both manualintegrate(f, x) and integrate(f, x, manual=True) give F'(x) - f(x) ≈ 15.3540832822132 at x = 1/10, where an antiderivative must give zero. Writing u = 1 + log(x), the second radical is |u|, so differentiating the returned expression gives a residual of (1/|u| - 1/u)/x, nonzero for 0 < x < 1/e and zero for x > 1/e. Both methods give zero to numerical precision at x = 1/10 with an unrestricted symbol."
+}
