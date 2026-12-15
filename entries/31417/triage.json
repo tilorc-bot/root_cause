@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, torsion_points() missed (0, -2) on the first curve despite its correct order() of 3 (oo in 1.14.0), and included two infinite-order points on each of the other two curves. Counting points including O modulo 3 and 11 gave (3, 12), (4, 9) and (6, 10) in table order, so injectivity of rational torsion at these good primes bounds the subgroup sizes by the respective gcds 3, 1 and 2. The bounds are attained since substituting y = -2 on the first curve gives x^3 = 0, making (0, -2) a flex of order 3 with inverse (0, 0), and (-1, 0) is self-inverse on the third curve."
+}
