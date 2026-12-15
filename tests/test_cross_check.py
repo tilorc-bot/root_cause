@@ -4,7 +4,8 @@ import subprocess
 import sys
 
 import pytest
-from catalogue import apply_batches, empty_catalogue, fix_mul, new_sympy, publish, quiet, run_id, run_line
+from catalogue import (apply_batches, empty_catalogue, fix_mul, load_script, new_sympy, publish, quiet, run_id,
+                       run_line)
 from conftest import FIXTURES, TOOLS, commit_all
 
 import cross_check as cross_check_module
@@ -183,3 +184,30 @@ def test_nothing_is_written_when_sympy_does_not_import(tmp_path):
     run = subprocess.run([sys.executable, str(TOOLS / "cross_check.py"), "--root", str(root), "--sympy", str(sympy),
                           "--out", str(out)], capture_output=True, text=True)
     assert run.returncode == 1 and "shallow clone" in run.stderr and not out.exists()
+
+
+def test_a_time_out_with_the_fix_is_not_recorded(tmp_path):
+    root, sympy, c1 = setup(tmp_path, (102, 103, 120))
+    # 120's script times out whenever add is fixed (as a slow script would under load).
+    (root / "entries" / "120" / "repro.py").write_text(
+        "import sys\nimport sympy.adding\n"
+        "if 'return a + b' in open(sympy.adding.__file__).read():\n"
+        "    print('BUG [add 1 1] timeout: exceeded check or script time limit')\n    sys.exit(1)\n"
+        "print('BUG [add 1 1] wrong-result: gave 0, expected 2')\nsys.exit(1)\n")
+    # 103's baseline times out once with others running, then completes alone.
+    counter = tmp_path / "runs-103"
+    (root / "entries" / "103" / "repro.py").write_text(load_script(counter, 1))
+    messages = []
+    written = cross_check(root, sympy, tmp_path / "out", c1, "2026-12-17", jobs=2, log=messages.append)
+    lines = [m for _, path in written for m in batch(path)]
+    assert not [m for m in lines if m.get("kind") == "timeout"]
+    assert not [m for m in lines if m["check"] == "120/add 1 1" and "with_fix" in m]
+    assert sum("120/repro.py with 102/add.diff: 1 check(s) timed out with the fix but not without it" in m
+               for m in messages) == 1
+    assert sum("120/repro.py with 102/combined.diff: 1 check(s) timed out" in m for m in messages) == 1
+    assert "103/repro.py timed out with others running; run again alone: completed in time" in messages
+    assert {m["result"] for m in lines if m["check"] == "103/add 0 0" and "with_fix" not in m} == {"ok"}
+    # Its baseline ran twice (with others, then alone) and is kept for the job; 4 runs were with fixes.
+    assert counter.read_text() == "6"
+    # 120's own fix still fixes 102's check: only time-outs are left out.
+    assert ("120/add-sign.diff", "102/add 2 3", "ok", None) in with_fix(lines)

@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/out"
           git -C "$RUNNER_TEMP/sympy" rev-parse HEAD > "$RUNNER_TEMP/out/commit"
-          python tools/rerun.py --sympy "$RUNNER_TEMP/sympy" --jobs 4 > "$RUNNER_TEMP/out/rerun.jsonl"
+          python tools/rerun.py --sympy "$RUNNER_TEMP/sympy" --jobs 2 > "$RUNNER_TEMP/out/rerun.jsonl"
       - uses: actions/upload-artifact@v7
         with:
           name: rerun

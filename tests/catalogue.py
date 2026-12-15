@@ -94,3 +94,12 @@ def build(tmp_path):
     c2 = fix_mul(sympy)
     record(root, rerun(root, sympy, c2, "2026-12-16", log=quiet), rerun_commit=c2)
     return root, sympy, c1, c2
+
+
+def load_script(counter, slow_runs, name="add 0 0", hard=False):
+    """A script whose first `slow_runs` runs are "under load": it times out, then completes."""
+    slow = ("    import time\n    time.sleep(30)\n" if hard else
+            f"    print('BUG [{name}] timeout: exceeded check or script time limit')\n    sys.exit(1)\n")
+    return (f"import sys\nfrom pathlib import Path\ncounter = Path({str(counter)!r})\n"
+            "n = int(counter.read_text()) if counter.exists() else 0\ncounter.write_text(str(n + 1))\n"
+            f"if n < {slow_runs}:\n{slow}print('OK [{name}]')\n")
