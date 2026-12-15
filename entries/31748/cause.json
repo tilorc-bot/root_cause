@@ -1,0 +1,9 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 30900,
+      "part": "E4-5, the second example asking whether Y.T*X*Y is positive definite for wide full-rank Y"
+    }
+  ]
+}
