@@ -1,0 +1,140 @@
+Evaluate infinite factors numerically in evalf_mul
+
+Keep the sign and phase of all factors, including finite ones, and
+return zoo directly for products containing complex infinity. Handle
+zero and NaN before returning an infinity. Register signed infinity
+atoms so they also evaluate with automatic evaluation disabled.
+
+Mixed factors such as oo + I use the existing symbolic fallback.
+This leaves logarithms and Product evaluation unchanged.
+
+diff --git a/sympy/core/evalf.py b/sympy/core/evalf.py
+index 0acc81a7d2..001be84212 100644
+--- a/sympy/core/evalf.py
++++ b/sympy/core/evalf.py
+@@ -694,32 +694,36 @@ def evalf_mul(v: 'Mul', prec: int, options: OPT_DICT) -> TMP_RES:
+     working_prec = prec + len(flat_factors) + int(have_exact) + 5
+     results: list[TMP_RES] = []
+ 
+-    # see if any argument is NaN or oo and thus warrants a special return
+-    has_zero = False
+-    special = []
+-    from .numbers import Float
++    has_zero = has_zoo = has_infinity = False
+     for arg in flat_factors:
+         result = evalf(arg, working_prec, options)
+-        results.append(result)
+         if result is S.ComplexInfinity:
+-            special.append(result)
++            has_zoo = True
+             continue
+-        if result[0] is None:
+-            if result[1] is None:
+-                has_zero = True
+-            continue
+-        num = Float._new(result[0], 1)
+-        if num is S.NaN:
+-            return fnan, None, prec, None
+-        if num.is_infinite:
+-            special.append(num)
+-    if special:
+-        if has_zero:
++        re, im, re_acc, im_acc = result
++        if re == fnan or im == fnan:
+             return fnan, None, prec, None
+-        from .mul import Mul
+-        return evalf(Mul(*special), prec + 4, {})
++        if iszero(re) and iszero(im):
++            has_zero = True
++            continue
++        # Factor out the infinite magnitude. Keep its sign and phase in
++        # the ordinary multiplication, including those of finite factors.
++        if re in (finf, fninf) or im in (finf, fninf):
++            if not iszero(re) and not iszero(im):
++                # A factor such as oo + I has no common infinite scale.
++                raise NotImplementedError
++            has_infinity = True
++            if re in (finf, fninf):
++                result = (fnone if re == fninf else fone), None, re_acc, None
++            else:
++                result = None, (fnone if im == fninf else fone), None, im_acc
++        results.append(result)
+     if has_zero:
++        if has_zoo or has_infinity:
++            return fnan, None, prec, None
+         return None, None, None, None
++    if has_zoo:
++        return S.ComplexInfinity
+ 
+     # With guard digits, multiplication in the real case does not destroy
+     # accuracy. This is also true in the complex case when considering the
+@@ -766,7 +770,10 @@ def evalf_mul(v: 'Mul', prec: int, options: OPT_DICT) -> TMP_RES:
+         acc = min(acc, w_acc)
+     sign = (direction & 2) >> 1
+     if not complex_factors:
+-        v = normalize(sign, man, exp, man.bit_length(), prec, rnd)
++        if has_infinity:
++            v = fninf if sign else finf
++        else:
++            v = normalize(sign, man, exp, man.bit_length(), prec, rnd)
+         # multiply by i
+         if direction & 1:
+             return None, v, None, acc
+@@ -805,6 +812,11 @@ def evalf_mul(v: 'Mul', prec: int, options: OPT_DICT) -> TMP_RES:
+         # multiply by I
+         if direction & 1:
+             re, im = mpf_neg(im), re
++        if has_infinity:
++            if re != fzero:
++                re = fninf if re[0] else finf
++            if im != fzero:
++                im = fninf if im[0] else finf
+         return re, im, acc, acc
+ 
+ 
+@@ -1484,7 +1496,7 @@ def _create_evalf_table():
+     from .add import Add
+     from .mul import Mul
+     from .numbers import Exp1, Float, Half, ImaginaryUnit, Integer, NaN, NegativeOne, One, Pi, Rational, \
+-        Zero, ComplexInfinity, AlgebraicNumber
++        Zero, Infinity, NegativeInfinity, ComplexInfinity, AlgebraicNumber
+     from .power import Pow
+     from .symbol import Dummy, Symbol
+     from sympy.functions.elementary.complexes import Abs, im, re
+@@ -1506,6 +1518,8 @@ def _create_evalf_table():
+         Exp1: lambda x, prec, options: (mpf_e(prec), None, prec, None),
+         ImaginaryUnit: lambda x, prec, options: (None, fone, None, prec),
+         NegativeOne: lambda x, prec, options: (fnone, None, prec, None),
++        Infinity: lambda x, prec, options: (finf, None, prec, None),
++        NegativeInfinity: lambda x, prec, options: (fninf, None, prec, None),
+         ComplexInfinity: lambda x, prec, options: S.ComplexInfinity,
+         NaN: lambda x, prec, options: (fnan, None, prec, None),
+ 
+diff --git a/sympy/core/tests/test_evalf.py b/sympy/core/tests/test_evalf.py
+index fdcb0cfc31..da78982e60 100644
+--- a/sympy/core/tests/test_evalf.py
++++ b/sympy/core/tests/test_evalf.py
+@@ -773,6 +773,23 @@ def test_issue_20291():
+     assert sol.evalf(subs={b: 1}) == EmptySet
+ 
+ 
++def test_evalf_mul_infinities():
++    for factors, expected in [
++        ((-1, oo), -oo), ((-1, -oo), oo), ((oo, -3), -oo),
++        ((-2, -3, -oo), -oo), ((-2, oo, -oo), oo),
++        ((zoo, zoo), zoo), ((zoo, zoo, zoo), zoo), ((-oo, zoo), zoo),
++        ((0, oo), nan), ((zoo, 0), nan), ((nan, zoo), nan),
++    ]:
++        assert Mul(*factors, evaluate=False).evalf() is expected
++        with evaluate(False):
++            assert Mul(*factors, evaluate=False).evalf() is expected
++
++    assert Mul(x, oo, evaluate=False).evalf(subs={x: -2}) is -oo
++    assert Mul(-2, I, oo, evaluate=False).evalf() == -oo*I
++    assert (oo*(1 + I)).evalf() == oo + oo*I
++    assert (oo*(1 + I)*(1 - I)).evalf() == oo
++
++
+ def test_evalf_with_zoo():
+     assert (1/x).evalf(subs={x: 0}) == zoo  # issue 8242
+     assert (-1/x).evalf(subs={x: 0}) == zoo  # PR 16150
