@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, InnerProduct('invalid-bra', Ket('valid-ket')) raises TypeError with 'BraBase subclass expected, got: |valid-ket>'. The InnerProduct docstring requires a BraBase first and a KetBase second, so only 'invalid-bra' fails its requirement and the message should identify it. With a valid bra and an invalid ket, the error correctly identifies the invalid ket."
+}
