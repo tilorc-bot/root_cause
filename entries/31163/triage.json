@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "Issue #31163 discusses whether AI should draft SymPy release notes and compares drafts from an external experiment with contributor-written notes. The examples concern when to use NO ENTRY, including for fixes to regressions introduced since the last release. Neither the issue nor its comments report a failing SymPy operation."
+}
