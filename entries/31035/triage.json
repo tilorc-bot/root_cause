@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "On master, pyproject.toml declares \"BSD-3-Clause AND MIT\", and LICENSES_BUNDLED.txt includes the MIT notice for latex2sympy. PR #30940 deliberately preserved that declaration. Issue #31035 asks whether SymPy can declare BSD-3-Clause alone and discusses the implications for bundled code, without reporting a failing SymPy operation."
+}
