@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Static checks on one catalogue entry folder (entry format version 1).
+"""Static checks on one catalogue entry folder.
 
-    python lint.py ENTRY_DIR [--stage triage|cause|fix|final] [--sympy PATH]
+    python lint.py ENTRY_DIR [--stage triage|cause|fix|final] [--format 1|2] [--sympy PATH]
 
 Prints one problem per line; exit status 0 when the entry is clean, 1 when
 not. Never runs repro.py. With --sympy PATH, each fix is also checked with
@@ -13,6 +13,12 @@ Stages, for the checks run after each step of a triage:
   cause   also report.md and cause.json (confirmed only)
   fix     also fixes/ (confirmed only)
   final   the published entry (the default; the same rules as fix)
+
+Entry formats (--format, default 2): they differ only in the items of
+same_cause_as in cause.json. Format 1 items have exactly "issue" and "part";
+format 2 items have exactly "issue", "kind" and "part", where kind is
+"duplicate" (the same bug reported again) or "same-cause" (the same code
+goes wrong for the same reason, but what is reported differs).
 
 This file is self-contained (standard library only) so that it can be
 copied alone into another directory.
@@ -36,6 +42,9 @@ VERDICTS = (
     "unclear",
 )
 STAGES = ("triage", "cause", "fix", "final")
+FORMATS = (1, 2)
+SAME_CAUSE_KEYS = {1: ("issue", "part"), 2: ("issue", "kind", "part")}
+SAME_CAUSE_KINDS = ("duplicate", "same-cause")
 ENTRY_FILES = ("triage.json", "repro.py", "report.md", "cause.json", "fixes")
 FIX_NAME = re.compile(r"[a-z0-9][a-z0-9-]*\.diff\Z")
 HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
@@ -46,8 +55,8 @@ GIT_HEADERS = (
 )
 
 
-def lint(entry_dir, stage="final", sympy=None):
-    """Return the list of problems with the entry folder (empty when clean)."""
+def lint(entry_dir, stage="final", sympy=None, entry_format=2):
+    """Return the list of problems with the entry folder (empty when clean), in entry format `entry_format`."""
     entry = Path(entry_dir)
     if not entry.is_dir():
         return [f"{entry}: not a directory"]
@@ -100,7 +109,7 @@ def lint(entry_dir, stage="final", sympy=None):
             if not nonempty_str(cause_in):
                 problems.append("cause.json: cause_in must be a non-empty string")
                 cause_in = None
-            problems += same_cause_problems(data["same_cause_as"], issue)
+            problems += same_cause_problems(data["same_cause_as"], issue, entry_format)
 
     fixes = []
     if "fixes" in present:
@@ -179,15 +188,19 @@ def load_object(path, keys, problems):
     return data
 
 
-def same_cause_problems(value, issue):
+def same_cause_problems(value, issue, entry_format=2):
     if not isinstance(value, list):
         return ["cause.json: same_cause_as must be a list"]
+    keys = SAME_CAUSE_KEYS[entry_format]
     problems = []
     for i, item in enumerate(value):
         where = f"cause.json: same_cause_as[{i}]"
-        if not isinstance(item, dict) or set(item) != {"issue", "part"}:
-            problems.append(f"{where}: must be an object with exactly the keys issue, part")
+        if not isinstance(item, dict) or set(item) != set(keys):
+            problems.append(f"{where}: must be an object with exactly the keys {', '.join(keys)} "
+                            f"(entry format {entry_format})")
             continue
+        if entry_format >= 2 and item["kind"] not in SAME_CAUSE_KINDS:
+            problems.append(f"{where}: kind must be one of {', '.join(SAME_CAUSE_KINDS)}")
         other = item["issue"]
         if type(other) is not int or other <= 0:
             problems.append(f"{where}: issue must be a positive integer")
@@ -291,10 +304,12 @@ def main(argv=None):
     parser.add_argument("entry_dir", metavar="ENTRY_DIR", help="the entry folder, named by issue number")
     parser.add_argument("--stage", choices=STAGES, default="final",
                         help="which step's files to require (default: final)")
+    parser.add_argument("--format", type=int, choices=FORMATS, default=2, dest="entry_format",
+                        help="entry format version, from the run line of the entry (default: 2)")
     parser.add_argument("--sympy", metavar="PATH",
                         help="a SymPy checkout: also check that each fix applies to it (it is not changed)")
     args = parser.parse_args(argv)
-    problems = lint(args.entry_dir, args.stage, args.sympy)
+    problems = lint(args.entry_dir, args.stage, args.sympy, args.entry_format)
     for p in problems:
         print(p)
     return 1 if problems else 0

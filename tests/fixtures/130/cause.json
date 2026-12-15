@@ -1,0 +1,1 @@
+{"cause_in": "sympy", "same_cause_as": [{"issue": 109, "kind": "same-cause", "part": "mul with a zero argument"}, {"issue": 120, "kind": "duplicate", "part": "add(1, 1)"}]}

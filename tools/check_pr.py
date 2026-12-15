@@ -6,13 +6,15 @@
 With --base (the target branch, e.g. origin/main):
   * runs.jsonl and measurements.jsonl may only gain lines at the end;
   * the changed entries are the entries/<issue>/ folders that differ from the
-    merge base; each one's run (the last line for its issue in runs.jsonl)
+    merge base, and the entries of the issues whose run lines this pull
+    request adds (a new run replaces the entry's run even when its files are
+    unchanged); each one's run (the last line for its issue in runs.jsonl)
     must be one this pull request adds.
 Without --base every entry is checked against every line.
 
 For each changed entry, SymPy is checked out at its run's sympy_commit (one
 blobless clone in --work, shared by all entries) and tools/verify.py checks
-the entry; its problems fail. When the pull request also adds "check" job
+the entry, in the entry format of its run line; its problems fail. When the pull request also adds "check" job
 lines for that run (it need not: they may be appended later), their (check,
 with_fix, result) are compared with what was measured. A different result
 fails; a different kind or detail is only reported, since timings vary. A
@@ -115,6 +117,8 @@ def check(root, base=None, work=None, url=SYMPY_URL, timeout=DEFAULT_TIMEOUT, lo
             if new[:len(old)] != old:
                 failures.append(f"{name}: existing lines were changed or removed (lines may only be appended)")
         added_runs, added = runs[len(old_runs):], measurements[len(old_measurements):]
+        # A new run replaces an entry's run even when the entry's files did not change.
+        issues = sorted(set(issues) | {r["issue"] for r in added_runs})
     current = current_runs(runs)
     by_id = {r["id"]: r for r in runs}
     added_ids = {r["id"] for r in added_runs}
@@ -134,7 +138,7 @@ def check(root, base=None, work=None, url=SYMPY_URL, timeout=DEFAULT_TIMEOUT, lo
         log(f"entries/{issue}/ (run {run}) on SymPy {commit}")
         sympy = checkout_sympy(work, url, commit)
         problems, measured, _ = verify(root / "entries" / str(issue), sympy, run, commit=commit, timeout=timeout,
-                                       log=log)
+                                       log=log, entry_format=by_id[run]["format"])
         failures += [f"entries/{issue}/: {p}" for p in problems]
         published = [m for m in added if m["job"] == "check" and m["run"] == run]
         if not problems and not published:
