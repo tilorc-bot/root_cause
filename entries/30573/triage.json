@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue requests Espresso as a faster minimization option, and a SymPy member in PR #30576 describes the workload as motivation for that feature. With A denoting the conjunction of nine variables and b a tenth, simplify_logic on master left (A & b) | (A & ~b) unchanged by default and correctly reduced it to A with force=True and form='dnf' because b | ~b is true. I could not time the linked example offline, but the docstring warns that overriding the default eight-variable limit can lead to very long runtimes."
+}
