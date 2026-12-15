@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, AccumBounds(-1, 2)**-2 and limit(sin(1/x)**-2, x, 0) both give AccumBounds(0, oo), and the first result admits both 0 and 1/10. On a finite interval straddling zero, the reciprocal even power is smallest at the endpoint of largest magnitude (giving 1/4 here) and unbounded near zero. Since |sin(1/x)| sweeps [0, 1] arbitrarily close to zero, the limit bounds are AccumBounds(1, oo), also the result a SymPy member proposed testing in PR #31131."
+}
