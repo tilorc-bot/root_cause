@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, for a = OmegaPower(1, 1) and b = OmegaPower(0, 5), both a >= b and a <= b raise TypeError, while >, <, == and != work. These Cantor normal form terms represent ω and 5, so a >= b should be True and a <= b False. OmegaPower(0, 1) < 0 also raises TypeError even though < works with positive integers, and should return False because ω⁰·1 = 1 and zero is the least ordinal."
+}
