@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "On master, doit() and evalf(50) for the 30th derivative of sqrt(1+x**2) at x=2 agreed with 30! times the coefficient of t**30 in the binomial expansion of sqrt(5+4*t+t**2). In the c=10 example, direct evaluation of the 12th derivative took 64.5 seconds and the Taylor calculation took 0.37 seconds, both giving -2600.68025376834 in agreement with mpmath.diff. The issue proposes faster evaluation and extending doit_numerically, whose higher-order NotImplementedError I reproduced and whose first-order limit was acknowledged in #11802."
+}
