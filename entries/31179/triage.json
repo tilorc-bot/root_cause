@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, RootSum.new sums 1 over x**3 + x + 1 to 1 and the log(x*y) sum differentiates to 1/y, but counting all three roots gives 3 and 3/y respectively. For x**2 - a, differentiating the exponential sum gives 0, although the roots ±sqrt(a) give a sum of 2*cosh(sqrt(a)) with derivative sinh(1) at a = 1. For F = integrate(1/(x**3 - a), x) at (x, a) = (2, 1), F.diff(a) gives -0.285714 versus -0.007380 by finite differences, and F.diff(a).diff(x) gives 17/49 although the mixed derivatives commute there and differentiating the integrand in a gives 1/49."
+}
