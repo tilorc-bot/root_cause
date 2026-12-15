@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue asks whether Engel and Pierce expansions belong in sympy.ntheory, and the comments discuss who might implement them and where to export them. I checked the exports on master and found the cited continued fraction and Egyptian fraction functions, but neither proposed expansion function. No one reports a failure of an existing function."
+}
