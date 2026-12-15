@@ -14,8 +14,9 @@ import build_site
 from build_site import Catalogue, Site, fix_areas, label_color, one_line_cause, render_markdown
 from fetch_issues import issue_data, issues
 
-PAGES = ["index.html", "shared-causes.html", "about.html", "closable.html", "fixes.html", "issues.html",
-         "now-passing.html", "cross-fixes.html", "101.html", "102.html", "103.html", "105.html", "108.html",
+FIX_PAGES = ["fix-102-add.html", "fix-102-combined.html", "fix-102-mul.html", "fix-120-add-sign.html"]
+PAGES = ["index.html", "fixes.html", "shared-causes.html", "about.html", "closable.html", "issues.html",
+         "now-passing.html", "cross-fixes.html", *FIX_PAGES, "101.html", "102.html", "103.html", "105.html", "108.html",
          "109.html", "120.html"]
 TRACKER = {
     "102": {"title": "add and mul give wrong results", "state": "open", "created": "2026-12-10T08:00:00Z",
@@ -127,14 +128,15 @@ def line(check, result="bug", fix=None, job="check"):
 def test_every_page_builds_and_parses(site):
     _, out, titled, _, _ = site
     for folder in (out, titled):
-        assert sorted(p.name for p in folder.iterdir()) == sorted(PAGES + ["style.css", "app.js"])
+        assert sorted(p.name for p in folder.iterdir()) == sorted(PAGES + ["style.css", "app.js", "fixes-diffs.json"])
         for name in PAGES:
             page = Page(read(folder, name))
             assert page.problems == [], name
             scripts = [attrs for tag, attrs in page.tags if tag == "script"]
-            # Only the list has scripts: app.js and its data.
-            assert scripts == ([{"src": "app.js"}, {"id": "data", "type": "application/json"}]
-                               if name == "index.html" else []), name
+            # Only the two lists have scripts: app.js and their data.
+            data_id = {"index.html": "data", "fixes.html": "fixdata"}.get(name)
+            assert scripts == ([{"src": "app.js"}, {"id": data_id, "type": "application/json"}]
+                               if data_id else []), name
 
 
 def test_internal_links_resolve(site):
@@ -144,6 +146,9 @@ def test_internal_links_resolve(site):
         for link in page.links:
             if re.match(r"https://github\.com/(sympy/sympy/(issues/\d+|commit/[0-9a-f]{40})|tilorc-bot/root_cause)\Z",
                         link):
+                continue
+            if re.match(r"https://raw\.githubusercontent\.com/tilorc-bot/root_cause/main/entries/\d+/fixes/"
+                        r"[a-z0-9-]+\.diff\Z", link):
                 continue
             assert not re.match(r"[a-z]+:", link), (name, link)
             target, _, fragment = link.partition("#")
@@ -161,8 +166,10 @@ def test_no_internal_words_for_readers(site):
             if name == "about.html":
                 continue
             html = read(folder, name)
+            # Codex's own texts are left out: the report, a fix's description and the patch itself.
             for pattern in (r'<details class="produced">.*?</details>', r'<div class="report">.*?</div>',
-                            r"<script.*?</script>"):
+                            r"<script.*?</script>", r'<div class="fixdesc">.*?</div>',
+                            r'<section class="dfile".*?</section>', r'<pre class="cmd"><code>.*?</code></pre>'):
                 html = re.sub(pattern, " ", html, flags=re.S)
             visible = text(html).lower()
             for word in INTERNAL:
@@ -368,7 +375,6 @@ def test_old_pages_link_to_the_list(site):
     _, out, _, _, _ = site
     assert 'href="index.html?q=tests:passing+type:confirmed-bug,already-fixed"' in read(out, "closable.html")
     assert 'href="index.html?q=tests:passing+type:confirmed-bug,already-fixed"' in read(out, "now-passing.html")
-    assert 'href="index.html?q=fix:passes"' in read(out, "fixes.html")
     assert 'href="index.html?q=show:all"' in read(out, "issues.html")
     assert 'href="shared-causes.html"' in read(out, "cross-fixes.html")
 
@@ -389,10 +395,12 @@ def test_issue_page(site):
     assert f"add 2 3 fails : wrong result gave -1, expected 5 {c1[:10]}" in page
     assert f"mul 0 3 passes {c2[:10]}" in page
     assert "Root cause In SymPy (module: sympy)." in page
-    assert "Make mul multiply. mul added its arguments" in page  # the description of mul.diff
-    assert "Makes these tests pass: add 2 3, issue 120: add 1 1 ." in page
-    assert "Makes these tests pass: mul 2 3, mul 0 3." in page  # 109's test passes on master now
-    assert html.count("<details>") == 3 and "-    return a - b" in html
+    # A short block per fix, linking to the fix's own page; no patch on the issue's page.
+    assert ('mul.diff Make mul multiply. sympy/multiplying.py · 1 file · +1 −3 · 2 of 3 failing tests pass · the '
+            "patch, file by file") in page
+    assert 'href="fix-102-mul.html"' in html and "-    return a - b" not in html and "<details>" not in html
+    assert "add.diff sympy/adding.py · 1 file · +1 −1 · 1 of 3 failing tests pass" in page
+    assert "Also makes the failing test of issue 120 pass." in page
     assert f"2026-12-16 {c2[:10]} on a newer SymPy mul 2 3 passes" in page
     produced = text(html.split('<details class="produced">')[1].split("</details>")[0])
     assert "Step Model Reasoning level Prompt version Time Tokens" in produced
@@ -459,10 +467,11 @@ def test_what_a_fix_does_to_other_tests(tmp_path):
            line("102/add 0 0", fix="120/add-sign.diff", job="cross-check"),
            line("102/mul 2 3", "ok", "120/add-sign.diff", "cross-check")]
     Site(Catalogue(small_catalogue(tmp_path, log=log)), tmp_path / "site").build()
-    page = text(read(tmp_path / "site", "120.html"))
-    assert "Makes these tests pass: issue 102: mul 2 3 ." in page
+    page = text(read(tmp_path / "site", "fix-120-add-sign.html"))
+    assert "Also makes 1 of the 2 failing tests of issue 102 pass" in page
     assert "Makes these tests fail (they pass without it): issue 102: add 0 0 ." in page
     assert "These tests fail differently with this fix: issue 102: add 2 3 ." in page
+    assert "Makes 1 test fail that pass without it" in text(read(tmp_path / "site", "120.html"))
 
 
 def test_a_time_out_with_a_fix_is_not_its_effect(tmp_path):
@@ -476,9 +485,9 @@ def test_a_time_out_with_a_fix_is_not_its_effect(tmp_path):
            dict(line("102/mul 2 3", fix="120/add-sign.diff", job="cross-check"), **hang)]
     catalogue = Catalogue(small_catalogue(tmp_path, log=log))
     Site(catalogue, tmp_path / "site").build()
-    page = text(read(tmp_path / "site", "120.html"))
+    page = text(read(tmp_path / "site", "fix-120-add-sign.html"))
     assert "fail (they pass" not in page and "fail differently" not in page
-    assert "Makes these tests pass: issue 102: mul 2 3 ." in page  # the last line that is not a time-out
+    assert "Also makes 1 of the 2 failing tests of issue 102 pass" in page  # the last line that is not a time-out
     assert [m.get("kind") for m in catalogue.fix_effects] == [None]
 
 
@@ -582,7 +591,7 @@ def test_missing_results_are_pending_not_negative(tmp_path):
     c = Catalogue(root)
     Site(c, tmp_path / "site").build()
     page = text(read(tmp_path / "site", "102.html"))
-    assert "Tests Results pending." in page and "Which tests it makes pass: results pending." in page
+    assert "Tests Results pending." in page and "test results pending" in page
     assert "Makes no test pass" not in page
     assert c.record(102)["fix_text"] == "fix: results pending"
     # 120 was compared with the others and no shared fix was found; 102 never was.
@@ -608,3 +617,89 @@ def test_a_fix_that_covers_no_current_failure_links_nothing(tmp_path):
     page = text(read(tmp_path / "site", "102.html"))
     assert "Same fix" not in page.split("Test results over time")[0]
     assert "120/add-sign.diff passes" in page  # the history still shows the old measurement
+
+
+def test_fix_records(site):
+    root, out, titled, c1, _ = site
+    records = {r["id"]: r for r in Site(Catalogue(root, TRACKER), titled).fixes}
+    assert sorted(records) == ["102/add.diff", "102/combined.diff", "102/mul.diff", "120/add-sign.diff"]
+    r = records["102/combined.diff"]
+    assert (r["files"], r["modules"], r["added"], r["removed"]) == (
+        ["sympy/adding.py", "sympy/multiplying.py"], ["sympy"], 2, 4)
+    assert (r["tests"], r["passes"], r["still"], r["combined"], r["several"]) == ([3, 3], "all", [], True, 3)
+    assert r["others"] == [[120, 1, 1, []]] and r["also"] is True  # 109's test passes on master now
+    assert (r["overlap"], r["tests_files"], r["commit"], r["page"]) == ([120], False, c1, "fix-102-combined.html")
+    assert r["line"] == "" and r["title"] == "add and mul give wrong results"
+    r = records["102/mul.diff"]
+    assert (r["tests"], r["passes"], r["still"], r["others"], r["overlap"]) == ([2, 3], "some", ["add 2 3"], [], [])
+    assert r["line"] == "Make mul multiply."
+    assert records["120/add-sign.diff"]["others"] == [[102, 1, 1, []]]
+    assert records["120/add-sign.diff"]["overlap"] == [102]
+
+
+def test_fix_page(site):
+    _, out, titled, c1, _ = site
+    html = read(titled, "fix-102-mul.html")
+    page = text(html)
+    assert "<h1>Fix for issue 102: add and mul give wrong results</h1>" in html
+    assert "mul.diff · written by Codex, not reviewed by a person" in page
+    assert "Make mul multiply. mul added its arguments and raised ValueError when the first was zero." in page
+    assert f"Written for SymPy commit {c1[:10]} ." in page
+    assert "Makes 2 of the 3 failing tests of issue 102 pass. Still failing with it: add 2 3." in page
+    assert "One of 3 fixes for issue 102; combined.diff is all of them together." in page
+    assert 'href="fix-102-combined.html"' in html
+    raw = "https://raw.githubusercontent.com/tilorc-bot/root_cause/main/entries/102/fixes/mul.diff"
+    assert f'href="{raw}"' in html and f"git checkout {c1}\ncurl -L {raw} | git apply" in html
+    assert "Files changed 1 file, +1 −3" in page and 'href="#file-1"' in html and 'id="file-1"' in html
+    assert '<tr class="del"><td class="ln">3</td><td class="ln"></td><td class="code">-    if a == 0:</td></tr>' in html
+    page = text(read(out, "fix-102-combined.html"))
+    assert "Makes all 3 failing tests of issue 102 pass." in page
+    assert "Also makes the failing test of issue 120 pass (measured on SymPy master)." in page
+    assert "One of 3 fixes for issue 102: this one is all of them together." in page
+    assert "Changes a file that a fix for issue 120 also changes." in page
+    assert "<h1>Fix for issue 120: add(1, 1) &lt;b&gt;is&lt;/b&gt; 0</h1>" in read(titled, "fix-120-add-sign.html")
+
+
+def test_fixes_list_without_javascript_and_its_data(site):
+    _, out, _, _, _ = site
+    html = read(out, "fixes.html")
+    page = text(html.split('<main class="page wrap nojs">')[1].split("</main>")[0])
+    assert "Issue Fix What it does Modules Size Own failing tests that pass Also fixes tests of" in page
+    assert "120 add-sign.diff Use + in add. sympy +1 −1 1 of 1 102" in page
+    assert "102 combined.diff sympy +2 −4 3 of 3 120" in page
+    rows = json.loads(re.search(r'<script id="fixdata" type="application/json">(.*?)</script>', html, re.S).group(1))
+    assert [r["id"] for r in rows] == ["102/add.diff", "102/combined.diff", "102/mul.diff", "120/add-sign.diff"]
+    assert all("description" not in r for r in rows)  # the long texts are fetched for searching
+    texts = json.loads(read(out, "fixes-diffs.json"))
+    assert "mul added its arguments" in texts["102/mul.diff"] and "    return a * b" in texts["102/mul.diff"]
+    assert "sympy/multiplying.py" not in texts["102/mul.diff"].split("\n", 3)[-1]
+    header = text(html.split("</header>")[0])
+    assert "file:sympy/core/mul.py" in header and "overlap:yes|no" in header and "sort:newest" in header
+
+
+def test_results_per_example(tmp_path):
+    """Tests named after their example are grouped, and a fix that completes an example is a same fix."""
+    log = [line("120/example 1: a"), line("120/example 1: b"), line("120/example 2: c"),
+           line("120/example 2: d", "ok"), line("102/add 2 3"),
+           line("120/example 1: a", "ok", "102/add.diff", "cross-check"),
+           line("120/example 1: b", "ok", "102/add.diff", "cross-check"),
+           line("120/example 1: a", "ok", "102/mul.diff", "cross-check"),
+           line("120/example 2: c", "ok", "102/combined.diff", "cross-check")]
+    causes = {120: {"cause_in": "sympy", "same_cause_as": []}, 102: {"cause_in": "sympy", "same_cause_as": []}}
+    c = Catalogue(small_catalogue(tmp_path, log=log, causes=causes))
+    assert c.has_examples(120) and not c.has_examples(102)
+    assert c.cover_detail(102, 120, "102/add.diff")["examples"] == [("example 1", 2)]
+    assert c.cover_detail(102, 120, "102/mul.diff")["examples"] == []
+    assert c.cover_detail(102, 120)["fix"] == "102/add.diff"  # the fix that completes an example is the best
+    assert (c.fix_level(102, 120), c.evidence(102, 120), c.samefix(120)) == ("full", "yes", "yes")
+    Site(c, tmp_path / "site").build()
+    page = text(read(tmp_path / "site", "120.html"))
+    assert ("Same fix (measured): the fix for issue 102 makes all 2 failing tests of example 1 of this issue pass "
+            "(2 of its 3 failing tests).") in page
+    assert "example 1: 2 of 2 tests fail" in page and "example 2: 1 of 2 tests fail" in page
+    tests = text(read(tmp_path / "site", "120.html").split('<h2 id="tests">')[1].split("</table>")[0])
+    assert tests.index("example 1: 2 of 2") < tests.index("example 1: a") < tests.index("example 2: 1 of 2")
+    fix_page = text(read(tmp_path / "site", "fix-102-mul.html"))
+    assert "Also makes 1 of the 3 failing tests of issue 120 pass" in fix_page  # completes no example: in part
+    # Without prefixes, nothing is grouped.
+    assert "tests fail" not in text(read(tmp_path / "site", "102.html")).split("Test results over time")[0]

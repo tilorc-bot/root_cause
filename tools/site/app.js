@@ -39,7 +39,6 @@ const QUALIFIERS = {
 // Old qualifier names and values, still understood so that shared links keep working.
 const ALIASES = { verdict: "type", area: "module", symptom: "fails", status: "tests", names: "links", is: "show" };
 const VALUE_ALIASES = { type: TYPE_OF, fails: FAILS_OF };
-const ORDER = Object.keys(QUALIFIERS);
 const STRENGTH = r => (r.samefix === "yes" ? 4 : r.samefix === "part" ? 2 : 0) + (r.claim === "duplicate" ? 3 : r.claim ? 1 : 0);
 const SORTS = {
   opened: ["Newest", (a, b) => b.n - a.n],
@@ -77,22 +76,24 @@ const splitValues = v => (v.match(/(?:[^,"]+|"[^"]*"?)+/g) || []).map(x => x.rep
 
 // A query: qualifiers (key:a,b means a or b; -key:a excludes; different keys combine with and; a value with a
 // space in quotes), show:all, sort:<name>, and free text (a leading - excludes the word).
-function parseQuery(q) {
-  const st = { filters: {}, text: [], all: false, sort: "opened", warnings: [] };
+// `spec` says which qualifiers and sorts a list has: ISSUES (the default) or FIXES.
+function parseQuery(q, spec) {
+  spec = spec || ISSUES;
+  const st = { filters: {}, text: [], all: false, sort: spec.defaultSort, warnings: [] };
   for (const tok of tokenize(q)) {
     const m = tok.match(/^(-?)([a-z]+):(.*)$/i);
-    const key = m && (ALIASES[m[2].toLowerCase()] || m[2].toLowerCase());
-    if (m && (QUALIFIERS[key] || key === "show" || key === "sort")) {
+    const key = m && (spec.aliases[m[2].toLowerCase()] || m[2].toLowerCase());
+    if (m && (spec.qualifiers[key] || key === "show" || key === "sort")) {
       const neg = m[1] === "-";
       const vals = splitValues(m[3]);
       for (const raw of vals) {
-        const v = (VALUE_ALIASES[key] && VALUE_ALIASES[key][raw]) || raw;
+        const v = (spec.valueAliases[key] && spec.valueAliases[key][raw]) || raw;
         if (key === "show") {
           if (v === "all") st.all = !neg; else st.warnings.push(`Unknown value "${v}" for show:`);
         } else if (key === "sort") {
-          const s = SORT_ALIASES[v] || v;
-          if (SORTS[s]) st.sort = s; else st.warnings.push(`Unknown sort "${v}"`);
-        } else if (QUALIFIERS[key].values && !QUALIFIERS[key].values.includes(v)) {
+          const s = spec.sortAliases[v] || v;
+          if (spec.sorts[s]) st.sort = s; else st.warnings.push(`Unknown sort "${v}"`);
+        } else if (spec.qualifiers[key].values && !spec.qualifiers[key].values.includes(v)) {
           st.warnings.push(`Unknown value "${v}" for ${key}:`);
         } else {
           const f = st.filters[key] || (st.filters[key] = { inc: [], exc: [] });
@@ -111,16 +112,17 @@ function parseQuery(q) {
 
 const quoteValue = v => (/[\s"]/.test(v) ? `"${v.replace(/"/g, "")}"` : v);
 
-function serialize(st) {
+function serialize(st, spec) {
+  spec = spec || ISSUES;
   const parts = [];
-  for (const key of ORDER) {
+  for (const key of Object.keys(spec.qualifiers)) {
     const f = st.filters[key];
     if (!f) continue;
     if (f.inc.length) parts.push(`${key}:${f.inc.map(quoteValue).join(",")}`);
     if (f.exc.length) parts.push(`-${key}:${f.exc.map(quoteValue).join(",")}`);
   }
   if (st.all) parts.push("show:all");
-  if (st.sort !== "opened") parts.push(`sort:${st.sort}`);
+  if (st.sort !== spec.defaultSort) parts.push(`sort:${st.sort}`);
   for (const t of st.text) parts.push((t.neg ? "-" : "") + (/\s/.test(t.s) ? `"${t.s}"` : t.s));
   return parts.join(" ");
 }
@@ -132,30 +134,32 @@ function haystack(r) {
 
 // Whether row r matches the parsed query; `skip` ignores one qualifier (for the counts in its menu).
 // The assessment menu also ignores the default hiding of two assessments, so that it counts them.
-function matches(r, st, skip) {
-  const types = st.filters.type ? st.filters.type.inc : [];
-  if (skip !== "type" && !st.all && HIDDEN.includes(r.verdict) && !types.includes(TYPE_OF[r.verdict])) return false;
+function matches(r, st, skip, spec) {
+  spec = spec || ISSUES;
+  if (spec.hidden && skip !== spec.hiddenSkip && !st.all && spec.hidden(r, st)) return false;
   for (const key of Object.keys(st.filters)) {
     if (key === skip) continue;
-    const f = st.filters[key], test = v => QUALIFIERS[key].test(r, v);
+    const f = st.filters[key], test = v => spec.qualifiers[key].test(r, v);
     if (f.inc.length && !f.inc.some(test)) return false;
     if (f.exc.some(test)) return false;
   }
   if (st.text.length) {
-    const hay = r._hay || (r._hay = haystack(r));
+    const hay = r._hay || (r._hay = spec.haystack(r));
     for (const t of st.text) if (hay.includes(t.s) === t.neg) return false;
   }
   return true;
 }
 
-function filterRows(rows, q) {
-  const st = typeof q === "string" ? parseQuery(q) : q;
-  return rows.filter(r => matches(r, st)).sort(SORTS[st.sort][1]);
+function filterRows(rows, q, spec) {
+  spec = spec || ISSUES;
+  const st = typeof q === "string" ? parseQuery(q, spec) : q;
+  return rows.filter(r => matches(r, st, undefined, spec)).sort(spec.sorts[st.sort][1]);
 }
 
 // Turn one qualifier value on or off in a query string.
-function toggle(q, key, value) {
-  const st = parseQuery(q);
+function toggle(q, key, value, spec) {
+  spec = spec || ISSUES;
+  const st = parseQuery(q, spec);
   if (key === "sort") {
     st.sort = value;
   } else if (key === "show") {
@@ -166,10 +170,10 @@ function toggle(q, key, value) {
     if (f.inc.includes(value)) f.inc = f.inc.filter(v => v !== value);
     else { f.inc.push(value); f.exc = f.exc.filter(v => v !== value); }
   }
-  return serialize(st);
+  return serialize(st, spec);
 }
 
-const same = (a, b) => serialize(parseQuery(a)) === serialize(parseQuery(b));
+const same = (a, b, spec) => serialize(parseQuery(a, spec), spec) === serialize(parseQuery(b, spec), spec);
 
 const escapeHTML = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -228,7 +232,7 @@ const REPRO_MARKS = {
 };
 
 // The issue to keep open in the detail pane: the selected one while it is in the list shown, else none.
-const keepSelected = (n, shown) => (n !== null && shown.some(r => r.n === n) ? n : null);
+const keepSelected = (n, shown, key) => (n !== null && shown.some(r => (key ? key(r) : r.n) === n) ? n : null);
 
 // The top of the detail pane: no assessment here (the page below shows it once).
 function paneBarHTML(r) {
@@ -274,30 +278,132 @@ function rowHTML(r, words, now, selected) {
     [r.comments || "", "comments", `${r.comments} comment${r.comments === 1 ? "" : "s"}`, ""],
   ].map(([value, label, tip, cls]) => value === "" ? `<span class="col empty" aria-hidden="true"></span>` :
     `<span class="col${cls}" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(String(value))}<small>${esc(label)}</small></span>`).join("");
-  return `<li class="row${r.entry ? "" : " ghost"}${r.n === selected ? " sel" : ""}" data-n="${r.n}">` +
+  return `<li class="row${r.entry ? "" : " ghost"}${selected !== null && String(r.n) === String(selected) ? " sel" : ""}" data-n="${r.n}" data-key="${r.n}">` +
     `<span class="marks">${STATE_ICONS[r.state] || STATE_ICONS.unknown}${REPRO_MARKS[r.repro] || '<span class="mark"></span>'}</span>` +
     `<div class="rmain"><div class="l1"><a class="row-title" href="${r.entry ? `${r.n}.html` : issueUrl}">` +
     `${titleHTML(r.title || `Issue ${r.n}`, words)}</a><span class="chips">${chips.join("")}</span><span class="cnum">${r.n}</span></div>` +
     `<div class="l2">${meta.join(sep)}</div></div><div class="rcols">${cols}</div></li>`;
 }
 
+
+// The issues list: its qualifiers, sorts and default hiding.
+const ISSUES = {
+  qualifiers: QUALIFIERS, aliases: ALIASES, valueAliases: VALUE_ALIASES, sorts: SORTS, sortAliases: SORT_ALIASES,
+  defaultSort: "opened", haystack, hiddenSkip: "type",
+  hidden: (r, st) => HIDDEN.includes(r.verdict) && !(st.filters.type ? st.filters.type.inc : []).includes(TYPE_OF[r.verdict]),
+};
+
+/* ------------------------------------------------------------------ the fixes list */
+
+const yes = v => v === "yes";
+const FIX_QUALIFIERS = {
+  file: { label: "File", values: null, test: (r, v) => r.files.some(p => p.toLowerCase().startsWith(v)) },
+  module: { label: "Module", values: null, test: (r, v) => r.modules.includes(v) },
+  issue: { label: "Issue", values: null, test: (r, v) => String(r.n) === v },
+  passes: { label: "Own tests", values: ["all", "some", "none", "pending"], test: (r, v) => r.passes === v },
+  also: { label: "Also fixes another issue", values: ["yes", "no"], test: (r, v) => r.also === yes(v) },
+  touches: { label: "Touches", values: ["tests", "source-only"], test: (r, v) => r.tests_files === (v === "tests") },
+  combined: { label: "Combined", values: ["yes", "no"], test: (r, v) => r.combined === yes(v) },
+  overlap: { label: "Same file as another fix", values: ["yes", "no"], test: (r, v) => (r.overlap.length > 0) === yes(v) },
+};
+const size = r => r.added + r.removed;
+const ownShare = r => (r.tests && r.tests[1] ? r.tests[0] / r.tests[1] : -1);
+const FIX_SORTS = {
+  newest: ["Newest issue", (a, b) => b.n - a.n || a.name.localeCompare(b.name)],
+  smallest: ["Smallest", (a, b) => size(a) - size(b) || b.n - a.n],
+  largest: ["Largest", (a, b) => size(b) - size(a) || b.n - a.n],
+  tests: ["Most of its tests pass", (a, b) => ownShare(b) - ownShare(a) || b.n - a.n],
+  others: ["Fixes most other issues", (a, b) => b.others.length - a.others.length || b.n - a.n],
+};
+const FIX_TABS = [
+  ["All", ""],
+  ["Makes all tests pass", "passes:all"],
+  ["Also fixes another issue", "also:yes"],
+  ["Touches the same file as another fix", "overlap:yes"],
+];
+// What free text searches: the issue, the fix's name and first line, its files, and (once fetched) its whole
+// description and the patch's added and removed lines.
+const fixHaystack = r => [r.n, r.title, r.name, r.line, ...r.files, r.text || ""].join("\n").toLowerCase();
+const FIXES = { qualifiers: FIX_QUALIFIERS, aliases: {}, valueAliases: {}, sorts: FIX_SORTS, sortAliases: {},
+  defaultSort: "newest", haystack: fixHaystack, hidden: null };
+
+// The HTML of one row of the fixes list.
+function fixRowHTML(r, words, now, selected) {
+  const esc = escapeHTML, sep = '<span class="sep">·</span>';
+  const chips = [];
+  if (r.others.length) chips.push(`<span class="lbl measured" title="Measured by running the tests">also fixes tests of ${esc(r.others.map(o => o[0]).join(", "))}</span>`);
+  if (r.overlap.length) chips.push(`<span class="lbl verdict" title="Another issue's fix changes one of the same files">same file as a fix for ${esc(r.overlap.join(", "))}</span>`);
+  if (r.combined) chips.push('<span class="lbl verdict" title="All of the issue\'s fixes together">combined</span>');
+  const meta = [`<a href="https://github.com/sympy/sympy/issues/${r.n}">${highlight(String(r.n), words)}</a>`,
+    titleHTML(r.title || `Issue ${r.n}`, words)];
+  meta.push(highlight(r.files.length > 2 ? `${r.files.length} files in ${r.modules.join(", ")}` : r.files.join(", "), words));
+  const [own, failed] = r.tests || [];
+  const cols = [
+    [`+${r.added} −${r.removed}`, "lines", `${r.added} lines added, ${r.removed} removed`, ""],
+    [r.tests ? `${own}/${failed}` : r.passes === "pending" ? "…" : "", "own tests",
+      r.tests ? `makes ${own} of its issue's ${failed} failing tests pass` : "test results pending", r.passes === "all" ? " pass" : ""],
+    [r.others.length || "", "other issues", `makes failing tests of ${r.others.length} other issue${r.others.length === 1 ? "" : "s"} pass`, ""],
+    [r.files.length, r.files.length === 1 ? "file" : "files", r.files.join(", "), ""],
+  ].map(([value, label, tip, cls]) => value === "" ? '<span class="col empty" aria-hidden="true"></span>' :
+    `<span class="col${cls}" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(String(value))}<small>${esc(label)}</small></span>`).join("");
+  return `<li class="row fixrow${r.id === selected ? " sel" : ""}" data-key="${esc(r.id)}"><span class="marks"></span>` +
+    `<div class="rmain"><div class="l1"><a class="row-title" href="${esc(r.page)}"><code>${highlight(r.name, words)}</code> ` +
+    `${highlight(r.line, words)}</a><span class="chips">${chips.join("")}</span><span class="cnum">${r.n}</span></div>` +
+    `<div class="l2">${meta.join(sep)}</div></div><div class="rcols">${cols}</div></li>`;
+}
+
 if (typeof module !== "undefined") {
   module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, VIEWS, CLAIM_CHIPS, FIX_CHIPS, TYPE_OF, TYPE_TEXT, paneBarHTML,
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
-    tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML };
+    tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
+    fixRowHTML };
 } else {
   document.documentElement.classList.add("js");
-  document.addEventListener("DOMContentLoaded", start);  // start() marks the page "ready" when the list is shown
+  document.addEventListener("DOMContentLoaded", () => {
+    // start() marks the page "ready" when the list is shown.
+    if (document.getElementById("data")) start(issuesList());
+    else if (document.getElementById("fixdata")) start(fixesList());
+  });
 }
 
 /* ------------------------------------------------------------------ browser only */
 
-function start() {
+function issuesList() {
+  const rows = JSON.parse(document.getElementById("data").textContent);
+  const byN = new Map(rows.map(r => [r.n, r]));
+  return {
+    rows, spec: ISSUES, tabs: TABS, views: VIEWS, menus: MENUS, noun: ["issue", "issues"],
+    key: r => String(r.n), row: rowHTML, page: r => (r.entry ? `${r.n}.html` : null),
+    values: key => (key === "module" ? [...new Set(rows.flatMap(r => r.area))].sort()
+      : key === "label" ? [...new Set(rows.flatMap(r => r.labels.map(l => l[0])))].sort((a, b) => a.localeCompare(b)) : null),
+    valueText: (key, v) => (key === "type" ? TYPE_TEXT[v] : v),
+    hidden: { count: rows.filter(r => HIDDEN.includes(r.verdict)).length, text: "also show feature requests and questions" },
+    bar: paneBarHTML, local: r => (r.entry ? null : namedOnlyHTML(r, byN)), lead: r => r.cause,
+  };
+}
+
+function fixesList() {
+  const rows = JSON.parse(document.getElementById("fixdata").textContent);
+  return {
+    rows, spec: FIXES, tabs: FIX_TABS, views: [], menus: ["module", "passes", "also", "touches"], noun: ["fix", "fixes"],
+    key: r => r.id, row: fixRowHTML, page: r => r.page,
+    values: key => (key === "module" ? [...new Set(rows.flatMap(r => r.modules))].sort() : null),
+    valueText: (key, v) => v, hidden: null,
+    bar: r => `<div class="dbar"><span class="grow">Fix for issue ${r.n}</span><a class="btn" href="${escapeHTML(r.page)}">Open page</a>
+      <button type="button" class="btn" data-close="1">Close <span class="kbd">Esc</span></button></div>`,
+    local: () => null, lead: () => "",
+    // The long texts for searching: fetched from the site itself, once.
+    load: render => fetch("fixes-diffs.json").then(r => r.json()).then(texts => {
+      for (const r of rows) { r.text = texts[r.id] || ""; delete r._hay; }
+      render();
+    }).catch(() => { /* searching then covers names, first lines and paths only */ }),
+  };
+}
+
+function start(cfg) {
   const $ = s => document.querySelector(s);
-  const esc = escapeHTML;
-  const ROWS = JSON.parse($("#data").textContent);
-  const byN = new Map(ROWS.map(r => [r.n, r]));
-  const issueUrl = n => `https://github.com/sympy/sympy/issues/${n}`;
+  const esc = escapeHTML, spec = cfg.spec, ROWS = cfg.rows;
+  const byKey = new Map(ROWS.map(r => [cfg.key(r), r]));
   const wide = () => window.matchMedia("(min-width: 1001px)").matches;
   const now = new Date();
   let query = new URLSearchParams(location.search).get("q") || "";
@@ -318,81 +424,80 @@ function start() {
   }
 
   function menuHTML(key, st) {
-    const Q = QUALIFIERS[key], f = st.filters[key] || { inc: [], exc: [] };
-    let values = Q.values;
-    if (key === "module") values = [...new Set(ROWS.flatMap(r => r.area))].sort();
-    if (key === "label") values = [...new Set(ROWS.flatMap(r => r.labels.map(l => l[0])))].sort((a, b) => a.localeCompare(b));
+    const Q = spec.qualifiers[key], f = st.filters[key] || { inc: [], exc: [] };
+    const values = cfg.values(key) || Q.values;
     const counts = {};
-    for (const r of ROWS) if (matches(r, st, key)) for (const v of values) if (Q.test(r, v.toLowerCase())) counts[v] = (counts[v] || 0) + 1;
+    for (const r of ROWS) if (matches(r, st, key, spec)) for (const v of values) if (Q.test(r, v.toLowerCase())) counts[v] = (counts[v] || 0) + 1;
     const n = f.inc.length + f.exc.length;
     return `<details class="menu${n ? " on" : ""}" data-key="${key}"><summary>${esc(Q.label)}${n ? ` <span class="cnt">${n}</span>` : ""}</summary>
       <div class="pop">${values.length ? values.map(v => `<button type="button" data-toggle="${key}:${esc(v)}" aria-pressed="${f.inc.includes(v.toLowerCase())}">
-        <span>${esc(key === "type" ? TYPE_TEXT[v] : v)}</span><span class="n">${counts[v] || 0}</span></button>`).join("") :
+        <span>${esc(cfg.valueText(key, v))}</span><span class="n">${counts[v] || 0}</span></button>`).join("") :
         '<p class="hint">None in this catalogue.</p>'}</div></details>`;
   }
 
   function viewsHTML() {
-    const on = VIEWS.some(([, q]) => same(q, query));
+    if (!cfg.views.length) return "";
+    const on = cfg.views.some(([, q]) => same(q, query, spec));
     return `<details class="menu${on ? " on" : ""}" data-key="views"><summary>Views</summary><div class="pop">${
-      VIEWS.map(([label, q]) => `<button type="button" data-q="${esc(q)}" aria-pressed="${same(q, query)}"><span>${esc(label)}</span>
-        <span class="n">${filterRows(ROWS, q).length}</span></button>`).join("")}</div></details>`;
+      cfg.views.map(([label, q]) => `<button type="button" data-q="${esc(q)}" aria-pressed="${same(q, query, spec)}"><span>${esc(label)}</span>
+        <span class="n">${filterRows(ROWS, q, spec).length}</span></button>`).join("")}</div></details>`;
   }
 
   function sortHTML(st) {
-    return `<details class="menu" data-key="sort"><summary>${esc(SORTS[st.sort][0])}</summary><div class="pop">${
-      Object.keys(SORTS).map(k => `<button type="button" data-toggle="sort:${k}" aria-pressed="${st.sort === k}"><span>${esc(SORTS[k][0])}</span></button>`).join("")
+    return `<details class="menu" data-key="sort"><summary>${esc(spec.sorts[st.sort][0])}</summary><div class="pop">${
+      Object.keys(spec.sorts).map(k => `<button type="button" data-toggle="sort:${k}" aria-pressed="${st.sort === k}"><span>${esc(spec.sorts[k][0])}</span></button>`).join("")
     }</div></details>`;
   }
 
   function viewHTML() {
     return `<span class="views" role="group" aria-label="View">${["roomy", "compact"].map(v =>
-      `<button type="button" data-view="${v}" aria-pressed="${view === v}" title="${v === "roomy" ? "Two lines per issue" : "One line per issue"}">${v === "roomy" ? "Roomy" : "Compact"}</button>`).join("")}</span>`;
+      `<button type="button" data-view="${v}" aria-pressed="${view === v}" title="${v === "roomy" ? "Two lines per row" : "One line per row"}">${v === "roomy" ? "Roomy" : "Compact"}</button>`).join("")}</span>`;
   }
 
   function render() {
-    const st = parseQuery(query);
-    shown = filterRows(ROWS, st);
+    const st = parseQuery(query, spec);
+    shown = filterRows(ROWS, st, spec);
     const words = st.text.filter(t => !t.neg).map(t => t.s);
     const open = [...document.querySelectorAll("details.menu[open]")].map(d => d.dataset.key);
-    $("#tabs").innerHTML = TABS.map(([label, q]) => `<button type="button" class="tab" data-q="${esc(q)}" aria-pressed="${same(q, query)}">${esc(label)}
-      <span class="counter">${filterRows(ROWS, q).length}</span></button>`).join("");
-    $("#fbtns").innerHTML = viewsHTML() + MENUS.map(k => menuHTML(k, st)).join("") + sortHTML(st) + viewHTML();
+    $("#tabs").innerHTML = cfg.tabs.map(([label, q]) => `<button type="button" class="tab" data-q="${esc(q)}" aria-pressed="${same(q, query, spec)}">${esc(label)}
+      <span class="counter">${filterRows(ROWS, q, spec).length}</span></button>`).join("");
+    $("#fbtns").innerHTML = viewsHTML() + cfg.menus.map(k => menuHTML(k, st)).join("") + sortHTML(st) + viewHTML();
     for (const k of open) { const d = document.querySelector(`details.menu[data-key="${k}"]`); if (d) d.open = true; }
-    const hidden = ROWS.filter(r => HIDDEN.includes(r.verdict)).length;
-    $("#count").innerHTML = `<b>${shown.length}</b> ${shown.length === 1 ? "issue" : "issues"}`;
-    $("#hiddenwrap").innerHTML = `<label><input type="checkbox" id="showall"${st.all ? " checked" : ""}> also show feature requests and questions (${hidden})</label>`;
+    $("#count").innerHTML = `<b>${shown.length}</b> ${cfg.noun[shown.length === 1 ? 0 : 1]}`;
+    $("#hiddenwrap").innerHTML = cfg.hidden ? `<label><input type="checkbox" id="showall"${st.all ? " checked" : ""}> ${esc(cfg.hidden.text)} (${cfg.hidden.count})</label>` : "";
     $("#warn").textContent = st.warnings.join(" · ");
     $("#reset").hidden = !query;
     const list = $("#list");
     list.classList.toggle("compact", view === "compact");
-    if (selected !== null && keepSelected(selected, shown) === null) close();
-    list.innerHTML = shown.length ? shown.map(r => rowHTML(r, words, now, selected)).join("") :
-      '<li class="list-empty"><b>No issues match.</b> Remove a filter, or <button type="button" class="linkbtn" data-reset="1">go back to the default view</button>.</li>';
+    if (selected !== null && keepSelected(selected, shown, cfg.key) === null) close();
+    list.innerHTML = shown.length ? shown.map(r => cfg.row(r, words, now, selected)).join("") :
+      `<li class="list-empty"><b>No ${cfg.noun[1]} match.</b> Remove a filter, or <button type="button" class="linkbtn" data-reset="1">go back to the default view</button>.</li>`;
   }
 
-  async function select(n, scroll) {
-    const r = byN.get(n);
+  async function select(key, scroll) {
+    const r = byKey.get(key);
     if (!r) return;
-    if (r.entry && !wide()) { location.href = `${n}.html`; return; }
-    selected = n;
-    for (const li of document.querySelectorAll(".row")) li.classList.toggle("sel", Number(li.dataset.n) === n);
-    if (scroll) { const li = document.querySelector(`.row[data-n="${n}"]`); if (li) li.scrollIntoView({ block: "nearest" }); }
-    history.replaceState(null, "", location.pathname + location.search + "#" + n);
+    const page = cfg.page(r);
+    if (page && !wide()) { location.href = page; return; }
+    selected = key;
+    for (const li of document.querySelectorAll(".row")) li.classList.toggle("sel", li.dataset.key === key);
+    if (scroll) { const li = [...document.querySelectorAll(".row")].find(x => x.dataset.key === key); if (li) li.scrollIntoView({ block: "nearest" }); }
+    history.replaceState(null, "", location.pathname + location.search + "#" + encodeURIComponent(key));
     const pane = $("#detail");
-    const bar = paneBarHTML(r);
+    const bar = cfg.bar(r);
     pane.hidden = false;
     $("main.app").classList.remove("no-detail");
-    if (!r.entry) { pane.innerHTML = bar + namedOnlyHTML(r, byN); return; }
+    const local = cfg.local(r);
+    if (local !== null) { pane.innerHTML = bar + local; return; }
     pane.innerHTML = bar + '<p class="muted">Loading...</p>';
     try {
-      const html = await (await fetch(`${n}.html`)).text();
+      const html = await (await fetch(page)).text();
       const main = new DOMParser().parseFromString(html, "text/html").querySelector("main");
-      // The root cause in one line, under the title.
-      const h1 = main.querySelector("h1");
-      if (h1 && r.cause) h1.insertAdjacentHTML("afterend", `<p class="dcause">${esc(r.cause)}</p>`);
-      if (selected === n) { pane.innerHTML = bar + main.innerHTML; pane.scrollTop = 0; }
+      const h1 = main.querySelector("h1"), lead = cfg.lead(r);
+      if (h1 && lead) h1.insertAdjacentHTML("afterend", `<p class="dcause">${esc(lead)}</p>`);
+      if (selected === key) { pane.innerHTML = bar + main.innerHTML; pane.scrollTop = 0; }
     } catch (err) {
-      location.href = `${n}.html`;
+      location.href = page;
     }
   }
 
@@ -413,7 +518,7 @@ function start() {
   });
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-q]");
-    if (t) setQuery(same(t.dataset.q, query) ? "" : t.dataset.q);
+    if (t) setQuery(same(t.dataset.q, query, spec) ? "" : t.dataset.q);
   });
   document.addEventListener("click", e => {
     const v = e.target.closest("[data-view]");
@@ -424,19 +529,20 @@ function start() {
       return;
     }
     const t = e.target.closest("[data-toggle]");
-    if (t) { const [k, val] = t.dataset.toggle.split(/:(.*)/); setQuery(toggle(query, k, val)); return; }
+    if (t) { const [k, val] = t.dataset.toggle.split(/:(.*)/); setQuery(toggle(query, k, val, spec)); return; }
     if (e.target.closest("[data-reset]")) { setQuery(""); return; }
     if (e.target.closest("[data-close]")) { close(); return; }
     for (const d of document.querySelectorAll("details.menu[open]")) if (!d.contains(e.target)) d.open = false;
     const row = e.target.closest(".row"), link = e.target.closest("a");
     if (row && (!link || link.classList.contains("row-title")) && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-      const r = byN.get(Number(row.dataset.n));
+      const r = byKey.get(row.dataset.key);
       if (!r) return;
-      if (wide() || !r.entry) { e.preventDefault(); select(r.n); }
-      else if (!link) location.href = `${r.n}.html`;  // a tap anywhere on a triaged row opens its page
+      const page = cfg.page(r);
+      if (wide() || !page) { e.preventDefault(); select(row.dataset.key); }
+      else if (!link) location.href = page;  // a tap anywhere on a row opens its page
     }
   });
-  document.addEventListener("change", e => { if (e.target.id === "showall") setQuery(toggle(query, "show", "all")); });
+  document.addEventListener("change", e => { if (e.target.id === "showall") setQuery(toggle(query, "show", "all", spec)); });
   document.addEventListener("keydown", e => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     if (e.key === "Escape") {
@@ -449,16 +555,19 @@ function start() {
     if (e.key === "/") { e.preventDefault(); input.focus(); input.select(); }
     if (e.key === "j" || e.key === "k") {
       if (!shown.length) return;
-      const i = shown.findIndex(r => r.n === selected);
+      const i = shown.findIndex(r => cfg.key(r) === selected);
       const next = i < 0 ? 0 : Math.min(shown.length - 1, Math.max(0, i + (e.key === "j" ? 1 : -1)));
-      select(shown[next].n, true);
+      select(cfg.key(shown[next]), true);
     }
   });
 
   render();
-  if (!window.matchMedia("(min-width: 601px)").matches) $("#legend").open = false;
+  if (cfg.load) cfg.load(render);
+  const legend = $("#legend");
+  if (legend && !window.matchMedia("(min-width: 601px)").matches) legend.open = false;
   document.documentElement.classList.add("ready");  // only now is the table without JavaScript hidden
-  const fromHash = Number(location.hash.slice(1));
-  if (keepSelected(fromHash || null, shown) !== null && (wide() || !byN.get(fromHash).entry)) select(fromHash, true);
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  const r = byKey.get(fromHash);
+  if (r && keepSelected(fromHash, shown, cfg.key) !== null && (wide() || !cfg.page(r))) select(fromHash, true);
   else close();
 }
