@@ -1,1 +1,1 @@
-{"verdict": "cannot-reproduce", "reason": "a test entry with verdict cannot-reproduce"}
+{"verdict": "cannot-reproduce", "reason": "The example runs correctly on master and on the version reported."}
