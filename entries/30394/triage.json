@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "I checked that both the GitHub Actions docs job and the CircleCI preview run make html and that master’s doc/src/conf.py lists SciPy in its Intersphinx mapping. Issue #30394 asks whether the reported build failures reflected a permanent change at SciPy, and a SymPy collaborator described the site outage as temporary. The thread raises no separate claim about SymPy library behaviour."
+}
