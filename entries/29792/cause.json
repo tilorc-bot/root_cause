@@ -1,0 +1,10 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 26477, "part": "the definite integral with sqrt(1-z) and exponent x - 0.5"},
+    {"issue": 29751, "part": "both the beta integral in the report and the inverse square root example in the comment"},
+    {"issue": 30404, "part": "the zero returned by default and with meijerg=True"},
+    {"issue": 31287, "part": "I1, the first four definite integrals and the negative-symbol antiderivative"},
+    {"issue": 31365, "part": "the wrong signs for the squared (x - 1) factor and the squared derivative on [0, 1]"}
+  ]
+}
