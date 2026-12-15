@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue proposes a faster way to differentiate exponentials of polynomials and times its own example without reporting a failure in SymPy. On master, exp(x**2 + 1).diff(x, n) gave the correct result for n = 0, 1, 2, 3 and 100. After dividing by exp(x**2 + 1), each result matched n! times the coefficient of t**n in exp(2*x*t)*exp(t**2), as follows by replacing x with x + t in the original function."
+}
