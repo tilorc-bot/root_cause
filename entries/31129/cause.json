@@ -1,0 +1,9 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 31275,
+      "part": "Finding V34 in test_AccumBounds_pow, the inverse square of AccumBounds(-1, 3)"
+    }
+  ]
+}
