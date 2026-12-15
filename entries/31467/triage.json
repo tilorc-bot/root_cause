@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, Mod(Pow(2, Pow(2, 3, evaluate=False), evaluate=False), n) raises TypeError (Cannot convert symbols to int) for a positive integer symbol n. The Mod docstring supports symbolic divisors and unevaluated powers, and 2**(2**3) = 2**8 = 256, so the result should represent Mod(256, n)."
+}
