@@ -9,6 +9,7 @@ from catalogue import (apply_batches, empty_catalogue, fix_mul, load_script, new
 from conftest import FIXTURES, TOOLS, commit_all
 
 import cross_check as cross_check_module
+from commit_log import record
 from cross_check import cross_check, pairs, plan
 from tables import append_jsonl, measurement_problems, read_jsonl, read_state, validate
 
@@ -202,10 +203,86 @@ def test_a_time_out_with_the_fix_is_not_recorded(tmp_path):
     lines = [m for _, path in written for m in batch(path)]
     assert not [m for m in lines if m.get("kind") == "timeout"]
     assert not [m for m in lines if m["check"] == "120/add 1 1" and "with_fix" in m]
-    assert sum("120/repro.py with 102/add.diff: 1 check(s) timed out with the fix but not without it" in m
-               for m in messages) == 1
+    # Each such pair ran again alone, timed out again, and records nothing.
+    assert ("120/repro.py with 102/add.diff: 1 check(s) timed out with the fix but not without it; run again "
+            "alone: 1 timed out again (not recorded)") in messages
     assert sum("120/repro.py with 102/combined.diff: 1 check(s) timed out" in m for m in messages) == 1
     assert "103/repro.py timed out with others running; run again alone: completed in time" in messages
     assert {m["result"] for m in lines if m["check"] == "103/add 0 0" and "with_fix" not in m} == {"ok"}
     # 120's own fix still fixes 102's check: only time-outs are left out.
     assert ("120/add-sign.diff", "102/add 2 3", "ok", None) in with_fix(lines)
+
+
+FIXED_ADD = "import sys\nimport sympy.adding\nfixed = 'return a + b' in open(sympy.adding.__file__).read()\n"
+
+
+def test_a_pair_that_timed_out_with_the_fix_runs_again_alone(tmp_path):
+    root, sympy, c1 = setup(tmp_path, (102, 120))
+    counter = tmp_path / "fixed-runs"
+    # With add fixed, 120's script times out the first time only (a busy moment), then passes.
+    (root / "entries" / "120" / "repro.py").write_text(
+        FIXED_ADD + f"from pathlib import Path\ncounter = Path({str(counter)!r})\n"
+        "if fixed:\n    n = int(counter.read_text()) if counter.exists() else 0\n"
+        "    counter.write_text(str(n + 1))\n"
+        "    if n == 0:\n        print('BUG [add 1 1] timeout: exceeded check or script time limit')\n"
+        "        sys.exit(1)\n    print('OK [add 1 1]')\n    sys.exit(0)\n"
+        "print('BUG [add 1 1] wrong-result: gave 0, expected 2')\nsys.exit(1)\n")
+    messages = []
+    written = cross_check(root, sympy, tmp_path / "out", c1, "2026-12-17", log=messages.append)
+    lines = batch(written[1][1])
+    assert ("102/add.diff", "120/add 1 1", "ok", None) in with_fix(lines)  # from the run alone
+    assert ("102/combined.diff", "120/add 1 1", "ok", None) in with_fix(lines)
+    assert ("120/repro.py with 102/add.diff: 1 check(s) timed out with the fix but not without it; run again "
+            "alone: 0 timed out again (not recorded)") in messages
+
+
+def test_the_budget_counts_the_runs_alone(tmp_path, monkeypatch):
+    root, sympy, c1 = setup(tmp_path, (102, 120))
+    (root / "entries" / "120" / "repro.py").write_text(
+        FIXED_ADD + "if fixed:\n    print('BUG [add 1 1] timeout: time limit')\n    sys.exit(1)\n"
+        "print('BUG [add 1 1] wrong-result: gave 0, expected 2')\nsys.exit(1)\n")
+    now = [0]
+    prepare = cross_check_module.prepare_tree
+
+    def slow_prepare(*args):  # each patched tree takes 100 s
+        now[0] += 100
+        return prepare(*args)
+
+    monkeypatch.setattr(cross_check_module, "prepare_tree", slow_prepare)
+    # Run 120 needs four patched trees (400 s); the budget is used before its repeats alone can start.
+    written = cross_check(root, sympy, tmp_path / "out", c1, "2026-12-17", budget_seconds=350, log=quiet,
+                          clock=lambda: now[0])
+    assert [run for run, _ in written] == [R102] and now[0] == 400
+
+
+def test_a_baseline_time_out_that_the_log_contradicts_is_inconclusive(tmp_path):
+    root, sympy, c1 = setup(tmp_path, (102, 120))
+    # 102's script now times out on two checks even alone (a busy machine); the log says they do not.
+    (root / "entries" / "102" / "repro.py").write_text(
+        "import sys\nprint('BUG [add 2 3] timeout: time limit')\nprint('OK [add 0 0]')\n"
+        "print('BUG [mul 2 3] timeout: time limit')\nprint('BUG [mul 0 3] exception: ValueError: zero')\n"
+        "sys.exit(1)\n")
+    messages = []
+    written = cross_check(root, sympy, tmp_path / "out", c1, "2026-12-17", log=messages.append)
+    lines = [m for _, path in written for m in batch(path)]
+    assert not [m for m in lines if m["check"] in ("102/add 2 3", "102/mul 2 3")]
+    assert {m["check"] for m in lines if m["check"].startswith("102/")} == {"102/add 0 0", "102/mul 0 3"}
+    assert sum("102/repro.py: 2 check(s) timed out on the clean tree, which the log does not show" in m
+               for m in messages) == 1
+
+
+def test_a_fix_that_cures_a_hang_is_measured(tmp_path):
+    root, sympy, c1 = setup(tmp_path, (102, 120))
+    # 120's bug is a hang: the log says its check times out, and it does, unless add is fixed.
+    record(root, [{"commit": c1, "date": "2026-12-16", "job": "rerun", "check": "120/add 1 1", "run": R120,
+                   "result": "bug", "kind": "timeout", "detail": "time limit"}])
+    (root / "entries" / "120" / "repro.py").write_text(
+        FIXED_ADD + "if fixed:\n    print('OK [add 1 1]')\n    sys.exit(0)\n"
+        "print('BUG [add 1 1] timeout: time limit')\nsys.exit(1)\n")
+    messages = []
+    written = cross_check(root, sympy, tmp_path / "out", c1, "2026-12-17", log=messages.append)
+    lines = batch(written[1][1])
+    assert ("102/add.diff", "120/add 1 1", "ok", None) in with_fix(lines)
+    assert [(m["result"], m["kind"]) for m in lines if m["check"] == "120/add 1 1" and "with_fix" not in m] == [
+        ("bug", "timeout")]
+    assert not [m for m in messages if "left out" in m]

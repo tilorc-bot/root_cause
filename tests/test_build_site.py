@@ -367,7 +367,7 @@ def test_a_time_out_with_a_fix_is_not_its_effect(tmp_path):
     fix = {"with_fix": "120/add-sign.diff", "fix_run": run_id(120)}
     log = [dict(base, check="102/add 2 3", result="bug", kind="wrong-result", detail="gave -1"),
            dict(base, check="102/add 0 0", result="ok"),
-           dict(base, check="102/mul 2 3", result="ok"),
+           dict(base, check="102/mul 2 3", result="bug", kind="wrong-result", detail="gave 5"),
            dict(base, check="102/mul 2 3", **fix, result="ok"),  # measured earlier, then a time-out
            dict(base, check="102/add 2 3", **fix, result="bug", kind="timeout", detail="time limit"),
            dict(base, check="102/add 0 0", **fix, result="bug", kind="timeout", detail="time limit"),

@@ -8,10 +8,18 @@ PATH (normally the current master), B's script runs on the clean tree (once
 per script in this job: the baseline) and with F applied. A with-fix line
 (job "cross-check", with_fix A/<file>, fix_run A's current run, run B's
 current run) is kept for each check whose (result, kind) with F differs
-from its baseline, whichever way it changes, except that a check that
-times out with F but not without it records nothing (the time-out may be
-the load, not the fix). A script that timed out in the baseline pass runs
-once more alone, and that result is its baseline. When F does not apply, or B's
+from its baseline, whichever way it changes. Time-outs are not taken for
+results, since they may be the load rather than the code:
+
+  * a script that timed out in the baseline pass runs once more alone, and
+    that result is its baseline;
+  * a check whose baseline times out, while its last baseline line in the
+    log is not a time-out, is inconclusive: no line for it in this job,
+    with or without a fix (when the log shows a time-out, the bug is a hang
+    and a fix that cures it is measured as usual);
+  * a check that times out with F but not without it: once all fixes have
+    run, the pair runs again alone, and that result counts for those
+    checks; if they time out again, nothing is recorded for them. When F does not apply, or B's
 script does not complete, nothing is recorded for that pair and one line
 says so on stderr.
 
@@ -55,7 +63,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rerun import preflight, published, run_scripts, stderr, sympy_commit  # noqa: E402
 from run_checks import DEFAULT_TIMEOUT, prepare_tree, run_in_tree  # noqa: E402
-from tables import ROOT, append_jsonl, current_runs, lines_to_append, read_jsonl, read_state  # noqa: E402
+from tables import (ROOT, append_jsonl, baseline_status, current_runs, lines_to_append, read_jsonl,  # noqa: E402
+                    read_state)
 from verify import all_lines  # noqa: E402
 
 
@@ -96,30 +105,48 @@ class OutOfTime(Exception):
 
 
 class CrossCheck:
-    """Measures pairs on one SymPy tree, keeping each script's baseline for the whole job."""
+    """Measures pairs on one SymPy tree, keeping each script's baseline for the whole job.
+
+    `recorded` maps each check to its last baseline line in measurements.jsonl."""
 
     def __init__(self, sympy, commit, date, jobs=1, timeout=DEFAULT_TIMEOUT, log=stderr, clock=time.monotonic,
-                 deadline=float("inf")):
+                 deadline=float("inf"), recorded=None):
         self.sympy, self.commit, self.date = sympy, commit, date
         self.jobs, self.timeout, self.log = max(1, jobs), timeout, log
         self.clock, self.deadline = clock, deadline
+        self.recorded = recorded or {}
         self.baselines = {}  # script path -> run_checks result on the clean tree
+        self.inconclusive = {}  # script path -> names of checks left out in this job
         self.unusable = {}  # fix path -> why it cannot be used on this tree
 
     def baseline_lines(self, scripts):
-        """Measure the scripts not measured yet in this job; return the baseline lines of those that completed."""
+        """Measure the scripts not measured yet in this job; return the baseline lines of those that completed.
+
+        A check whose baseline times out here, while its last baseline line in the log is not a time-out,
+        is inconclusive in this job (the machine may be busy): no line for it, with or without a fix."""
         new = [s for s in scripts if s[1] not in self.baselines]
         results = run_scripts([path for _, path in new], self.sympy, self.jobs, self.timeout, self.log)
-        for script, result in zip(new, results):
-            self.baselines[script[1]] = result
+        for (run, path), result in zip(new, results):
+            self.baselines[path] = result
             if result["status"] != "ran":
-                self.log(f"{issue_of(script[0])}/repro.py does not complete on the clean tree "
+                self.log(f"{issue_of(run)}/repro.py does not complete on the clean tree "
                          f"({result['status']}); its pairs are skipped")
+                continue
+            left_out = set()
+            for c in result["checks"]:
+                last = self.recorded.get(f"{issue_of(run)}/{c['name']}")
+                if c["kind"] == "timeout" and last and last["run"] == run and last.get("kind") != "timeout":
+                    left_out.add(c["name"])
+            self.inconclusive[path] = left_out
+            if left_out:
+                self.log(f"{issue_of(run)}/repro.py: {len(left_out)} check(s) timed out on the clean tree, which "
+                         "the log does not show; left out of this job, with and without fixes")
         lines = []
         for run, path in scripts:
             if self.baselines[path]["status"] == "ran":
-                lines += all_lines(issue_of(run), {None: self.baselines[path]}, run, self.commit, self.date,
-                                   "cross-check")
+                lines += [m for m in all_lines(issue_of(run), {None: self.baselines[path]}, run, self.commit,
+                                               self.date, "cross-check")
+                          if m["check"].split("/", 1)[1] not in self.inconclusive[path]]
         return lines
 
     def with_fix(self, fix, targets):
@@ -136,10 +163,31 @@ class CrossCheck:
                 return f"{status}: {problems[0]}", []
             return None, [run_in_tree(script, tree, self.timeout) for _, script in targets]
 
+    def fix_lines(self, fix_run, name, run, script, result, only=None):
+        """The with-fix lines of one pair, and the names of the checks that timed out with the fix only."""
+        issue = issue_of(run)
+        base = {c["name"]: c for c in self.baselines[script]["checks"]
+                if c["name"] not in self.inconclusive[script]}
+        lines, slow = [], []
+        for c in result["checks"]:
+            if c["name"] not in base or (only is not None and c["name"] not in only):
+                continue
+            if c["kind"] == "timeout" and base[c["name"]]["kind"] != "timeout":
+                slow.append(c["name"])
+                continue
+            line = {"commit": self.commit, "date": self.date, "job": "cross-check", "check": f"{issue}/{c['name']}",
+                    "run": run, "with_fix": name, "fix_run": fix_run, "result": c["result"]}
+            if c["result"] == "bug":
+                line.update(kind=c["kind"], detail=c["detail"])
+            lines.append(line)
+        return lines, slow
+
     def measure(self, pairs):
-        """Measure the pairs: up to `jobs` fixes at a time, each in its own patched tree. Return the
-        baseline lines of the scripts, then the with-fix lines that differ. Raise OutOfTime when the
-        deadline passes before every fix was started."""
+        """Measure the pairs: up to `jobs` fixes at a time, each in its own patched tree. Then each pair
+        with checks that timed out with the fix only is run again alone, and those checks take that
+        result (still left out if they time out again). Return the baseline lines of the scripts, then
+        the with-fix lines that differ. Raise OutOfTime when the deadline passes before every fix (and
+        every repeat) was started."""
         if self.clock() >= self.deadline:
             raise OutOfTime
         scripts = list(dict.fromkeys(script for _, script in pairs))
@@ -152,6 +200,7 @@ class CrossCheck:
             done = list(pool.map(lambda item: self.with_fix(item[0][1], item[1]), by_fix.items()))
         if any(results is None for _, results in done):
             raise OutOfTime
+        again = []  # (fix_run, fix, name, run, script, names of the checks that timed out with the fix)
         for ((fix_run, fix), targets), (problem, results) in zip(by_fix.items(), done):
             name = f"{issue_of(fix_run)}/{fix.name}"
             if problem:
@@ -160,25 +209,29 @@ class CrossCheck:
                     self.log(f"{name} skipped: {problem}")
                 continue
             for (run, script), result in zip(targets, results):
-                issue = issue_of(run)
                 if result["status"] != "ran":
-                    self.log(f"{issue}/repro.py with {name}: {result['status']}; nothing recorded for this pair")
+                    self.log(f"{issue_of(run)}/repro.py with {name}: {result['status']}; "
+                             "nothing recorded for this pair")
                     continue
-                base = {c["name"]: c for c in self.baselines[script]["checks"]}
-                slow = [c["name"] for c in result["checks"] if c["name"] in base and c["kind"] == "timeout"
-                        and base[c["name"]]["kind"] != "timeout"]
+                found, slow = self.fix_lines(fix_run, name, run, script, result)
+                lines += found
                 if slow:
-                    self.log(f"{issue}/repro.py with {name}: {len(slow)} check(s) timed out with the fix but not "
-                             "without it; not recorded (a time-out is not taken as an effect of the fix)")
-                for c in result["checks"]:
-                    if c["name"] not in base or c["name"] in slow:
-                        continue
-                    line = {"commit": self.commit, "date": self.date, "job": "cross-check",
-                            "check": f"{issue}/{c['name']}", "run": run, "with_fix": name, "fix_run": fix_run,
-                            "result": c["result"]}
-                    if c["result"] == "bug":
-                        line.update(kind=c["kind"], detail=c["detail"])
-                    lines.append(line)
+                    again.append((fix_run, fix, name, run, script, set(slow)))
+        # The pairs with checks that timed out with the fix only, once more, one at a time with nothing else
+        # running. A time-out is not taken as an effect of a fix.
+        for fix_run, fix, name, run, script, slow in again:
+            _, results = self.with_fix(fix, [(run, script)])
+            if results is None:
+                raise OutOfTime
+            result = results[0]
+            if result["status"] != "ran":
+                self.log(f"{issue_of(run)}/repro.py with {name}: {len(slow)} check(s) timed out with the fix but "
+                         f"not without it; run again alone: {result['status']}; not recorded")
+                continue
+            found, still = self.fix_lines(fix_run, name, run, script, result, only=slow)
+            lines += found
+            self.log(f"{issue_of(run)}/repro.py with {name}: {len(slow)} check(s) timed out with the fix but not "
+                     f"without it; run again alone: {len(still)} timed out again (not recorded)")
         # Keep the baselines and only the with-fix lines that differ from them.
         return lines_to_append([], lines)
 
@@ -193,13 +246,15 @@ def cross_check(root, sympy, out, commit, date, jobs=1, budget_seconds=240 * 60,
     start = clock()
     preflight(sympy, timeout)
     runs = read_jsonl(root / "runs.jsonl")
-    ready = published(root, runs, read_jsonl(root / "measurements.jsonl"))
+    measurements = read_jsonl(root / "measurements.jsonl")
+    ready = published(root, runs, measurements)
     listed, todo = plan(runs, read_state(root), ready)
     waiting = [r for r in current_runs(runs).values() if r not in ready]
     if waiting:
         log(f"waiting for their publication lines: {', '.join(waiting)}")
     out.mkdir(parents=True, exist_ok=True)
-    checker = CrossCheck(sympy, commit, date, jobs, timeout, log, clock, start + budget_seconds)
+    checker = CrossCheck(sympy, commit, date, jobs, timeout, log, clock, start + budget_seconds,
+                         baseline_status(measurements, runs))
     written = []
     for n, run in enumerate(todo, 1):
         needed = pairs(root, run, listed)
