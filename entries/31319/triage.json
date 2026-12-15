@@ -1,0 +1,4 @@
+{
+  "verdict": "missing-feature",
+  "reason": "On master, Trace(C).doit() and Determinant(C).doit() both return the original symbolic expressions for C = CompanionMatrix(Poly(x**3 + 2*x**2 + 3*x + 4, x)). In C.as_explicit(), the diagonal sums to -2 and the only nonzero first-row entry is -4 with cofactor 1, giving determinant -4. Both symbolic results preserve those values, so the requested automatic reductions are missing features under the distinction a SymPy collaborator drew in #29781 between unevaluated expressions and incorrect results."
+}
