@@ -1,0 +1,17 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 17566, "part": "the spurious free y in the August 2021 comments"},
+    {"issue": 17594, "part": "the result for the two exponential equations on master"},
+    {"issue": 19814, "part": "the question about the solution of the m, n system, as evaluated on master"},
+    {"issue": 21957, "part": "the logarithmic system in the opening post"},
+    {"issue": 22413, "part": "the incorrect parametric solutions discussed after the exception was avoided"},
+    {"issue": 27191, "part": "the Complexes value that causes the conjugation error in the 4 by 4 system"},
+    {"issue": 28851, "part": "loss of the complex solution conditions for re(x) and im(x)"},
+    {"issue": 29007, "part": "the unrestricted line returned for the floor system"},
+    {"issue": 29026, "part": "the unrestricted line returned for the floor system"},
+    {"issue": 30849, "part": "the whole issue"},
+    {"issue": 31017, "part": "W9, the free x in the nonlinsolve result"},
+    {"issue": 31275, "part": "V275, V276 and V277, the incorrect nonlinsolve results asserted in the tests"}
+  ]
+}
