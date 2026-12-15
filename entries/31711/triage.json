@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, solve([x, 1/(c + 1) + c/(c + 1)], x) returns {x: 0}, while the same call with sin(c)**2 + cos(c)**2 as the second expression correctly returns []. The fractions sum to (1 + c)/(c + 1) = 1 for c != -1 and are undefined at c = -1, so neither system has a solution. SymPy's solving guide specifies [] for systems that reduce to 1 = 0, consistent with the discussion of parameter-only equations in #24835."
+}

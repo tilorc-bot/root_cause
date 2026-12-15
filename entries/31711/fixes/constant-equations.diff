@@ -1,0 +1,73 @@
+Keep parameter equations that simplify to numbers in solve
+
+A symbolic denominator can leave is_constant() undecided even for an
+expression equal to 1 wherever defined. In that case, check whether
+simplification removes the parameter dependence. Keep the original
+equation for the system solver to check.
+
+Leave is_constant() unchanged. When simplification is also inconclusive,
+preserve the existing handling of parameter equations. The Piecewise
+test illustrates why an unknown result alone cannot imply constancy.
+
+diff --git a/sympy/solvers/solvers.py b/sympy/solvers/solvers.py
+index f902129d9c..b2fbfa2f91 100644
+--- a/sympy/solvers/solvers.py
++++ b/sympy/solvers/solvers.py
+@@ -475,13 +475,20 @@ def solve(f, *symbols, **flags):
+         x**2 - y       | [x, y] | [(x, x**2)]  | [{y: x**2}]            | ([x, y], {(x, x**2)})
+         [x - 3, y - 1] | [x, y] | {x: 3, y: 1} | [{x: 3, y: 1}]         | ([x, y], {(3, 1)})
+ 
+-        * If any equation does not depend on the symbol(s) given, it will be
+-          eliminated from the equation set and an answer may be given
+-          implicitly in terms of variables that were not of interest:
++        * ``solve`` can omit equations involving only parameters. For
++          example, when solving for ``x``, the answer can still depend on
++          ``y`` even if another equation specifies its value.
+ 
+             >>> solve([x - y, y - 3], x)
+             {x: y}
+ 
++          If such an expression reduces to a nonzero constant, the system
++          has no solution. Here the second expression equals 1 wherever
++          it is defined.
++
++            >>> solve([x, 1/(y + 1) + y/(y + 1)], x)
++            []
++
+     When you pass all but one of the free symbols, an attempt
+     is made to find a single solution based on the method of
+     undetermined coefficients. If it succeeds, a dictionary of values
+@@ -1096,8 +1103,11 @@ def _sympified_list(w):
+                     return []
+                 ok = True
+             else:
+-                if fi.is_constant():
+-                    ok = True
++                ok = fi.is_constant()
++                if ok is None:
++                    # A possible zero in a denominator can make is_constant
++                    # inconclusive even when fi is constant on its domain.
++                    ok = fi.simplify().is_number
+         if ok:
+             newf.append(fi)
+     if not newf:
+diff --git a/sympy/solvers/tests/test_solvers.py b/sympy/solvers/tests/test_solvers.py
+index 14a30fea9b..07a4c991dd 100644
+--- a/sympy/solvers/tests/test_solvers.py
++++ b/sympy/solvers/tests/test_solvers.py
+@@ -2803,3 +2803,15 @@ def test_issue_25849():
+     eq = (-d**2/(48*d + 48*c) - d*c/(24*d + 24*c) + d/48
+         - c**2/(48*d + 48*c) + c/48)
+     assert solve([x*a - x*b, eq], x) == {x: 0}
++
++
++def test_issue_31711():
++    # The sum is 1 wherever it is defined, even though c + 1 may vanish.
++    r = 1/(c + 1) + c/(c + 1)
++    assert solve([x, r], x) == []
++    assert solve([x, r + 1], x, dict=True) == []
++    assert solve([x, r - 1], x) == {x: 0}
++
++    # An inconclusive constancy test can also hide a parameter dependence.
++    indicator = Piecewise((1, Eq(c, 5)), (0, True))
++    assert solve([x, r*indicator], x) == {x: 0}
