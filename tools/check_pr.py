@@ -12,7 +12,7 @@ Without --base every entry is checked against every line.
 
 For each changed entry, SymPy is checked out at its run's sympy_commit (one
 blobless clone in --work, shared by all entries) and tools/verify.py checks
-the entry; its problems fail. When the pull request also adds "check" job
+the entry, in the entry format of its run line; its problems fail. When the pull request also adds "check" job
 lines for that run (it need not: they may be appended later), their (check,
 with_fix, result) are compared with what was measured. A different result
 fails; a different kind or detail is only reported, since timings vary. A
@@ -134,7 +134,7 @@ def check(root, base=None, work=None, url=SYMPY_URL, timeout=DEFAULT_TIMEOUT, lo
         log(f"entries/{issue}/ (run {run}) on SymPy {commit}")
         sympy = checkout_sympy(work, url, commit)
         problems, measured, _ = verify(root / "entries" / str(issue), sympy, run, commit=commit, timeout=timeout,
-                                       log=log)
+                                       log=log, entry_format=by_id[run]["format"])
         failures += [f"entries/{issue}/: {p}" for p in problems]
         published = [m for m in added if m["job"] == "check" and m["run"] == run]
         if not problems and not published:

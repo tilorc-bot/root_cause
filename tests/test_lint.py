@@ -6,7 +6,14 @@ import sys
 import pytest
 from conftest import FIXTURES, TOOLS
 
-from lint import diff_problems, lint
+from lint import diff_problems
+from lint import lint as lint_entry
+
+
+def lint(entry_dir, stage="final", sympy=None):
+    """Lint in entry format 1, the format of the fixtures other than 130 (and of the entries published so far)."""
+    return lint_entry(entry_dir, stage, sympy, entry_format=1)
+
 
 VERDICT_FIXTURES = {
     "101": "not-a-bug-report", "102": "confirmed", "103": "already-fixed", "104": "cannot-reproduce",
@@ -246,9 +253,10 @@ def test_fixes_apply_to_sympy(entry, request, tree):
 
 def test_command_line(entry, tmp_path):
     e = entry("102")
-    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e)], capture_output=True, text=True)
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "1"], capture_output=True,
+                         text=True)
     assert (run.returncode, run.stdout) == (0, "")
-    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--stage", "triage"],
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "1", "--stage", "triage"],
                          capture_output=True, text=True)
     assert run.returncode == 1 and len(run.stdout.splitlines()) == 3
     run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), "--help"], capture_output=True, text=True)
@@ -260,6 +268,62 @@ def test_lint_works_alone(entry, tmp_path):
     alone = tmp_path / "alone"
     alone.mkdir()
     shutil.copy(TOOLS / "lint.py", alone)
-    run = subprocess.run([sys.executable, "-I", str(alone / "lint.py"), str(entry("102"))],
+    run = subprocess.run([sys.executable, "-I", str(alone / "lint.py"), str(entry("130"))],
                          capture_output=True, text=True, cwd=alone)
     assert (run.returncode, run.stdout, run.stderr) == (0, "", "")
+
+
+def test_format_2_entry():
+    assert lint_entry(FIXTURES / "130") == lint_entry(FIXTURES / "130", entry_format=2) == []
+    assert lint_entry(FIXTURES / "130", entry_format=1) == [
+        f"cause.json: same_cause_as[{i}]: must be an object with exactly the keys issue, part (entry format 1)"
+        for i in (0, 1)]
+    # Entries without items in same_cause_as are the same in both formats.
+    for name in ("101", "103", "108"):
+        assert lint_entry(FIXTURES / name, entry_format=1) == lint_entry(FIXTURES / name, entry_format=2) == []
+
+
+def test_format_1_entry_fails_as_format_2():
+    assert lint(FIXTURES / "102") == []
+    problems = lint_entry(FIXTURES / "102")
+    assert problems == [f"cause.json: same_cause_as[{i}]: must be an object with exactly the keys issue, kind, part "
+                        "(entry format 2)" for i in (0, 1)]
+
+
+@pytest.mark.parametrize("item, text", [
+    ({"issue": 5, "part": "p"}, "exactly the keys issue, kind, part (entry format 2)"),
+    ({"issue": 5, "kind": "related", "part": "p"}, "kind must be one of duplicate, same-cause"),
+    ({"issue": 5, "kind": "", "part": "p"}, "kind must be one of duplicate, same-cause"),
+    ({"issue": 5, "kind": None, "part": "p"}, "kind must be one of duplicate, same-cause"),
+    ({"issue": 5, "kind": "duplicate", "part": ""}, "part must be a non-empty string"),
+    ({"issue": 130, "kind": "duplicate", "part": "p"}, "own issue"),
+])
+def test_format_2_items(entry, item, text):
+    e = entry("130")
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [item]})
+    one(lint_entry(e), text)
+
+
+@pytest.mark.parametrize("kind", ["duplicate", "same-cause"])
+def test_format_2_kinds(entry, kind):
+    e = entry("130")
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [{"issue": 5, "kind": kind, "part": "p"}]})
+    assert lint_entry(e) == []
+
+
+def test_format_1_item_with_kind_fails(entry):
+    e = entry("102")
+    item = {"issue": 5, "kind": "duplicate", "part": "p"}
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [item]})
+    one(lint(e), "exactly the keys issue, part (entry format 1)")
+
+
+def test_format_command_line(entry):
+    e = entry("102")
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e)], capture_output=True, text=True)
+    assert run.returncode == 1 and "issue, kind, part (entry format 2)" in run.stdout
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "3"], capture_output=True,
+                         text=True)
+    assert run.returncode == 2
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(entry("130"))], capture_output=True, text=True)
+    assert (run.returncode, run.stdout) == (0, "")

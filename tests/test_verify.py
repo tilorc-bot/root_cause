@@ -6,7 +6,13 @@ import pytest
 from conftest import TOOLS
 
 from tables import measurement_problems
-from verify import verify
+from verify import verify as verify_entry
+
+
+def verify(*args, entry_format=1, **kwargs):
+    """Verify in entry format 1, the format of the fixtures other than 130."""
+    return verify_entry(*args, entry_format=entry_format, **kwargs)
+
 
 RUN = "102-20261215-120000"
 
@@ -126,7 +132,7 @@ def test_broken_script_and_fix_that_breaks_it(entry, sympy_tree):
 def test_command_line(entry, sympy_git, tmp_path):
     out = tmp_path / "lines.jsonl"
     run = subprocess.run([sys.executable, str(TOOLS / "verify.py"), str(entry("102")), "--sympy", str(sympy_git),
-                          "--run", RUN, "--job", "rerun", "--date", "2027-01-02", "--out", str(out)],
+                          "--run", RUN, "--format", "1", "--job", "rerun", "--date", "2027-01-02", "--out", str(out)],
                          capture_output=True, text=True)
     assert run.returncode == 0 and run.stdout == ""
     assert "clean tree: ran, 4 checks, 3 BUG, 1 OK" in run.stderr
@@ -135,6 +141,31 @@ def test_command_line(entry, sympy_git, tmp_path):
     e = entry("102", "111")
     (e / "report.md").unlink()
     run = subprocess.run([sys.executable, str(TOOLS / "verify.py"), str(e), "--sympy", str(sympy_git),
-                          "--run", "111-20261215-120000"], capture_output=True, text=True)
+                          "--run", "111-20261215-120000", "--format", "1"], capture_output=True, text=True)
     assert run.returncode == 1 and run.stdout.startswith("lint: report.md: missing")
     assert subprocess.run([sys.executable, str(TOOLS / "verify.py"), "--help"]).returncode == 0
+
+
+def test_format_2(entry, sympy_git):
+    run, e = "130-20261215-120000", entry("130")
+    problems, _, lines = verify_entry(e, sympy_git, run, log=quiet)
+    assert problems == [] and len(lines) == 10
+    assert verify_entry(e, sympy_git, run, log=quiet, entry_format=2)[0] == []
+    problems = verify_entry(e, sympy_git, run, log=quiet, entry_format=1)[0]
+    assert problems == [f"lint: cause.json: same_cause_as[{i}]: must be an object with exactly the keys issue, part "
+                        "(entry format 1)" for i in (0, 1)]
+    problems = verify_entry(entry("102"), sympy_git, RUN, log=quiet)[0]
+    assert len(problems) == 2 and all("issue, kind, part (entry format 2)" in p for p in problems)
+
+
+def test_format_command_line(entry, sympy_git):
+    entries = {name: entry(name) for name in ("102", "130")}
+
+    def run(name, *args):
+        return subprocess.run([sys.executable, str(TOOLS / "verify.py"), str(entries[name]), "--sympy", str(sympy_git),
+                               "--run", f"{name}-20261215-120000", *args], capture_output=True, text=True)
+    assert run("130").returncode == 0
+    assert run("130", "--format", "2").returncode == 0
+    r = run("102")
+    assert r.returncode == 1 and "issue, kind, part (entry format 2)" in r.stdout
+    assert run("102", "--format", "1").returncode == 0

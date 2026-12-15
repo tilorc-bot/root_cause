@@ -63,7 +63,7 @@ def publish(root, sympy, issue, commit, n=0, date="2026-12-15"):
         shutil.rmtree(dest)
     shutil.copytree(FIXTURES / str(issue), dest)
     append_jsonl(root / "runs.jsonl", [run_line(issue, commit, n, date)])
-    problems, _, lines = verify(dest, sympy, run_id(issue, n), commit=commit, date=date, log=quiet)
+    problems, _, lines = verify(dest, sympy, run_id(issue, n), commit=commit, date=date, log=quiet, entry_format=1)
     assert problems == [], problems
     record(root, lines)
 

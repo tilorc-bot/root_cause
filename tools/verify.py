@@ -2,9 +2,11 @@
 """The full check of one entry, with no model involved.
 
     python verify.py ENTRY_DIR --sympy PATH --run RUN_ID [--commit SHA] [--date YYYY-MM-DD]
-                     [--job check|rerun|cross-check] [--timeout SECONDS] [--out FILE]
+                     [--job check|rerun|cross-check] [--format 1|2] [--timeout SECONDS] [--out FILE]
 
-1. lint.py at the final stage (with --sympy when PATH is a git checkout);
+1. lint.py at the final stage, in entry format --format (default 2; give
+   the format of the entry's run line), with --sympy when PATH is a git
+   checkout;
 2. when there is a repro.py, run it on the clean tree: it must run within
    the contract (status "ran");
 3. verdict consistency: confirmed needs at least one BUG on the clean tree,
@@ -30,16 +32,16 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lint import lint  # noqa: E402
+from lint import FORMATS, lint  # noqa: E402
 from run_checks import DEFAULT_TIMEOUT, run_checks  # noqa: E402
 from tables import JOBS, lines_to_append  # noqa: E402
 
 
-def measure(entry, sympy, timeout=DEFAULT_TIMEOUT, log=print):
+def measure(entry, sympy, timeout=DEFAULT_TIMEOUT, log=print, entry_format=2):
     """Lint and run one entry. Return (problems, results) where results maps
     None (the clean tree) and each fix file name to the run_checks result."""
     entry, sympy = Path(entry), Path(sympy)
-    problems = lint(entry, "final", sympy if (sympy / ".git").exists() else None)
+    problems = lint(entry, "final", sympy if (sympy / ".git").exists() else None, entry_format)
     if problems:
         return [f"lint: {p}" for p in problems], {}
     verdict = json.loads((entry / "triage.json").read_text(encoding="utf-8"))["verdict"]
@@ -92,7 +94,8 @@ def all_lines(issue, results, run, commit, date, job):
     return lines
 
 
-def verify(entry, sympy, run, commit=None, date=None, job="check", timeout=DEFAULT_TIMEOUT, log=print):
+def verify(entry, sympy, run, commit=None, date=None, job="check", timeout=DEFAULT_TIMEOUT, log=print,
+           entry_format=2):
     """Return (problems, measured, lines): `measured` is every result as a
     line, `lines` those to publish (all baseline lines, and with-fix lines
     whose (result, kind) differs from the baseline)."""
@@ -105,7 +108,7 @@ def verify(entry, sympy, run, commit=None, date=None, job="check", timeout=DEFAU
             return [f"{sympy} is not a git checkout: give --commit"], [], []
         commit = r.stdout.strip()
     date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-    problems, results = measure(entry, sympy, timeout, log)
+    problems, results = measure(entry, sympy, timeout, log, entry_format)
     if problems:
         return problems, [], []
     measured = all_lines(int(entry.name), results, run, commit, date, job)
@@ -120,12 +123,14 @@ def main(argv=None):
     parser.add_argument("--commit", metavar="SHA", help="the SymPy commit of PATH (default: git rev-parse HEAD)")
     parser.add_argument("--date", metavar="YYYY-MM-DD", help="date for the lines (default: today, UTC)")
     parser.add_argument("--job", choices=JOBS, default="check", help="job for the lines (default: check)")
+    parser.add_argument("--format", type=int, choices=FORMATS, default=2, dest="entry_format",
+                        help="entry format version, from the run line of the entry (default: 2)")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, metavar="SECONDS",
                         help=f"hard timeout for each run of the script (default {DEFAULT_TIMEOUT})")
     parser.add_argument("--out", metavar="FILE", help="write the lines here instead of stdout")
     args = parser.parse_args(argv)
     problems, _, lines = verify(args.entry, args.sympy, args.run, args.commit, args.date, args.job,
-                                args.timeout, log=lambda s: print(s, file=sys.stderr))
+                                args.timeout, log=lambda s: print(s, file=sys.stderr), entry_format=args.entry_format)
     for p in problems:
         print(p)
     if problems:

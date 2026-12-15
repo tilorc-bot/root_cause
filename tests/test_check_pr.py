@@ -16,8 +16,8 @@ def quiet(_):
     pass
 
 
-def run_line(run_id, issue, sympy_commit):
-    return {"id": run_id, "issue": issue, "format": 1,
+def run_line(run_id, issue, sympy_commit, entry_format=1):
+    return {"id": run_id, "issue": issue, "format": entry_format,
             "steps": {"triage": {"model": "m", "effort": "high", "prompt": "p1", "seconds": 1.0, "tokens": None}},
             "codex": "codex-cli 1", "image": None, "python": None, "pipeline_commit": None,
             "sympy_commit": sympy_commit, "cache_commit": None, "date": "2026-12-15"}
@@ -38,13 +38,15 @@ def pr(tmp_path, sympy_git):
     git(root, "init", "-q")
     base = commit_all(root, "base")
     commit = git(sympy_git, "rev-parse", "HEAD")
-    _, _, lines = verify(FIXTURES / "102", sympy_git, RUN, log=quiet)
+    _, _, lines = verify(FIXTURES / "102", sympy_git, RUN, log=quiet, entry_format=1)
+    assert lines
 
-    def add_entry(lines=lines, run=True):
-        shutil.copytree(FIXTURES / "102", root / "entries" / "102", dirs_exist_ok=True)
+    def add_entry(lines=lines, run=True, source="102", entry_format=1):
+        """Add `source` as entry 102, written by a run in `entry_format`."""
+        shutil.copytree(FIXTURES / source, root / "entries" / "102", dirs_exist_ok=True)
         if run:
             with open(root / "runs.jsonl", "a") as f:
-                f.write(json.dumps(run_line(RUN, 102, commit)) + "\n")
+                f.write(json.dumps(run_line(RUN, 102, commit, entry_format)) + "\n")
         with open(root / "measurements.jsonl", "a") as f:
             f.write("".join(json.dumps(m) + "\n" for m in lines))
         commit_all(root, "add 102")
@@ -173,3 +175,24 @@ def test_command_line(pr, tmp_path, sympy_git):
                          capture_output=True, text=True)
     assert run.returncode == 0, run.stdout + run.stderr
     assert run.stdout.endswith("0 failure(s), 0 note(s)\n")
+
+
+def test_format_2_entry_passes(pr):
+    _, add_entry, run_check, lines = pr
+    add_entry(source="130", entry_format=2)
+    assert run_check() == ([], [])
+
+
+def test_entry_is_linted_in_its_run_format(pr):
+    _, add_entry, run_check, _ = pr
+    add_entry([], source="102", entry_format=2)  # a format 1 entry (no kind) with a format 2 run
+    failures, _ = run_check()
+    assert failures == [f"entries/102/: lint: cause.json: same_cause_as[{i}]: must be an object with exactly the keys "
+                        "issue, kind, part (entry format 2)" for i in (0, 1)]
+
+
+def test_format_1_run_with_kind_fails(pr):
+    _, add_entry, run_check, _ = pr
+    add_entry([], source="130", entry_format=1)
+    failures, _ = run_check()
+    assert len(failures) == 2 and all("issue, part (entry format 1)" in f for f in failures)
