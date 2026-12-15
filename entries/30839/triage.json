@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "Following a collaborator’s suggestion in #30802, #30839 lists open pull requests linked to closed issues and discusses which ones to close. The scripts query and manage GitHub pull requests, and the SymPy examples describe work tracked in other issues."
+}
