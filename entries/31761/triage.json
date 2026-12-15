@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, (x*y*sqrt(z**2)).subs(x*y, 1) returns z, giving -2 at z = -2. Replacing x*y by 1 leaves sqrt(z**2), and SymPy documents sqrt as the principal square root, so the value must be sqrt(4) = 2. The same substitution in x*y*sqrt((x*y + z)**2) gives z + 1 instead of sqrt((1 + z)**2), while x*y*z**(a/2) correctly gives z**(a/2)."
+}
