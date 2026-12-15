@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, for X = LogLogistic('X', 1, 3), E(X**2), E(2*X), E(log(X)) and variance(X) all returned the mean m = 2*sqrt(3)*pi/9. Substituting t = x**3 in the documented density gives E(X**k) = B(1+k/3, 1-k/3) for -3 < k < 3, so the second moment and E(2*X) both equal 2*m and the variance is 2*m - m**2 (about 0.95624). The density is invariant under reciprocation with the Jacobian included, so E(log(X)) is zero."
+}
