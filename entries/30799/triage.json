@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The author asks how to display unreduced fractions for teaching and suggests adding guidance to the tutorial. On master, Rational(2, 4, gcd=1) warned as documented in the active deprecations for #27949, while the unevaluated product displayed as 2/4 and the arithmetic evaluated with .doit() to 13/4, matching 2*(1/2 + 1) + 1/4. The final example uses symbols named '2' and '3', and reparsing the printed sum as numbers correctly gives 1/2 + 1/2 = 1."
+}
