@@ -1,0 +1,9 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 30900,
+      "part": "E1-2 and E3-11, negative element indices in matrix expressions"
+    }
+  ]
+}

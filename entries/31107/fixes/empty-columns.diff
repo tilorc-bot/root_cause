@@ -1,0 +1,37 @@
+Raise IndexError for flat indexing with zero columns
+
+A matrix with no columns has no valid flat indices. Reject the key
+before dividing by the row width. This leaves negative indexing of
+nonempty matrix expressions unchanged.
+
+diff --git a/sympy/matrices/expressions/matexpr.py b/sympy/matrices/expressions/matexpr.py
+index 6ab41a64f1..627bee37d8 100644
+--- a/sympy/matrices/expressions/matexpr.py
++++ b/sympy/matrices/expressions/matexpr.py
+@@ -314,6 +314,8 @@ def __getitem__(self, key):
+                 raise IndexError(filldedent('''
+                     Single indexing is only supported when the number
+                     of columns is known.'''))
++            if cols == 0:
++                raise IndexError("Invalid index %s" % key)
+             key = _sympify(key)
+             i = key // cols
+             j = key % cols
+diff --git a/sympy/matrices/expressions/tests/test_matexpr.py b/sympy/matrices/expressions/tests/test_matexpr.py
+index 60b38ad297..e3e32cd446 100644
+--- a/sympy/matrices/expressions/tests/test_matexpr.py
++++ b/sympy/matrices/expressions/tests/test_matexpr.py
+@@ -237,6 +237,13 @@ def test_single_indexing():
+     assert B[3] == B[1, 0]
+ 
+ 
++def test_single_indexing_empty_matrix():
++    for shape in [(2, 0), (0, 2), (0, 0)]:
++        A = MatrixSymbol('A', *shape)
++        raises(IndexError, lambda: A[0])
++        raises(IndexError, lambda: A[-1])
++
++
+ def test_MatrixElement_commutative():
+     assert A[0, 1]*A[1, 0] == A[1, 0]*A[0, 1]
+ 
