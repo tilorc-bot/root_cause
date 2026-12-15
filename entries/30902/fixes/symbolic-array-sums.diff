@@ -1,0 +1,38 @@
+Retain index-dependent matrix sums with symbolic limits
+
+Scalar summation algorithms such as Gosper's cannot treat a matrix
+as a polynomial coefficient. Keep the sum available for substitution
+of finite limits. This does not derive a matrix geometric series.
+
+diff --git a/sympy/concrete/summations.py b/sympy/concrete/summations.py
+--- a/sympy/concrete/summations.py
++++ b/sympy/concrete/summations.py
+@@ -1255,6 +1255,12 @@
+                     return r
+ 
+ 
++    # Linearity above can reduce a matrix sum to a scalar sum.
++    # The remaining algorithms require scalar terms, e.g. Gosper's
++    # algorithm cannot treat a matrix ratio as a polynomial.
++    if f.is_Matrix:
++        return None
++
+     # Polynomial terms with Faulhaber's formula
+     n = Wild('n')
+     result = f.match(i**n)
+diff --git a/sympy/tensor/array/expressions/tests/test_array_expressions.py b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+--- a/sympy/tensor/array/expressions/tests/test_array_expressions.py
++++ b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+@@ -1198,3 +1198,12 @@
+     expr = ArrayAdd(A3, B3)
+     assert expr[i, j] == ArrayElement(expr, (i, j))
+     raises(IndexError, lambda: expr[i])
++
++
++def test_symbolic_sum_matrix_powers():
++    from sympy import Identity
++    T = MatrixSymbol('T', k, k)
++    expr = ArraySum(T**i, (i, 0, n))
++    assert expr.doit() == expr
++    assert ArraySum(i*T, (i, 0, n)).doit() == (n**2/2 + n/2)*T
++    assert expr.doit().subs(n, 2).doit() == Identity(k) + T + T**2

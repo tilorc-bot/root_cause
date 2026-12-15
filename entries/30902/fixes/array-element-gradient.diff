@@ -1,0 +1,73 @@
+Differentiate scalar array entries with respect to an ArraySymbol
+
+Build the basis tensor from one column unit per axis, including
+symbolic dimensions. Use the array chain rule for scalar powers of
+entries. This does not make ArraySymbol a core diff variable.
+
+diff --git a/sympy/tensor/array/expressions/arrayexpr_derivatives.py b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+@@ -15,7 +15,7 @@
+ from sympy.combinatorics.permutations import _af_invert
+ from sympy.matrices.expressions.applyfunc import ElementwiseApplyFunction
+ from sympy.tensor.array.expressions.array_expressions import (
+-    _ArrayExpr, ZeroArray, OneArray, ArraySymbol, ArrayTensorProduct, ArrayAdd,
++    _ArrayExpr, ZeroArray, OneArray, ArraySymbol, ArrayElement, ArrayTensorProduct, ArrayAdd,
+     PermuteDims, ArrayDiagonal, ArrayElementwiseApplyFunc, get_ndim,
+     get_shape, ArrayContraction, _array_tensor_product, _array_contraction,
+     _array_diagonal, _array_add, _permute_dims, Reshape, ArraySum)
+@@ -33,6 +33,17 @@
+ @array_derive.register(Expr)
+ def _(expr: Expr, x: _ArrayExpr):
+     if expr.free_symbols & x.free_symbols:
++        if (isinstance(expr, ArrayElement) and isinstance(expr.name, ArraySymbol)
++                and isinstance(x, ArraySymbol)):
++            # Distinct symbols may share dimension symbols.
++            if expr.name != x:
++                return ZeroArray(*x.shape)
++            # Each unit column selects one index. Discard only the extra
++            # column axes, retaining even length-one axes of x.
++            if not x.shape:
++                return S.One
++            units = [MatrixUnit(dim, 1, i, 0) for dim, i in zip(x.shape, expr.indices)]
++            return Reshape(_array_tensor_product(*units), x.shape)
+         if isinstance(expr, MatrixElement):
+             if expr.parent == x and isinstance(x, MatrixSymbol):
+                 return MatrixUnit(x.shape[0], x.shape[1], expr.i, expr.j)
+@@ -63,6 +74,18 @@
+ 
+ @array_derive.register(Pow)
+ def _(expr: Pow, x: _ArrayExpr):
++    if isinstance(x, ArraySymbol):
++        # ArraySymbol is not a scalar differentiation variable. Recurse
++        # through array_derive for both parts of a scalar power.
++        from sympy.functions.elementary.exponential import log
++        base, exponent = expr.as_base_exp()
++        terms = []
++        if base.free_symbols & x.free_symbols:
++            terms.append(_array_tensor_product(
++                exponent*base**(exponent - 1), array_derive(base, x)))
++        if exponent.free_symbols & x.free_symbols:
++            terms.append(_array_tensor_product(expr*log(base), array_derive(exponent, x)))
++        return _array_add(*terms) if terms else ZeroArray(*x.shape)
+     return Pow._eval_derivative(expr, x)
+ 
+ 
+diff --git a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+@@ -332,3 +332,14 @@
+     assert res[0, 0, 0, 0] == exp(A2[0, 0] + 1)
+     assert res[1, 1, 1, 1] == exp(A2[1, 1] + 1)
+     assert res[0, 0, 1, 1] == 0
++
++
++def test_array_element_gradient():
++    u = ArraySymbol('u', (3,))
++    assert array_derive(u[1]**2, u).as_explicit() == Array([0, 2*u[1], 0])
++    assert array_derive(sin(u[0]), u).as_explicit() == Array([cos(u[0]), 0, 0])
++    assert array_derive(2**u[2], u).as_explicit() == Array([0, 0, log(2)*2**u[2]])
++    v, w = ArraySymbol('v', (k,)), ArraySymbol('w', (k,))
++    assert array_derive(v[0], w) == ZeroArray(k)
++    T = ArraySymbol('T', (2, 1, 2))
++    assert array_derive(T[1, 0, 0], T).as_explicit() == Array([[[0, 0]], [[1, 0]]])

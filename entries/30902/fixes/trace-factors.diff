@@ -1,0 +1,46 @@
+Recognize matrix factors before constructing a Hadamard product or trace
+
+Convert the matrix-shaped array operands of a candidate group, retaining
+the original contraction when a matrix representation is unavailable.
+This does not change orientation or simplify arbitrary tensor networks.
+
+diff --git a/sympy/tensor/array/expressions/from_array_to_matrix.py b/sympy/tensor/array/expressions/from_array_to_matrix.py
+--- a/sympy/tensor/array/expressions/from_array_to_matrix.py
++++ b/sympy/tensor/array/expressions/from_array_to_matrix.py
+@@ -993,10 +993,15 @@
+         if len(v) == 1:
+             # Hadamard product with a single argument makes no sense:
+             continue
+-        for ind in k:
+-            if map_ind_to_inds[ind] <= 2:
+-                # There is no other contraction, skip:
+-                continue
++
++        # A rank-two ArrayAdd, for example, is a scalar to MatMul.
++        # Conversion must also preserve the axes recorded by the editor.
++        factors = [_array2matrix(i.element) for i in v]
++        if not all(isinstance(f, MatrixExpr) and f.shape == get_shape(i.element)
++                   for f, i in zip(factors, v)):
++            continue
++        for i, factor in zip(v, factors):
++            i.element = factor
+ 
+         def check_transpose(x):
+             x = [i if i >= 0 else -1-i for i in x]
+diff --git a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+--- a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
++++ b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+@@ -1122,3 +1122,13 @@
+     d = Dummy("d")
+     expr = ArrayContraction(ArrayElementwiseApplyFunc(Lambda(d, sin(d)), M), (0, 1))
+     assert convert_array_to_matrix(expr) == Trace(M.applyfunc(Lambda(d, sin(d))))
++
++
++def test_trace_with_array_sum_factors():
++    R = MatrixSymbol('R', 3, 2)
++    H = MatrixSymbol('H', 2, 3)
++    for expr in [Trace((A+B)*C), Trace(A*(B+C)), Trace((A+B)*C.applyfunc(exp)),
++                 Trace(R*(H+R.T)), Trace(HadamardProduct(A+B, C))]:
++        result = convert_array_to_matrix(convert_matrix_to_array(expr))
++        assert result.arg.subs(k, 2).as_explicit().trace() == expr.arg.subs(k, 2).as_explicit().trace()
++    assert Trace(HadamardProduct(A+B, X)*C).diff(X) == HadamardProduct(A+B, C.T)

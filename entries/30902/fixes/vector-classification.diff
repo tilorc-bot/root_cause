@@ -1,0 +1,39 @@
+Restrict multiple-contraction splitting to matrices
+
+Having a length-one axis is insufficient to classify a tensor as a
+vector. Retain contractions with higher-rank factors instead of feeding
+them to DiagMatrix. No higher-rank diagonalization is introduced.
+
+diff --git a/sympy/tensor/array/expressions/array_expressions.py b/sympy/tensor/array/expressions/array_expressions.py
+--- a/sympy/tensor/array/expressions/array_expressions.py
++++ b/sympy/tensor/array/expressions/array_expressions.py
+@@ -1455,6 +1455,11 @@
+             if len(set(args_in_group)) != len(args_in_group):
+                 continue
+ 
++            # The other axis of a factor is computed as 1 - rel_ind
++            # below. Only matrices admit this interpretation.
++            if any(get_ndim(editor.args_with_ind[i].element) != 2 for i in args_in_group):
++                continue
++
+             # Also consider the case of diagonal matrices being contracted:
+             current_dimension = self.expr.shape[links[0]]
+ 
+diff --git a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+--- a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
++++ b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+@@ -1122,3 +1122,14 @@
+     d = Dummy("d")
+     expr = ArrayContraction(ArrayElementwiseApplyFunc(Lambda(d, sin(d)), M), (0, 1))
+     assert convert_array_to_matrix(expr) == Trace(M.applyfunc(Lambda(d, sin(d))))
++
++
++def test_higher_rank_factor_in_multiple_contraction():
++    s = MatrixSymbol('s', 1, 1)
++    M = MatrixSymbol('M', 2, 2)
++    R = MatrixSymbol('R', 2, 3)
++    weights = Matrix([[2, -1, 2], [2, 3, 3]]).as_immutable()
++    expr = KroneckerProduct(s, M)*HadamardProduct(weights, R)
++    result = expr.diff(s).as_explicit()
++    expected = M.as_explicit()*weights.multiply_elementwise(R.as_explicit())
++    assert result.reshape(2, 3) == Array(expected)

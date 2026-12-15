@@ -1,0 +1,62 @@
+Allow recursive expression operations on composite arrays
+
+Only treat the array leaves as atomic. Traversal by expand and cse
+can then reach the scalar arguments of array constructors. This
+does not add distribution rules for tensor products.
+
+diff --git a/sympy/tensor/array/expressions/array_expressions.py b/sympy/tensor/array/expressions/array_expressions.py
+--- a/sympy/tensor/array/expressions/array_expressions.py
++++ b/sympy/tensor/array/expressions/array_expressions.py
+@@ -42,8 +42,6 @@
+ 
+ class _ArrayExpr(Expr):
+ 
+-    is_Atom = True
+-
+     _iterable = False
+ 
+     @property
+@@ -84,6 +82,8 @@
+     """
+     Symbol representing an array expression
+     """
++
++    is_Atom = True
+ 
+     def __new__(cls, symbol, shape: typing.Iterable) -> "ArraySymbol":
+         if isinstance(symbol, str):
+@@ -165,6 +165,8 @@
+     """
+     Symbolic array of zeros. Equivalent to ``ZeroMatrix`` for matrices.
+     """
++
++    is_Atom = True
+ 
+     def __new__(cls, *shape):
+         if len(shape) == 0:
+@@ -251,6 +253,8 @@
+     """
+     Symbolic array of ones.
+     """
++
++    is_Atom = True
+ 
+     def __new__(cls, *shape):
+         if len(shape) == 0:
+diff --git a/sympy/tensor/array/expressions/tests/test_array_expressions.py b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+--- a/sympy/tensor/array/expressions/tests/test_array_expressions.py
++++ b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+@@ -1198,3 +1198,13 @@
+     expr = ArrayAdd(A3, B3)
+     assert expr[i, j] == ArrayElement(expr, (i, j))
+     raises(IndexError, lambda: expr[i])
++
++
++def test_traverse_composite_array():
++    from sympy import cse
++    coeff = (i + 1)**2
++    expr = ArrayTensorProduct(coeff, A)
++    assert A.is_Atom and not expr.is_Atom
++    assert expr.expand() == ArrayTensorProduct(i**2 + 2*i + 1, A)
++    replacements, _ = cse([expr, ArrayTensorProduct(coeff, B)])
++    assert [term for _, term in replacements] == [coeff]

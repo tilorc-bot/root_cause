@@ -1,0 +1,47 @@
+Eliminate singleton diagonal groups at construction
+
+Use the existing permutation logic when trivial groups are explicitly
+allowed. This avoids storing an object whose args cannot reconstruct
+it. Ordinary input still requires at least two axes per diagonal.
+
+diff --git a/sympy/tensor/array/expressions/array_expressions.py b/sympy/tensor/array/expressions/array_expressions.py
+--- a/sympy/tensor/array/expressions/array_expressions.py
++++ b/sympy/tensor/array/expressions/array_expressions.py
+@@ -980,7 +980,9 @@
+         obj._positions = positions
+         obj._sub_ndim_list = _get_sub_ndim_list(expr)
+         obj._shape = shape
+-        if canonicalize:
++        # allow_trivial_diags is not part of args. Express singleton
++        # groups as a permutation so func(*args) can rebuild the result.
++        if canonicalize or any(len(group) == 1 for group in diagonal_indices):
+             return obj._canonicalize()
+         return obj
+ 
+@@ -1044,7 +1046,7 @@
+                 raise ValueError("index is larger than expression shape")
+             if len({shape[j] for j in i}) != 1:
+                 raise ValueError("diagonalizing indices of different dimensions")
+-            if not kwargs.get("allow_trivial_diags", False) and len(i) <= 1:
++            if not i or (len(i) == 1 and not kwargs.get("allow_trivial_diags", False)):
+                 raise ValueError("need at least two axes to diagonalize")
+             if len(set(i)) != len(i):
+                 raise ValueError("axis index cannot be repeated")
+diff --git a/sympy/tensor/array/expressions/tests/test_array_expressions.py b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+--- a/sympy/tensor/array/expressions/tests/test_array_expressions.py
++++ b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+@@ -1198,3 +1198,14 @@
+     expr = ArrayAdd(A3, B3)
+     assert expr[i, j] == ArrayElement(expr, (i, j))
+     raises(IndexError, lambda: expr[i])
++
++
++def test_trivial_diagonal_reconstruction():
++    a = ArraySymbol('a', (2, 3, 2))
++    b = ArraySymbol('b', a.shape)
++    d = ArrayDiagonal(a, (0, 2), (1,), allow_trivial_diags=True)
++    expected = ArrayDiagonal(b, (0, 2), (1,), allow_trivial_diags=True)
++    assert d.func(*d.args) == d
++    assert d.xreplace({a: b}) == d.subs(a, b) == expected
++    assert d.shape == (2, 3)
++    assert d.as_explicit()[1, 2] == a[1, 2, 1]

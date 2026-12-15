@@ -1,0 +1,35 @@
+Preserve bound variables when a tensor product contains only one sum
+
+There is no risk of variable capture without another factor. Returning
+the sum unchanged lets repeated matrix recognition converge. Products
+of multiple factors still rename bound variables.
+
+diff --git a/sympy/tensor/array/expressions/array_expressions.py b/sympy/tensor/array/expressions/array_expressions.py
+--- a/sympy/tensor/array/expressions/array_expressions.py
++++ b/sympy/tensor/array/expressions/array_expressions.py
+@@ -418,6 +418,10 @@
+                 array_sums_i.append(i)
+ 
+         if len(array_sums_i) > 0:
++            # With no other factor the summation variable cannot be
++            # captured. Renaming it would prevent structural convergence.
++            if len(args) == 1:
++                return args[0]
+             new_limits = []
+             new_args = []
+             last_i = 0
+diff --git a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+@@ -332,3 +332,11 @@
+     assert res[0, 0, 0, 0] == exp(A2[0, 0] + 1)
+     assert res[1, 1, 1, 1] == exp(A2[1, 1] + 1)
+     assert res[0, 0, 1, 1] == 0
++
++
++def test_elementwise_matrix_power_derivative():
++    M = MatrixSymbol("M", 2, 2)
++    explicit = M.as_explicit()
++    expected = derive_by_array((explicit**2).applyfunc(sin), explicit)
++    result = (M**2).applyfunc(sin).diff(M).as_explicit()
++    assert (result - expected).applyfunc(lambda e: e.expand()) == Array.zeros(2, 2, 2, 2)
