@@ -1,0 +1,13 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 21263,
+      "part": "The incorrect roots of (x + 1)**3 + y*z*t for negative y*z*t before commit 53fec34214"
+    },
+    {
+      "issue": 31289,
+      "part": "R9, the three nan roots after substituting a=9 in the symbolic cubic roots"
+    }
+  ]
+}
