@@ -1,1 +1,1 @@
-{"cause_in": "sympy", "same_cause_as": [{"issue": 109, "part": "mul with a zero argument"}]}
+{"cause_in": "sympy", "same_cause_as": [{"issue": 109, "part": "mul with a zero argument"}, {"issue": 120, "part": "add(1, 1)"}]}

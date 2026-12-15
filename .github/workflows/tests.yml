@@ -24,3 +24,13 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install pytest markdown
       - run: python -m pytest -q
+
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the site's query functions (tools/site/app.js)
+        run: node --test tests/app.test.js

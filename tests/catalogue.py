@@ -1,9 +1,11 @@
 """A small catalogue built with the real tools on the fake SymPy, for the tests of the jobs and the site.
 
 Entries: 101 not-a-bug-report, 102 confirmed with two fixes and combined.diff,
-103 already-fixed, 109 confirmed with the cause outside SymPy (no fixes), 120
-confirmed with a fix that also fixes a check of 102 (and 102's add.diff fixes
-120's check). Measured: the check job on commit C1 of the fake SymPy, a
+103 already-fixed, 105 user-error, 108 unclear, 109 confirmed with the cause
+outside SymPy (no fixes), 120 confirmed with a fix that also fixes a check of
+102 (and 102's add.diff fixes 120's check). Claims (same_cause_as): 102 and
+120 name each other, 102 names 109, and 109 and 120 both name 99999, which
+has no entry. Measured: the check job on commit C1 of the fake SymPy, a
 cross-check on C1, and a re-run on C2, where mul is fixed on master.
 """
 
@@ -20,7 +22,7 @@ from rerun import rerun
 from tables import append_jsonl
 from verify import verify
 
-ISSUES = (101, 102, 103, 109, 120)
+ISSUES = (101, 102, 103, 105, 108, 109, 120)
 
 
 def run_id(issue, n=0):
