@@ -1,0 +1,19 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 10006, "part": "The indefinite integral of Abs(sin(x)) in comment 1843359121"},
+    {"issue": 15402, "part": "The integral of Abs(sin(x)) from 0 to 7*pi"},
+    {"issue": 17791, "part": "The integral ending at 4 + 2*pi"},
+    {"issue": 18384, "part": "The integral from pi to 2*pi and the third quadrant in the comments"},
+    {"issue": 20755, "part": "The zero expectations for Abs(cos(U)) and Abs(1/cos(U))"},
+    {"issue": 21387, "part": "The definite and indefinite integrals of Abs(cos(t))*sin(t)"},
+    {"issue": 23223, "part": "The unshifted absolute cosine, the absolute sine up to 3*pi and 4*pi, and the absolute sine-cosine product in comment 2351794126"},
+    {"issue": 25052, "part": "The original Abs(cos(x)) integral from -pi/2 to 0"},
+    {"issue": 25066, "part": "Both negative-interval examples"},
+    {"issue": 26068, "part": "The incorrect splitting of sqrt(Abs(cos(2*x))) on [0, 2*pi] and [-10, 10]"},
+    {"issue": 27379, "part": "Both Abs(cos(x)) and sqrt(cos(x)**2) from -pi/2 to 0"},
+    {"issue": 28400, "part": "The concrete absolute sine and cosine examples with frequencies 2 and 3"},
+    {"issue": 30319, "part": "Example 1, both definite integrals"},
+    {"issue": 31275, "part": "V83, the incomplete Piecewise._intervals result and its two integral examples"}
+  ]
+}
