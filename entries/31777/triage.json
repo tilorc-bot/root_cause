@@ -1,0 +1,4 @@
+{
+  "verdict": "expected-behaviour",
+  "reason": "On SymPy 1.14.0 and master, TransferFunction(sin(s), s**2, s) returns a transfer function with both expressions unchanged. The documented TypeError would apply because sin(s) is nonconstant and has infinitely many zeros without being identically zero, ruling out a polynomial in s. In merged PR #21634 (comment 864394963), a SymPy member confirmed the decision to allow arbitrary expressions in the numerator and denominator, so the constructor behaves as intended and the docstring is inaccurate."
+}
