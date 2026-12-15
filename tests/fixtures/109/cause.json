@@ -1,1 +1,1 @@
-{"cause_in": "mpmath", "same_cause_as": []}
+{"cause_in": "mpmath", "same_cause_as": [{"issue": 99999, "part": "the zero case"}]}

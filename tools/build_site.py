@@ -4,21 +4,30 @@
     python build_site.py --out DIR [--titles FILE] [--root DIR]
 
 Everything on the site is derived at build time from entries/, runs.jsonl
-and measurements.jsonl (and state.json for the last re-run). Pages:
+and measurements.jsonl (and state.json for the cross-check's progress).
+Files:
 
-  index.html          what this is, counts by verdict, when the log was last updated
-  now-passing.html    checks that were BUG when published and are OK on master now
-  cross-fixes.html    fixes that make another entry's check pass; the model's
-                      same_cause_as claims and whether a measurement supports them
-  issues.html         every entry, one section per verdict
-  <issue>.html        one page per entry
-  style.css
+  index.html          the list of issues, newest first: every entry, and every
+                      issue an entry names as sharing its cause. With
+                      JavaScript (app.js) it can be searched, filtered and
+                      sorted, and shows an entry beside the list; without it,
+                      it is a plain table of the default view. The rows are
+                      embedded in it as JSON.
+  <issue>.html        one page per entry, its shared cause first
+  shared-causes.html  the shared-cause numbers, fixes measured to fix another
+                      entry's check, pairs of entries that name each other,
+                      issues named by more than one entry
+  app.js, style.css   copied from tools/site/
+  closable.html, fixes.html, issues.html, now-passing.html, cross-fixes.html
+                      old pages, linking to the list
 
---titles is a JSON object mapping issue numbers to titles; without it (or
-for issues it lacks) the pages have no titles. report.md is rendered with
-the `markdown` package when it is installed (raw HTML in it is shown as
-text, and only http(s) and mailto links are kept), else shown as plain
-text. No JavaScript.
+--titles is a JSON object mapping issue numbers to {"title": ..., "state":
+"open" or "closed"} (or to a plain title), as fetch_titles.py writes it;
+without it (or for issues it lacks) the pages show numbers only. Claims are
+never merged into groups: a named issue may report several unrelated bugs.
+report.md is rendered with the `markdown` package when it is installed (raw
+HTML in it is shown as text, and only http(s) and mailto links are kept),
+else shown as plain text.
 
 --root is the catalogue repository (default: the folder above tools/).
 """
@@ -26,61 +35,27 @@ text. No JavaScript.
 import argparse
 import json
 import re
+import shutil
 import sys
 from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lint import VERDICTS  # noqa: E402
 from tables import KINDS, ROOT, current_runs, read_jsonl, read_state  # noqa: E402
 
 ISSUE_URL = "https://github.com/sympy/sympy/issues/{}"
 COMMIT_URL = "https://github.com/sympy/sympy/commit/{}"
 SAFE_URL = re.compile(r"(https?://|mailto:)", re.IGNORECASE)
-PAGES = (("index.html", "Catalogue"), ("now-passing.html", "Now passing on master"),
-         ("cross-fixes.html", "Fixes that fix other issues"), ("issues.html", "All issues"))
-
-CSS = """\
-:root { color-scheme: light dark; --fg: #1d1f23; --bg: #fdfdfc; --muted: #5c6370; --line: #d8dadf;
-  --code: #f1f2f4; --link: #1f5fbf; --ok: #1c6b34; --bug: #a8261c; }
-@media (prefers-color-scheme: dark) {
-  :root { --fg: #e3e5e8; --bg: #16181c; --muted: #9aa1ad; --line: #353a42; --code: #22262c;
-    --link: #8ab4f8; --ok: #6fcf8a; --bug: #f28b82; }
+REPO_URL = "https://github.com/tilorc-bot/root_cause"
+ASSETS = Path(__file__).resolve().parent / "site"
+HIDDEN = ("not-a-bug-report", "missing-feature")
+OLD_PAGES = {
+    "closable.html": ("Probably closable", "status:passing verdict:confirmed,already-fixed"),
+    "now-passing.html": ("Now passing on master", "status:passing verdict:confirmed,already-fixed"),
+    "fixes.html": ("Bugs with a fix", "fix:passes"),
+    "issues.html": ("All issues", "is:all"),
+    "cross-fixes.html": ("Fixes that fix other issues", None),
 }
-* { box-sizing: border-box; }
-body { margin: 0 auto; max-width: 62rem; padding: 0 1rem 3rem; font: 16px/1.5 system-ui, sans-serif;
-  color: var(--fg); background: var(--bg); overflow-wrap: break-word; }
-a { color: var(--link); }
-nav { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; padding: .8rem 0; border-bottom: 1px solid var(--line); }
-nav a { text-decoration: none; }
-nav a[aria-current] { color: var(--fg); font-weight: 600; }
-h1 { font-size: 1.6rem; line-height: 1.25; margin: 1.2rem 0 .6rem; }
-h2 { font-size: 1.25rem; margin: 2rem 0 .5rem; padding-top: .3rem; border-top: 1px solid var(--line); }
-h3 { font-size: 1.05rem; margin: 1.4rem 0 .4rem; }
-h4, h5, h6 { font-size: 1rem; margin: 1rem 0 .3rem; }
-code, pre { font: .88em/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code); }
-code { padding: 0 .2em; border-radius: 3px; }
-pre { padding: .6rem .8rem; overflow-x: auto; border-radius: 4px; }
-pre code { padding: 0; background: none; }
-.table { overflow-x: auto; margin: .6rem 0 1rem; }
-table { border-collapse: collapse; font-size: .92rem; }
-th, td { text-align: left; vertical-align: top; padding: .3rem .6rem .3rem 0; border-bottom: 1px solid var(--line); }
-th { font-weight: 600; }
-.nowrap { white-space: nowrap; }
-a:not([href]) { color: inherit; }
-.description { white-space: pre-line; }
-td.num, th.num { text-align: right; }
-.muted, footer { color: var(--muted); }
-.ok { color: var(--ok); font-weight: 600; }
-.bug { color: var(--bug); font-weight: 600; }
-.label { display: inline-block; font-size: .8rem; padding: 0 .4em; border: 1px solid var(--line); border-radius: 3px; }
-details { margin: .4rem 0 1rem; }
-summary { cursor: pointer; color: var(--link); }
-.report { border-left: 3px solid var(--line); padding-left: 1rem; }
-.notice { border: 1px solid var(--line); padding: .6rem .8rem; border-radius: 4px; }
-@media (max-width: 40rem) { table { font-size: .85rem; } th, td { padding-right: .4rem; } }
-footer { margin-top: 3rem; font-size: .85rem; border-top: 1px solid var(--line); padding-top: .6rem; }
-"""
 
 
 def e(value):
@@ -105,6 +80,11 @@ def outcome(line):
     return f'<span class="bug">BUG</span> {e(line["kind"])}'
 
 
+def sentence(text):
+    """Text ending with one full stop."""
+    return text.rstrip(".") + "."
+
+
 def table(headers, rows, num=()):
     """An HTML table in a horizontally scrolling box; `headers` None for a table without a header row."""
     head = "".join(f'<th{" class=num" if i in num else ""}>{h}</th>' for i, h in enumerate(headers or []))
@@ -115,7 +95,8 @@ def table(headers, rows, num=()):
 
 
 def render_markdown(text):
-    """Render a model-written report: raw HTML is shown as text, unsafe links are dropped, headings start at h3."""
+    """Render a model-written report: raw HTML is shown as text, unsafe links are dropped, images are
+    replaced by their alt text, headings start at h3."""
     try:
         import markdown
         from markdown.treeprocessors import Treeprocessor
@@ -125,6 +106,10 @@ def render_markdown(text):
     class Clean(Treeprocessor):
         def run(self, root):
             for el in root.iter():
+                if el.tag == "img":  # no image is loaded from another site: show its alt text
+                    alt = el.get("alt", "")
+                    el.tag, el.text = "span", f"[image: {alt}]" if alt else "[image]"
+                    el.attrib.clear()
                 if re.fullmatch(r"h[1-6]", el.tag):
                     el.tag = f"h{min(6, int(el.tag[1]) + 2)}"
                 for attr in ("href", "src"):
@@ -145,6 +130,67 @@ def fix_description(text):
         if line.startswith("diff --git "):
             return "\n".join(lines[:n]).strip()
     return ""
+
+
+def shorten(text, limit=200):
+    """Text on one line, cut at about `limit` characters on a word boundary."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    return text[:limit - 3].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+
+
+def first_paragraph(text):
+    """The first paragraph of prose in Markdown text: headings, quotes, lists, tables and code are skipped."""
+    lines, fence = [], False
+    for raw in text.split("\n"):
+        line = raw.strip()
+        if line.startswith(("```", "~~~")):
+            fence = not fence
+        elif not fence and line and not line.startswith(("#", ">", "|", "<")) \
+                and not re.match(r"([-*+]|\d+\.)\s", line):
+            lines.append(line)
+            continue
+        if lines and not fence:
+            break
+    return " ".join(lines)
+
+
+def plain(text):
+    """Markdown inline syntax removed: links and images keep their text, inline code its content
+    verbatim, and emphasis in the prose around it its content."""
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    pieces = re.split(r"(`+[^`]*`+)", text)
+    for i in range(0, len(pieces), 2):
+        pieces[i] = re.sub(r"(\*\*|__|\*)(\S(?:.*?\S)?)\1", r"\2", pieces[i])
+    for i in range(1, len(pieces), 2):
+        pieces[i] = pieces[i].strip("`")
+    return " ".join("".join(pieces).split())
+
+
+def one_line_cause(report):
+    """The first sentence or two of the report's first paragraph, as plain text of about 200 characters."""
+    sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9(])", plain(first_paragraph(report)))
+    text = sentences[0]
+    if len(text) < 80 and len(sentences) > 1:
+        text += " " + sentences[1]
+    text = shorten(text)
+    return text[:-1] + "." if text.endswith(":") else text
+
+
+def fix_areas(diff):
+    """The SymPy subpackages a fix changes, from its paths ("sympy" for a file directly in sympy/);
+    files in tests/ folders and outside sympy/ (such as doc/) are ignored."""
+    areas = set()
+    for line in diff.split("\n"):
+        m = re.match(r"(?:--- a/|\+\+\+ b/)(\S+)", line)
+        if not m:
+            continue
+        parts = m.group(1).split("/")
+        if parts[0] != "sympy" or "tests" in parts[:-1]:
+            continue
+        areas.add(parts[1] if len(parts) > 2 else "sympy")
+    return areas
 
 
 def duration(seconds):
@@ -178,7 +224,16 @@ class Catalogue:
 
     def __init__(self, root, titles=None):
         root = Path(root)
-        self.titles = {int(k): v for k, v in (titles or {}).items() if str(k).isdigit() and isinstance(v, str)}
+        self.titles, self.states = {}, {}
+        for key, value in (titles or {}).items():
+            if not str(key).isdigit():
+                continue
+            if isinstance(value, str):
+                value = {"title": value}
+            if isinstance(value, dict) and isinstance(value.get("title"), str):
+                self.titles[int(key)] = value["title"]
+            if isinstance(value, dict) and value.get("state") in ("open", "closed"):
+                self.states[int(key)] = value["state"]
         self.runs = read_jsonl(root / "runs.jsonl")
         self.log = read_jsonl(root / "measurements.jsonl")
         self.state = read_state(root)
@@ -188,6 +243,18 @@ class Catalogue:
         folders = (root / "entries").iterdir() if (root / "entries").is_dir() else []
         for folder in sorted((p for p in folders if p.is_dir() and p.name.isdigit()), key=lambda p: int(p.name)):
             self.entries[int(folder.name)] = self.read_entry(folder)
+        # The model's claims: the issues each entry names in same_cause_as, and who names each issue.
+        self.claims, self.named_by = {}, {}
+        for issue, entry in self.entries.items():
+            # One claim per named issue: the parts of an issue named more than once are joined.
+            parts = {}
+            for claim in (entry["cause"] or {}).get("same_cause_as", []):
+                parts.setdefault(claim["issue"], []).append(claim["part"])
+            named = [(other, "; ".join(p)) for other, p in parts.items()]
+            if named:
+                self.claims[issue] = named
+            for other, part in named:
+                self.named_by.setdefault(other, []).append((issue, part))
         current = set(self.current.values())
         # Last baseline line per check of each current run, and every baseline line in order.
         self.history = {}
@@ -263,6 +330,160 @@ class Catalogue:
         """Whether a fix of one of the two issues makes a check of the other pass."""
         return bool(self.effects(a, b) or self.effects(b, a))
 
+    def one_line(self, issue):
+        """One line on the entry: the start of the report for a confirmed bug, else of the reason."""
+        entry = self.entries[issue]
+        if entry["report"] and one_line_cause(entry["report"]):
+            return one_line_cause(entry["report"])
+        return shorten(entry["triage"]["reason"])
+
+    def areas(self, issue):
+        return sorted(set().union(*(fix_areas(text) for _, text in self.entries[issue]["fixes"])))
+
+    def best_fix(self, issue):
+        """(n, m, fix): of the m checks that failed when the entry was published, the most that one
+        fix makes pass (combined.diff on a tie). None when the entry has no fix."""
+        fixes = self.entries[issue]["fixes"]
+        if not fixes:
+            return None
+        failed = {check for check, lines in self.checks(issue).items() if lines[0]["result"] == "bug"}
+        scores = []
+        for name, _ in fixes:
+            passing = {m["check"] for m in self.fix_effects
+                       if m["with_fix"] == f"{issue}/{name}" and m["result"] == "ok" and m["check"] in failed}
+            scores.append((len(passing), name == "combined.diff", name))
+        n, _, name = max(scores)
+        return n, len(failed), name
+
+    def fix_state(self, issue):
+        """For a confirmed entry: "passes" (a fix makes every failing check pass), "partial" (some but
+        not all), "nothing" (none of them) or "none" (no fix file); None when its fixes are not
+        measured yet, and for other verdicts."""
+        if self.verdict(issue) != "confirmed":
+            return None
+        best = self.best_fix(issue)
+        if best is None:
+            return "none"
+        n, m, _ = best
+        if not m:
+            return None
+        return "passes" if n == m else "partial" if n else "nothing"
+
+    def measured_with(self, issue):
+        """Measured links in either direction: a fix of this issue makes another issue's check pass,
+        or a fix of another issue makes a check of this one pass."""
+        return self.effects(fix_issue=issue) + self.effects(check_issue=issue)
+
+    def shares(self, issue):
+        out = ["measured"] if self.measured_with(issue) else []
+        if any(self.names(b, issue) for b, _ in self.claims.get(issue, [])):
+            out.append("both")
+        if self.claims.get(issue):
+            out.append("names")
+        if self.named_by.get(issue):
+            out.append("named-by")
+        if self.claims.get(issue) or self.named_by.get(issue):
+            out.append("named")
+        return out or ["none"]
+
+    def shared_text(self, issue):
+        """One line on what is said or measured about this issue's shared cause."""
+        parts = []
+        named = self.claims.get(issue, [])
+        if named:
+            back = sum(self.names(b, issue) for b, _ in named)
+            parts.append(f"names {len(named)} {'issue' if len(named) == 1 else 'issues'}"
+                         + (f", {back} named back" if back else ""))
+        others = [a for a, _ in self.named_by.get(issue, []) if not self.names(issue, a)]
+        if others:
+            parts.append("named by " + ", ".join(map(str, others)))
+        fixes_others = sorted({int(m["check"].split("/")[0]) for m in self.effects(fix_issue=issue)})
+        if fixes_others:
+            parts.append("measured: fix makes checks of " + ", ".join(map(str, fixes_others)) + " pass")
+        fixed_by = sorted({int(m["with_fix"].split("/")[0]) for m in self.effects(check_issue=issue)})
+        if fixed_by:
+            parts.append("measured: a fix of " + ", ".join(map(str, fixed_by)) + " makes checks pass")
+        return "; ".join(parts)
+
+    def fix_text(self, issue):
+        state = self.fix_state(issue)
+        if state is None:
+            return "not measured yet" if self.verdict(issue) == "confirmed" else ""
+        if state == "none":
+            return "no fix"
+        n, m, _ = self.best_fix(issue)
+        return f"best fix passes {n} of {m}" if state == "partial" else f"fix passes {n} of {m}"
+
+    def record(self, issue):
+        """The row of the list for an entry, or for an issue that is only named by entries."""
+        row = {"n": issue, "title": self.titles.get(issue, ""), "state": self.states.get(issue),
+               "names": [[b, part, self.statuses(issue, b)] for b, part in self.claims.get(issue, [])],
+               "named_by": [[a, part] for a, part in self.named_by.get(issue, [])],
+               "shares": self.shares(issue), "shared_text": self.shared_text(issue)}
+        if issue not in self.entries:
+            return dict(row, entry=False, verdict=None, reason="", cause="", area=[], symptom=[], failing=None,
+                        checks=None, status=None, fix=None, fix_text="", date=None, time=None, checknames=[])
+        checks = self.checks(issue)
+        failing = self.failing(issue)
+        run = self.run(issue)
+        return dict(row, entry=True, verdict=self.verdict(issue), reason=self.entries[issue]["triage"]["reason"],
+                    cause=self.one_line(issue), area=self.areas(issue),
+                    symptom=[k for k in KINDS if k in {m["kind"] for m in failing}],
+                    failing=len(failing) if checks else None, checks=len(checks) or None,
+                    status=("failing" if failing else "passing") if checks else None,
+                    fix=self.fix_state(issue), fix_text=self.fix_text(issue),
+                    date=run["date"] if run else None, time=run["id"].split("-", 1)[1] if run else None,
+                    checknames=[c.split("/", 1)[1] for c in checks])
+
+    def records(self):
+        """Every entry, and every issue an entry names that has no entry, newest issue first."""
+        return [self.record(i) for i in sorted(set(self.entries) | set(self.named_by), reverse=True)]
+
+    def names(self, a, b):
+        return any(other == b for other, _ in self.claims.get(a, []))
+
+    def part(self, a, b):
+        return next(part for other, part in self.claims[a] if other == b)
+
+    def statuses(self, a, b):
+        """The status of entry a's claim that issue b shares its cause."""
+        out = ["measured"] if self.supported(a, b) else []
+        if self.names(b, a):
+            out.append("named back")
+        elif b in self.entries:
+            out.append("has an entry, not named back")
+        else:
+            out.append("not triaged")
+        return out
+
+    def mutual(self):
+        """Pairs (a, b), a < b, of entries that name each other."""
+        return sorted({(min(a, b), max(a, b)) for a, named in self.claims.items() for b, _ in named
+                       if self.names(b, a)})
+
+    def named_by_several(self):
+        """Issues named by more than one entry, most named first, with the entries and their parts."""
+        several = {b: by for b, by in self.named_by.items() if len({a for a, _ in by}) > 1}
+        return sorted(several.items(), key=lambda item: (-len(item[1]), item[0]))
+
+    def summary(self):
+        links = [(a, b) for a, named in self.claims.items() for b, _ in named]
+        return {
+            "confirmed": sum(self.verdict(i) == "confirmed" for i in self.entries),
+            "naming": sum(self.verdict(a) == "confirmed" for a in self.claims),
+            "links": len(links),
+            "issues": len(self.named_by),
+            "untriaged": sum(b not in self.entries for b in self.named_by),
+            "measured": sum(self.supported(a, b) for a, b in links),
+            "mutual": len(self.mutual()),
+            "several": len(self.named_by_several()),
+        }
+
+    def waiting(self):
+        """(runs not cross-checked yet, current runs)."""
+        current = set(self.current.values())
+        return len(current - set(self.state["cross_checked_runs"])), len(current)
+
 
 class Site:
     def __init__(self, catalogue, out):
@@ -271,151 +492,221 @@ class Site:
     def title(self, issue):
         return self.c.titles.get(issue)
 
+    def label(self, issue):
+        return f"Issue {issue}" + (f": {self.title(issue)}" if self.title(issue) else "")
+
     def link(self, issue, text=None):
         """A link to the entry page when there is an entry, else to the SymPy issue."""
         href = f"{issue}.html" if issue in self.c.entries else issue_url(issue)
         return f'<a href="{e(href)}">{e(text or f"issue {issue}")}</a>'
 
-    def write(self, name, heading, body, current=None):
-        nav = "".join(f'<a href="{href}"{" aria-current=page" if href == current else ""}>{e(label)}</a>'
-                      for href, label in PAGES)
+    def named_issue(self, issue):
+        """A named issue: link, title when known, and open or closed when known."""
+        state = self.c.states.get(issue)
+        return self.link(issue, self.label(issue)) + (f' <span class="muted">({e(state)})</span>' if state else "")
+
+    def status(self, a, b):
+        """The status of a's claim about b; "measured" links to the measurements."""
+        return ", ".join('<a href="shared-causes.html#measured">measured</a>' if s == "measured" else e(s)
+                         for s in self.c.statuses(a, b))
+
+    def summary_table(self):
+        n = self.c.summary()
+        rows = [
+            ["Confirmed bugs that name another issue as sharing their cause",
+             f'<a href="index.html?q=shares:names">{n["naming"]}</a> of {n["confirmed"]}'],
+            ["Links they name (each pair of entry and named issue once)",
+             f'{n["links"]}, to <a href="index.html?q=shares:named-by">{n["issues"]} issues</a> '
+             f'({n["untriaged"]} not triaged)'],
+            ['<a href="#measured">Links confirmed by a measurement</a>', n["measured"]],
+            ['<a href="#mutual">Pairs of entries that name each other</a>', n["mutual"]],
+            ['<a href="#several">Issues named by more than one entry</a>', n["several"]],
+        ]
+        return table(None, rows, num=(1,))
+
+    def measured_rows(self, lines):
+        rows = []
+        for line in sorted(lines, key=lambda m: (m["with_fix"], m["check"])):
+            fix_issue, fix_name = line["with_fix"].split("/", 1)
+            other = int(line["check"].split("/")[0])
+            named = self.c.names(int(fix_issue), other) or self.c.names(other, int(fix_issue))
+            rows.append([f'<a href="{fix_issue}.html#fix-{e(fix_name)}"><code>{e(line["with_fix"])}</code></a>',
+                         self.link(other, f"issue {other}"), e(line["check"].split("/", 1)[1]),
+                         commit_link(line["commit"]), "yes" if named else "no"])
+        return table(["Fix", "Makes pass a check of", "Check", "SymPy commit", "Named by the model"], rows)
+
+    def measured_on(self):
+        if not self.c.log:
+            return "No measurements yet."
+        last = self.c.log[-1]
+        return f"Measured on SymPy master {commit_link(last['commit'])}, {e(last['date'])}."
+
+    def page(self, name, title, header, body, main_class="page wrap"):
         html = (f'<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                 f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-                f'<title>{e(heading)} - SymPy issue catalogue</title>\n<link rel="stylesheet" href="style.css">\n'
-                f'</head>\n<body>\n<nav>{nav}</nav>\n<main>\n<h1>{e(heading)}</h1>\n{body}</main>\n'
-                f'<footer>Unofficial. Written by an AI model and checked by scripts; not reviewed by a person. '
-                f'Not part of the SymPy project.</footer>\n</body>\n</html>\n')
+                f'<title>{e(title)}</title>\n<link rel="stylesheet" href="style.css">\n'
+                + ('<script src="app.js"></script>\n' if name == "index.html" else "")
+                + f'</head>\n<body>\n{header}{body}'
+                f'<footer class="wrap">Unofficial. Written by an AI model and checked by scripts; not reviewed by a '
+                f'person. Not part of the SymPy project. <a href="{REPO_URL}">Repository</a>.</footer>\n'
+                f'</body>\n</html>\n')
         (self.out / name).write_text(html, encoding="utf-8")
+
+    def small_header(self):
+        return (f'<header class="top wrap"><div class="title-row"><a class="home" href="index.html">SymPy issue '
+                f'catalogue</a><div class="links"><a href="shared-causes.html">Duplicates and shared causes</a>'
+                f'<a href="{REPO_URL}">Repository</a></div></div></header>\n')
+
+    def static_page(self, name, title, body):
+        self.page(name, f"{title} - SymPy issue catalogue", self.small_header(),
+                  f'<main class="page wrap">\n<h1>{e(title)}</h1>\n{body}</main>\n')
 
     def build(self):
         self.out.mkdir(parents=True, exist_ok=True)
-        (self.out / "style.css").write_text(CSS, encoding="utf-8")
+        for asset in ("style.css", "app.js"):
+            shutil.copy(ASSETS / asset, self.out / asset)
         self.index()
-        self.now_passing()
-        self.cross_fixes()
-        self.issues()
+        self.shared_causes()
         for issue in self.c.entries:
             self.entry(issue)
+        for name, (title, query) in OLD_PAGES.items():
+            target = "shared-causes.html" if query is None else f"index.html?q={query.replace(' ', '+')}"
+            label = "Duplicates and shared causes" if query is None else f"the list, searching {query}"
+            self.static_page(name, title, f'<p>This page is now part of <a href="{e(target)}">{e(label)}</a>.</p>\n')
 
     def index(self):
+        rows = self.c.records()
+        # Characters the HTML parser would act on inside the script element are written as JSON escapes.
+        data = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+        data = data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+        help_rows = [
+            ("words", "number, title, reason, cause, check names, numbers of named issues"),
+            ("-word", "leave out rows that contain the word"),
+            ("verdict:confirmed,unclear", "a comma means or; different qualifiers combine with and"),
+            ("-verdict:user-error", "a leading - excludes"),
+            ("shares:measured|both|named|none", "measured link, named by both sides, any claim, none"),
+            ("shares:names|named-by", "entries that name another issue; issues that an entry names"),
+            ("fix:passes|partial|nothing|none", "a fix makes every failing check pass, some, none of them; "
+             "or there is no fix"),
+            ("area:integrals", "the SymPy subpackage the fixes change"),
+            ("symptom:wrong-result|exception|timeout", "how the failing checks fail"),
+            ("state:open|closed", "the issue's state on GitHub"),
+            ("status:failing|passing", "the checks on SymPy master now"),
+            ("names:31287", "entries that say issue 31287 shares their cause"),
+            ("is:all", "also show not-a-bug-report and missing-feature"),
+            ("sort:newest|triaged|shared|failing", "the order of the list"),
+        ]
+        header = (
+            f'<header class="top wrap">\n<div class="title-row"><h1>SymPy issue catalogue</h1><div class="links">'
+            f'<a href="shared-causes.html">Duplicates and shared causes</a><a href="{REPO_URL}">Repository</a>'
+            f'</div></div>\n<p class="sub">Unofficial. SymPy issues triaged by an AI model and checked by scripts; '
+            f'no person reviews the entries, and this is not part of the SymPy project. {self.measured_on()}</p>\n'
+            '<div class="qrow jsonly"><input id="q" type="search" autocomplete="off" spellcheck="false" '
+            'placeholder="Search issues, for example 31287 or verdict:confirmed shares:named" '
+            'aria-label="Search issues">'
+            '<span class="kbd" title="Press / to search">/</span></div>\n'
+            '<details id="help" class="jsonly"><summary>Search syntax</summary><dl>'
+            + "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in help_rows)
+            + "</dl><p class=muted>Keys: <span class=kbd>/</span> search, <span class=kbd>j</span> "
+            "<span class=kbd>k</span> next and previous, <span class=kbd>Esc</span> close.</p></details>\n</header>\n")
+        app = ('<main class="app wrap no-detail jsonly">\n<div class="resbar"><span id="count"></span>'
+               '<span id="hiddenwrap"></span><span id="warn" role="status"></span>'
+               '<button type="button" class="linkbtn" id="reset" data-reset="1" hidden>Clear the search</button>'
+               '</div>\n'
+               '<section class="box" aria-label="Issues"><div class="lhead"><div class="tabs" id="tabs"></div>'
+               '<div class="fbtns" id="fbtns"></div></div><ul id="list"></ul></section>\n'
+               '<aside class="box" id="detail" aria-label="Details" hidden></aside>\n</main>\n')
+        default = [r for r in rows if r["verdict"] not in HIDDEN]
+        static = ('<main class="page wrap nojs">\n<p>Issues newest first, without the not-a-bug-report and '
+                  f"missing-feature entries ({len(rows) - len(default)} more). Searching and filtering need "
+                  "JavaScript.</p>\n" + self.static_table(default) + "</main>\n")
+        script = f'<script id="data" type="application/json">{data}</script>\n'
+        self.page("index.html", "SymPy issue catalogue", header, app + static + script)
+
+    def static_table(self, rows):
+        out = []
+        for r in rows:
+            title = (f'<a href="{r["n"]}.html">{e(r["title"] or "entry")}</a>' if r["entry"]
+                     else f'<span class="muted">{e(r["title"])} (not triaged)</span>')
+            out.append([f'<a href="{e(issue_url(r["n"]))}">{r["n"]}</a>', title, e(r["verdict"] or ""),
+                        e(", ".join(r["symptom"])), e(", ".join(r["area"])), e(r["shared_text"]), e(r["fix_text"]),
+                        e(r["state"] or ""), day(r["date"]) if r["date"] else ""])
+        return table(["Issue", "Title", "Verdict", "Symptom", "Area", "Shared cause", "Fix", "State", "Triaged"], out)
+
+    def shared_causes(self):
         c = self.c
-        counts = {v: sum(c.verdict(i) == v for i in c.entries) for v in VERDICTS}
-        rows = [[f'<a href="issues.html#{v}">{e(v)}</a>', counts[v]] for v in VERDICTS if counts[v]]
-        body = ("<p>This is an unofficial catalogue of triaged SymPy issues. For each issue, an AI model gives a "
-                "verdict; for a confirmed bug it also writes a script of checks that shows the bug, a report on "
-                "the cause, and fixes. The entries are written by the model and checked by scripts. No person "
-                "reviews them: read a report as a model's account, and a check result as a measurement. The "
-                "scripts are run again when SymPy's master branch changes, and each fix is tried on the other "
-                "entries' checks. This catalogue is not part of the SymPy project.</p>\n")
-        body += f"<h2>Entries by verdict</h2>\n<p>{len(c.entries)} entries.</p>\n"
-        body += table(["Verdict", "Entries"], rows, num=(1,)) if rows else ""
-        body += "<h2>Measurements</h2>\n"
-        if c.log:
-            last = c.log[-1]
-            body += (f"<p>The log was last updated on {e(last['date'])}, with a measurement on SymPy commit "
-                     f"{commit_link(last['commit'])}. It has {len(c.log):,} lines.")
-            if c.state["rerun_commit"]:
-                body += f" The scripts were last re-run on SymPy commit {commit_link(c.state['rerun_commit'])}."
-            body += "</p>\n"
+        body = ("<p>For each confirmed bug, the model names other issues that it says share its cause "
+                "(<code>same_cause_as</code>). Those are its claims, not measurements. A link is measured when "
+                "a fix written for one entry makes a failing check of another entry pass. Claims are not "
+                "chained into groups: some named issues report several unrelated bugs. Every claim is on the "
+                '<a href="index.html?q=shares:named,measured">list</a>, under Shares a cause.</p>\n')
+        body += '<h2 id="summary">Summary</h2>\n' + self.summary_table()
+
+        body += ('<h2 id="measured">Confirmed by measurement</h2>\n<p>Measured: a fix written for one issue, '
+                 "applied to SymPy master, makes a failing check of another issue pass, on the commit shown.</p>\n")
+        measured = c.effects()
+        if measured:
+            body += self.measured_rows(measured)
         else:
-            body += "<p>The log has no measurements yet.</p>\n"
-        body += "<h2>Pages</h2>\n<ul>\n" + "".join(
-            f'<li><a href="{href}">{e(label)}</a></li>\n' for href, label in PAGES[1:]) + "</ul>\n"
-        self.write("index.html", "SymPy issue catalogue", body, "index.html")
+            waiting, total = c.waiting()
+            body += (f"<p>The cross-check has not found any yet. {waiting} of {total} current runs are still "
+                     "waiting to be cross-checked.</p>\n")
 
-    def now_passing(self):
+        body += ('<h2 id="mutual">Named by both sides</h2>\n<p>The model\'s claims, made twice: pairs of entries '
+                 "where each says the other issue shares its cause. Each entry was written without seeing the "
+                 "other (a run sees the issue tracker and the code, not earlier entries). Not measured unless "
+                 "marked.</p>\n")
+        pairs = c.mutual()
+        for a, b in pairs:
+            mark = ' <a href="#measured">measured</a>' if c.supported(a, b) else ""
+            body += (f"<h3>{self.link(a, self.label(a))} and {self.link(b, self.label(b))}{mark}</h3>\n<ul>\n"
+                     f"<li>{e(a)} names {e(b)}: {e(c.part(a, b))}</li>\n"
+                     f"<li>{e(b)} names {e(a)}: {e(c.part(b, a))}</li>\n</ul>\n")
+        body += "" if pairs else "<p>None.</p>\n"
+
+        body += ('<h2 id="several">Issues named by more than one entry</h2>\n<p>The model\'s claims: issues '
+                 "that two or more entries say share their cause. This suggests that those entries may share a "
+                 "cause with each other; it is not measured, and an issue that reports several bugs may be named "
+                 "for different ones.</p>\n")
+        several = c.named_by_several()
+        for issue, by in several:
+            where = "has an entry" if issue in c.entries else "not triaged"
+            body += f"<h3>{self.named_issue(issue)}, {e(where)}</h3>\n<ul>\n" + "".join(
+                f"<li>named by {self.link(a, self.label(a))}: {e(part)}</li>\n" for a, part in by) + "</ul>\n"
+        body += "" if several else "<p>None.</p>\n"
+        self.static_page("shared-causes.html", "Duplicates and shared causes", body)
+
+    def shared_section(self, issue):
         c = self.c
-        groups = []
-        for issue in c.entries:
-            lines = c.now_passing(issue)
-            if lines:
-                total = len(c.checks(issue))
-                passing = total - len(c.failing(issue))
-                groups.append((passing != total, issue, lines, passing, total))
-        body = ("<p>Checks that printed BUG when their entry was published and print OK in their latest run on "
-                "SymPy master, by issue, with the commit at which the change was first measured. Issues where "
-                "every check now passes come first.</p>\n")
-        if not groups:
-            body += "<p>None yet.</p>\n"
-        for partial, issue, lines, passing, total in sorted(groups):
-            heading = f"Issue {issue}" + (f": {self.title(issue)}" if self.title(issue) else "")
-            body += (f'<h3 id="i{issue}">{self.link(issue, heading)}</h3>\n<p>{passing} of {total} checks now '
-                     f"pass{' (all)' if not partial else ''}. Verdict: {e(c.verdict(issue))}.</p>\n")
-            body += table(["Check", "Passing since", "Date"],
-                          [[e(line["check"].split("/", 1)[1]), commit_link(line["commit"]), day(line["date"])]
-                           for line in lines])
-        fixed = [i for i in c.entries if c.verdict(i) == "already-fixed"]
-        body += ("<h2>Already fixed when triaged</h2>\n<p>Entries whose verdict is already-fixed: the issue "
-                 "reports a failure that no longer happened on master when it was triaged.</p>\n")
-        body += ("<ul>\n" + "".join(f"<li>{self.link(i, self.label(i))}</li>\n" for i in fixed) + "</ul>\n"
-                 if fixed else "<p>None.</p>\n")
-        self.write("now-passing.html", "Now passing on master", body, "now-passing.html")
-
-    def label(self, issue):
-        return f"Issue {issue}" + (f": {self.title(issue)}" if self.title(issue) else "")
-
-    def cross_fixes(self):
-        c = self.c
-        body = ("<h2>Measured</h2>\n<p>Fixes that make a check of another entry go from BUG to OK, measured with "
-                "the fix applied to SymPy master, on the commit shown.</p>\n")
-        rows = []
-        for line in sorted(c.effects(), key=lambda m: (m["with_fix"], m["check"])):
-            fix_issue = int(line["with_fix"].split("/")[0])
-            other = int(line["check"].split("/")[0])
-            fix_name = line["with_fix"].split("/", 1)[1]
-            rows.append([f'<a href="{fix_issue}.html#fix-{e(fix_name)}"><code>{e(line["with_fix"])}</code></a>',
-                         self.link(other, f"issue {other}"), e(line["check"].split("/", 1)[1]),
-                         commit_link(line["commit"])])
-        body += table(["Fix", "Other issue", "Check made to pass", "SymPy commit"], rows) if rows else \
-            "<p>None measured yet.</p>\n"
-        body += ("<h2>Claimed by the model</h2>\n<p class=notice>The issues each entry's model says share its "
-                 "cause (<code>same_cause_as</code>). This is the model's opinion, not a measurement. Each claim "
-                 "is marked <em>supported</em> when a fix of one issue makes a check of the other pass (in either "
-                 "direction).</p>\n")
-        rows = []
-        for issue, entry in c.entries.items():
-            for claim in (entry["cause"] or {}).get("same_cause_as", []):
-                other = claim["issue"]
-                if other not in c.entries:
-                    status = "the other issue has no entry"
-                elif c.supported(issue, other):
-                    status = '<span class="ok">supported</span> by a measurement'
-                else:
-                    status = "no measurement supports it; none contradicts it"
-                rows.append([self.link(issue, f"issue {issue}"), self.link(other, f"issue {other}"),
-                             e(claim["part"]), status])
-        body += table(["Entry", "Same cause as", "Part", "Measurement"], rows) if rows else "<p>No claims.</p>\n"
-        self.write("cross-fixes.html", "Fixes that fix other issues", body, "cross-fixes.html")
-
-    def issues(self):
-        c = self.c
-        present = [v for v in VERDICTS if any(c.verdict(i) == v for i in c.entries)]
-        body = "<p>Every entry, one section per verdict: " + ", ".join(
-            f'<a href="#{v}">{e(v)}</a>' for v in present) + ".</p>\n" if present else "<p>No entries yet.</p>\n"
-        for verdict in present:
-            rows = []
-            for issue in (i for i in c.entries if c.verdict(i) == verdict):
-                run = c.run(issue)
-                checks = c.checks(issue)
-                rows.append([
-                    f'<a href="{e(issue_url(issue))}">{issue}</a>',
-                    f'<a href="{issue}.html">{e(self.title(issue) or "entry")}</a>',
-                    e(c.symptom(issue)),
-                    f"{len(c.failing(issue))} / {len(checks)}" if checks else "",
-                    len(c.entries[issue]["fixes"]) or "",
-                    day(run["date"]) if run else "",
-                ])
-            body += f'<h2 id="{verdict}">{e(verdict)} ({len(rows)})</h2>\n'
-            body += table(["Issue", "Title", "Symptom", "Failing", "Fixes", "Triaged"], rows, num=(3, 4))
-        self.write("issues.html", "All issues", body, "issues.html")
+        body = '<h2 id="shared-cause">Shared cause</h2>\n'
+        named = c.claims.get(issue, [])
+        if named:
+            body += "<p>This entry says these issues share its cause (the model's claims):</p>\n<ul>\n" + "".join(
+                f'<li>{self.named_issue(b)}: {e(sentence(part))} <span class="label">{self.status(issue, b)}'
+                f"</span></li>\n" for b, part in named) + "</ul>\n"
+        else:
+            body += "<p>This entry names no other issue.</p>\n"
+        by = c.named_by.get(issue, [])
+        if by:
+            body += "<p>Entries that say this issue shares their cause:</p>\n<ul>\n" + "".join(
+                f"<li>{self.link(a, self.label(a))}: {e(part)}"
+                f"{' (named back)' if c.names(issue, a) else ''}</li>\n" for a, part in by) + "</ul>\n"
+        measured = c.measured_with(issue)
+        if measured:
+            body += "<p>Measured: fixes that make a failing check of the other issue pass.</p>\n"
+            body += self.measured_rows(measured)
+        return body
 
     def entry(self, issue):
         c = self.c
         entry, run = c.entries[issue], c.run(issue)
-        heading = self.label(issue)
-        body = (f'<p><a href="{e(issue_url(issue))}">SymPy issue {issue}</a> on GitHub. '
-                f'Verdict: <span class="label">{e(entry["triage"]["verdict"])}</span></p>\n'
-                f'<p>{e(entry["triage"]["reason"])}</p>\n')
+        state = c.states.get(issue)
+        body = (f'<h1>{e(self.label(issue))}</h1>\n<p><a href="{e(issue_url(issue))}">SymPy issue {issue}</a> on '
+                f'GitHub{f" ({e(state)})" if state else ""}. Verdict: '
+                f'<span class="label">{e(entry["triage"]["verdict"])}</span></p>\n')
+        body += self.shared_section(issue)
+        triage = entry["triage"]
+        body += f'<h2 id="verdict">Verdict</h2>\n<p>{e(triage["verdict"])}: {e(triage["reason"])}</p>\n'
         checks = c.checks(issue)
         if entry["script"]:
             body += '<h2 id="checks">Checks</h2>\n'
@@ -427,14 +718,9 @@ class Site:
             body += f'<h2 id="report">Report</h2>\n<div class="report">\n{render_markdown(entry["report"])}\n</div>\n'
         if entry["cause"] is not None:
             cause = entry["cause"]
-            body += f'<h2 id="cause">Cause</h2>\n<p>The cause is in: <code>{e(cause["cause_in"])}</code></p>\n'
-            if cause["same_cause_as"]:
-                body += "<p>The model says these issues share the cause (its opinion, not a measurement):</p>\n<ul>\n"
-                for claim in cause["same_cause_as"]:
-                    other = claim["issue"]
-                    mark = " (supported by a measurement)" if c.supported(issue, other) else ""
-                    body += f"<li>{self.link(other, f'issue {other}')}: {e(claim['part'])}{e(mark)}</li>\n"
-                body += "</ul>\n"
+            areas = c.areas(issue)
+            body += (f'<h2 id="cause">Cause</h2>\n<p>The cause is in: <code>{e(cause["cause_in"])}</code>'
+                     + (f'. Area (from the fixes): {e(", ".join(areas))}' if areas else "") + ".</p>\n")
         if entry["fixes"]:
             body += '<h2 id="fixes">Fixes</h2>\n'
             for name, text in entry["fixes"]:
@@ -470,7 +756,8 @@ class Site:
                  e(m["job"]) + ("" if m["run"] == (run or {}).get("id") else " (earlier entry)"),
                  e(m["check"].split("/", 1)[1]), e(m.get("with_fix", "")), outcome(m), e(m.get("detail", ""))]
                 for m in log])
-        self.write(f"{issue}.html", heading, body)
+        self.page(f"{issue}.html", f"{self.label(issue)} - SymPy issue catalogue", self.small_header(),
+                  f'<main class="page wrap">\n{body}</main>\n')
 
 
 def main(argv=None):

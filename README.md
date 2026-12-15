@@ -1,5 +1,7 @@
 # root_cause
 
+**The site: https://tilorc-bot.github.io/root_cause/**
+
 A catalogue of triaged [SymPy](https://github.com/sympy/sympy) issues. Each
 triaged issue gets a verdict. For a confirmed bug the entry also holds a
 script of checks that shows the bug, a report on its cause, and fixes. Two
@@ -192,20 +194,31 @@ Every writer of `measurements.jsonl`, the publisher included, appends with
 against the file as it then is, commit, push; when the push is rejected,
 reset to the remote and start again. It never merges or rebases.
 
-The site is derived from the entries and the two tables when it is built:
+The site is derived from the entries and the two tables when it is built.
 
-- the front page: what this is, the number of entries by verdict, and when
-  the log was last updated;
-- **Now passing on master**: checks that printed BUG when their entry was
-  published and print OK now, by issue; and the `already-fixed` entries;
-- **Fixes that fix other issues**: each fix that makes another entry's check
-  go from BUG to OK, as measured; and the `same_cause_as` claims, marked as
-  the model's opinion and whether a measurement supports them;
-- **All issues**: every entry, by verdict, with its symptom, its failing
-  checks, its fixes and its date;
-- one page per entry: verdict, checks and their status, report, cause, fixes
-  with their diffs and what they make pass, provenance, and the history of
-  its checks in the log.
+- **The list** (the front page): every entry and every issue an entry names
+  as sharing its cause, newest issue first, like an issue tracker. Without
+  `not-a-bug-report` and `missing-feature` entries unless asked for. It can
+  be searched and filtered with qualifiers (`verdict:`, `shares:`, `fix:`,
+  `area:`, `symptom:`, `state:`, `status:`, `names:`, `is:all`, `sort:`;
+  the page lists them), with the query in the address so any view can be
+  shared, and has tabs for common views: shares a cause, fix passes, now
+  passing, judged not a bug, needs a decision. Selecting a row shows the
+  entry beside the list. Without JavaScript it is a plain table.
+- **One page per entry**: the issues it says share its cause and their
+  status (measured, named back, has an entry but not named back, or not
+  triaged), the entries that name it, measured links; then the verdict,
+  checks, report, cause, fixes with their diffs and what they make pass,
+  provenance, and the history of its checks in the log.
+- **Duplicates and shared causes**: the numbers, fixes measured to make
+  another entry's failing check pass, pairs of entries that name each
+  other, and issues named by more than one entry. Claims are never chained
+  into groups, since a named issue may list several unrelated bugs.
+
+The one-line cause is the start of the report's first paragraph; the area
+is the SymPy subpackages the entry's fixes change (not counting tests). The
+page's code is `tools/site/app.js` (tested with `node --test
+tests/app.test.js`) and `tools/site/style.css`.
 
 The tools:
 
@@ -228,9 +241,10 @@ commits and pushes to main, as described above.
     python tools/build_site.py --out DIR [--titles FILE]
     python tools/fetch_titles.py FILE
 
-Builds the site; `--titles` is a JSON object of issue numbers and titles,
-which `fetch_titles.py` gets from the GitHub API (with `GITHUB_TOKEN`). The
-site builds without it.
+Builds the site; `--titles` is a JSON object of issue numbers and their
+titles and states (open or closed), which `fetch_titles.py` gets from the
+GitHub API (with `GITHUB_TOKEN`) for the entries and the issues they name.
+The site builds without it, showing numbers only.
 
 ## Running the tools
 
