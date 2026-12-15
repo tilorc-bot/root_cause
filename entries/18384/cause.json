@@ -1,0 +1,20 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 10006, "part": "the real-variable antiderivative of Abs(sin(x)) in comment 1843359121"},
+    {"issue": 15402, "part": "the integral of Abs(sin(x)) from 0 to 7*pi"},
+    {"issue": 17791, "part": "the integral with upper limit 4 + 2*pi"},
+    {"issue": 20755, "part": "the zero expectations for Abs(cos(U)) and Abs(1/cos(U))"},
+    {"issue": 21387, "part": "the integral of Abs(cos(t))*sin(t) from -pi to pi"},
+    {"issue": 23223, "part": "the unshifted Abs(cos(theta)) integral and antiderivative, the Abs(sin(theta)) integrals to 3*pi and 4*pi, and the full-turn absolute product in comment 2351794126"},
+    {"issue": 25052, "part": "the original Abs(cos(x)) integral from -pi/2 to 0"},
+    {"issue": 25066, "part": "both absolute-value integrals on negative intervals"},
+    {"issue": 26068, "part": "the incorrect splitting of sqrt(Abs(cos(2*x))) on [0, 2*pi] and [-10, 10]"},
+    {"issue": 27050, "part": "the zero result after substituting x = sin(u)"},
+    {"issue": 27379, "part": "both Abs(cos(x)) and sqrt(cos(x)**2) on [-pi/2, 0]"},
+    {"issue": 28400, "part": "the definite integrals with frequencies 2 and 3, including the cosine and partial-interval examples"},
+    {"issue": 29072, "part": "the whole issue"},
+    {"issue": 30319, "part": "example 1, both definite integrals of Abs(sin(n*x))"},
+    {"issue": 31275, "part": "V83, the Piecewise._intervals assertion and both integral examples"}
+  ]
+}
