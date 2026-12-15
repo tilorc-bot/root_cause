@@ -1,10 +1,10 @@
-# Product substitution in fractions (#31794)
+`Mul._eval_subs` substitutes into the numerator and denominator of a fraction, then searches the resulting expression for the same pattern. It can count factors just inserted by the substitution, revisit an already changed denominator during reconstruction, or recursively substitute into a result that is no longer a product. These three paths account for all 17 failing checks in #31794.
 
-On master `3de2294ddc`, SymPy matches against a quotient it has already rebuilt. In 17 failing checks this revisits a replacement. In `held product` neither side has been replaced, but evaluating the quotient creates a match. I use `u = x*y` and `v = x/y` below.
+## Where the second substitution happens
 
-## Where the input changes
+Line numbers refer to SymPy `3de2294ddc`. With one ordinary replacement pair, `Basic.subs` calls `rv._subs(old, new, **kwargs)` once in its loop (`sympy/core/basic.py`, 1262–1267). `Basic._subs` returns `new` for an exact match (1371–1372). Otherwise it calls `self._eval_subs(old, new)` and only falls back to walking the arguments if that returns `None` (1374–1377).
 
-For a single replacement in the default mode, `Basic.subs` calls `rv._subs(old, new, **kwargs)` once (sympy/core/basic.py, lines 1262–1267). An exact match returns `new` immediately in `Basic._subs` (1371–1372). For a larger product and a product pattern, `Mul._eval_subs` in sympy/core/mul.py takes this path (1791–1799).
+In `sympy/core/mul.py`, `Mul._eval_subs` requires a multiplicative pattern (1730–1731). Lines 1791–1799 perform the first substitutions and decide whether to continue matching.
 
 ```python
 rv = None
@@ -18,87 +18,105 @@ if d is not S.One:
         rv = self2
 ```
 
-For a product, `rv` is only a fallback if matching fails. The matcher decomposes the **new** factors (1820–1821), counts extractable copies (1863–1869) and rebuilds the product (1966–1983). These excerpts show how the new factors enter the result.
+For a product, `rv` only saves a fallback result. The matcher takes its factors from the updated `self2` (1820–1821).
 
 ```python
 (c, nc) = breakup(self2)
 (old_c, old_nc) = breakup(old)
-# ...
-if not old_c:
-    cdid = None
-else:
-    # ...
-    cdid = min(rat)
-# ...
-margs = []
+```
+
+For these commutative examples the matcher counts how many copies fit by comparing exponents (1863–1869).
+
+```python
+rat = []
+for (b, old_e) in old_c.items():
+    c_e = c[b]
+    rat.append(ndiv(c_e, old_e))
+    if not rat[-1]:
+        return rv
+cdid = min(rat)
+```
+
+During reconstruction, `do` equals `cdid` here (1961–1962). Lines 1967–1975 consume matched powers and run another substitution on each unmatched base.
+
+```python
 for b in c:
     if b in old_c:
+
+        # calculate the new exponent
+
         e = c[b] - old_c[b]*do
         margs.append(rejoin(b, e))
     else:
         margs.append(rejoin(b.subs(old, new), c[b]))
-if cdid and not ncdid:
+```
+
+Lines 1982–1983 insert the counted copies of the replacement and form the result.
+
+```python
     margs = [Pow(new, cdid)] + margs
 return co_residual*self2.func(*margs)*self2.func(*nc)
 ```
 
-There are two opportunities here to repeat work. A new set of factors can satisfy `old_c` again, and line 1975 recursively substitutes into every unmatched base, including bases already processed inside the denominator. For a non-product, line 1797 directly calls `_subs` on the rebuilt expression.
+## What the traces showed
 
-## Traces and checks
+I ran the unchanged `repro.py` against the clean tree. Of 44 checks, 17 gave wrong results, comprising 14 symbolic calls and three numerical evaluations of those calls. I repeated the symbolic calls with `sys.settrace`, clearing SymPy's cache before each. I recorded exact matches in `Basic._subs`, then `n`, `d`, `self2`, the factor dictionaries, `cdid`, the bases at line 1975 and the return values in `Mul._eval_subs`. Below, `u = x*y` and `v = x/y`.
 
-I ran the 40 checks with `SYMPY_USE_CACHE=no` and a Python line trace of `Mul._eval_subs`, recording `n`, `d`, `self2`, the two factor dictionaries, `cdid`, residual bases and return values. The same 18 checks failed as with caching enabled.
+### Products matched again
 
-### Repeated product matches
+For `(u/z).subs(u, 2*u)`, the numerator matches exactly. At line 1796 the result is already `2*u/z`. The matcher sees `{2: 1, x: 1, y: 1, z: -1}` against `{x: 1, y: 1}`, so `cdid = 1`. At line 1983 the factors are `[2*x*y, 2, 1, 1, 1/z]`. Both the first factor of 2 and the new one survive. The sign case retains a factor of −1 in the same way.
 
-| Checks | Observed transition after line 1795 |
-| --- | --- |
-| `scale numerator`, `scale at ones`, `negate numerator`, `negate at ones` | For `u -> k*u`, `self2` is `k*u/z`. The matcher finds one more `u` and retains `k`, giving `k**2*u/z`. The later numerical evaluations just expose the factors 4 and 1. |
-| `scale squared numerator`, `scale over sum` | The square has `cdid = 2` in both passes, so the coefficient goes from 4 to 16. Over `z+1` it goes from 3 to 9. |
-| `invert denominator`, `scale over integer`, `scale cancelling z` | Each division simplifies to `self2 = u`, respectively from `1/(1/u)`, `2*u/2` and `z*u/z`. The product matcher inserts `new` again. |
-| `replace product leaving one y`, `residual y with replacement x squared` | The first match in `x*y**2` leaves one `y`. Together with the replacement `x` or `x**2` it supplies a fresh `x*y`. The second match gives `x/z` or `x**3/z`. |
-| `scale both sides`, `scale inside sine too` | The numerator doubles again. Line 1975 also revisits `1+2*u` or `sin(2*u)` and changes the inner `2*u` to `4*u`. |
+The following rows cover 11 failures, including the two evaluations at `x = y = z = 1` that give 4 and 1 instead of 2 and −1. The pattern is `u` throughout.
 
-For example, scaling `u/z` gave `c = {2: 1, x: 1, y: 1, z: -1}` and `margs = [2*x*y, 2, 1, 1, 1/z]`. For `u*z`, SymPy has `d = 1` and runs the matcher once. For `u/z` with `simultaneous=True`, the trace showed two dummy factors in place of `u`, so matching failed at line 1858. `Basic.subs` inserts the actual replacement later by `xreplace` (basic.py, 1242–1260).
+| Check group | Input | Replacement | After line 1795 | Returned |
+|---|---|---|---|---|
+| Scaling | `u/z` | `2*u` | `2*u/z` | `4*u/z` |
+| Scaling | `u/2` | `2*u` | `u` | `2*u` |
+| Scaling | `u/z` | `z*u` | `u` | `z*u` |
+| Negation | `u/z` | `-u` | `-u/z` | `u/z` |
+| Reciprocal | `1/u` | `1/u` | `u` | `1/u` |
+| Reciprocal | `z/u` | `1/u` | `z*u` | `z/u` |
+| Extra y | `u*y/z` | `x` | `x*y/z` | `x/z` |
+| Extra y | `u*y**2/z` | `x` | `x*y**2/z` | `x*y/z` |
+| Squared product | `u**2/z` | `2*u` | `4*u**2/z` | `16*u**2/z` |
 
-### Repeated substitution inside a remaining factor
+In **Extra y**, the original numerator contains only one `x`. Its replacement `x` combines with a surviving `y` to supply the second match. The replacement alone contains no `u`. In **Squared product**, the numerator and the enclosing fraction each recorded `cdid = 2`, so each contributed a factor of 4.
 
-In `scale outer and inner quotient`, `self2` is `v/(1+2*v)`. Matching the outer `v` is legitimate because its `x` and `1/y` were separated by `fraction`. The error occurs inside the remaining base `1+2*v` at line 1975, giving `2*v/(1+4*v)`. In `replace quotient leaving inverse y` and `quotient at twos`, the inner `x/y**2` first becomes `x/y`. Revisiting `1+x/y` gives `1+x`, hence `2/3` at the test point.
+### Reconstruction revisits changed denominators
 
-### Rebuilt sums
+In the two **Both sides** failures, each occurrence is replaced twice. The trace for `u/(1 + u)` showed `2*u/(1 + 2*u)` at line 1796. The matcher doubled the numerator again and line 1975 called `.subs` on the unmatched base `1 + 2*u` with exponent −1. Its inner product returned `4*u`. The same sequence changed `sin(2*u)` to `sin(4*u)` in the other denominator. For the passing control `z/(1 + u)`, the top-level match failed and line 1858 returned `rv` before reconstruction.
 
-- In `invert shifted denominator`, division by `1/(1+u)` gives the correct sum `1+u`. Line 1797 substitutes into that sum again, giving `1+1/(1+u)`.
-- In `held product`, the original arguments are `(1/2, x+1)`. Neither `n = x+1` nor `d = 2` changes. Division on line 1795 calls `Mul.flatten` (mul.py, 310–312), which distributes the half. Line 1797 then finds `x/2` in the resulting sum and returns `t+1/2` before the check calls `expand()`. This is the distinction between held and explicitly expanded input described by the maintainer in #31794 and PR #31792.
+The three **Quotient scaling** and **Quotient with extra y** failures involve only the repeated visit to the inner expression. The outer `x/y` spans the two sides of the fraction and still needs its first substitution after line 1795.
 
-```python
-elif global_parameters.distribute and b.is_commutative:
-    newb = Add(*[_keep_coeff(a, bi) for bi in b.args])
-    rv = [newb], [], None
-```
+* For `v/(1 + v)` with `v` replaced by `2*v`, the split gave `n = x` and `d = y*(1 + v)`. The intermediate result was `v/(1 + 2*v)`. The outer match supplied `2*v` while line 1975 changed `1 + 2*v` to `1 + 4*v`.
+* For `v/(1 + v/y)` with `v` replaced by `x`, the inner `x/y**2` first became `x/y`. Line 1975 visited `1 + x/y`, where `Basic._subs` matched `x/y` exactly. This gave `x/(1 + x)` instead of `x/(1 + x/y)`, hence `2/3` instead of 1 at `x = y = 2`.
 
-## Isolating the operations
+### Recursion into a sum
 
-I reran the script with independent, temporary in-memory changes to `Mul._eval_subs`, clearing SymPy's cache between runs.
+For **Reciprocal: shifted product**, replacing the denominator of `1/u` by `1/(u + 1)` gave the sum `u + 1`. Line 1797 called `_subs` on that sum and returned `1 + 1/(u + 1)`. This call never reached the outer product matcher.
 
-- Stopping at line 1799 with the changed product made all 13 checks in the table pass. Five previously passing controls failed, including `outer and inner quotient`, which now gave `v/(1+t)`. This distinguishes the original outer match from a repeated inner one.
-- Suppressing just the call on `b` at line 1975 made the three quotient checks pass. In the two mixed cases the denominators became correct while the numerators remained `4*u`.
-- Taking `self2` as the result at line 1797 changed only the two rebuilt-sum failures to passes.
-- Separately, running the original code under `sympy.core.parameters.distribute(False)` made only `held product` change to a pass. The returned expression equalled the held input.
+## Isolation experiments
+
+I ran the 44 checks in fresh processes with separate, temporary in-memory versions of `Mul._eval_subs` to isolate the second visits.
+
+* Stopping at line 1796 whenever `self2 != self` cleared 14 of the 17 failures. The three quotient checks still failed, now with the original outer `v` untouched. Six passing controls also failed, including the fresh-symbol quotient, which gave `v/(1 + t)`.
+* Using the observed base `b` without the call to `b.subs` at line 1975 cleared exactly the three quotient failures. In the two **Both sides** checks the denominator became correct while the numerator stayed doubled.
+* Suppressing only the recursive call at line 1797 cleared only **Reciprocal: shifted product** among the original failures. The unevaluated half-sum control then failed because evaluation alone had exposed `x/2 + 1/2`.
+
+For all 14 symbolic failures I also used `expr.subs(old, p).xreplace({p: new})` with a fresh `Dummy`. All results agreed with the expected expressions and with `simultaneous=True`. For example, the intermediate forms `p*y/z` and `p/(1 + p/y)` preserve the spare powers of `y`. This separates finding the original occurrences from evaluating the replacement. I did not run the full SymPy suite, establish the earliest affected release, or test arbitrary nested fractions or noncommutative fractional patterns.
 
 ## Related issues
 
-I searched the SymPy issue index and issue bodies and comments for substitution titles, product and quotient arguments to `.subs`, repeated replacements, numerator and denominator handling, unevaluated products, `Mul._eval_subs`, its fraction code and issue references. I found two reports sharing the **held-product** cause. In each, evaluating a rational times a sum during fraction handling changes the available matches. Here distribution creates a match, whereas in the following examples it destroys one.
+I found no other issue with evidence of a second match on the result of a substitution into a fraction. I searched the SymPy issue index and issue bodies and comments for substitution titles, product and quotient arguments to `.subs`, repeated or self-containing replacements, numerator and denominator terminology, `Mul._eval_subs`, the calls on `n`, `d` and `self2`, and references to #5651, #6419, #31792 and #31794.
 
-- **#17225**. I ran `factor_terms(7*(x+y)/z).subs((x+y)/z, t)`. The input arguments were `(7, 1/z, x+y)`. The trace reached the same `Mul.flatten` line 311 while building the numerator at line 1792, via `fraction` in sympy/simplify/radsimp.py:1145 (`return Mul(*numer, evaluate=not exact), Mul(*denom, evaluate=not exact)`). The matcher saw `7*x+7*y` in place of `x+y` and returned `(7*x+7*y)/z` at line 1858. With distribution disabled it returned `7*t`. The report's symbolic coefficient control gave `t**2` normally.
-- **#13106, comments on example 2**. I ran `.subs((x+1)/y, t)` on both `Mul(2, x+1, 1/y, evaluate=False)` and `factor_terms(2*(x+1)/y)`. The same numerator construction distributed 2, giving `(2*x+2)/y` instead of `2*t`. Disabling distribution during substitution gave `2*t` for both. Bypassing the fraction branch in memory also restored both matches and the one in #17225. I excluded the original examples in #13106 because their sums were already expanded before substitution. Disabling distribution after construction left example 2 unchanged.
+The closest candidates were **#17225** and **#13106 (example 2)**. I tested `factor_terms(7*(x + y)/z).subs((x + y)/z, t)` and the expanded, factored and held forms of `2*(x + 1)/y` with pattern `(x + 1)/y`. Neither side changed through substitution. In #17225, `fraction` itself produced `7*x + 7*y`, hiding the factor `x + y` before the first match. The held and factored forms in #13106 behaved similarly, and the plain input was already expanded. In a diagnostic run with `fraction(self, exact=True)`, the factored inputs gave `7*t` and `2*t` while the scaling, spare-`y` and quotient-scaling errors here persisted. Conversely, recombining `n/d` without either side substitution left the missed matches intact and cleared those three errors here. I excluded both issues because expansion alone explains their failures.
 
-I found no other issue demonstrating the repeated replacement itself. I excluded the following close candidates.
+### Other candidates ruled out
 
-- **#5651** concerns a missed denominator match. I got `1/2` for `(1/u).subs(u, 2)`. Bypassing the fraction branch lost the denominator match in the analogous symbol control.
-- **#6419** lost `a/b` when `as_numer_denom()` cleared nested denominators. Commit `735647f3796` records the switch to `fraction`. I verified that `as_numer_denom()` gives `(b*(x+y), a+b*y)` for `(x+y)/(y+a/b)`. Today's `fraction` preserves `a/b` and substitution gave `(x+y)/(y+t)`. No distribution of a rational over a sum or repeated substitution was involved.
-- **#31761** also uses line 1975. I traced `(x*y*sqrt(z**2)).subs(x*y, 1)` with `d = 1`. The residual base `z**2` with exponent `1/2` rejoins as `z`, independently of the fraction branch.
-- **#1451 and #6441** report a coefficient counting error. `(4*x**2).subs(2*x, y)` now gives `y**2` with `d = 1`. **#19422** also has `d = 1` and fails to match the signed float coefficient. **#11230** has nested unevaluated products with no denominator, so the matcher never sees the flattened factors.
-- **#5138 and #5159** describe recursion in older product code. The former's self-containing noncommutative example has denominator 1 and terminated here. The latter's traceback recurses on a residual product with a power pattern. **#6559** shows the fraction line in a traceback, but fails inside `ndiv` during numerator processing, before rebuilding the quotient.
-- **#12576** explicitly applies the same rules twice and concerns a noncommutative power (`(A**3).subs(A**2, -1)` now gives `-A`). **#17135** and **#19078** concern successive rules and their order. **#28905** starts with an expanded sum and targets a sum and a square root.
-- **#31792 and #31798** are pull requests. I used the discussion for context and excluded them from the issue list.
+* **#5651** and **#6419** reported missed denominator matches. On master I traced `(1/u).subs(u, 2)` to `1/2` and `((x + y)/(y + a/b)).subs(a/b, t)` to `(x + y)/(y + t)`. Neither result supplied a second match. Commit `126f7634c7` added the numerator call and the recursion at line 1797 during work on #5651. Commit `735647f379` changed the split for #6419.
+* **#31761** also reaches line 1975. I reproduced `(u*sqrt(z**2)).subs(u, 1) == z`. With denominator 1 it skipped line 1795. The trace showed base `z**2` and exponent `1/2` reconstructed as `z`, with no repeated match.
+* **#1451** and **#6441** concern coefficient extraction in `4*x**2`. My trace of substitution of `y` for `2*x` gave `cdid = 2` and `y**2` in one pass. **#6361** and **#6421** concern how the matcher decomposed `I` and signs. **#6559** includes line 1795's equivalent in a traceback, but fails inside the first traversal when `ndiv` accesses `.q` on infinity.
+* **#5138** and **#31275 (V67)** mention a replacement containing its own noncommutative pattern. I traced `((1 + A*B)*A*B).subs(A*B, x*A*B)` to `x*(1 + x*A*B)*A*B` without entering the fraction branch. The former describes historical recursion and the latter a weak assertion. **#5159** reports recursion on a power pattern in an older product routine. **#12576** applies a sequence twice explicitly and isolates a noncommutative power substitution.
+* **#6257**, **#17135**, **#19078** and **#19326** concern interactions between different replacements. **#17627** explicitly assigns two symbols the same value, cancelling opposite terms. **#17735** uses successive symbol-to-number substitutions. Symbol patterns bypass this product logic at line 1730.
 
-I did not search mpmath or the separate discussion archive, follow external links, or run historical releases, proposed patches or the full SymPy suite. The text search can miss indirect uses of substitution, especially patterns built in variables. I did not establish how far the failure extends to noncommutative products or bound variables.
+I screened the mirrored text and ran the selected examples above. I did not inspect every search hit manually, reproduce the historical environments of the rejected issues, search external links, or search pull requests, discussions or the mpmath tracker. Searches for literal calls can miss patterns assembled in variables or substitutions internal to other algorithms.

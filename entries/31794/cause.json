@@ -1,13 +1,4 @@
 {
   "cause_in": "sympy",
-  "same_cause_as": [
-    {
-      "issue": 13106,
-      "part": "Example 2 with the explicitly unevaluated or factor_terms form of the input in the comments"
-    },
-    {
-      "issue": 17225,
-      "part": "The failed substitution of (x+y)/z in factor_terms(7*(x+y)/z)"
-    }
-  ]
+  "same_cause_as": []
 }

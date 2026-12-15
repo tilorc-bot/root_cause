@@ -1,4 +1,4 @@
 {
   "verdict": "confirmed",
-  "reason": "On master with u = x*y, (u/z).subs(u, 2*u) gives 4*x*y/z, (1/u).subs(u, 1/u) stays 1/(x*y), and (x*y**2/z).subs(u, x) gives x/z. The maintainer clarified in #31794 and PR #31792 that a single substitution acts once on each original match. Writing the inputs as t/z, 1/t and t*y/z with t standing for u, then inserting the respective replacements for t, gives 2*x*y/z, x*y and x*y/z."
+  "reason": "On master with u = x*y, (u/z).subs(u, 2*u) gives 4*u/z, (u/z).subs(u, -u) gives u/z and (1/u).subs(u, 1/u) gives 1/u. Each input contains one original occurrence of u, so replacing a fresh t in t/z or 1/t once gives 2*u/z, -u/z and u respectively, consistent with the maintainer's guidance in #31794. Replacing u by x in u*y/z also gives x/z instead of x*y/z, and replacing v = x/y by x in v/(1 + v/y) gives x/(1 + x) instead of x/(1 + x/y), losing the extra factor of y in each case."
 }
