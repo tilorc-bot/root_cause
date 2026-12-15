@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "UGate documents a unitary matrix as input. On master, applying a two-qubit UGate with qapply gave |01> → I*|10> and |10> → |01> while leaving |00> and |11> fixed, exactly as specified by the matrix columns. Issue #31710 requests a new interface that validates sparse permutations with phases, fixes unspecified states and lets qapply act without constructing a matrix until one is requested."
+}
