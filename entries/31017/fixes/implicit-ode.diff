@@ -1,0 +1,66 @@
+Keep high-degree logarithmic first integrals implicit
+
+Avoid expanding cubic and quartic radicals when simplifying logarithmic
+first integrals. In checkodesol, try implicit differentiation in place
+of generating those radicals. Simple and quadratic inversions still
+use solve. This does not change the general polynomial root machinery.
+
+diff --git a/sympy/solvers/ode/ode.py b/sympy/solvers/ode/ode.py
+--- a/sympy/solvers/ode/ode.py
++++ b/sympy/solvers/ode/ode.py
+@@ -1728,7 +1728,12 @@
+         # The solution is not solved, so try to solve it
+         try:
+             floats = any(i.is_Float for i in eq.atoms(Number))
+-            eqsol = solve(eq, func, force=True, rational=False if floats else None)
++            # Radical solutions of high-degree logarithmic first
++            # integrals can dwarf the implicit relation, especially
++            # when comparing different branches for redundancy.
++            explicit = not (eq.lhs.has(log) and eq.rhs.has(log))
++            eqsol = solve(eq, func, force=True, cubics=explicit,
++                          incomplete=explicit, rational=False if floats else None)
+             if not eqsol:
+                 raise NotImplementedError
+         except (NotImplementedError, PolynomialError):
+diff --git a/sympy/solvers/ode/subscheck.py b/sympy/solvers/ode/subscheck.py
+--- a/sympy/solvers/ode/subscheck.py
++++ b/sympy/solvers/ode/subscheck.py
+@@ -6,7 +6,7 @@
+ from sympy.core.sympify import sympify
+ 
+ from sympy.logic.boolalg import BooleanAtom
+-from sympy.functions import exp
++from sympy.functions import exp, log
+ from sympy.series import Order
+ from sympy.simplify.simplify import simplify, posify, besselsimp
+ from sympy.simplify.trigsimp import trigsimp
+@@ -141,7 +141,14 @@
+         order = ode_order(ode, func)
+     solved = sol.lhs == func and not sol.rhs.has(func)
+     if solve_for_func and not solved:
+-        rhs = solve(sol, func)
++        # Avoid introducing cubic or quartic radicals just to
++        # differentiate them. The implicit check below works directly
++        # with the original relation when inversion is expensive.
++        explicit = not (sol.lhs.has(log) and sol.rhs.has(log))
++        try:
++            rhs = solve(sol, func, cubics=explicit, incomplete=explicit)
++        except NotImplementedError:
++            rhs = []
+         if rhs:
+             eqs = [Eq(func, t) for t in rhs]
+             if len(rhs) == 1:
+diff --git a/sympy/solvers/ode/tests/test_ode.py b/sympy/solvers/ode/tests/test_ode.py
+--- a/sympy/solvers/ode/tests/test_ode.py
++++ b/sympy/solvers/ode/tests/test_ode.py
+@@ -1199,3 +1199,10 @@
+ 
+     ode = Eq(Derivative(f(x), x), f(x)*(1 - f(x)))
+     assert dsolve(ode, f(x), ics={f(0): 0}) == Eq(f(x), 0)
++
++
++def test_homogeneous_cubic_first_integral():
++    y = f(x)
++    eq = y.diff(x) - (2*x**3*y - y**4)/(x**4 - 2*x*y**3)
++    sol = dsolve(eq, y, hint='1st_homogeneous_coeff_subs_dep_div_indep')
++    assert checkodesol(eq, sol, y) == (True, 0)

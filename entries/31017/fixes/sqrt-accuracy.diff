@@ -1,0 +1,51 @@
+Carry radicand accuracy through real square roots in evalf
+
+Cancellation can leave an approximation with no reliable bits.
+Do not promote such a residual to full precision on the real or
+imaginary axis. This does not change general complex powers.
+
+diff --git a/sympy/core/evalf.py b/sympy/core/evalf.py
+--- a/sympy/core/evalf.py
++++ b/sympy/core/evalf.py
+@@ -866,11 +866,13 @@
+     # Pure square root
+     if exp is S.Half:
+         xre, xim, re_acc, im_acc = result
++        # A square root cannot restore precision lost to cancellation.
++        acc = min(prec, re_acc) if re_acc is not None else prec
+         if (xim and xre and mpf_lt(xre, fzero)
+                 and im_acc is not None and im_acc < 2):
+             if base.as_real_imag()[1].is_zero:
+                 # ^ or base.expand(complex=True).as_real_imag()[1].is_zero?
+-                return None, mpf_sqrt(mpf_neg(xre), prec), None, prec
++                return None, mpf_sqrt(mpf_neg(xre), prec), None, acc
+         # General complex square root
+         if xim:
+             re, im = mpc_sqrt((xre or fzero, xim), prec)
+@@ -879,9 +881,9 @@
+             return None, None, None, None
+         # Square root of a negative real number
+         if mpf_lt(xre, fzero):
+-            return None, mpf_sqrt(mpf_neg(xre), prec), None, prec
++            return None, mpf_sqrt(mpf_neg(xre), prec), None, acc
+         # Positive square root
+-        return mpf_sqrt(xre, prec), None, prec, None
++        return mpf_sqrt(xre, prec), None, acc, None
+ 
+     # We first evaluate the exponent to find its magnitude
+     # This determines the working precision that must be used
+diff --git a/sympy/core/tests/test_evalf.py b/sympy/core/tests/test_evalf.py
+--- a/sympy/core/tests/test_evalf.py
++++ b/sympy/core/tests/test_evalf.py
+@@ -909,3 +909,11 @@
+     z = sqrt(3 + 2*sqrt(2)) - 1 - sqrt(2)
+     assert exp(I*z).evalf() == 1.0
+     assert (2**(I*z)).evalf() == 1.0
++
++
++def test_sqrt_accuracy_after_cancellation():
++    a = sqrt(5 + 2*sqrt(6)) - sqrt(3) - sqrt(2)
++    for radicand in (a, -a):
++        value = sqrt(radicand).evalf(2)
++        assert all(part == 0 or part._prec == 1 for part in value.as_real_imag())
++        assert (sqrt(radicand) - 2).is_positive is not True
