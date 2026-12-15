@@ -1,0 +1,17 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 30114,
+      "part": "All ten examples share the unchecked inverse application in _invert_real with the sum of logs equal to 2*pi*I."
+    },
+    {
+      "issue": 31017,
+      "part": "W8, the extra root -1 for log(x) + log(x - 1) - log(2) over the reals"
+    },
+    {
+      "issue": 31275,
+      "part": "V271 and V272, the two test_logarithmic assertions for a sum of logs and a symbolic power"
+    }
+  ]
+}
