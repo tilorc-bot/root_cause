@@ -23,7 +23,8 @@ const ROWS = [
     names: [[10, "x", []]], named_by: [[10, "add", "duplicate"]], linked: [10], claim: "duplicate", samefix: "yes",
     repro: "yes", state: "closed", time: "20261215-100000", comments: 1, prs: 0, labels: [["core.subs", "0000ff"]] }),
   row(30, { verdict: "already-fixed", repro: "no-longer", time: "20261215-110000" }),
-  row(40, { verdict: "user-error", checks: null, failing: null, status: null }),
+  row(40, { verdict: "user-error", checks: null, failing: null, status: null, gist: "passes a list <b>where…",
+    cites: [[21634, "pull"], [123, null], [456, "issue"]] }),
   row(50, { verdict: "not-a-bug-report", checks: null, failing: null, status: null, title: "please add a feature" }),
   row(60, { verdict: "missing-feature", checks: null, failing: null, status: null }),
   row(70, { verdict: "unclear", checks: null, failing: null, status: null }),
@@ -70,6 +71,10 @@ test("each qualifier", () => {
   assert.deepEqual(ns("tests:passing"), [30]);
   assert.deepEqual(ns("links:10"), [99, 20]);
   assert.deepEqual(ns("links:99"), [10]);
+  assert.deepEqual(ns("cites:21634"), [40]);
+  assert.deepEqual(ns("cites:456"), [40]);
+  assert.deepEqual(ns("cites:40"), []);
+  assert.deepEqual(ns("21634"), [40]);  // the cited numbers count for free text too
 });
 
 test("old qualifier names still work", () => {
@@ -184,7 +189,9 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
   assert.match(html, /<span class="lbl tracker" style="background:#e11d21;[^"]*" title="Label on the SymPy issue"><svg class="tag"[^]*?<\/svg>Wrong Result<\/span>/);
   assert.doesNotMatch(html, /confirmed/);  // a confirmed bug has a mark, not a chip
   assert.match(html, /<div class="l2">.*opened 1d ago.*integrals, core.*wrong result<\/div>/);
-  assert.match(html, /<span class="col pass" title="fix: [^"]*" aria-label="fix: [^"]*">3\/3<small>fix<\/small><\/span>/);
+  assert.match(html, /<span class="col pass" title="Codex&#39;s fix makes 3 of this issue&#39;s 3 failing tests pass" aria-label="Codex&#39;s fix makes 3 of this issue&#39;s 3 failing tests pass">3\/3<small>tests fixed<\/small><\/span>/);
+  assert.match(app.rowHTML(Object.assign({}, ROWS[0], { fixes: 3, fix: "partial", fix_score: [2, 3] }), [], now, null),
+    /<span class="col" title="Codex&#39;s best fix makes 2 of this issue&#39;s 3 failing tests pass"[^>]*>2\/3<small>tests fixed<\/small>/);
   // Every count has its slot, empty or not, so that positions do not shift; the number sits outside the title.
   assert.equal((html.match(/class="col/g) || []).length, 4);
   assert.match(html, /<span class="col empty" aria-hidden="true"><\/span>/);
@@ -195,12 +202,20 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
   // "Compared, none found" is no chip at all.
   assert.doesNotMatch(app.rowHTML(ROWS[7], [], now, null), /lbl measured/);
   const fixed = app.rowHTML(ROWS[2], [], now, null);
-  // No longer reproducing is a chip, first on the title line; the mark slot stays empty.
-  assert.match(fixed, /<span class="chips"><span class="lbl nolonger"[^>]*>no longer reproduces<\/span>/);
-  assert.match(fixed, /<span class="marks"><svg class="sticon open"[^]*?<\/svg><span class="mark"><\/span><\/span>/);
-  assert.match(app.paneBarHTML(ROWS[2]), /Issue 30 <span class="lbl nolonger"[^>]*>no longer reproduces<\/span>/);
-  assert.doesNotMatch(app.paneBarHTML(ROWS[0]), /nolonger/);
-  assert.doesNotMatch(app.rowHTML(ROWS[0], [], now, null), /nolonger/);
+  // No longer reproducing is an X in the check's slot, with the same size and stroke; in the pane's bar, with words.
+  const x = /<svg class="mark gone" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="No longer reproduces on SymPy master"><title>No longer reproduces on SymPy master<\/title><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"\/><\/svg>/;
+  assert.match(fixed, new RegExp(`<span class="marks"><svg class="sticon open"[^]*?</svg>${x.source}</span>`));
+  assert.match(html, /<svg class="mark repro" viewBox="0 0 16 16" width="16" height="16"[^>]*>.*stroke-width="2"/);
+  assert.match(fixed, /<span class="chips"><\/span>/);
+  assert.match(app.paneBarHTML(ROWS[2]), new RegExp(`Issue 30 <span class="gone">${x.source} no longer reproduces on SymPy master</span></span>`));
+  assert.doesNotMatch(app.paneBarHTML(ROWS[0]), /gone/);
+  assert.doesNotMatch(app.rowHTML(ROWS[0], [], now, null), /gone/);
+  // A row without tests: the start of the reason and what it cites, on the second line; escaped, links from numbers.
+  const why = app.rowHTML(ROWS[3], ["list"], now, null);
+  assert.match(why, /<div class="l2"><a href="https:\/\/github.com\/sympy\/sympy\/issues\/40">40<\/a><span class="sep">·<\/span><span class="gist">passes a <mark>list<\/mark> &lt;b&gt;where…<\/span><span class="sep">·<\/span><span class="cites">cites issue <a href="https:\/\/github.com\/sympy\/sympy\/issues\/123">123<\/a>, <a href="https:\/\/github.com\/sympy\/sympy\/issues\/456">456<\/a> and pull request <a href="https:\/\/github.com\/sympy\/sympy\/pull\/21634">21634<\/a><\/span><\/div>/);
+  assert.equal(app.citesHTML([[5, "pull"]]), 'pull request <a href="https://github.com/sympy/sympy/pull/5">5</a>');
+  assert.equal(app.citesHTML([["1\"><b>", null]]), 'issue <a href="https://github.com/sympy/sympy/issues/NaN">NaN</a>');
+  assert.doesNotMatch(app.rowHTML(ROWS[0], [], now, null), /gist|cites/);
   assert.doesNotMatch(fixed, /class="lbl verdict"/);
   assert.match(app.rowHTML(ROWS[3], [], now, null), /<span class="lbl verdict">usage error<\/span>/);
   const ghost = app.rowHTML(ROWS[9], [], now, null);
@@ -318,9 +333,10 @@ test("a fix row", () => {
   assert.match(html, /shares files with fixes for 31761/);
   assert.match(html, /3 files in core, simplify/);
   assert.match(html, /\+93 −30<small>lines<\/small>/);
-  assert.match(html, /<span class="col pass"[^>]*>18\/18<small>own tests<\/small>/);
+  assert.match(html, /<span class="col pass"[^>]*>18\/18<small>tests fixed<\/small>/);
+  assert.match(html, /title="Codex&#39;s fix makes 18 of its issue&#39;s 18 failing tests pass"/);
   const pending = app.fixRowHTML(FIXROWS[4], [], null, null);
-  assert.match(pending, /…<small>own tests<\/small>/);
+  assert.match(pending, /…<small>tests fixed<\/small>/);
   assert.match(pending, /sympy\/sets\/sets.py/);
   const hostile = app.fixRowHTML(fix("1/x.diff", { line: "<script>x</script>", files: ['a/<img src=x>.py'] }), [], null, null);
   assert.doesNotMatch(hostile, /<script>|<img/);

@@ -34,10 +34,10 @@ else shown as plain text.
 
 import argparse
 import json
-import urllib.parse
 import re
 import shutil
 import sys
+import urllib.parse
 from html import escape
 from pathlib import Path
 
@@ -66,20 +66,24 @@ ICONS = {
     "yes": '<svg class="icon repro" viewBox="0 0 16 16" width="16" height="16" role="img" '
            'aria-label="Reproduces on SymPy master"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" '
            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "no-longer": '<svg class="icon gone" viewBox="0 0 16 16" width="16" height="16" role="img" '
+                 'aria-label="No longer reproduces on SymPy master"><title>No longer reproduces on SymPy master'
+                 '</title><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" '
+                 'stroke-linecap="round"/></svg>',
 }
-NO_LONGER = ('<span class="lbl nolonger" title="Every test written for this issue now passes on SymPy master">'
-             "no longer reproduces</span>")
-NO_LONGER_HELP = ("no longer reproduces (green outlined chip): every test written for this issue now passes on SymPy "
-                  "master; it failed when the issue was analysed, or on the version it was reported for.")
+# Next to the title of an issue page (and in the detail pane's bar), where there is room for words.
+GONE_NOTE = f'<span class="gone">{ICONS["no-longer"]} no longer reproduces on SymPy master</span>'
+NO_LONGER_HELP = ("no longer reproduces (an X in place of the check): every test written for this issue now passes "
+                  "on SymPy master; it failed when the issue was analysed, or on the version it was reported for.")
 FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + urllib.parse.quote(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3" '
     'fill="none" stroke="#0969da" stroke-width="1.6"/><path d="M4.5 8.5l2.4 2.4L11.5 5.6" fill="none" '
-    'stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>', safe=" =:/\"") + '">')
+    'stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>', safe="") + '">')
 TAG_ICON = ('<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 '
             '8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
             '<circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>')
 LEGEND = (f'{ICONS["open"]} open {ICONS["closed"]} closed {ICONS["yes"]} reproduces on SymPy master '
-          f'{NO_LONGER} its tests pass now <span class="lbl claim">outlined</span> Codex\'s judgement '
+          f'{ICONS["no-longer"]} no longer reproduces <span class="lbl claim">outlined</span> Codex\'s judgement '
           '<span class="lbl measured">same fix</span> measured by running the tests '
           f'<span class="lbl tracker">{TAG_ICON}label</span> a label on the SymPy issue')
 CLAIM_TEXT = {"duplicate": "Likely duplicate", "same-cause": "Same or related root cause"}
@@ -204,8 +208,30 @@ def mentions(text, issue):
 
 def example_of(name):
     """The example a test belongs to: the part of its name before the first colon ("example 4: pole inside erf"
-    and "example 4:pole" belong to "example 4"); None for a name without one."""
+    and "example 4:pole" belong to "example 4"); None for a name without one, or a control without one."""
+    control = CONTROL.match(name)
+    if control and not control["ex"]:
+        return None
     return (name.split(":", 1)[0].strip() or None) if ":" in name else None
+
+
+# A control: a test Codex added that should pass, named "control: ..." or "example 4: control, ...".
+CONTROL = re.compile(r"(?:(?P<ex>[^:]*):\s*)?control(?=[:,\s])[:,]?\s*", re.I)
+
+
+def control_name(name):
+    """For a test named as a control, its name without the word and its separator ("control: x" gives "x",
+    "example 4: control, x" gives "example 4: x"); None for any other test."""
+    m = CONTROL.match(name)
+    if not m:
+        return None
+    rest = name[m.end():]
+    return f'{m["ex"].strip()}: {rest}' if m["ex"] else rest
+
+
+TESTS_NOTE = ("Tests that fail show the bug. Tests that pass are usually controls that Codex added itself, nearby "
+              "inputs that work, to show where the problem stops; a passing test does not by itself mean the issue "
+              "was wrong.")
 
 
 def natural(text):
@@ -250,12 +276,50 @@ def fix_description(text):
     return ""
 
 
-def shorten(text, limit=200):
+def shorten(text, limit=200, more="..."):
     """Text on one line, cut at about `limit` characters on a word boundary."""
     text = " ".join(text.split())
     if len(text) <= limit:
         return text
-    return text[:limit - 3].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+    return text[:limit - len(more)].rsplit(" ", 1)[0].rstrip(",;:") + more
+
+
+# An issue or pull request cited in text: "#N", "issue N", "PR #N", "pull request N" (and plurals).
+CITE = re.compile(r"\b(?P<kw>PRs?|pull requests?|issues?)\s+#?(?P<a>\d+)\b|(?<![\w&])#(?P<b>\d+)\b", re.I)
+
+
+def citations(text, own, largest):
+    """The issues and pull requests a text cites: [(n, kind, start, end)] with kind "pull", "issue", or None
+    for a bare #N. Only numbers from 1 to `largest`, and not the issue's own number."""
+    found = []
+    for m in CITE.finditer(text):
+        digits = m["a"] or m["b"]
+        if len(digits) > 7 or not 1 <= int(digits) <= largest or int(digits) == own:
+            continue
+        word = (m["kw"] or "").lower()
+        found.append((int(digits), "pull" if word.startswith("p") else "issue" if word else None, m.start(), m.end()))
+    return found
+
+
+def cited(text, own, largest):
+    """[[n, kind], ...]: each number once, in order, with the first kind the text names for it."""
+    kinds = {}
+    for n, kind, _, _ in citations(text, own, largest):
+        kinds[n] = kinds.get(n) or kind
+    return [[n, kind] for n, kind in kinds.items()]
+
+
+def cite_url(n, kind):
+    return f"https://github.com/sympy/sympy/{'pull' if kind == 'pull' else 'issues'}/{n}"
+
+
+def cite_html(text, own, largest):
+    """The text, escaped, with each citation a link to SymPy's tracker built from the parsed number."""
+    out, at = [], 0
+    for n, kind, start, end in citations(text, own, largest):
+        out += [e(text[at:start]), f'<a href="{cite_url(n, kind)}">{e(text[start:end])}</a>']
+        at = end
+    return "".join(out) + e(text[at:])
 
 
 def first_paragraph(text):
@@ -588,18 +652,26 @@ class Catalogue:
         if issue not in self.entries:
             return dict(row, entry=False, verdict=None, reason="", cause="", area=[], symptom=[], failing=None,
                         checks=None, status=None, fix=None, fix_text="", fix_score=None, date=None, time=None,
-                        checknames=[])
+                        checknames=[], gist="", cites=[], fixes=0)
         checks = self.checks(issue)
         failing = self.failing(issue)
         run = self.run(issue)
-        return dict(row, entry=True, verdict=self.verdict(issue), reason=self.entries[issue]["triage"]["reason"],
+        reason = self.entries[issue]["triage"]["reason"]
+        return dict(row, entry=True, verdict=self.verdict(issue), reason=reason,
                     cause=self.one_line(issue), area=self.areas(issue),
                     symptom=[k for k in KINDS if k in {m["kind"] for m in failing}],
                     failing=len(failing) if checks else None, checks=len(checks) or None,
                     status=("failing" if failing else "passing") if checks else None,
                     fix=self.fix_state(issue), fix_text=self.fix_text(issue), fix_score=self.fix_score(issue),
                     date=run["date"] if run else None, time=run["id"].split("-", 1)[1] if run else None,
-                    checknames=[c.split("/", 1)[1] for c in checks])
+                    checknames=[c.split("/", 1)[1] for c in checks],
+                    # Without tests, the row says why the issue is worth reading: the start of the reason.
+                    gist="" if checks or self.entries[issue]["script"] else shorten(reason, 160, "\u2026"),
+                    cites=cited(reason, issue, self.largest()), fixes=len(self.entries[issue]["fixes"]))
+
+    def largest(self):
+        """The largest issue number the catalogue knows: citations of larger numbers are not links."""
+        return max([*self.entries, *self.titles, *self.named_by, *self.tracker], default=0)
 
     def reproduces(self, issue):
         """From the latest results, for any issue with tests: "yes" when a test fails on SymPy master now,
@@ -1097,6 +1169,9 @@ class Site:
              "failing tests pass, or all failing tests of one of its examples (yes); some of them (part); or none "
              "was found after comparing (no)"),
             ("links:31287", "issues linked with issue 31287, by Codex or by a fix"),
+            ("cites:21634", "issues whose assessment cites issue or pull request 21634"),
+            ("columns", "on the right of each row: linked issues; tests fixed (4/4: Codex's fix makes 4 of the "
+             "issue's 4 failing tests pass); linked pull requests; comments"),
             ("fix:passes|partial|nothing|none", "the issue's own fix makes every failing test pass, some, none of "
              "them; or there is no fix"),
             ("tests:failing|passing", "the issue's tests on SymPy master now"),
@@ -1129,9 +1204,10 @@ class Site:
                         {"yes": "yes", "no-longer": "no longer"}.get(r["repro"], ""),
                         day(r["created"][:10]) if r["created"] else "", e(", ".join(name for name, _ in r["labels"])),
                         e(r["state"] or ""), e(VERDICT_TEXT.get(r["verdict"], "")), e("; ".join(chips)),
-                        e(r["fix_text"]), r["prs"] or "", e(r["cause"])])
+                        f"{s[0]} of {s[1]}" if (s := r["fix_score"]) else e(r["fix_text"].removeprefix("fix: ")),
+                        r["prs"] or "", e(r["cause"])])
         return table(["Issue", "Title", "Reproduces", "Opened", "Labels", "State", "Assessment",
-                      "Duplicates and related", "Fix", "PRs", "Root cause"], out, num=(9,))
+                      "Duplicates and related", "Tests fixed", "PRs", "Root cause"], out, num=(9,))
 
     def claim_rows(self, kind):
         """The pairs whose stronger link has this kind: one row per direction Codex linked, in that direction's
@@ -1282,9 +1358,27 @@ class Site:
     def tests_table(self, issue):
         """The issue's tests and their latest results; grouped per example when the test names have one."""
         checks = self.c.checks(issue)
+        # Tests named as controls (in newer analyses) are tagged; then a test that is not one and passed from its
+        # first result is something the issue reports as wrong that worked.
+        marked = any(control_name(name.split("/", 1)[1]) is not None for name in checks)
+        claimed = [name for name, lines in checks.items() if marked and control_name(name.split("/", 1)[1]) is None
+                   and lines[0]["result"] == "ok" and lines[-1]["result"] == "ok"]
+
+        def label(name, lines):
+            test, last = name.split("/", 1)[1], lines[-1]
+            if not marked:
+                return e(test), outcome(last)
+            if control_name(test) is not None:
+                return e(control_name(test)), outcome(last) + ' <span class="ctag">control</span>'
+            if name in claimed:
+                return e(test), outcome(last) + ' <span class="ctag warn">claimed in the issue, did not fail</span>'
+            if last["result"] == "ok":
+                return e(test), '<span class="ok">passes now</span>'
+            return e(test), outcome(last)
 
         def row(name, lines):
-            return (f"<tr><td>{e(name.split('/', 1)[1])}</td><td>{outcome(lines[-1])}</td>"
+            test, result = label(name, lines)
+            return (f"<tr><td>{test}</td><td>{result}</td>"
                     f"<td>{e(lines[-1].get('detail', ''))}</td><td>{commit_link(lines[-1]['commit'])}</td>"
                     f"<td>{day(lines[-1]['date'])}</td></tr>\n")
 
@@ -1303,7 +1397,12 @@ class Site:
                 body += (f'<tr class="group"><th colspan="5">{e(example)}: {failing} of {len(tests)} '
                          f"{'test fails' if len(tests) == 1 else 'tests fail'}</th></tr>\n")
                 body += "".join(row(name, lines) for name, lines in tests)
-        return f'<div class="table"><table>\n{head}<tbody>\n{body}</tbody></table></div>\n'
+        note = f"<p>{e(TESTS_NOTE)}</p>\n" if any(lines[-1]["result"] == "ok" for lines in checks.values()) else ""
+        if claimed:
+            n = len(claimed)
+            note += (f"<p>{n} thing{'s' if n != 1 else ''} the issue reports as wrong worked when it was analysed: "
+                     "see the tests marked below and Codex's reason.</p>\n")
+        return f'{note}<div class="table"><table>\n{head}<tbody>\n{body}</tbody></table></div>\n'
 
     def fix_summary(self, r):
         """A fix in a few words: files, size and what it makes pass of its own issue's tests."""
@@ -1320,13 +1419,13 @@ class Site:
         entry, run = c.entries[issue], c.run(issue)
         state = c.states.get(issue)
         verdict = entry["triage"]["verdict"]
-        mark = f"{NO_LONGER} " if c.reproduces(issue) == "no-longer" else ""
-        body = (f'<h1>{e(self.label(issue))}</h1>\n<p>{mark}<a href="{e(issue_url(issue))}">SymPy issue {issue}</a> on '
+        gone = f" {GONE_NOTE}" if c.reproduces(issue) == "no-longer" else ""
+        body = (f'<h1>{e(self.label(issue))}{gone}</h1>\n<p><a href="{e(issue_url(issue))}">SymPy issue {issue}</a> on '
                 f'GitHub{f" ({e(state)})" if state else ""}. Assessment: '
                 f'<span class="label">{e(VERDICT_TEXT[verdict])}</span></p>\n')
         body += self.shared_section(issue)
         body += (f'<h2 id="assessment">Assessment</h2>\n<p>{e(VERDICT_TEXT[verdict].capitalize())}, Codex '
-                 f'judged: {e(entry["triage"]["reason"])}</p>\n')
+                 f'judged: {cite_html(entry["triage"]["reason"], issue, c.largest())}</p>\n')
         checks = c.checks(issue)
         if entry["script"]:
             body += '<h2 id="tests">Tests</h2>\n' + (self.tests_table(issue) if checks else "<p>Results pending.</p>\n")

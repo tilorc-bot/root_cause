@@ -5,6 +5,7 @@
   --code: #f6f8fa; --mark: #fff8c5; --btn: #f6f8fa; --btn-hover: #eff2f5;
   --ok: #1a7f37; --bug: #d1242f; --ok-bg: #dafbe1; --bug-bg: #ffebe9; --warn-bg: #fff8c5; --warn: #9a6700;
   --done: #8250df; --done-bg: #fbefff; --neutral-bg: #818b981f;
+  --mark-gone: var(--ink); /* the X of "no longer reproduces" */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -108,6 +109,10 @@ details.menu.on > summary { color: var(--ink); }
 .icon.open { color: var(--ok); }
 .mark { width: 16px; height: 16px; flex: none; }
 .mark.repro, .icon.repro { color: var(--ink); }
+.mark.gone, .icon.gone { color: var(--mark-gone); }
+h1 .gone, .dbar .gone { font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; margin-left: 6px; }
+h1 .gone svg, .dbar .gone svg { vertical-align: -3px; }
+#detail h1 .gone { display: none; } /* the pane's bar says it already */
 .l1 { line-height: 22px; overflow-wrap: anywhere; }
 .row-title { color: var(--ink); font-size: 15px; font-weight: 600; margin-right: 6px; }
 .row-title:hover { color: var(--accent); }
@@ -144,7 +149,6 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .lbl.claim { color: var(--done); background: none; border-color: var(--done); }
 .lbl.measured { color: #fff; background: var(--done); border-color: var(--done); }
 .lbl.verdict { color: var(--muted); background: none; }
-.lbl.nolonger { color: var(--ok); background: none; border-color: var(--ok); }
 .lbl.tracker { border-radius: 4px; padding-left: 5px; }
 .lbl.tracker .tag { margin-right: 3px; vertical-align: -1px; }
 .dcause { color: var(--muted); margin: 4px 0 8px; }
@@ -173,6 +177,8 @@ th { font-weight: 600; }
 td.num, th.num { text-align: right; }
 .ok { color: var(--ok); font-weight: 600; }
 .bug { color: var(--bug); font-weight: 600; }
+.ctag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 2em; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+.ctag.warn { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
 .label { display: inline-block; font-size: 12px; padding: 0 6px; border: 1px solid var(--line); border-radius: 2em; }
 a:not([href]) { color: inherit; }
 .description { white-space: pre-line; }

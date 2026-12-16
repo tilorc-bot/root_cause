@@ -35,6 +35,7 @@ const QUALIFIERS = {
   has: { label: "Has", values: ["pr"], test: (r) => r.prs > 0 },
   no: { label: "No", values: ["pr"], test: (r) => r.prs === 0 },
   links: { label: "Linked with", values: null, test: (r, v) => (r.linked || []).some(n => String(n) === v) },
+  cites: { label: "Cites", values: null, test: (r, v) => (r.cites || []).some(c => String(c[0]) === v) },
 };
 // Old qualifier names and values, still understood so that shared links keep working.
 const ALIASES = { verdict: "type", area: "module", symptom: "fails", status: "tests", names: "links", is: "show" };
@@ -129,7 +130,7 @@ function serialize(st, spec) {
 
 function haystack(r) {
   return [r.n, r.title, r.reason, r.cause, ...(r.checknames || []), ...r.names.map(x => x[0]),
-    ...r.named_by.map(x => x[0]), ...(r.linked || [])].join("\n").toLowerCase();
+    ...r.named_by.map(x => x[0]), ...(r.linked || []), ...(r.cites || []).map(x => x[0])].join("\n").toLowerCase();
 }
 
 // Whether row r matches the parsed query; `skip` ignores one qualifier (for the counts in its menu).
@@ -225,19 +226,19 @@ const STATE_ICONS = {
 };
 // The mark of a label that SymPy's tracker carries (not ours).
 const TAG = '<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>';
-// A check when an issue's tests still fail on SymPy master; when they all pass now, a chip says so instead.
+// A check when an issue's tests still fail on SymPy master; an X when they all pass there now.
 const REPRO_MARKS = {
   yes: '<svg class="mark repro" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Reproduces on SymPy master"><title>Reproduces on SymPy master</title><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  "no-longer": '<svg class="mark gone" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="No longer reproduces on SymPy master"><title>No longer reproduces on SymPy master</title><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 };
 
 // The issue to keep open in the detail pane: the selected one while it is in the list shown, else none.
 const keepSelected = (n, shown, key) => (n !== null && shown.some(r => (key ? key(r) : r.n) === n) ? n : null);
 
 // The top of the detail pane: no assessment here (the page below shows it once).
-const NO_LONGER = '<span class="lbl nolonger" title="Every test written for this issue now passes on SymPy master">no longer reproduces</span>';
-
 function paneBarHTML(r) {
-  return `<div class="dbar"><span class="grow">Issue ${r.n}${r.repro === "no-longer" ? " " + NO_LONGER : ""}</span>${r.entry ? `<a class="btn" href="${r.n}.html">Open page</a>` : ""}
+  const gone = r.repro === "no-longer" ? ` <span class="gone">${REPRO_MARKS["no-longer"]} no longer reproduces on SymPy master</span>` : "";
+  return `<div class="dbar"><span class="grow">Issue ${r.n}${gone}</span>${r.entry ? `<a class="btn" href="${r.n}.html">Open page</a>` : ""}
     <button type="button" class="btn" data-close="1">Close <span class="kbd">Esc</span></button></div>`;
 }
 
@@ -252,10 +253,18 @@ function namedOnlyHTML(r, byN) {
 }
 
 // The HTML of one row of the list; `now` is a Date, `words` the search words to mark.
+// "issue 123, 456 and pull request 21634", each number a link to SymPy's tracker; built from the numbers only.
+function citesHTML(cites) {
+  const link = ([n, kind]) => `<a href="https://github.com/sympy/sympy/${kind === "pull" ? "pull" : "issues"}/${Number(n)}">${Number(n)}</a>`;
+  const issues = cites.filter(c => c[1] !== "pull"), pulls = cites.filter(c => c[1] === "pull");
+  return [[issues, "issue"], [pulls, "pull request"]].filter(([list]) => list.length)
+    .map(([list, word]) => `${word} ${list.map(link).join(", ")}`).join(" and ");
+}
+
 function rowHTML(r, words, now, selected) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
-  const chips = r.repro === "no-longer" ? [NO_LONGER] : [];
+  const chips = [];
   if (r.claim) chips.push(`<span class="lbl claim" title="Codex's judgement, not measured">${esc(CLAIM_CHIPS[r.claim])}</span>`);
   if (FIX_CHIPS[r.samefix]) chips.push(`<span class="lbl measured" title="Measured by running the tests">${esc(FIX_CHIPS[r.samefix])}</span>`);
   for (const [name, color] of r.labels) chips.push(`<span class="lbl tracker" style="${labelStyle(color)}" title="Label on the SymPy issue">${TAG}${esc(name)}</span>`);
@@ -264,6 +273,9 @@ function rowHTML(r, words, now, selected) {
   const opened = r.created ? `<span title="${esc(r.created.slice(0, 10))}">opened ${esc(relativeDate(r.created, now))}</span>` : "";
   const meta = [`<a href="${issueUrl}">${highlight(String(r.n), words)}</a>`];
   if (opened) meta.push(opened);
+  // A row without tests says why the issue is worth reading, and what the reason cites.
+  if (r.gist) meta.push(`<span class="gist">${highlight(r.gist, words)}</span>`);
+  if (r.cites && r.cites.length) meta.push(`<span class="cites">cites ${citesHTML(r.cites)}</span>`);
   if (!r.entry) {
     meta.push("not analysed yet");
     if (r.named_by.length) meta.push(`linked from ${highlight(r.named_by.map(x => x[0]).join(", "), words)}`);
@@ -274,7 +286,8 @@ function rowHTML(r, words, now, selected) {
   const [fn, fm] = r.fix_score || [];
   const cols = [
     [r.dups || "", "linked", `${r.dups} linked issue${r.dups === 1 ? "" : "s"}: linked by Codex or by a fix`, ""],
-    [r.fix_score ? `${fn}/${fm}` : "", "fix", r.fix_text, r.fix === "passes" ? " pass" : ""],
+    [r.fix_score ? `${fn}/${fm}` : "", "tests fixed",
+      `Codex's ${r.fixes > 1 ? "best fix" : "fix"} makes ${fn} of this issue's ${fm} failing tests pass`, r.fix === "passes" ? " pass" : ""],
     [r.prs || "", r.prs === 1 ? "PR" : "PRs", `${r.prs} linked pull request${r.prs === 1 ? "" : "s"}, ${r.prs_open} open`, ""],
     [r.comments || "", "comments", `${r.comments} comment${r.comments === 1 ? "" : "s"}`, ""],
   ].map(([value, label, tip, cls]) => value === "" ? `<span class="col empty" aria-hidden="true"></span>` :
@@ -302,7 +315,7 @@ const FIX_QUALIFIERS = {
   file: { label: "File", values: null, test: (r, v) => (r.paths || r.files).some(p => p.toLowerCase().startsWith(v)) },
   module: { label: "Module", values: null, test: (r, v) => r.modules.includes(v) },
   issue: { label: "Issue", values: null, test: (r, v) => String(r.n) === v },
-  passes: { label: "Own tests", values: ["all", "some", "none", "pending"], test: (r, v) => r.passes === v },
+  passes: { label: "Tests fixed", values: ["all", "some", "none", "pending"], test: (r, v) => r.passes === v },
   also: { label: "Makes tests of another issue pass", values: ["yes", "no"], test: (r, v) => r.also === yes(v) },
   touches: { label: "Touches", values: ["tests", "source-only"], test: (r, v) => r.tests_files === (v === "tests") },
   combined: { label: "Combined", values: ["yes", "no"], test: (r, v) => r.combined === yes(v) },
@@ -342,8 +355,8 @@ function fixRowHTML(r, words, now, selected) {
   const [own, failed] = r.tests || [];
   const cols = [
     [`+${r.added} −${r.removed}`, "lines", `${r.added} lines added, ${r.removed} removed`, ""],
-    [r.tests ? `${own}/${failed}` : r.passes === "pending" ? "…" : "", "own tests",
-      r.tests ? `makes ${own} of its issue's ${failed} failing tests pass` : "test results pending", r.passes === "all" ? " pass" : ""],
+    [r.tests ? `${own}/${failed}` : r.passes === "pending" ? "…" : "", "tests fixed",
+      r.tests ? `Codex's fix makes ${own} of its issue's ${failed} failing tests pass` : "test results pending", r.passes === "all" ? " pass" : ""],
     [r.others.length || "", "other issues", `makes failing tests of ${r.others.length} other issue${r.others.length === 1 ? "" : "s"} pass`, ""],
     [r.files.length, r.files.length === 1 ? "file" : "files", r.files.join(", "), ""],
   ].map(([value, label, tip, cls]) => value === "" ? '<span class="col empty" aria-hidden="true"></span>' :
@@ -358,7 +371,7 @@ if (typeof module !== "undefined") {
   module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, VIEWS, CLAIM_CHIPS, FIX_CHIPS, TYPE_OF, TYPE_TEXT, paneBarHTML,
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
-    fixRowHTML, textNote };
+    fixRowHTML, textNote, citesHTML };
 } else {
   document.documentElement.classList.add("js");
   document.addEventListener("DOMContentLoaded", () => {
