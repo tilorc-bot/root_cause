@@ -1,0 +1,30 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 23566,
+      "kind": "duplicate",
+      "part": "the remaining meijerg=True antiderivative of 1/sqrt(x**2 - 1)"
+    },
+    {
+      "issue": 30234,
+      "kind": "duplicate",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30236,
+      "kind": "duplicate",
+      "part": "the first integral, x**2/sqrt(a**2 - x**2), with unrestricted symbols"
+    },
+    {
+      "issue": 30430,
+      "kind": "duplicate",
+      "part": "the complex shifted radical 1/sqrt((x - I)**2 - 1)"
+    },
+    {
+      "issue": 31275,
+      "kind": "same-cause",
+      "part": "V119 and V122, the tests asserting incorrect antiderivatives for x**2*sqrt(5 - x**2) and 1/sqrt((x - I)**2 - 1)"
+    }
+  ]
+}
