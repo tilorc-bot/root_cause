@@ -1,131 +1,113 @@
-All 11 timeouts come from dense Hensel lifting of a split that exists only after specialization. SymPy can choose three evaluation points that all give too many factors. It then builds and repeatedly multiplies large trial factors before checking whether their product is the input.
+When three sampled images of an irreducible polynomial all split, `dmp_zz_wang` can spend minutes lifting one of those spurious factorizations. With seed 5, a 24-term input produced a 451,655-term intermediate product before the final check rejected the lift. The same mechanism accounts for all 11 timeouts, including one on a different polynomial inside `simplify`.
 
-## How the seed changes the work
+## How the draw determines the work
 
-I traced master `3de2294ddc` with Python integer ground types. In `sympy/polys/factortools.py`, `dmp_zz_factor` calls `H = dmp_zz_wang(g, u, K)` (line 1201). In `dmp_zz_wang`, `randint = _randint(seed)` (1037) uses the shared generator. In `sympy/core/random.py`, `_randint` (208–212) returns `randint` for `None` and calls `rng.seed(seed)` first for an integer. This explains why seeding before the public calls reproduces the direct calls.
+I used master `3de2294ddc` with Python 3.13 and Python integer ground types. I logged the points accepted by `dmp_zz_wang_test_points`, the factor degrees from `dup_zz_factor_sqf`, and the arguments to `dmp_zz_wang_hensel_lifting`. For the point survey I stopped at entry to the expensive lifts. I timed the actual lifting separately.
 
-Wang leaves the first variable free and evaluates the others at zero, then at random integers if needed. The initial random range here is −1 through 1. In `dmp_zz_wang_test_points` (757–780), the tests include
-
-```python
-if not dmp_eval_tail(dmp_LC(f, K), A, u - 1, K):
-    raise EvaluationFailed('no luck')
-
-g = dmp_eval_tail(f, A, u, K)
-
-if not dup_sqf_p(g, K):
-    raise EvaluationFailed('no luck')
-```
-
-These preserve degree and exclude repeated factors. The further non-divisor test concerns the leading coefficient. A square-free image can still have extra **distinct** factors.
-
-The default `'EEZ_NUMBER_OF_CONFIGS': 3` is in `sympy/polys/polyconfig.py` (18). In `dmp_zz_wang` (1066–1119), a smaller factor count clears the candidates and larger counts are skipped. The stopping conditions are
+In `sympy/polys/factortools.py`, `dmp_zz_wang_test_points` (757–780) checks the leading coefficient, square-freeness of the image and constraints on its leading coefficient factors. These tests allow extra factors introduced by specialization. In `dmp_zz_wang` (1037–1105, excerpts), the zero point fails for the reported polynomial `p` because its image is `9*x0**8`. The subsequent search starts with coordinates in `{-1, 0, 1}`.
 
 ```python
-if r == 1:
-    return [f]
+randint = _randint(seed)
+...
+while len(configs) < eez_num_configs:
+    for _ in range(eez_num_tries):
+        A = [ K(randint(-mod, mod)) for _ in range(u) ]
+        ...
+        _, H = dup_zz_factor_sqf(s, K)
+        ...
+        if r == 1:
+            return [f]
 
-configs.append((s, cs, E, H, A))
-
-if len(configs) == eez_num_configs:
-    break
+        configs.append((s, cs, E, H, A))
 ```
 
-One irreducible image suffices here because the leading coefficient survives and the input is primitive in the first variable. Conversely, three different points can give the same misleading split. The tie-break compares `dup_max_norm(s, K)`, the size of the image coefficients. It cannot establish that the split lifts.
+The loop keeps only configurations with the smallest factor count seen so far (1086–1095). The defaults in `sympy/polys/polyconfig.py` (17–20) are three configurations, five draws per radius and a radius increment of two. Once three configurations survive, lines 1107–1119 choose the image with the smallest coefficient max-norm, breaking ties by taking the first. After adjusting leading coefficients, line 1124 calls `factors = dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K)`. In `sympy/core/random.py`, `_randint` (208–212) returns the shared `randint` for both `None` and integer seeds, calling `rng.seed(seed)` first for an integer.
 
-## Which checks take this path
+For `p`, I enumerated all 81 initial points. Of these, 59 failed the tests, 16 gave degrees 1 and 7, two gave 2 and 6, and only four gave a single degree-eight factor. With seed 5 the accepted points were `(1,1,1,1)`, `(1,-1,-1,-1)` and `(-1,-1,1,-1)`. All three had degrees 1 and 7 and norm 9. The first won the tie.
 
-I logged the accepted points, image factor degrees from `dup_zz_factor_sqf`, and arguments at entry to `dmp_zz_wang_hensel_lifting`. Each row below had three retained two-factor images. The direct lift check bypasses this selection.
+| Failing checks on `p` | Selected point in order `x1, x2, x3, x4` |
+| --- | --- |
+| `dmp_zz_wang`, `factor`, `factor_list` with seed 5 | `(1,1,1,1)` |
+| Same three with seed 7 | `(-1,-1,1,-1)` |
+| `dmp_zz_wang` with seed 21 | `(1,-1,-1,-1)` |
+| `dmp_zz_wang` with seed 22 | `(-1,-1,-1,1)` |
+| Kerr replay of 1.14 seed 0, call 1 | `(1,-1,1,-1)` |
+| Kerr replay of 1.14 seed 2, call 2 | `(-1,1,1,1)` |
 
-| Failing checks | Selected point in generator order after the first | Image degrees |
-|---|---|---|
-| `wang`, `factor`, `factor_list` seed 5 | (1, 1, 1, 1) | 1, 7 |
-| Same three, seed 7 | (−1, −1, 1, −1) | 1, 7 |
-| `wang` seed 21 | (1, −1, −1, −1) | 1, 7 |
-| `Kerr seven-variable wang` seed 3 | (−1, 0, 6, 1, −1, 3) | 2, 10 |
-| `simplify Kerr` seed 1 | (1, −1, 0, 1, 1, −1) | 2, 10 |
-| `simplify Kerr` seed 4 | (1, −1, −1, −1, 1, 1) | 2, 10 |
+Both public functions reached `dmp_zz_factor` line 1201, `H = dmp_zz_wang(g, u, K)`, with the same dense input as the direct calls. The replays restore the random stream observed at entry to `dmp_zz_wang` on SymPy 1.14.0. Every row selected the factor `x0` and a degree-seven factor. All other direct seeds through 23, both passing replays and both checks adding `7*x1**8` found a one-factor image. Feeding the three seed-5 points directly as a flat `seed` sequence reproduced the stall at line 996. Feeding just `[1,1,0,0]` returned `[f]` in under 2 ms.
 
-For the five-variable polynomial the constant coefficient in `x0` is
+## Why the lift grows
 
+The constant term of `p` in `x0` is
+
+```text
+x1^8 (x4^2 - 1) (5 x3^4 - 2 (x4^2 - 1)^2).
 ```
-x1**8 * (x4**2 - 1) * (5*x3**4 - 2*(x4**2 - 1)**2)
+
+It vanishes at every selected point in the table. The coefficient of `x0` there is nonzero. Thus the apparent factor `x0` is simple and survives the square-free test. But `p` has content one and constant leading coefficient 9 in `x0`. Any nontrivial factorization would survive at `(1,1,1,2)` modulo 7, where I verified irreducibility of the degree-eight image `h` by checking `X^(7^8) = X mod h` and `gcd(h, X^(7^4) - X) = 1`.
+
+For seed 5, `x0` remains a factor until the last variable, `x4`, is restored. At `x4 = 1` the cofactor at `x0 = 0` is `2*x1**6*x2*x3**6`. The derivative of the constant term in `x4` there is `10*x1**8*x3**4`. Their quotient, the required first correction to the monic linear factor, is `5*x1**2/(x2*x3**2)`. It has no polynomial expression in the remaining variables.
+
+In `dmp_zz_wang_hensel_lifting` (953–1002), the correction solver works locally about the evaluation point. The bound `d` is 8 even for the variable `x2` of degree 1. The recursive `dmp_zz_diophantine` loop (926–946) takes up to `d` orders in each earlier variable. I extracted the first corrected factor from the call at line 996. It matched the following polynomial exactly, including the two truncated inverse series.
+
+```text
+x0 + (x4 - 1) 5 x1^2
+     * sum((1 - x2)^j, j=0..8)
+     * sum((k + 1) (1 - x3)^k, k=0..8)
 ```
 
-Every retained point in the first three rows has `x4 = ±1`. All give the factor `x0`. At the all-ones point its cofactor has constant term 2, so the root is simple. For seed 5 the other two points were (1, −1, −1, −1) and (−1, −1, 1, −1). All three image norms were 9 and the first point won the tie. The original polynomial is primitive and linear in `x2` (I computed coefficient gcd 1). Seed 6 instead gave one degree-eight factor at (1, −1, 0, 0). Adding 1 to the polynomial gave an irreducible degree-eight image at zero for all three public-call controls.
-
-For `simplify` I matched the dense input by equality to `seven_variables()` in the script. The stack passed through `trigsimp`, `_futrig`, and `factor`. **The slow input here had seven variables**, unlike the five-variable example attributed to that step in the issue. I verified 83 terms, degree one in `M`, and content one in `M` treating the four trig generators as independent. At all three selected points and at (−1, −2, −2, 1, −1, −1) from `Kerr seven-variable lift`, both `a` and `cos(theta)` specialize to ±1. Thus `sigma` and `a**2 + r**2` both become `r**2 + 1`. Every term in the script's numerator contains one of them. I saw the resulting quadratic in each image, up to a scalar. Direct seed 2 saw a split but then found a single degree-12 factor.
-
-## Where the time goes
-
-In `sympy/polys/factortools.py`, `dmp_zz_wang_hensel_lifting` restores one variable at a time. The correction order in the new variable is bounded by `dj` (979–981), but the recursive Diophantine calculation for the earlier variables uses a common bound (963, 990)
+I checked the corresponding sign changes at all six selected points. Each first correction produced factors with 163 and 391 nonzero terms from a 24-term input.
 
 ```python
-d = max(dmp_degree_list(f, u)[1:])
-# ...
-T = dmp_zz_diophantine(G, C, I, d, p, w - 1, K)
+    d = max(dmp_degree_list(f, u)[1:])
+    ...
+                T = dmp_zz_diophantine(G, C, I, d, p, w - 1, K)
+                ...
+                h = dmp_sub(s, dmp_expand(H, w, K), w, K)
+                c = dmp_ground_trunc(h, p, w, K)
+
+    if dmp_expand(H, u, K) != f:
+        raise ExtraneousFactors  # pragma: no cover
 ```
 
-For the five-variable input this permits order 8 even in `x2`, whose input degree is 1. The loop in `dmp_zz_diophantine` (926–946) recurses for nonzero corrections. After updating the factors the lift computes a full product before reducing the error modulo the prime (996–1000)
+Here the local `p` in the code is the prime modulus. Each correction forms the full product before reducing the residual. In `sympy/polys/densearith.py`, `dmp_expand` (2082–2083) calls `f = dmp_mul(f, g, u, K)`. The nested coefficient convolution in `dmp_mul` (836–840) recurses via `coeff = dmp_add(coeff, dmp_mul(f[j], g[i - j], v, K), v, K)`.
 
-```python
-        h = dmp_sub(s, dmp_expand(H, w, K), w, K)
-        c = dmp_ground_trunc(h, p, w, K)
+I timed the outer products and counted nonzero terms with `dmp_to_dict` in a complete seed-5 run. The first three variables took about 0.026 s in total. The last variable gave the following growth.
 
-if dmp_expand(H, u, K) != f:
-    raise ExtraneousFactors  # pragma: no cover
-```
+| Correction order | Terms in first factor | Terms in second | Terms in product |
+| --- | ---: | ---: | ---: |
+| 1 | 163 | 391 | 4,483 |
+| 3 | 973 | 12,057 | 122,345 |
+| 6 | 5,104 | 35,722 | 451,655 |
 
-In `sympy/polys/densearith.py`, `dmp_expand` calls `f = dmp_mul(f, g, u, K)` (2083). For each output coefficient, `dmp_mul` (836–840) repeats the convolution in the next variable
+The last product at line 996 and its repetition at line 999 took about 68 s and 50 s respectively, including measurement overhead. At 180 s the comparison raised `ExtraneousFactors`. The handler in `dmp_zz_wang` (1125–1127) then executed `return dmp_zz_wang(orig_f, u, K, mod + 1)` and returned the correct `[f]` within another 0.03 s.
 
-```python
-for j in range(max(0, i - dg), min(df, i) + 1):
-    coeff = dmp_add(coeff, dmp_mul(f[j], g[i - j], v, K), v, K)
-```
+## The live Kerr call
 
-I wrapped `dmp_expand` and counted nonzero terms with `dmp_to_dict` on seed 5. The input has 24 terms and degrees (8, 8, 1, 6, 6). With `x4 = 1` the factor `x0` survives restoration of all the earlier variables. Restoring `x4` changes that abruptly.
+For `Kerr component: simplify seed 2` I used the exact expression reconstructed in `repro.py` from the 1.14.0 Christoffel symbols. The stack went through `simplify` (`sympy/simplify/simplify.py` line 741, `expr = trigsimp(expr, deep=True)`) and `_futrig` (`sympy/simplify/trigsimp.py` line 1286, `lambda x: _eapply(lambda i: factor(i.normal()), x, trigs),`) into the same integer factorization path.
 
-| Correction order in x4 | Terms in the two trial factors | Terms in the raw product |
-|---|---|---|
-| 0 | 1 and 7 | 7 |
-| 1 | 163 and 391 | 4,483 |
-| 3 | 973 and 12,057 | 122,345 |
-| 6 | 5,104 and 35,722 | 451,655 |
+The slow call on master was the second occurrence of a **seven-variable** polynomial with 42 terms and degree list `(8,8,1,3,7,1,3)`. I compared the dense inputs with the five-variable `p` and found no match on the way to this timeout. Of the 729 initial points for the seven-variable input, 633 failed the tests and **all 96** accepted points split into degrees 2 and 6. Seed 2 got three such images with norms 68, 156 and 10. The chosen point `(1,0,-1,1,-1,1)` gives the primitive image `(X^2 + 1)(3X^6 + 7X^4 + 2X^2 - 1)`. By the fourth restored variable the product already had 117,911 terms. I stopped this run after 65 s.
 
-The last product had degrees (8, 16, 16, 16, 12), already incompatible with the input. The final equality test computed it again. Of 50 stack samples starting at one second and spaced five seconds apart, 48 were inside `dmp_mul` under `dmp_expand`. I stopped at 250 seconds during the final multiplication. For each of the four seven-variable points I separately called the lift with Wang's computed leading coefficients and prime. All exceeded four seconds while restoring the fourth of six variables. At the explicit point the two factors had already grown to 1,562 and 4,514 terms.
+I repeated seed 2 with a fixed point sequence **only for that second call**, supplying five all-zero draws followed by `(-1,-3,1,3,-2,3)` once the radius reached 3. That point gives one irreducible degree-eight image, ruling out the proposed split. The entire simplification finished in 2.32 s and the symbolic remainder in the check was zero. Seeds 0, 1, 3 and 4 completed without intervention. The separate 1.14.0 replays in the table explain why seed 0 can still expose the original problem even though the current simplification takes a different path.
 
-## Isolating the cause
-
-In a separate run I raised `ExtraneousFactors` on entry to the target lift for these independently verified irreducible inputs. This exercised the existing handler in `dmp_zz_wang` (1122–1127)
-
-```python
-try:
-    f, H, LC = dmp_zz_wang_lead_coeffs(f, T, cs, E, H, A, u, K)
-    factors = dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K)
-except ExtraneousFactors:  # pragma: no cover
-    if query('EEZ_RESTART_IF_NEEDED'):
-        return dmp_zz_wang(orig_f, u, K, mod + 1)
-```
-
-All eight failing Wang and public factorization calls then returned the expected factors in under 0.2 seconds each. Both failing Kerr simplifications completed without the script's cancellation cache and gave −299/4374 at the script's test point. This intervention isolates the cost of the lift. It does not test the standalone lift's return value.
-
-I also ran the smaller polynomial obtained by setting `x1 = 1` without forcing exceptions. Seeds 5 and 7 reached the same linear and degree-seven image factors as before. The lift itself raised `ExtraneousFactors`, and Wang retried and returned the original polynomial as its only factor. Seed 6 finished without lifting.
-
-I did not wait for the full-size rejected lifts to finish, establish an asymptotic growth rate, or time the whole Riemann tensor. The last comment supplies a point but omits its polynomial. I used the seven-variable polynomial captured here and cannot verify that it is identical to the one in the external branch.
+I did not time every slow lift to completion, compute the entire Kerr tensor, or establish an asymptotic complexity bound. The measurements show intermediate growth on these inputs. I did not test other ground types or the implementations discussed in the comments.
 
 ## Related issues
 
-I searched SymPy issue bodies and comments for Wang and EEZ function names, Hensel lifting, dense product calls, cross-references and intermittent factorization symptoms. I also screened titles for slow or hanging factorization and trigonometric simplification. I required evidence of an extraneous split followed by expensive lifting.
+I searched SymPy issue titles, bodies and comments for Wang and Hensel routines, dense polynomial stack frames, seed-dependent timing, factorization hangs, Kerr examples and references to the matching reports. I classify these three as **duplicates**. Each reports intermittent stalls factoring a multivariate integer polynomial. In each case I saw three split images lead to a dense lift on an input for which another draw found a single factor of full degree. The following timeouts on master used a three-second alarm with the original factorization routines.
 
-* **#7540.** I ran `factor` on the six-term sum in the first comment. Seed 0 completed without the large lift. With `rng.seed(1)`, all three images split into two linear factors. The chosen image had factors `a` and `3*a + 1`. Four seconds into lifting I interrupted dense multiplication in `dmp_zz_diophantine`. Forcing rejection at lift entry returned the same unfactored sum as seed 0.
-* **#20456.** I verified that the posted dense list equals the representation of `sum(a[i]*(t*x)**i for i in range(5))` in order `x, t, a0, ..., a4`. It is monic linear in `a0`. On SymPy 1.7, seeds 4 and 16 selected linear times cubic images and both exceeded three seconds inside the lift. Seed 3 and both forced-rejection runs returned the single factor in under 0.1 seconds. To import 1.7 on Python 3.13 I substituted `packaging.version.Version` for the missing `distutils.version.LooseVersion` in import and interactive helpers. On master no seed from 0 through 704 entered the outer lift. Replaying seed 4's three 1.7 points on master with `mod=11` and a flattened sequence seed selected (−5, −1, 3, −4, 1, 9) and exceeded four seconds in `dmp_expand` inside the lift. I did not reproduce the later ODE test separately.
-* **#23713.** I ran the comment's `factor(expr, m_e)`. Seed 0 completed. Seed 43 gave three degree-2 plus degree-8 images of the 193-term integer polynomial. The selected quadratic was `m_e**2 + 1`. At four seconds the lift was multiplying dense factors. Forcing rejection produced the same result as seed 0. I also reproduced the split directly on the captured polynomial with seed 14.
+- **#7540**. I passed the six-term sum from the member's comment to `factor`. With `rng.seed(0)` it took 0.035 s. With seed 1 all three images of the main quadratic split into linear factors. The alarm caught the seventh lifting stage in `dmp_zz_diophantine` called at line 990. The issue's own traceback catches the product at the equivalent of line 996.
+- **#20456**. I used the posted dense list `g` in `dmp_zz_wang(g, 6, ZZ, seed=n)`. On the issue-date checkout `8bf808e8bc`, seeds 4 and 16 exceeded four seconds lifting a linear and a cubic factor, while seed 0 took 0.009 s. I supplied a local version comparator for the missing Python 3.13 `distutils.version.LooseVersion` import on that checkout. On master, 4 and 16 both found an irreducible third image within 6 ms. Scanning seeds on master found 1020, which gave three linear/cubic splits and timed out in the sixth lifting stage. The change in which seeds trigger the problem explains why the original two seeds alone are inconclusive.
+- **#23713**. I reconstructed the posted rational expression and ran `factor(expr, m_e)`. With `rng.seed(0)` it took 0.26 s. With seed 43 the 193-term polynomial of degree 10 had three splits of degrees 2 and 8. The alarm caught the product at line 977 in the sixth lifting stage. This supports the collaborator's suggested link to #20456.
 
-I excluded the following candidates.
+### Matches I excluded
 
-* **#6355** concerned the wrong polynomial on restart, as shown by commit `6b728c5c4a`. **#4697** describes an unimplemented retry branch and separate expansion costs. **#3150** reports an integer overflow in the Wang traceback. **#3599** concerns rational coefficients, and **#3960** and **#4442** discuss Wang before its implementation. None establishes a costly spurious lift.
-* **#7079** and **#18625** stop in square-free preprocessing before Wang. For **#31282 L16**, I tried the main limit and all three slow variants with seed 0 and a 15-second limit each. The stacks showed polynomial GCD work, including leading-coefficient processing inside Wang. No lift was observed before interruption.
-* **#19196** was in the resultant calculation for `dmp_sqf_norm` at ten seconds. **#19360** and **#19688** concern square-free norms over extensions. Their examples finished here without lifting.
-* The examples I ran from **#3416**, **#3572/#3573** (the same three-term sum), and **#7705** finished without a lift at seed 0. **#9032** was expanding an expression at ten seconds with no lift. **#16259** describes slow trig simplification without evidence of a seed-dependent split. **#23766** shows the cost of generating many polynomial variables.
-* **#10963**, **#17483**, **#23131**, **#23623**, **#24461**, **#24955** and **#25581** mention dense multiplication in powering, GCD, direct multiplication or other profiles without evidence tying it to a spurious Wang split.
+- **#31282, L16** mentions Wang in a limit calculation. I tried the reported sum and its `1/x` variant with seed 1. At ten seconds the variant was still processing leading coefficients without an accepted point and the main example had yet to enter Wang. In a separate 16-second run per example, the only lift I saw was bivariate and returned before the timeout.
+- **#19196** was in `dmp_sqf_norm` at `dmp_ext_factor` line 1433 when my seed-0 run timed out at 16 s. **#19688** and **#31289, F1** also describe algebraic extension norm computations. **#19360** identifies an error in `dmp_ext_factor`. **#23623** profiles Gaussian integer and extension factoring without evidence of a spurious lift.
+- **#7079** and **#18625** show GCD work in `dmp_sqf_part` before Wang. **#13029** concerns square-free decomposition with partial generators. **#3150** and **#21528** show univariate Zassenhaus work, **#22400** concerns factoring a univariate resultant, and **#16620** uses a univariate polynomial over a finite field.
+- **#6355** concerns a wrong result from restarting with a modified input (commit `6b728c5c4a`). **#4697** describes a missing restart that raised `NotImplementedError`. Neither identifies a time-consuming lift.
+- **#3416** shows the older `kronecker_mv` routine and **#3572** and **#3573** report hangs from that period without evidence of Wang lifting. **#3599** fails converting coefficients. **#22690** concerns a numeric radical and **#23766** concerns generator construction after expanding an exponential.
+- **#3960** and **#4442** discuss implementing Wang's algorithm in the context of module migration and polynomial GCDs. Neither reports a slow lift.
+- **#31083** and **#31198** mention Kerr calculations but concern a Gröbner-method exception and dictionary handling in `Factors`, respectively.
 
-I did not exhaust the combinations in #7540, test every seed or historical release, or search mpmath, discussions and external repositories. Reports without recognizable factorization symptoms or stack frames could have been missed.
+I did not search mpmath, discussions or external links for duplicates, exhaustively rerun unrelated performance reports, or test every expression in the loops and lists of the matching issues.
