@@ -1,0 +1,21 @@
+3de2294ddce790c550e4439ec7a61b4a0c094bfd
+    relation.
+
+    Currently, we cannot solve all the inequalities due to limitations in
+    :func:`sympy.solvers.solveset.solvify`. Also, the solution returned for trigonometric inequalities
+    are restricted in its periodic interval.
+
+    See Also
+base /opt/sympy-git/sympy/integrals/meijerint.py
+23566 -2 1.15470054 Piecewise((acosh(x), Abs(x**2) > 1), (-I*asin(x), True))
+30234 -2 + I/10 0.0765131719 - 1.14896716*I Piecewise((-I*acosh(x) + I*sqrt(x**2 - 1)/x - 1/x, Abs(x**2) > 1), (-x/sqrt(1 - x**2) + asin(x) + 1/(x*sqrt(1 - x**2)) - 1/x,
+30231 -4 1.70084013 Piecewise((sqrt(x**2 - 9) - 3*I*log(x) + 3*I*log(x**2)/2 + 3*asin(3/x), Abs(x**2) > 9), (I*sqrt(9 - x**2) + 3*I*log(x**2)/2 -
+30236 -3 -1.78885438*I Piecewise((-I*a**2*acosh(x/a)/2 - I*a*x*sqrt(x**2/a**2 - 1)/2, Abs(x**2/a**2) > 1), (a**2*asin(x/a)/2 - a*x/(2*sqrt(1 - x**2/
+30319 -333/64 -0.0767656323 Piecewise((sqrt(2)*I*acosh(sqrt(2)/x)/2, 1/Abs(x**2) > 1/2), (-sqrt(2)*asin(sqrt(2)/x)/2, True))
+18060 -2 -0.577350269 Piecewise((I*acosh(1/x), 1/Abs(x**2) > 1), (-asin(1/x), True))
+probe /opt/sympy-git/sympy/integrals/meijerint.py
+Traceback (most recent call last):
+  File "/s/narrow.py", line 7, in <module>
+    orig=mi.powdenest
+         ^^^^^^^^^^^^
+AttributeError: module 'sympy.integrals.meijerint' has no attribute 'powdenest'

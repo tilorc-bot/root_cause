@@ -1,0 +1,211 @@
+=== 29751
+---
+number: 29751
+type: "issue"
+title: "SymPy branch-cut related defect in definite integration of a Beta-type integral"
+state: "open"
+state_reason: null
+author_association: "NONE"
+labels: ["integrals", "integrals.definite", "integrals.meijerg"]
+milestone: null
+created: "2026-05-06T18:08:22Z"
+updated: "2026-11-13T05:23:09Z"
+closed: null
+comments: 1
+body_lines: 18
+---
+SymPy branch-cut related defect in definite integration of a Beta-type integral:
+```
+sp.integrate(x**sp.Rational(1, 3) * (1 - x)**sp.Rational(1, 2), (x, 0, 1))
+```
+SymPy gives:
+```
+-2*hyper((-1/3, 3/2), (5/2,), 1)/3
+```
+which is numerically negative, even though the integrand is nonnegative on [0,1]. The correct value is:
+```
+sp.beta(sp.Rational(4, 3), sp.Rational(3, 2))
+```
+
+For reference, Mathematica gives 
+```
+(-36*Sqrt[Pi]*Gamma[1/3])/(55*Gamma[-1/6])
+```
+which is equivalent to the beta result.
+
+--- comment id=5755079056 author_association=CONTRIBUTOR created=2026-09-21T03:41:37Z updated=2026-11-13T05:23:09Z lines=15 ---
+I found a similar issue.
+
+---
+
+sympy commit hash: ddbb536d7e803e4c38d5d5808ad1217368b12655 (current master)
+
+---
+
+```python
+In [1]: integrate(x ** (-Rational(3, 4)) * (1 - x) ** (-Rational(1, 2)), (x, 0, 1)).evalf(5)
+Out[1]: -5.2441
+```
+
+Expected result = 5.2441
+
+=== 26477
+---
+number: 26477
+type: "issue"
+title: "Error in integral result using hyper"
+state: "open"
+state_reason: null
+author_association: "NONE"
+labels: ["integrals", "integrals.meijerg"]
+milestone: null
+created: "2024-04-08T14:43:33Z"
+updated: "2024-04-11T21:37:21Z"
+closed: null
+comments: 1
+body_lines: 28
+---
+It seems that when computing the result of integrals that derive from the beta function, some unexpected factors appear :
+
+```python
+Python 3.11.7 (main, Dec 15 2023, 18:12:31) [GCC 11.2.0] on linux
+Type "help", "copyright", "credits" or "license" for more information.
+>>> import sympy as sp
+>>> sp.__version__
+'1.12'
+>>> x = sp.Symbol("x", positive=True)
+>>> y = sp.Symbol("y", positive=True)
+>>> z = sp.Symbol("z", real=True)
+>>> i = sp.Integral(z**(x-1)*(1-z)**(y-1), (z, 0, 1)) # = beta(x, y) by definition
+>>> i.doit()
+gamma(x)*hyper((x, 1 - y), (x + 1,), 1)/gamma(x + 1)
+>>> _.simplify()
+gamma(x)*gamma(y)/gamma(x + y) # correct
+>>> i = sp.Integral(z**(x+0.5-1)*(1-z)**(y-1), (z, 0, 1)) # = beta(x+0.5, y)
+>>> i.doit().simplify()
+(-1)**y*exp(I*pi*y)*gamma(y)*gamma(x + 0.5)/gamma(x + y + 0.5) # ???
+>>> 
+```
+
+Notice that using a particular value for y can yield results that are not consistent with the previous calculation :
+```python
+>>> i = sp.Integral(z**(x-0.5)*sp.sqrt(1-z), (z, 0, 1)) # = beta(x+0.5, 1.5)
+>>> i.doit().simplify()
+-sqrt(pi)*gamma(x + 0.5)/(2*gamma(x + 2.0)) # only a sign error, recall gamma(3/2)=sqrt(pi)/2
+```
+
+--- comment id=2049623222 author_association=MEMBER created=2024-04-11T12:49:34Z updated=2024-04-11T12:49:34Z lines=46 ---
+I will share what I have found out.
+
+I don't know if this is the cause of all the issues, but it seems that `meijerint_indefinite` is not working as it is supposed to.
+When calculating `sp.Integral(z**(x+sp.Rational(1,2)-1)*(1-z)**(sp.Rational(3,2)-1), (z, 0, 1))`, it computes the following
+
+```python
+i = meijerint_indefinite(z**(x - Rational(1, 2))*sqrt(1 - z), z)
+i.subs(z,1) - i.subs(z,0)
+```
+
+Now, if we look at the internals of `meijerint_indefinite`, it stores the results in `results` and eventually returns one of them.
+
+https://github.com/sympy/sympy/blob/82e59a73ae89887022c06f6d3b9361b5d7d02c6f/sympy/integrals/meijerint.py#L1687
+
+In this example, we get two results, one of which gives us the correct answer, but actually returns the wrong one.
+
+```python
+from sympy import *
+from sympy.integrals.meijerint import _meijerint_indefinite_1, _find_splitting_points, _has
+
+def meijerint_indefinite_part(f, x):
+    """ part of meijerint_indefinite
+    """
+    f = sympify(f)
+    results = []
+    for a in sorted(_find_splitting_points(f, x) | {S.Zero}, key=default_sort_key):
+        res = _meijerint_indefinite_1(f.subs(x, x + a), x)
+        if not res:
+            continue
+        res = res.subs(x, x - a)
+        if _has(res, hyper, meijerg):
+            results.append(res)
+        else:
+            return res
+    return results
+    # return next(ordered(results))
+
+x = Symbol("x", positive=True)
+y = Symbol("y", positive=True)
+z = Symbol("z", real=True)
+
+i = meijerint_indefinite_part(z**(x - Rational(1, 2))*sqrt(1 - z), z)
+(i[0].subs(z,1) - i[0].subs(z,0)).simplify() # sqrt(pi)*gamma(x + 1/2)/(2*gamma(x + 2))  # correct
+(i[1].subs(z,1) - i[1].subs(z,0)).simplify() # -sqrt(pi)*gamma(x + 1/2)/(2*gamma(x + 2)) # bad
+```
+
+=== 31365
+---
+number: 31365
+type: "issue"
+title: "Wrong sign (negative result for strictly positive integrand) in definite integrate() via meijerg on (x - 1)**2 * sqrt(x) * sqrt(1 - x)"
+state: "open"
+state_reason: null
+author_association: "NONE"
+labels: []
+milestone: null
+created: "2026-11-26T19:56:14Z"
+updated: "2026-12-12T06:50:14Z"
+closed: null
+comments: 0
+body_lines: 52
+---
+### Summary
+In SymPy `1.14.0`, `sympy.integrate` silently returns a **strictly negative** definite integral for manifestly nonnegative algebraic integrands on `[0, 1]` whenever an even power `(x - 1)**2` (or `(2*x - 2)**2`, e.g. from `diff((1 - x)**2, x)**2`) co-occurs with `sqrt(x) * sqrt(1 - x)`.
+
+The wrong sign comes specifically from the `meijerg` backend (`meijerg=True`, the default); both `meijerg=False` and `manual=True` return the correct positive value.
+
+### Minimal 3-Line Reproducer
+```python
+import sympy as sp
+
+x = sp.Symbol("x", real=True)
+print(sp.integrate((x - 1)**2 * sp.sqrt(x) * sp.sqrt(1 - x), (x, 0, 1)))
+# Actual:   -5*pi/128  (negative!)
+# Expected: +5*pi/128  (strictly positive on (0, 1))
+```
+
+### Algebraically Identical Comparison & Backend Isolation
+The bug occurs even with `x = sp.Symbol("x", positive=True)` and naturally arises when integrating derivatives such as `diff((1 - x)**2, x)**2`:
+
+```python
+import sympy as sp
+
+x = sp.Symbol("x", real=True)
+expr_bug = x * (1 - x) * sp.diff((1 - x)**2, x)**2 * sp.sqrt(x) * sp.sqrt(1 - x)
+expr_ok  = 4 * x * (1 - x)**3 * sp.sqrt(x) * sp.sqrt(1 - x)
+
+assert sp.simplify(expr_bug - expr_ok) == 0
+
+print("expr_bug (default):      ", sp.integrate(expr_bug, (x, 0, 1)))                # -7*pi/256  (WRONG)
+print("expr_ok  (default):      ", sp.integrate(expr_ok, (x, 0, 1)))                 #  7*pi/256  (RIGHT)
+print("expr_bug (meijerg=True): ", sp.integrate(expr_bug, (x, 0, 1), meijerg=True))  # -7*pi/256  (WRONG)
+print("expr_bug (meijerg=False):", sp.integrate(expr_bug, (x, 0, 1), meijerg=False)) #  7*pi/256  (RIGHT)
+print("expr_bug (manual=True):  ", sp.integrate(expr_bug, (x, 0, 1), manual=True))   #  7*pi/256  (RIGHT)
+```
+
+### Additional Minimal Cases Observed in `1.14.0`
+- `integrate((x - 1)**2 * sqrt(x) * sqrt(1 - x), (x, 0, 1))` -> `-5*pi/128` (expected `+5*pi/128 = B(3/2, 7/2)`)
+- `integrate((1 - x) * (x - 1)**2 * sqrt(x) * sqrt(1 - x), (x, 0, 1))` -> `-7*pi/256` (expected `+7*pi/256 = B(3/2, 9/2)`)
+- `integrate(x * (1 - x) * (x - 1)**2 * sqrt(x) * sqrt(1 - x), (x, 0, 1))` -> `-7*pi/1024` (expected `+7*pi/1024 = B(5/2, 9/2)`)
+
+All three integrands are strictly positive on `(0, 1)` (with `expr_ok` matching `4 * B(5/2, 9/2) = 7*pi/256` via `x = sin^2(u)`).
+
+### Suggested Regression Test
+```python
+def test_meijerg_even_power_x_minus_1_sign():
+    x = sp.Symbol("x", real=True)
+    assert sp.integrate((x - 1)**2 * sp.sqrt(x) * sp.sqrt(1 - x), (x, 0, 1)) == 5*sp.pi/128
+    assert sp.integrate(x*(1 - x)*sp.diff((1 - x)**2, x)**2 * sp.sqrt(x)*sp.sqrt(1 - x), (x, 0, 1)) == 7*sp.pi/256
+```
+
+### Environment
+- SymPy: `1.14.0`
+- Python: `3.14.10` (Windows)

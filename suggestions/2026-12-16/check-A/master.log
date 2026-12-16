@@ -1,0 +1,43 @@
+R1 nonlinsolve {} => ({(E, -1), (E, 1)}, [[0, 0], [0, 0]])
+R1 solve manual {} => [{x: E, y: -1}, {x: E, y: 1}]
+R1 solve default {} => [{x: E, y: -1}, {x: E, y: 1}]
+R1 nonlinsolve {'real': True} => ({(E, -1), (E, 1)}, [[0, 0], [0, 0]])
+R1 solve manual {'real': True} => [{x: E, y: -1}, {x: E, y: 1}]
+R1 solve default {'real': True} => [{x: E, y: -1}, {x: E, y: 1}]
+R2 intersection => Intersection(ImageSet(Lambda(n, 2*pi*n - x), Integers), Interval(0, 2*pi))
+R2 integral => (Integral(Piecewise((cos(x + y), cos(x + y) >= 0), (-cos(x + y), True)), y), 'Integral')
+R3 list => ([0, 3, 1, 4, 2, 5, 3, 6, 4, 7], 35)
+R3 inf => [0, 0, 2, 3, 4, 6, 6, 9]
+R4 definite => Integral(1/(x*sqrt(-(log(x) - 1)*(log(x) + 1))), (x, 1, E))
+R4 indefinite => Integral(1/(x*sqrt(-(log(x) - 1)*(log(x) + 1))), x)
+R4 definite x>0 => Integral(1/(x*sqrt(-(log(x) - 1)*(log(x) + 1))), (x, 1, E))
+R4 indefinite x>0 => Integral(1/(x*sqrt(-(log(x) - 1)*(log(x) + 1))), x)
+R4 manual => Integral(1/(x*sqrt(-(log(x) - 1)*(log(x) + 1))), (x, 1, E))
+R4 subs u => pi/2
+R4 numeric => 1.57079632679490
+R5 25052 Abs => -1
+R5 27379 sqrt => -1
+R5 25052 evalint => -1
+R5 25052 c2 sin^2 to 0 => a/2 - sin(2*a*k)/(4*k)
+R5 25052 c2 sin^2 to x => a/2 - sin(2*a*k)/(4*k)
+R6 23223 cos => 0
+R6 23223 sin k*pi => [2, 4, 2, 4]
+R6 23223 sin*cos 0..2pi => 1
+R6 23223 abs cos(th-phi) => Integral(Piecewise((cos(phi - theta), cos(phi - theta) >= 0), (-cos(phi - theta), True)), (theta, 0, pi))
+R6 15402 => 2
+R6 18384 => 0
+R6 18384 c1 => [1/2, 1/2, -1/2, 1/2]
+R6 21387 => (1, 0)
+R6 26068 => (sqrt(Abs(cos(2*tau))), Integral(sqrt(-cos(2*tau)), (tau, pi/4, 3*pi/4)) + Integral(sqrt(-cos(2*tau)), (tau, pi, 2*pi)) + Integral(sqrt(cos(2*tau)), (tau, 0, pi/4)) + Integral(sqrt(cos(2*tau)), (tau, 3*pi/4, pi)), 3.59 + 1.2*I, 4.79256, 5.)
+R6 26068 c1 => (8.0 + 7.0*I, 2.e+1)
+R7 10140 => Interval.open(pi/2, 3*pi/2)
+R7 13290 => Interval.open(pi/3, 5*pi/3)
+R7 13290 as_set => EXC NotImplementedError as_set is not implemented for relationals with periodic solutions
+R7 18346 => Interval.open(0, pi)
+R7 27573 => Interval.open(0, pi)
+R7 10033 a => (0.788079176244539 < x) & (x < 1.0*pi - 0.788079176244539)
+R7 10033 b => ((pi < x) & (x < 4*pi/3)) | ((pi/2 < x) & (x < 2*pi/3)) | ((3*pi/2 < x) & (x < 2*pi))
+R7 10033 b rel=False => Union(Interval.open(pi/2, 2*pi/3), Interval.open(pi, 4*pi/3), Interval.open(3*pi/2, 2*pi))
+R7 10033 c => Union({0}, Interval.Ropen(pi, 2*pi))
+R7 10033 eq => Union(ImageSet(Lambda(_n, 2*_n*pi), Integers), ImageSet(Lambda(_n, 2*_n*pi + pi), Integers))
+R7 15402 solveset => Interval(0, pi)

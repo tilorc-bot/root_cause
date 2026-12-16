@@ -1,0 +1,52 @@
+3de2294ddce790c550e4439ec7a61b4a0c094bfd
+22723 {} {(E, -1), (E, 1)} True [[0, 0], [0, 0]]
+manual [{x: E, y: -1}, {x: E, y: 1}]
+22723 {'real': True} {(E, -1), (E, 1)} True [[0, 0], [0, 0]]
+manual [{x: E, y: -1}, {x: E, y: 1}]
+22051 EmptySet
+22051 {(x, 0), (ImageSet(Lambda(_n, I*(2*_n*pi + pi)), Integers), y)}
+22051 {(1/y, y, 0)}
+10033 (0.788079176244539 < x) & (x < 1.0*pi - 0.788079176244539)
+10033 ((pi < x) & (x < 4*pi/3)) | ((pi/2 < x) & (x < 2*pi/3)) | ((3*pi/2 < x) & (x < 2*pi))
+10033 Union({0}, Interval.Ropen(pi, 2*pi))
+sui 
+=====
+
+The input is treated as a relation whose truth set is being determined,
+not merely as an equation container. Transformations that form
+``lhs - rhs`` internally must still preserve the semantics of the original
+relation.
+
+Currently, we cannot solve all the inequalities due to limitations in
+:func:`sympy.solvers.solveset.solvify`. Also, the solution returned for trigonometric inequalities
+ar
+21858 NotImplementedError 
+as_set is not implemented for relationals with periodic solutions <FrameSummary file /opt/sympy-git/sympy/logic/boolalg.py, line 216 in as_set>
+21858 NotImplementedError 
+as_set is not implemented for relationals with periodic solutions <FrameSummary file /opt/sympy-git/sympy/logic/boolalg.py, line 216 in as_set>
+30527 Derivative((3 - Trace(A))**2, A)
+30527 (2*Trace(A) - 6)*I
+30527 (2*Trace(A))*I
+26950 NotImplementedError derivative of a function of a non-scalar argument is not supported <FrameSummary file /opt/sympy-git/sympy/tensor/array/expressions/arrayexpr_derivatives.py, line 80 in _>
+26950 NotImplementedError derivative of a function of a non-scalar argument is not supported <FrameSummary file /opt/sympy-git/sympy/tensor/array/expressions/arrayexpr_derivatives.py, line 80 in _>
+28799 NotImplementedError derivative of a function of a non-scalar argument is not supported <FrameSummary file /opt/sympy-git/sympy/tensor/array/expressions/arrayexpr_derivatives.py, line 80 in _>
+28799 PermuteDims(ArrayTensorProduct(I, I), (3)(1 2))
+21026 {-6}
+17594 4**y + 4**(log(3 - 2**y)/log(2)) - 5 Union(ConditionSet(y, Eq(2**y - 2, 0), Complexes), ConditionSet(y, Eq(2**y - 1, 0), Complexes))
+29315 16/2**y + 2**y - 10 Union(ConditionSet(y, Eq(2**y - 8, 0), Complexes), ConditionSet(y, Eq(2**y - 2, 0), Complexes))
+28486 1.45495879126013 + 0.813319478950199*I
+seconds 2.3164368513971567
+stack [('_eval_evalf', 1008), ('eval_rational', 1079), ('refine_size', 2180), ('_inner_refine', 2150), ('_vertical_bisection', 1363), ('dup_isolate_real_roots_list', 667)]
+28486 timeout
+seconds 7.001881435513496
+15
+stack [('_eval_evalf', 1008), ('eval_rational', 1079), ('refine_size', 2180), ('_inner_refine', 2150), ('_vertical_bisection', 1363), ('dup_isolate_real_roots_list', 676), ('_real_isolate_and_disjoin', 718), ('dup_inner_isolate_positive_roots', 505), ('_discard_if_outside_interval', 492), ('dup_step_refine_real_root', 232), ('dup_root_lower_bound', 126), ('dup_root_upper_bound', 94)]
+15743 timeout
+seconds 7.0003921166062355
+28486 1.45495879126013 + 0.813319478950199*I
+seconds 0.5062923775985837
+28486 1.454958791260131088048787237570901873648623780328241604000686576590212011328804435123192349052244788 + 0.8133194789501988714614151592762458741953330532714351173328126184387838317550202010515324556376883907*I
+seconds 2.7619724217802286
+15
+15743 -0.e-125 + 0.e-123*I
+seconds 3.3712569223716855
