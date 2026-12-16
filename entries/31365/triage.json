@@ -1,4 +1,4 @@
 {
   "verdict": "confirmed",
-  "reason": "On master, default integrate gives -5*pi/128 for the minimal square and -7*pi/256 for the squared derivative with both real and positive symbols. On [0, 1], (x-1)**2 = (1-x)**2 and the squared derivative is 4*(1-x)**2, so the beta integral gives B(3/2, 7/2) = 5*pi/128 and 4*B(5/2, 9/2) = 7*pi/256, respectively. For real x, explicit meijerg=True gives the same wrong signs as the default (meijerg=None), while meijerg=False, manual=True and the rewritten derivative all give the correct positive values."
+  "reason": "On master, integrate over [0, 1] gives -5*pi/128 for the minimal example and -7*pi/256 for the squared derivative, even with positive x. The documented default (meijerg=None) and meijerg=True agree on these wrong signs, while meijerg=False and manual=True give the correct signs. Replacing (x-1)**2 by (1-x)**2 gives B(3/2, 7/2) = 5*pi/128 for the minimal integral, B(3/2, 9/2) = 7*pi/256 with an extra (1-x), and B(5/2, 9/2) = 7*pi/1024 with an extra x*(1-x), which the squared derivative scales by four."
 }

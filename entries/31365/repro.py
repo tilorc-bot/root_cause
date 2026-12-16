@@ -1,93 +1,93 @@
-"""Sign of definite integrals with powers of x - 1 on [0, 1]."""
-
-import multiprocessing
+"""Definite integrals on [0, 1] from SymPy issue 31365."""
 import signal
-import time
-from functools import partial
+from multiprocessing import get_context
+from time import monotonic
 
-import sympy as sp
+deadline = monotonic() + 55
 
-
-def cases():
-    x = sp.Symbol("x", real=True)
-    p = sp.Symbol("x", positive=True)
-    pi = sp.pi
-
-    def weight(t):
-        return sp.sqrt(t) * sp.sqrt(1 - t)
-
-    def derivative_form(t):
-        return t * (1 - t) * sp.diff((1 - t)**2, t)**2 * weight(t)
-
-    def integral(name, expr, expected, var=x, **options):
-        return name, partial(sp.integrate, expr, (var, 0, 1), **options), expected
-
-    # Integral of x**a * (1-x)**b * (x-1)**n * weight(x) is
-    # (-1)**n * B(a + 3/2, b + n + 3/2). Use B(u,v) = Gamma(u)Gamma(v)/Gamma(u+v).
-    w = weight(x)
-    square = (x - 1)**2 * w
-    derivative = derivative_form(x)
-    rewritten = 4 * x * (1 - x)**3 * w
-    yield "derivative forms agree", partial(sp.simplify, derivative - rewritten), 0
-    for label, expr, expected in [
-        ("square", square, 5*pi/128),
-        ("squared derivative", derivative, 7*pi/256),
-    ]:
-        yield integral(label + " default", expr, expected)
-        yield integral(label + " meijerg=True", expr, expected, meijerg=True)
-        yield integral(label + " meijerg=False", expr, expected, meijerg=False)
-        yield integral(label + " manual=True", expr, expected, manual=True)
-
-    yield integral("rewritten derivative", rewritten, 7*pi/256)
-    yield integral("square times (1-x)", (1 - x)*square, 7*pi/256)
-    yield integral("square times x*(1-x)", x*(1 - x)*square, 7*pi/1024)
-    yield integral("scaled square", (2*x - 2)**2 * w, 5*pi/32)
-    yield integral("square positive symbol", (p - 1)**2 * weight(p), 5*pi/128, p)
-    yield integral("squared derivative positive symbol", derivative_form(p), 7*pi/256, p)
-
-    yield integral("fourth power", (x - 1)**4 * w, 21*pi/1024)
-    yield integral("first power", (x - 1) * w, -pi/16)
-    yield integral("reversed square", (1 - x)**2 * w, 5*pi/128)
-    yield integral("weight alone", w, pi/8)
-    # Dropping one radical gives B(1, 7/2) or B(3/2, 3).
-    yield integral("square without sqrt(x)", (x - 1)**2 * sp.sqrt(1 - x), sp.Rational(2, 7))
-    yield integral("square without sqrt(1-x)", (x - 1)**2 * sp.sqrt(x), sp.Rational(16, 105))
+from sympy import Rational, Symbol, diff, integrate, pi, simplify, sqrt
 
 
-class CheckTimeout(BaseException):
-    pass
+def weight(x):
+    return sqrt(x) * sqrt(1 - x)
 
 
-def timed_out(signum, frame):
-    raise CheckTimeout
+def derivative_form(x):
+    return x * (1 - x) * diff((1 - x)**2, x)**2 * weight(x)
 
 
-def check(name, compute, expected, deadline):
-    signal.signal(signal.SIGALRM, timed_out)
+x = Symbol("x", real=True)
+p = Symbol("x", positive=True)
+minimal = (x - 1)**2 * weight(x)
+derivative = derivative_form(x)
+combined = 4 * x * (1 - x)**3 * weight(x)
+
+# After replacing (x - 1)**2 by (1 - x)**2, integrate x**a * (1-x)**b
+# as B(a+1, b+1), using Gamma(1/2) = sqrt(pi) and Gamma(z+1) = z*Gamma(z).
+base = 5*pi/128       # B(3/2, 7/2)
+extra = 7*pi/256      # B(3/2, 9/2)
+both = 7*pi/1024      # B(5/2, 9/2)
+cases = []
+
+
+def integral(name, expr, expected, var=x, **options):
+    cases.append((name, lambda: integrate(expr, (var, 0, 1), **options), expected))
+
+
+integral("minimal: default", minimal, base)
+integral("minimal: positive x", (p - 1)**2 * weight(p), base, p)
+integral("minimal: meijerg=True", minimal, base, meijerg=True)
+integral("minimal: meijerg=False", minimal, base, meijerg=False)
+integral("minimal: manual=True", minimal, base, manual=True)
+
+cases.append(("squared derivative: simplify difference",
+              lambda: simplify(derivative - combined), 0))
+integral("squared derivative: default", derivative, 4*both)
+integral("squared derivative: positive x", derivative_form(p), 4*both, p)
+integral("squared derivative: combined powers", combined, 4*both)
+integral("squared derivative: meijerg=True", derivative, 4*both, meijerg=True)
+integral("squared derivative: meijerg=False", derivative, 4*both, meijerg=False)
+integral("squared derivative: manual=True", derivative, 4*both, manual=True)
+
+integral("extra factor (1-x): default", (1 - x) * minimal, extra)
+integral("extra factor x*(1-x): default", x * (1 - x) * minimal, both)
+integral("minimal: fourth power of x-1", (x - 1)**4 * weight(x), 21*pi/1024)
+integral("minimal: scaled square (2*x-2)**2", (2*x - 2)**2 * weight(x), 4*base)
+integral("minimal: reversed base (1-x)**2", (1 - x)**2 * weight(x), base)
+integral("minimal: first power of x-1", (x - 1) * weight(x), -pi/16)
+integral("minimal: omit sqrt(x)", (x - 1)**2 * sqrt(1 - x), Rational(2, 7))
+integral("minimal: omit sqrt(1-x)", (x - 1)**2 * sqrt(x), Rational(16, 105))
+
+
+def timeout(signum, frame):
+    raise TimeoutError
+
+
+def check(index):
+    name, compute, expected = cases[index]
+    seconds = min(16, deadline - monotonic())
+    if seconds <= 0:
+        return f"BUG [{name}] timeout: script time limit reached"
+    signal.signal(signal.SIGALRM, timeout)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
     try:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise CheckTimeout
-        signal.setitimer(signal.ITIMER_REAL, min(20, remaining))
-        actual = compute()
-        if actual == expected or sp.simplify(actual - expected) == 0:
+        value = compute()
+        if value == expected or simplify(value - expected) == 0:
             return f"OK [{name}]"
-        detail = f"wrong-result: gave {str(actual)[:400]}, expected {expected}"
-    except CheckTimeout:
-        detail = "timeout: exceeded check or script time limit"
+        kind = "wrong-result"
+        detail = f"gave {value}, expected {expected}"
+    except TimeoutError:
+        kind, detail = "timeout", f"exceeded {seconds:.1f} seconds"
     except Exception as exc:
-        message = " ".join(str(exc).split())
-        detail = f"exception: {type(exc).__name__}: {message}"[:500]
+        kind, detail = "exception", f"{type(exc).__name__}: {exc}"
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
-    return f"BUG [{name}] {detail}"
+    return f"BUG [{name}] {kind}: {' '.join(detail.split())[:500]}"
 
 
 if __name__ == "__main__":
-    # Two workers keep the slower symbolic integrals within the one-minute budget.
-    deadline = time.monotonic() + 55
-    with multiprocessing.get_context("fork").Pool(2) as pool:
-        lines = pool.starmap(check, [(*case, deadline) for case in cases()], chunksize=1)
-    for line in lines:
-        print(line)
-    raise SystemExit(int(any(line.startswith("BUG") for line in lines)))
+    # Share the constructed expressions and send only indices to the workers.
+    with get_context("fork").Pool(2) as pool:
+        results = pool.map(check, range(len(cases)), chunksize=1)
+    print(*results, sep="\n")
+    raise SystemExit(int(any(line.startswith("BUG") for line in results)))
