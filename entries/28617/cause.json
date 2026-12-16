@@ -1,0 +1,25 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 26288,
+      "kind": "duplicate",
+      "part": "diff(X, Y) for independent column MatrixSymbols"
+    },
+    {
+      "issue": 30900,
+      "kind": "duplicate",
+      "part": "E4-30, the unevaluated derivatives of Z and Identity(2) with respect to X, including the identity obtained from Trace(X)"
+    },
+    {
+      "issue": 30902,
+      "kind": "duplicate",
+      "part": "Item 30, independent matrix expressions including the first derivative of Trace(A*X)"
+    },
+    {
+      "issue": 30902,
+      "kind": "same-cause",
+      "part": "Item 5, X.diff(X, s) and the unevaluated first step of ZeroMatrix(2, 2).diff(X, 2)"
+    }
+  ]
+}
