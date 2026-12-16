@@ -29,8 +29,8 @@ def run_id(issue, n=0):
     return f"{issue}-20261215-12{n:02d}00"
 
 
-def run_line(issue, sympy_commit, n=0, date="2026-12-15"):
-    return {"id": run_id(issue, n), "issue": issue, "format": 1,
+def run_line(issue, sympy_commit, n=0, date="2026-12-15", entry_format=1):
+    return {"id": run_id(issue, n), "issue": issue, "format": entry_format,
             "steps": {"triage": {"model": "gpt-test", "effort": "high", "prompt": "triage-v1", "seconds": 279.1,
                                  "tokens": {"input_tokens": 10000, "cached_input_tokens": 8000,
                                             "output_tokens": 2345, "reasoning_output_tokens": 1000}},
@@ -56,14 +56,17 @@ def fix_mul(sympy):
     return commit_all(sympy, "fix mul")
 
 
-def publish(root, sympy, issue, commit, n=0, date="2026-12-15"):
-    """What the publisher does: add the entry and its run line, then its check lines."""
+def publish(root, sympy, issue, commit, n=0, date="2026-12-15", entry_format=1):
+    """What the publisher does: add the entry and its run line, then its check lines. Fixture 140 is in entry
+    format 3, the others in format 1."""
+    entry_format = 3 if issue == 140 else entry_format
     dest = root / "entries" / str(issue)
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(FIXTURES / str(issue), dest)
-    append_jsonl(root / "runs.jsonl", [run_line(issue, commit, n, date)])
-    problems, _, lines = verify(dest, sympy, run_id(issue, n), commit=commit, date=date, log=quiet, entry_format=1)
+    append_jsonl(root / "runs.jsonl", [run_line(issue, commit, n, date, entry_format)])
+    problems, _, lines = verify(dest, sympy, run_id(issue, n), commit=commit, date=date, log=quiet,
+                                entry_format=entry_format)
     assert problems == [], problems
     record(root, lines)
 

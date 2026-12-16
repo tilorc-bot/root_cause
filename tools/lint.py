@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static checks on one catalogue entry folder.
 
-    python lint.py ENTRY_DIR [--stage triage|cause|fix|final] [--format 1|2] [--sympy PATH]
+    python lint.py ENTRY_DIR [--stage triage|cause|fix|final] [--format 1|2|3] [--sympy PATH]
 
 Prints one problem per line; exit status 0 when the entry is clean, 1 when
 not. Never runs repro.py. With --sympy PATH, each fix is also checked with
@@ -14,9 +14,13 @@ Stages, for the checks run after each step of a triage:
   fix     also fixes/ (confirmed only)
   final   the published entry (the default; the same rules as fix)
 
-Entry formats (--format, default 2): they differ only in the items of
-same_cause_as in cause.json. Format 1 items have exactly "issue" and "part";
-format 2 items have "issue", "kind" and "part", where kind is "duplicate"
+Entry formats (--format, default 2): they differ only in cause.json. In
+format 3 it is {"candidates": [...]} with an optional "cause_in" (absent
+means the cause is in SymPy); each candidate has exactly "issue" (a positive
+integer, not this entry's own, each issue at most once) and "why" (one line
+of 1 to 600 characters). Formats 1 and 2 have "cause_in" and
+"same_cause_as". Format 1 items of same_cause_as have exactly "issue" and
+"part"; format 2 items have "issue", "kind" and "part", where kind is "duplicate"
 (the same bug reported again) or "same-cause" (the same code goes wrong for
 the same reason, but what is reported differs), and may also have "quote"
 (the first words of the part, copied from the issue: one line of at most
@@ -46,12 +50,14 @@ VERDICTS = (
     "unclear",
 )
 STAGES = ("triage", "cause", "fix", "final")
-FORMATS = (1, 2)
+FORMATS = (1, 2, 3)
 SAME_CAUSE_KEYS = {1: ("issue", "part"), 2: ("issue", "kind", "part")}
 # Optional keys, added to format 2 on 2026-12-16 (quote and comment, then own_part).
 SAME_CAUSE_OPTIONAL = {1: (), 2: ("quote", "comment", "own_part")}
 QUOTE_MAX = 200  # for quote and own_part
 SAME_CAUSE_KINDS = ("duplicate", "same-cause")
+CANDIDATE_KEYS = ("issue", "why")
+WHY_MAX = 600  # for a candidate's why
 ENTRY_FILES = ("triage.json", "repro.py", "report.md", "cause.json", "fixes")
 FIX_NAME = re.compile(r"[a-z0-9][a-z0-9-]*\.diff\Z")
 HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
@@ -110,13 +116,19 @@ def lint(entry_dir, stage="final", sympy=None, entry_format=2):
 
     cause_in = None
     if "cause.json" in present:
-        data = load_object(entry / "cause.json", ("cause_in", "same_cause_as"), problems)
+        if entry_format >= 3:
+            data = load_object(entry / "cause.json", ("candidates",), problems, optional=("cause_in",))
+        else:
+            data = load_object(entry / "cause.json", ("cause_in", "same_cause_as"), problems)
         if data is not None:
-            cause_in = data["cause_in"]
+            cause_in = data.get("cause_in", "sympy")  # format 3: absent means the cause is in SymPy
             if not nonempty_str(cause_in):
                 problems.append("cause.json: cause_in must be a non-empty string")
                 cause_in = None
-            problems += same_cause_problems(data["same_cause_as"], issue, entry_format)
+            if entry_format >= 3:
+                problems += candidate_problems(data["candidates"], issue)
+            else:
+                problems += same_cause_problems(data["same_cause_as"], issue, entry_format)
 
     fixes = []
     if "fixes" in present:
@@ -179,8 +191,9 @@ def nonempty_str(value):
     return isinstance(value, str) and value.strip() != ""
 
 
-def load_object(path, keys, problems):
-    """Parse a JSON object with exactly the given keys; record problems, return it or None."""
+def load_object(path, keys, problems, optional=()):
+    """Parse a JSON object with exactly the given keys (and any of the optional ones); record problems, return
+    it or None."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (ValueError, UnicodeDecodeError) as e:
@@ -189,10 +202,35 @@ def load_object(path, keys, problems):
     if not isinstance(data, dict):
         problems.append(f"{path.name}: must be a JSON object")
         return None
-    if set(data) != set(keys):
-        problems.append(f"{path.name}: keys must be exactly {', '.join(keys)}; found {', '.join(data) or 'none'}")
+    if not set(keys) <= set(data) <= set(keys) | set(optional):
+        also = f", and optionally {', '.join(optional)}" if optional else ""
+        problems.append(f"{path.name}: keys must be exactly {', '.join(keys)}{also}; found {', '.join(data) or 'none'}")
         return None
     return data
+
+
+def candidate_problems(value, issue):
+    """Problems with the candidates of a format 3 cause.json."""
+    if not isinstance(value, list):
+        return ["cause.json: candidates must be a list"]
+    problems, seen = [], set()
+    for i, item in enumerate(value):
+        where = f"cause.json: candidates[{i}]"
+        if not isinstance(item, dict) or set(item) != set(CANDIDATE_KEYS):
+            problems.append(f"{where}: must be an object with exactly the keys {', '.join(CANDIDATE_KEYS)}")
+            continue
+        other, why = item["issue"], item["why"]
+        if type(other) is not int or other <= 0:
+            problems.append(f"{where}: issue must be a positive integer")
+        elif other == issue:
+            problems.append(f"{where}: issue is this entry's own issue")
+        elif other in seen:
+            problems.append(f"{where}: issue {other} is already a candidate")
+        else:
+            seen.add(other)
+        if not nonempty_str(why) or len(why) > WHY_MAX or why.splitlines() != [why]:
+            problems.append(f"{where}: why must be one line of 1 to {WHY_MAX} characters")
+    return problems
 
 
 def same_cause_problems(value, issue, entry_format=2):

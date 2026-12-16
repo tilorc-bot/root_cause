@@ -2,7 +2,7 @@
 """The full check of one entry, with no model involved.
 
     python verify.py ENTRY_DIR --sympy PATH --run RUN_ID [--commit SHA] [--date YYYY-MM-DD]
-                     [--job check|rerun|cross-check] [--format 1|2] [--timeout SECONDS] [--out FILE]
+                     [--job check|rerun|cross-check] [--format 1|2|3] [--timeout SECONDS] [--out FILE]
 
 1. lint.py at the final stage, in entry format --format (default 2; give
    the format of the entry's run line), with --sympy when PATH is a git

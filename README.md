@@ -26,19 +26,36 @@ An entry is never edited. An issue that is triaged again gets a new entry in
 the same folder, written by a new run. The two tables only ever get new lines
 at the end.
 
-## Entry folder (format version 2)
+## Entry folder (format version 3)
 
 | File | Written by | Content |
 |---|---|---|
 | `triage.json` | triage step | `{"verdict": ..., "reason": ...}`: one of the eight verdicts below, and why |
 | `repro.py` | triage step | the checks (see "Script contract") |
 | `report.md` | cause step | the cause, in prose |
-| `cause.json` | cause step | `{"cause_in": ..., "same_cause_as": [{"issue": <int>, "kind": <str>, "part": <str>}, ...]}` |
+| `cause.json` | cause step | `{"candidates": [{"issue": <int>, "why": <str>}, ...]}`, optionally with `"cause_in"` |
 | `fixes/*.diff` | fix step | one file per fix |
 
-`cause_in` is `"sympy"`, or the name of the package the cause is in.
-`same_cause_as` lists the other issues the model says share this cause, each
-with its `kind` and the part of that issue in words. It is the model's
+`candidates` lists the issues that look like the same bug or the same
+cause, each with `why`: what makes the author think so, on one line of at
+most 600 characters. The list may be empty. `issue` is a positive integer,
+not this entry's own issue, and no issue is listed twice. No other keys are
+allowed. A candidate is a lead, found before any fix exists, not a
+judgement and not a measurement.
+
+`cause_in` is optional: the name of the package the cause is in, or
+`"sympy"`; when it is absent the cause is in SymPy.
+
+### Earlier formats
+
+Entries are never edited, so every format stays valid. An entry's format is
+the `format` of the run that wrote it. Formats 1 and 2 differ from format 3
+only in `cause.json`, which is
+`{"cause_in": ..., "same_cause_as": [{"issue": <int>, "kind": <str>, "part": <str>}, ...]}`
+with `cause_in` required.
+
+`same_cause_as` lists the other issues the model says share this cause,
+each with its `kind` and the part of that issue in words. It is the model's
 opinion, not a measurement. `kind` is one of:
 
 - `duplicate`: the two linked parts are the same bug: the same kind of
@@ -62,10 +79,9 @@ with `own_part: the whole issue` to mean that the issue could be closed as a
 duplicate. No other keys are allowed. Format 2 entries published before
 these dates lack them, and stay valid.
 
-Entries are never edited, so both formats stay valid. Format 1 (every entry
-published before format 2) is the same except that the items of
-`same_cause_as` have no `kind`, `quote`, `comment` or `own_part`: exactly
-`issue` and `part`. An entry's format is the `format` of the run that wrote it.
+Format 1 (every entry published before format 2) is the same as format 2
+except that the items of `same_cause_as` have no `kind`, `quote`, `comment`
+or `own_part`: exactly `issue` and `part`.
 
 A fix is a patch that `git apply` accepts, optionally beginning with a
 description. It changes text files inside the SymPy tree only. Its name is
@@ -78,7 +94,7 @@ verdict:
 | Verdict | Meaning | Files |
 |---|---|---|
 | `not-a-bug-report` | a feature request, question, documentation issue or discussion | `triage.json` |
-| `confirmed` | reproduces on master, and the expected behaviour is justified | all; `fixes/` may be missing when `cause_in` is not `"sympy"` |
+| `confirmed` | reproduces on master, and the expected behaviour is justified | all; `fixes/` may be missing when `cause_in` names another package |
 | `already-fixed` | fails on the version reported but passes on master | `triage.json`, `repro.py` |
 | `cannot-reproduce` | runs correctly in a clean environment, or the report does not give enough to try | `triage.json` |
 | `user-error` | Python or SymPy was misused | `triage.json` |
@@ -112,7 +128,7 @@ One JSON object per line:
 |---|---|
 | `id` | `<issue>-<YYYYMMDD>-<HHMMSS>`, the issue and the start time |
 | `issue` | the issue whose entry the run wrote |
-| `format` | the entry format version: `1` (items of `same_cause_as` without `kind`) or `2` (with `kind`) |
+| `format` | the entry format version: `1` (items of `same_cause_as` without `kind`), `2` (with `kind`) or `3` (`candidates`) |
 | `steps` | an object with keys among `triage`, `cause`, `fix`, each `{"model", "effort", "prompt", "seconds", "tokens"}`; `seconds` is a number or null, `tokens` an object of counts or null |
 | `codex` | version of the Codex CLI the model ran in |
 | `image`, `python` | the container image digest and Python version, or null |
@@ -148,7 +164,7 @@ says what that fix changes.
 Each tool is a script with `--help`, and a module that can be imported.
 `lint.py` and `run_checks.py` are self-contained and work when copied alone.
 
-    python tools/lint.py entries/31760 [--stage triage|cause|fix|final] [--format 1|2] [--sympy PATH]
+    python tools/lint.py entries/31760 [--stage triage|cause|fix|final] [--format 1|2|3] [--sympy PATH]
 
 Static checks of one entry folder: file names, JSON fields, verdicts, which
 files the verdict needs, the fix files. It never runs `repro.py`. `--stage`
@@ -166,7 +182,7 @@ Prints each check, and the status: `ran`, `broken`, `hard-timeout` or
 `fix-does-not-apply`. Exit status 0 when all checks are OK, 1 with a BUG, 2
 otherwise.
 
-    python tools/verify.py entries/31760 --sympy PATH --run RUN_ID [--format 1|2] [--commit SHA] [--date YYYY-MM-DD] [--job check] [--out FILE]
+    python tools/verify.py entries/31760 --sympy PATH --run RUN_ID [--format 1|2|3] [--commit SHA] [--date YYYY-MM-DD] [--job check] [--out FILE]
 
 The whole check of one entry: lint; run the script, which must keep the
 contract; `confirmed` needs a BUG and `already-fixed` none; each fix must

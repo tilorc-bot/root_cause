@@ -1,0 +1,4 @@
+{"candidates": [
+  {"issue": 109, "why": "109 reports mul raising for a zero first argument, which is what mul does here."},
+  {"issue": 120, "why": "120 reports add(1, 1) giving 0, the subtraction in add."}
+]}

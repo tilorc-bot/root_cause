@@ -286,3 +286,20 @@ def test_a_fix_that_cures_a_hang_is_measured(tmp_path):
     assert [(m["result"], m["kind"]) for m in lines if m["check"] == "120/add 1 1" and "with_fix" not in m] == [
         ("bug", "timeout")]
     assert not [m for m in messages if "left out" in m]
+
+
+def test_format_3_entries_are_cross_checked_and_rerun(tmp_path):
+    """An entry in format 3 (fixture 140) takes part in the jobs like any other."""
+    from rerun import rerun
+    root, sympy, c1 = setup(tmp_path, (102, 140))
+    assert read_jsonl(root / "runs.jsonl")[1]["format"] == 3
+    apply_batches(root, cross_check(root, sympy, tmp_path / "out", c1, "2026-12-15", log=quiet))
+    assert read_state(root)["cross_checked_runs"] == [R102, run_id(140)]
+    log = read_jsonl(root / "measurements.jsonl")
+    crossed = {(m["with_fix"], m["check"]) for m in log if m["job"] == "cross-check"}
+    assert ("140/add.diff", "102/add 2 3") in crossed and ("102/mul.diff", "140/mul 0 3") in crossed
+    c2 = fix_mul(sympy)
+    lines = rerun(root, sympy, c2, "2026-12-16", log=quiet)
+    assert {m["check"] for m in lines if m["result"] == "ok" and m["check"].startswith("140/")} == {
+        "140/add 0 0", "140/mul 2 3", "140/mul 0 3"}
+    assert validate(root) == []

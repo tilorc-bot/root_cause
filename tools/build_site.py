@@ -362,6 +362,15 @@ def cite_url(n, kind):
     return f"https://github.com/sympy/sympy/{'pull' if kind == 'pull' else 'issues'}/{n}"
 
 
+def claims_of(cause):
+    """The issues a cause.json names, as same_cause_as items: those of same_cause_as (formats 1 and 2), or each
+    candidate (format 3) as an item without a kind whose part is the candidate's why."""
+    cause = cause or {}
+    if "same_cause_as" in cause:
+        return cause["same_cause_as"]
+    return [{"issue": c["issue"], "part": c["why"]} for c in cause.get("candidates", [])]
+
+
 def passage(issue, claim):
     """One part of a link, read defensively: {"part", "quote", "url"}. "quote" is the first words of the part
     in the issue (one line, at most 200 characters) and "url" a link straight to the passage on GitHub: to the
@@ -620,13 +629,14 @@ class Catalogue:
             self.entries[int(folder.name)] = self.read_entry(folder)
         # The model's claims: the issues each entry names in same_cause_as, and who names each issue.
         # Each claim has a kind: "duplicate" or "same-cause" (entry format 2); a claim without one (format 1)
-        # is "same-cause". An issue named more than once is one claim, with the parts joined and the stronger
+        # is "same-cause". A candidate (entry format 3) is read as a claim without a kind, its why as the
+        # part (see claims_of). An issue named more than once is one claim, with the parts joined and the stronger
         # kind. The parts are also kept by kind (self.kind_parts), since one analysis can call some parts of
         # another issue duplicates and others the same or a related root cause.
         self.claims, self.named_by, self.kinds, self.kind_parts = {}, {}, {}, {}
         for issue, entry in self.entries.items():
             parts = {}
-            for claim in (entry["cause"] or {}).get("same_cause_as", []):
+            for claim in claims_of(entry["cause"]):
                 parts.setdefault(claim["issue"], []).append(claim["part"])
                 kind = "duplicate" if claim.get("kind") == "duplicate" else "same-cause"
                 self.kind_parts.setdefault((issue, claim["issue"]), {}).setdefault(kind, []).append(
@@ -1968,7 +1978,7 @@ class Site:
             report = cite_prose(render_markdown(entry["report"]), issue, c.largest(), c.types)
             body += f'<h2 id="report">Report</h2>\n<div class="report">\n{report}\n</div>\n'
         if entry["cause"] is not None:
-            where = entry["cause"]["cause_in"]
+            where = entry["cause"].get("cause_in", "sympy")  # absent (format 3): in SymPy
             modules = c.areas(issue)
             body += ('<h2 id="cause">Root cause</h2>\n<p>'
                      + ("In SymPy" if where == "sympy" else f"Outside SymPy, in <code>{e(where)}</code>")

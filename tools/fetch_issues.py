@@ -4,7 +4,7 @@
     GITHUB_TOKEN=... python fetch_issues.py OUT [--root DIR]
 
 Asks the GitHub GraphQL API (100 numbers per request) about every issue that
-has an entry folder or is named in an entry's cause.json (same_cause_as), and
+has an entry folder or is named in an entry's cause.json (same_cause_as, or candidates in format 3), and
 every number an entry's reason cites (an issue or a pull request), and writes
 to OUT a JSON object mapping each number to
 
@@ -69,8 +69,8 @@ def fetch(numbers, token):
 
 
 def issues(root):
-    """The issues with an entry folder, the issues named in the entries' same_cause_as, and the numbers their
-    reasons cite, read as the site reads them."""
+    """The issues with an entry folder, the issues named in the entries' same_cause_as or candidates, and the
+    numbers their reasons cite, read as the site reads them."""
     from build_site import citations
     entries = Path(root) / "entries"
     numbers = set()
@@ -79,7 +79,8 @@ def issues(root):
             numbers.add(int(folder.name))
             cause = folder / "cause.json"
             if cause.is_file():
-                numbers |= {c["issue"] for c in json.loads(cause.read_text(encoding="utf-8"))["same_cause_as"]}
+                data = json.loads(cause.read_text(encoding="utf-8"))
+                numbers |= {c["issue"] for c in data.get("same_cause_as", data.get("candidates", []))}
             triage = folder / "triage.json"
             if triage.is_file():
                 reason = json.loads(triage.read_text(encoding="utf-8")).get("reason", "")

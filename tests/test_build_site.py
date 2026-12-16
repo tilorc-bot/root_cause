@@ -1483,3 +1483,31 @@ def test_a_contradicted_duplicate_with_a_shared_fix(tmp_path):
         "SymPy master while at least one test of issue 102 fails; separately, measured: this issue's fix makes all "
         "failing tests of issue 102 pass)") in marks[130]["rel_tip"]
     assert "confirms" not in marks[102]["rel_tip"].split("issue 130 (")[1].split(")")[0]
+
+
+def test_format_3_candidates_are_related_links(tmp_path):
+    """An entry in format 3 lists candidates: each is shown as a related link (Codex's judgement), with its why
+    as the text; never as a duplicate. Without cause_in the cause is in SymPy."""
+    log = [line("140/add 2 3"), line("140/add 0 0", "ok"), line("120/add 1 1")]
+    root = small_catalogue(tmp_path, (120, 140), log)
+    cause = json.loads((root / "entries" / "140" / "cause.json").read_text())
+    whys = {c["issue"]: c["why"] for c in cause["candidates"]}
+    c = Catalogue(root)
+    assert c.claims[140] == [(109, whys[109]), (120, whys[120])]
+    assert c.kinds[140, 120] == c.claim_kind(140, 120) == c.claim_kind(120, 140) == "same-cause"
+    assert c.link_kinds(140, 109) == {"same-cause": whys[109]}
+    out = tmp_path / "site"
+    Site(c, out).build()
+    for name in ("index.html", "140.html", "120.html", "shared-causes.html"):
+        assert Page(read(out, name)).problems == [], name
+    page = text(read(out, "140.html"))
+    assert "Root cause In SymPy (module: sympy)" in page
+    assert f"Same or related root cause (Codex's judgement, not measured): issue 120 , {whys[120]}" in page
+    assert "Likely duplicate" not in page
+    assert (f"The analysis of issue 140 lists this issue as having the same or related root cause (Codex's "
+            f"judgement): {whys[120]}") in text(read(out, "120.html"))
+    rows = data(out)
+    assert rows[140]["claim"] == rows[120]["claim"] == rows[109]["claim"] == "same-cause"
+    assert [(rows[n]["dup"], rows[n]["rel"]) for n in (109, 120, 140)] == [(None, "judged")] * 3
+    # The tracker data covers the candidates.
+    assert issues(root) == [102, 109, 120, 140, 99999]  # 109 is named only by 140's candidates

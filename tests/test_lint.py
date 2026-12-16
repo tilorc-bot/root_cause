@@ -326,7 +326,7 @@ def test_format_command_line(entry):
     e = entry("102")
     run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e)], capture_output=True, text=True)
     assert run.returncode == 1 and KEYS_2 in run.stdout
-    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "3"], capture_output=True,
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "4"], capture_output=True,
                          text=True)
     assert run.returncode == 2
     run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(entry("130"))], capture_output=True, text=True)
@@ -424,3 +424,83 @@ def test_format_1_with_own_part_fails(entry, extra):
     e = entry("102")
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict({"issue": 5, "part": "p"}, **extra)]})
     one(lint(e), "must be an object with exactly the keys issue, part (entry format 1)")
+
+
+# Format 3: cause.json lists candidates, and cause_in is optional.
+
+def lint3(entry_dir, stage="final", sympy=None):
+    return lint_entry(entry_dir, stage, sympy, entry_format=3)
+
+
+GOOD_CANDIDATE = {"issue": 109, "why": "109 reports mul raising for a zero first argument."}
+
+
+def test_format_3_entry():
+    assert lint3(FIXTURES / "140") == lint3(FIXTURES / "140", "fix") == []
+    assert lint_entry(FIXTURES / "140", entry_format=2) == [
+        "cause.json: keys must be exactly cause_in, same_cause_as; found candidates"]
+    assert lint3(FIXTURES / "130") == [
+        "cause.json: keys must be exactly candidates, and optionally cause_in; found cause_in, same_cause_as"]
+
+
+@pytest.mark.parametrize("cause", [
+    {"candidates": []},
+    {"candidates": [GOOD_CANDIDATE]},
+    {"candidates": [GOOD_CANDIDATE, {"issue": 120, "why": "w" * 600}]},
+    {"cause_in": "sympy", "candidates": [GOOD_CANDIDATE]},
+    {"candidates": [{"issue": 5, "why": "  kept as written, with ünïcode and a #31760 citation"}]},
+])
+def test_good_candidates(entry, cause):
+    e = entry("140")
+    write_json(e / "cause.json", cause)
+    assert lint3(e) == []
+
+
+@pytest.mark.parametrize("candidates, text", [
+    ({}, "candidates must be a list"),
+    (None, "candidates must be a list"),
+    ([5], "must be an object with exactly the keys issue, why"),
+    ([{"issue": 109}], "must be an object with exactly the keys issue, why"),
+    ([dict(GOOD_CANDIDATE, part="p")], "must be an object with exactly the keys issue, why"),
+    ([dict(GOOD_CANDIDATE, kind="duplicate")], "must be an object with exactly the keys issue, why"),
+    ([dict(GOOD_CANDIDATE, issue=0)], "issue must be a positive integer"),
+    ([dict(GOOD_CANDIDATE, issue="109")], "issue must be a positive integer"),
+    ([dict(GOOD_CANDIDATE, issue=True)], "issue must be a positive integer"),
+    ([dict(GOOD_CANDIDATE, issue=140)], "issue is this entry's own issue"),
+    ([GOOD_CANDIDATE, dict(GOOD_CANDIDATE, why="again")], "candidates[1]: issue 109 is already a candidate"),
+    ([dict(GOOD_CANDIDATE, why="")], "why must be one line of 1 to 600 characters"),
+    ([dict(GOOD_CANDIDATE, why="   ")], "why must be one line of 1 to 600 characters"),
+    ([dict(GOOD_CANDIDATE, why="w" * 601)], "why must be one line of 1 to 600 characters"),
+    ([dict(GOOD_CANDIDATE, why="two\nlines")], "why must be one line of 1 to 600 characters"),
+    ([dict(GOOD_CANDIDATE, why="a b")], "why must be one line of 1 to 600 characters"),
+    ([dict(GOOD_CANDIDATE, why=5)], "why must be one line of 1 to 600 characters"),
+])
+def test_bad_candidates(entry, candidates, text):
+    e = entry("140")
+    write_json(e / "cause.json", {"candidates": candidates})
+    one(lint3(e), text)
+
+
+def test_format_3_cause_in_is_optional(entry):
+    e = entry("140")
+    shutil.rmtree(e / "fixes")
+    # Absent: the cause is in SymPy, so a confirmed entry needs a fix.
+    one(lint3(e), "fixes/: a confirmed entry whose cause_in is 'sympy' needs at least one .diff")
+    assert lint3(e, "cause") == []
+    write_json(e / "cause.json", {"cause_in": "mpmath", "candidates": []})
+    assert lint3(e) == []
+    write_json(e / "cause.json", {"cause_in": "", "candidates": []})
+    assert "cause.json: cause_in must be a non-empty string" in lint3(e)
+    for cause in ({"cause_in": "mpmath"}, {"cause_in": "mpmath", "candidates": [], "same_cause_as": []}, {}):
+        write_json(e / "cause.json", cause)
+        assert lint3(e)[0].startswith("cause.json: keys must be exactly candidates, and optionally cause_in")
+
+
+def test_format_3_command_line(entry):
+    def run(*args):
+        return subprocess.run([sys.executable, str(TOOLS / "lint.py"), *map(str, args)], capture_output=True,
+                              text=True)
+    assert (run(FIXTURES / "140", "--format", "3").returncode, run(FIXTURES / "140", "--format", "3").stdout) == (0, "")
+    r = run(FIXTURES / "140")  # the default stays format 2
+    assert r.returncode == 1 and "keys must be exactly cause_in, same_cause_as" in r.stdout
+    assert run(FIXTURES / "140", "--format", "4").returncode == 2
