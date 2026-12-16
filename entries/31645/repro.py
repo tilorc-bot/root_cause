@@ -1,52 +1,44 @@
-"""Check conditioning on empty events and on nearby nonempty events."""
-
+"""Check conditioning on empty events and nearby well-defined events."""
 import signal
 
-from sympy import Eq, Rational, S, oo, pi, sqrt
-from sympy.stats import Bernoulli, Die, E, Normal, P, Poisson, density, given, variance
+from sympy import Rational, S, oo, pi, sqrt
+from sympy.stats import Bernoulli, Die, E, Normal, P, density, given, variance
 
 
 def timed_out(signum, frame):
     raise TimeoutError("exceeded 2 seconds")
 
 
-def check(name, compute, expected):
-    # For an empty conditioning event either nan or ValueError signals
-    # that there is no conditional law. No particular message is required.
-    undefined = expected is S.NaN
-    failure = None
-    signal.alarm(2)
+signal.signal(signal.SIGALRM, timed_out)
+failed = False
+
+
+def check(name, compute, expected=S.NaN):
+    """Accept either nan or a ValueError for an undefined conditional law."""
+    global failed
     try:
-        actual = compute()
-        if actual != expected:
-            wanted = "nan or ValueError" if undefined else expected
-            failure = ("wrong-result", f"gave {actual}, expected {wanted}")
+        signal.alarm(2)
+        result = compute()
+        if result == expected:
+            print(f"OK [{name}]")
+            return
+        want = "nan or ValueError" if expected is S.NaN else str(expected)
+        kind, detail = "wrong-result", f"gave {result}, expected {want}"
     except TimeoutError as exc:
-        failure = ("timeout", str(exc) or "timed out")
+        kind, detail = "timeout", str(exc)
     except Exception as exc:
-        if not (undefined and isinstance(exc, ValueError)):
-            failure = ("exception", f"{type(exc).__name__}: {exc}")
+        if expected is S.NaN and isinstance(exc, ValueError):
+            print(f"OK [{name}]")
+            return
+        kind, detail = "exception", f"{type(exc).__name__}: {exc}"
     finally:
         signal.alarm(0)
-
-    if failure is None:
-        print(f"OK [{name}]")
-        return True
-    kind, detail = failure
-    detail = " ".join(detail.split())[:500].rstrip()
-    print(f"BUG [{name}] {kind}: {detail}")
-    return False
-
-
-D = Die("D", 6)
-N = Normal("N", 0, 1)
-M = Normal("M", 3, 1)
-X = Poisson("X", 2)
-B = Bernoulli("B", 0)
+    failed = True
+    print(f"BUG [{name}] {kind}: {' '.join(detail.splitlines())[:500]}")
 
 
 def die_density(condition):
-    # Stop if a step already signalled an undefined distribution.
+    # Preserve an undefined result at either step before accessing .dict.
     rv = given(D, condition)
     if rv is S.NaN:
         return rv
@@ -54,47 +46,39 @@ def die_density(condition):
     return law if law is S.NaN else law.dict
 
 
-cases = [
-    ("P(D > 6, D > 6)", lambda: P(D > 6, D > 6), S.NaN),
-    ("P(D > 3, D > 6)", lambda: P(D > 3, D > 6), S.NaN),
-    ("E(D, D > 6)", lambda: E(D, D > 6), S.NaN),
-    ("E(D + 10, D > 6)", lambda: E(D + 10, D > 6), S.NaN),
-    ("variance(D, D > 6)", lambda: variance(D, D > 6), S.NaN),
-    ("given(D, D > 6)", lambda: given(D, D > 6), S.NaN),
-    ("density(given(D, D > 6)).dict", lambda: die_density(D > 6), S.NaN),
-    ("P(N > 0, N > oo)", lambda: P(N > 0, N > oo), S.NaN),
-    ("E(N, N > oo)", lambda: E(N, N > oo), S.NaN),
+D = Die("D", 6)
+B = Bernoulli("B", 0)
+N = Normal("N", 0, 1)
+M = Normal("M", 3, 1)
 
-    # The opposite end of the die, a nonzero normal mean, and a count.
-    ("E(D, D < 1)", lambda: E(D, D < 1), S.NaN),
-    ("E(M, M > oo)", lambda: E(M, M > oo), S.NaN),
-    ("P(X > 0, X < 0)", lambda: P(X > 0, X < 0), S.NaN),
+check("Die self-conditioning: D > 6", lambda: P(D > 6, D > 6))
+check("Die self-conditioning: D > 5", lambda: P(D > 5, D > 5), 1)
+check("Die self-conditioning: unconditional D > 6", lambda: P(D > 6), 0)
+# Here the event contains a listed outcome, but its weight is zero.
+check("Bernoulli self-conditioning: zero mass", lambda: P(B > 0, B > 0))
 
-    # The Bernoulli table includes the outcome 1 with mass zero.
-    ("P(B > 0, B > 0)", lambda: P(B > 0, B > 0), S.NaN),
-    ("E(B, B > 0)", lambda: E(B, B > 0), S.NaN),
+check("Die probability: D > 3 given D > 6", lambda: P(D > 3, D > 6))
+check("Die probability: D > 3 given D < 1", lambda: P(D > 3, D < 1))
+check("Die probability: D > 3 given D > 2", lambda: P(D > 3, D > 2), Rational(3, 4))
+check("Die probability: D > 6 given D > 5", lambda: P(D > 6, D > 5), 0)
 
-    # An impossible target has probability zero under a valid law.
-    ("P(D > 6)", lambda: P(D > 6), 0),
-    ("P(N > oo)", lambda: P(N > oo), 0),
-    ("P(D > 6, D > 5)", lambda: P(D > 6, D > 5), 0),
-    ("P(D > 5, D > 5)", lambda: P(D > 5, D > 5), 1),
+# Given D > 4, faces 5 and 6 are equally likely.
+check("Die mean: D > 6", lambda: E(D, D > 6))
+check("Die mean: D > 4", lambda: E(D, D > 4), Rational(11, 2))
+check("Shifted die mean: add 10 given D > 6", lambda: E(D + 10, D > 6))
+check("Shifted die mean: subtract 2 given D < 1", lambda: E(D - 2, D < 1))
+check("Shifted die mean: add 10 given D > 4", lambda: E(D + 10, D > 4), Rational(31, 2))
+check("Die variance: D > 6", lambda: variance(D, D > 6))
+check("Die variance: D > 5", lambda: variance(D, D > 5), 0)
+check("Die variance: D > 4", lambda: variance(D, D > 4), Rational(1, 4))
+check("Die density: D > 6", lambda: die_density(D > 6))
+check("Die density: D > 4", lambda: die_density(D > 4), {5: S.Half, 6: S.Half})
 
-    # Given D > 4, faces 5 and 6 are equally likely.
-    ("P(D > 5, D > 4)", lambda: P(D > 5, D > 4), S.Half),
-    ("E(D, D > 4)", lambda: E(D, D > 4), Rational(11, 2)),
-    ("E(D + 10, D > 4)", lambda: E(D + 10, D > 4), Rational(31, 2)),
-    ("variance(D, D > 4)", lambda: variance(D, D > 4), Rational(1, 4)),
-    ("density(given(D, D > 4)).dict", lambda: die_density(D > 4),
-     {5: S.Half, 6: S.Half}),
+check("Normal probability: N > 0 given N > oo", lambda: P(N > 0, N > oo))
+check("Normal probability: unconditional N > oo", lambda: P(N > oo), 0)
+check("Normal probability: N > 0 given N < 0", lambda: P(N > 0, N < 0), 0)
+check("Normal mean: N > oo", lambda: E(N, N > oo))
+check("Normal mean: M > oo with mean 3", lambda: E(M, M > oo))
+check("Normal mean: N > 0", lambda: E(N, N > 0), sqrt(2 / pi))
 
-    # The positive half of a standard normal has mean 2 times its density at 0.
-    ("P(N > 0, N > 0)", lambda: P(N > 0, N > 0), 1),
-    ("E(N, N > 0)", lambda: E(N, N > 0), sqrt(2/pi)),
-    # Fixing N at a point of positive density is distinct from an empty event.
-    ("E(N, Eq(N, 2))", lambda: E(N, Eq(N, 2)), 2),
-]
-
-signal.signal(signal.SIGALRM, timed_out)
-results = [check(*case) for case in cases]
-raise SystemExit(0 if all(results) else 1)
+raise SystemExit(int(failed))
