@@ -1,0 +1,164 @@
+3de2294ddce790c550e4439ec7a61b4a0c094bfd
+124:Iteration over sets
+125--------------------
+126-
+127-For set unions, `\{a, b\} \cup \{x, y\}` can be treated as
+128-`\{a, b, x, y\}` for iteration regardless of the distinctiveness of
+129-the elements, however, for set intersections, assuming that
+130-`\{a, b\} \cap \{x, y\}` is `\varnothing` or `\{a, b \}` would not
+131-always be valid, since some of `a`, `b`, `x` or `y` may or may not be
+132-the elements of the intersection.
+133-
+134-Iterating over the elements of a set involving intersection, complement,
+135-or symmetric difference yields (possibly duplicate) elements of the set
+136-provided that all elements are known to be the elements of the set.
+60-    x ⋅y ⋅⎝x ⋅y ⋅z  + 14⋅x ⋅y ⋅z  + 52⋅x⋅y⋅z + 48⎠⋅ℯ
+61-
+62-
+63:To create an unevaluated derivative, use the ``Derivative`` class.  It has the
+64-same syntax as :func:`~sympy.core.function.diff`.
+65-
+66-    >>> deriv = Derivative(expr, x, y, y, z, 4)
+--
+71-      4   2
+72-    ∂z  ∂y  ∂x
+73-
+74:To evaluate an unevaluated derivative, use the
+75-:func:`~sympy.core.basic.Basic.doit` method.
+76-
+77-    >>> deriv.doit()
+78-     3  2 ⎛ 3  3  3       2  2  2                ⎞  x⋅y⋅z
+79-    x ⋅y ⋅⎝x ⋅y ⋅z  + 14⋅x ⋅y ⋅z  + 52⋅x⋅y⋅z + 48⎠⋅ℯ
+80-
+81:These unevaluated objects are useful for delaying the evaluation of the
+82-derivative, or for printing purposes.  They are also used when SymPy does not
+83-know how to compute the derivative of an expression (for example, if it
+84-contains an undefined function, which are described in the :ref:`Solving
+--
+142-    π
+143-
+144-If :func:`~sympy.integrals.integrals.integrate` is unable to compute an
+145:integral, it returns an unevaluated ``Integral`` object.
+146-
+147-    >>> expr = integrate(x**x, x)
+148-    >>> print(expr)
+--
+153-    ⎮ x  dx
+154-    ⌡
+155-
+156:As with ``Derivative``, you can create an unevaluated integral using
+more
+/opt/sympy-git/sympy/__init__.py
+31145 [0, 3, 1, 4, 2, 5, 3, 6, 4, 7] 35 28 [0, 0, 2, 3, 4, 6, 6, 9]
+31129 AccumBounds(0, oo) True True AccumBounds(0, oo)
+29567 AccumBounds(-2, 2)
+31029 Integral(1/(x*sqrt(-(log(x) - 1)*(log(x) + 1))), (x, 1, E)) 1.570796326794897 pi/2
+31783 2*2**(2*x)*2**(2*x*y)*2**(x**2*y**2 + 2*x**2*y + x**2) 2*2**(2*x)*2**(x**2)*2**(2*x*y)*2**(2*x**2*y)*2**(x**2*y**2)
+30114 [{sin(2)}, {-sin(2)}, {cos(4)}, {cos(1)}, {tan(2)}, {cot(4)}, {sec(4)}, {csc(2)}, {cosh(1)}, {sech(1)}]
+Traceback (most recent call last):
+  File "/s/cases.py", line 75, in <module>
+    print('13290',((x>0)|Eq(cos(x),0)).as_set())
+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/sympy-git/sympy/logic/boolalg.py", line 216, in as_set
+    raise NotImplementedError(filldedent('''
+    ...<2 lines>...
+        '''))
+NotImplementedError: 
+as_set is not implemented for relationals with periodic solutions
+exit 1
+phase
+/opt/sympy-git/sympy/__init__.py
+27234 Intersection(ImageSet(Lambda(n, 2*pi*n - t), Integers), Interval(0, 2*pi))
+27234 Integral(Piecewise((cos(t + v), cos(t + v) >= 0), (-cos(t + v), True)), v) Piecewise((cos(t + v) - Abs(cos(t + v)), cos(t + v) >= 0), (-(cos(t + v) + Abs(cos(t + v))), True))
+frac
+/opt/sympy-git/sympy/__init__.py
+26068 sqrt(Abs(cos(2*x))) Integral(sqrt(-cos(2*x)), (x, pi/4, 3*pi/4)) + Integral(sqrt(-cos(2*x)), (x, pi, 2*pi)) + Integral(sqrt(cos(2*x)), (x, 0, pi/4)) + Integral(sqrt(cos(2*x)), (x, 3*pi/4, pi))
+3.59 + 1.2*I 4.79
+root2
+/opt/sympy-git/sympy/__init__.py
+30319 item5 Piecewise((-I*x/sqrt(x**(-2) - 1) - I*acosh(1/x) + I/(x*sqrt(x**(-2) - 1)), 1/Abs(x**2) > 1), (x/sqrt(1 - 1/x**2) + asin(1/x) - 1/(x*sqrt(1 - 1/x**2)), True)) -1.73205080756888
+heavy
+/opt/sympy-git/sympy/__init__.py
+29792 -1
+26071 0.125000000000000
+24274 Heaviside(x - y) Integral(Piecewise((0, x/y < 1), (-y*meijerg(((-1, 0, 1), ()), ((), (-1, -1, 0)), 1), (y <= 1) & (1/y < 1)), (-y*meijerg(((-1, 0, 1), ()), ((), (-1, -1, 0)), 1) - y + 1, (y <= 1) & (y < 1)), (-y*meijerg(((-1, 0, 1), ()), ((), (-1, -1, 0)), 1) + meijerg(((-2, 0, 1, 2), ()), ((), (-1, -1, 0, 1)), 1/y) - 3*meijerg(((-1, 0, 1, 2), ()), ((), (-1, -1, 0, 1)), 1/y), y <= 1), (0, True)), (y, 0, 1))
+24274 Heaviside(x - y)**2 1.00000000000000
+24274 Heaviside(x - mu) 0.500000000000000
+24274 Heaviside(x - mu)**2 1.00000000000000
+21559 (exp(-r) - 1)*Heaviside(r) - (exp(-r - t) - 1)*Heaviside(r + t) 0.393469340287367
+21559 exp(-r) - exp(-a - r) 1.04219061098749
+testing 23223/periodic-inequalities
+trig
+/tmp/tree/sympy/__init__.py
+15402 14
+18384 1
+23223 2 2 [6, 8]
+21387 0 0
+25052/27379 1 1
+28400 4 4 4
+10140 ConditionSet(x, cos(x) < 0, Reals) -pi True True
+13290 ConditionSet(x, cos(x) < 1/2, Reals) -pi True True
+18346 ConditionSet(x, sin(x) > 0, Reals) 5*pi/2 True True
+27573 ConditionSet(x, sin(x) > 0, Reals) 5*pi/2 True True
+19997 ConditionSet(x, sin(x) < cos(x), Reals) 2*pi True True
+testing 23223/periodic-inequalities
+frac
+/tmp/tree/sympy/__init__.py
+26068 sqrt(Abs(cos(2*x))) Integral(sqrt(-cos(2*x)), (x, pi/4, 3*pi/4)) + Integral(sqrt(-cos(2*x)), (x, 5*pi/4, 7*pi/4)) + Integral(sqrt(cos(2*x)), (x, 0, pi/4)) + Integral(sqrt(cos(2*x)), (x, 3*pi/4, 5*pi/4)) + Integral(sqrt(cos(2*x)), (x, 7*pi/4, 2*pi))
+4.79 4.79
+testing 26288/derivatives 31748/congruence 31708/accumbounds
+matrix
+/tmp/tree/sympy/__init__.py
+26288 0 I
+28617 0 0
+28617 0 0
+31748/30900 A.T*M*A False False
+31748/30900 Y.T*X*Y False False
+31708/30844 AccumBounds(Integer(-1), Integer(1)) True True
+True
+31708/30844 AccumBounds(Integer(-1), Integer(1)) True True
+True
+testing 17594/preserve-conditions
+nonlin
+/tmp/tree/sympy/__init__.py
+17594 ConditionSet((x, y), Eq(2**x + 2**y - 3, 0) & Eq(4**x + 4**y - 5, 0), ProductSet(Complexes, Complexes))
+29315 ConditionSet((x, y), Eq(x + y - 4, 0) & Eq(2**x + 2**y - 10, 0), ProductSet(Complexes, Complexes))
+30849 ConditionSet((m, n), Eq(2**m - 2**(2*n), 0) & Eq(4*2**m - 2**(4*n), 0), ProductSet(Reals, Reals))
+testing 31365/shifted-powers
+beta
+/tmp/tree/sympy/__init__.py
+26477 0.886226925452758*gamma(a + 0.5)/gamma(a + 2.0)
+29751 0.458895961742876 0.458895961742876
+29751 5.24411510858424 5.24411510858424
+31365 5*pi/128 7*pi/256 7*pi/256
+29792 1
+testing 29792/meijerint-shifts
+heavy
+/tmp/tree/sympy/__init__.py
+29792 1
+26071 0
+24274 Heaviside(x - y) Integral(Piecewise((0, x/y < 1), (-y*meijerg(((-1, 0, 1), ()), ((), (-1, -1, 0)), 1), (y <= 1) & (1/y < 1)), (-y*meijerg(((-1, 0, 1), ()), ((), (-1, -1, 0)), 1) - y + 1, (y <= 1) & (y < 1)), (-y*meijerg(((-1, 0, 1), ()), ((), (-1, -1, 0)), 1) + meijerg(((-2, 0, 1, 2), ()), ((), (-1, -1, 0, 1)), 1/y) - 3*meijerg(((-1, 0, 1, 2), ()), ((), (-1, -1, 0, 1)), 1/y), y <= 1), (0, True)), (y, 0, 1))
+24274 Heaviside(x - y)**2 Integral(Heaviside(x - y)**2, (x, 0, 1), (y, 0, 1))
+24274 Heaviside(x - mu) 0.500000000000000
+24274 Heaviside(x - mu)**2 Integral(Heaviside(x - mu)**2, (x, 0, 1), (mu, 0, 1))
+21559 (exp(-r) - 1)*Heaviside(r) - (exp(-r - t) - 1)*Heaviside(r + t) 0.393469340287367
+21559 (exp(-r) - 1)*Heaviside(r) - (exp(-a - r) - 1)*Heaviside(a + r) 0.393469340287367
+testing 30236/binomial-root
+root
+/tmp/tree/sympy/__init__.py
+18060 -pi/6
+1/(x*sqrt(x**2 - 1)) atan(sqrt(x**2 - 1)) 0
+1/(x*sqrt(x**2 - a**2)) atan(sqrt(x**2 - a**2)/a)/a 0
+sqrt(x**2 - 9)/x sqrt(x**2 - 9) - 3*atan(sqrt(x**2 - 9)/3) 0
+1/(x*sqrt(x**2 - 2)) sqrt(2)*atan(sqrt(2)*sqrt(x**2 - 2)/2)/2 0
+x**2/sqrt(y**2 - x**2) Piecewise((x**3/(2*sqrt(-x**2)), Eq(y**2, 0)), (-x*sqrt(y**2 - x**2)/2 - I*y**2*log(sqrt(y**2 - x**2) + I*x)/2, True)) 0.e-125*I
+testing 30236/binomial-root
+root2
+/tmp/tree/sympy/__init__.py
+30319 item5 sqrt(x**2 - 1) - atan(sqrt(x**2 - 1)) 0
+testing 31254/combined
+logs
+/tmp/tree/sympy/__init__.py
+-log(2) + log(x) + log(x - 1) {2} 2*I*pi
+2*log(t) - log(t**2) Interval.open(0, oo) 2*I*pi
+log(t - 3) + log(t + 3) {sqrt(10)} 2*I*pi

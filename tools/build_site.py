@@ -4,10 +4,14 @@
     python build_site.py --out DIR [--titles FILE] [--root DIR]
 
 Everything on the site is derived at build time from entries/, runs.jsonl
-and measurements.jsonl (and state.json for the cross-check's progress).
+and measurements.jsonl (and state.json for the cross-check's progress), and
+suggestions.jsonl for the front page.
 Files:
 
-  index.html          the list of issues, newest first: every entry, and every
+  index.html          the front page: the open issues that could probably be closed (the agreed records of
+                      suggestions.jsonl, by the issues' states now), then those not agreed and those closed since;
+                      plain HTML. An old address of the list (?q=... or #N) goes on to issues.html.
+  issues.html         the list of issues, newest first: every entry, and every
                       issue an entry names as sharing its cause. With
                       JavaScript (app.js) it can be searched, filtered and
                       sorted, and shows an entry beside the list; without it,
@@ -18,7 +22,8 @@ Files:
                       in part, pairs of entries that name each other, issues
                       named by more than one entry
   app.js, style.css   copied from tools/site/
-  closable.html, fixes.html, issues.html, now-passing.html, cross-fixes.html
+  fixes.html          the list of fixes
+  closable.html, now-passing.html, cross-fixes.html
                       old pages, linking to the list
 
 --titles is a JSON object mapping issue numbers to {"title": ..., "state":
@@ -42,6 +47,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_suggestions import load as load_suggestions  # noqa: E402
 from diffs import changed_lines, is_test_file, modules, parse_diff, paths, render_files, split_fix  # noqa: E402
 from tables import KINDS, ROOT, current_runs, read_jsonl, read_state  # noqa: E402
 
@@ -132,9 +138,24 @@ SOURCE = ("Where these come from: some of the listed issues are analysed by Code
 OLD_PAGES = {
     "closable.html": ("Probably closable", "tests:passing type:confirmed-bug,already-fixed"),
     "now-passing.html": ("Now passing on master", "tests:passing type:confirmed-bug,already-fixed"),
-    "issues.html": ("All issues", "show:all"),
     "cross-fixes.html": ("Fixes that fix other issues", None),
 }
+# The front page was the issues list until December 2026: an old address of the list (a search, ?q=..., or one
+# issue, #N) goes on to issues.html with the same query and fragment. Without JavaScript the front page is shown.
+REDIRECT = ('<script>if (new URLSearchParams(location.search).has("q") || /^#\\d+$/.test(location.hash)) '
+            'location.replace("issues.html" + location.search + location.hash);</script>')
+LISTS = ("issues.html", "fixes.html")  # the pages that run app.js
+EVIDENCE_URL = REPO_URL + "/tree/main/suggestions/{}"
+ACTION_TEXT = {"fixed": "as fixed", "not-a-bug": "as not a bug"}
+VERDICT_WORDS = {"agree": "agrees", "agree-in-part": "agrees in part", "disagree": "does not agree"}
+FRONT_SECTIONS = (
+    ("duplicate", "duplicates", "Duplicates",
+     "Close each issue under \u201cclose\u201d as a duplicate of the issue to keep."),
+    ("fixed", "fixed", "No longer goes wrong",
+     "What the issue reports no longer goes wrong on SymPy master."),
+    ("not-a-bug", "not-a-bug", "Not a bug",
+     "What the issue reports is correct, documented or intended behaviour."),
+)
 
 
 def e(value):
@@ -575,15 +596,23 @@ def label_color(value):
     return value.lower() if isinstance(value, str) and re.fullmatch(r"[0-9a-fA-F]{6}", value) else None
 
 
+STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T[\d:.]+Z")
+# Why an issue was closed, as the tracker says it (its state reason); any other value is not shown.
+CLOSED_AS = {"completed": "closed as completed", "not_planned": "closed as not planned",
+             "duplicate": "closed as a duplicate"}
+
+
 def tracker_data(value):
-    """The opening date, labels, comment count and linked pull requests of one issue, checked."""
-    created = value.get("created")
+    """The opening date, labels, comment count, linked pull requests, and when and why it was closed of one issue,
+    checked."""
+    created, closed, reason = value.get("created"), value.get("closed"), value.get("reason")
     labels = value.get("labels") if isinstance(value.get("labels"), list) else []
     prs = value.get("prs") if isinstance(value.get("prs"), list) else [] if "prs" in value else None
     comments = value.get("comments")
     return {
-        "created": created if isinstance(created, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}T[\d:.]+Z", created)
-        else None,
+        "created": created if isinstance(created, str) and STAMP.fullmatch(created) else None,
+        "closed": closed if isinstance(closed, str) and STAMP.fullmatch(closed) else None,
+        "reason": reason if reason in CLOSED_AS else None,
         "labels": [[label["name"], label_color(label.get("color"))] for label in labels
                    if isinstance(label, dict) and isinstance(label.get("name"), str)],
         "comments": comments if type(comments) is int and comments >= 0 else None,
@@ -618,6 +647,9 @@ class Catalogue:
             self.tracker[int(key)] = tracker_data(value)
             if value.get("type") in ("issue", "pull"):
                 self.types[int(key)] = value["type"]  # what the number is on SymPy's tracker
+        # The suggestions of issues to close (suggestions.jsonl): records with a problem of their own are left
+        # out; tools/check_suggestions.py reports them.
+        self.suggestions = load_suggestions(root / "suggestions.jsonl")[0]
         self.runs = read_jsonl(root / "runs.jsonl")
         self.log = read_jsonl(root / "measurements.jsonl")
         self.state = read_state(root)
@@ -1323,6 +1355,53 @@ class Catalogue:
         current = set(self.current.values())
         return len(current - set(self.state["cross_checked_runs"])), len(current)
 
+    def closed(self, issue):
+        """Whether the tracker data says the issue is closed (an issue it lacks counts as open)."""
+        return self.states.get(issue) == "closed"
+
+    def suggested(self, r):
+        """What the first model suggested: (the issues to close, the issue to keep or None)."""
+        first = r["found"]["suggested"]
+        return first["close"], first.get("keep", r.get("keep"))
+
+    def front(self):
+        """What the front page shows, from the suggestion records and the issues' states now:
+
+        - "agreed": {action: [(record, issues still open in its close list, those closed)]};
+        - "another_look": [(record, issues still open in its close list)]: a group whose issue to keep was closed;
+        - "unchecked": [(record, open, closed)], as "agreed" but not checked by a second model yet;
+        - "not_agreed": [(record, None, open issues)] for a disputed record, and [(record, keep_open item, None)]
+          for each issue the second model kept open in an agreed record, while that issue is open;
+        - "closed": [(issue, record)]: each issue suggested for closing in any record that is closed now.
+        """
+        out = {"agreed": {a: [] for a in ("duplicate", "fixed", "not-a-bug")}, "another_look": [], "unchecked": [],
+               "not_agreed": [], "closed": []}
+        seen = set()
+        for r in self.suggestions:
+            for issue in [*r["close"], *self.suggested(r)[0]]:
+                if self.closed(issue) and issue not in seen:
+                    seen.add(issue)
+                    out["closed"].append((issue, r))
+            still = [i for i in r["close"] if not self.closed(i)]
+            done = [i for i in r["close"] if self.closed(i)]
+            if r["status"] == "disputed":
+                if still:
+                    out["not_agreed"].append((r, None, still))
+                continue
+            if r["status"] == "agreed":
+                for item in r["checked"]["keep_open"]:
+                    if not self.closed(item["issue"]):
+                        out["not_agreed"].append((r, item, None))
+            if not still:
+                continue
+            if r["action"] == "duplicate" and self.closed(r["keep"]):
+                out["another_look"].append((r, still))
+            elif r["status"] == "agreed":
+                out["agreed"][r["action"]].append((r, still, done))
+            else:
+                out["unchecked"].append((r, still, done))
+        return out
+
 
 class Site:
     def __init__(self, catalogue, out):
@@ -1357,9 +1436,9 @@ class Site:
             ['<a href="#same-fix">Same fix, in part</a> (measured), pairs of issues', n["part"]],
             ['<a href="#several">Issues listed in more than one report</a>', n["several"]],
             ["Confirmed bugs whose report lists other issues",
-             f'<a href="index.html?q=shares:names">{n["naming"]}</a> of {n["confirmed"]}'],
+             f'<a href="issues.html?q=shares:names">{n["naming"]}</a> of {n["confirmed"]}'],
             ["Issues those reports list",
-             f'<a href="index.html?q=shares:named-by">{n["issues"]}</a>, of which {n["untriaged"]} not analysed yet'],
+             f'<a href="issues.html?q=shares:named-by">{n["issues"]}</a>, of which {n["untriaged"]} not analysed yet'],
         ]
         return table(None, rows, num=(1,))
 
@@ -1394,28 +1473,27 @@ class Site:
         return (f"The catalogue's latest measurement: SymPy master {commit_link(last['commit'])}, "
                 f"{e(last['date'])}.{fetched}")
 
-    def page(self, name, title, header, body, main_class="page wrap"):
+    def page(self, name, title, header, body, head="", who="Written by an AI model and checked by scripts"):
         html = (f'<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                 f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
                 f'<title>{e(title)}</title>\n{FAVICON}\n<link rel="stylesheet" href="style.css">\n'
-                + ('<script src="app.js"></script>\n' if name in ("index.html", "fixes.html") else "")
+                + ('<script src="app.js"></script>\n' if name in LISTS else "") + (f"{head}\n" if head else "")
                 + f'</head>\n<body>\n{header}{body}'
-                f'<footer class="wrap">{self.measured_on()} Unofficial. Written by an AI model and checked by '
-                f'scripts; not reviewed by a person. Not part of the SymPy project. '
-                f'<a href="{REPO_URL}">Repository</a>.</footer>\n</body>\n</html>\n')
+                f'<footer class="wrap">{self.measured_on()} Unofficial. {who}; not reviewed by a person. Not part '
+                f'of the SymPy project. <a href="{REPO_URL}">Repository</a>.</footer>\n</body>\n</html>\n')
         (self.out / name).write_text(html, encoding="utf-8")
 
     def nav(self):
-        return ('<div class="links"><a href="index.html">Issues</a><a href="fixes.html">Fixes</a>'
-                '<a href="shared-causes.html">Duplicates and related issues</a><a href="about.html">About</a>'
+        return ('<div class="links"><a href="index.html">Suggestions</a><a href="issues.html">All analysed issues</a>'
+                '<a href="fixes.html">Fixes</a><a href="about.html">About</a>'
                 f'<a href="{REPO_URL}">Repository</a></div>')
 
-    def list_header(self, what, placeholder, help_rows, legend):
+    def list_header(self, what, placeholder, help_rows, legend, more=""):
         """The header of a searchable list: title, note, search box and the syntax help behind "?"."""
         return (
             f'<header class="top wrap">\n<div class="title-row"><h1>{e(what)}</h1>'
             '<span class="note">Unofficial. Written by an AI model and checked by scripts, not reviewed by a '
-            f'person.</span>{self.nav()}</div>\n'
+            f'person.{more}</span>{self.nav()}</div>\n'
             '<div class="qrow jsonly"><input id="q" type="search" autocomplete="off" spellcheck="false" '
             f'placeholder="{e(placeholder)}" aria-label="Search"><button type="button" class="btn" id="helpbtn" '
             'aria-expanded="false" aria-controls="help" title="Search syntax">?</button></div>\n'
@@ -1564,7 +1642,8 @@ class Site:
         self.out.mkdir(parents=True, exist_ok=True)
         for asset in ("style.css", "app.js"):
             shutil.copy(ASSETS / asset, self.out / asset)
-        self.index()
+        self.front_page()
+        self.issues_list()
         self.fixes_list()
         for r in self.fixes:
             self.fix_page(r)
@@ -1573,11 +1652,11 @@ class Site:
         for issue in self.c.entries:
             self.entry(issue)
         for name, (title, query) in OLD_PAGES.items():
-            target = "shared-causes.html" if query is None else f"index.html?q={query.replace(' ', '+')}"
+            target = "shared-causes.html" if query is None else f"issues.html?q={query.replace(' ', '+')}"
             label = "Duplicates and related issues" if query is None else f"the list, searching {query}"
             self.static_page(name, title, f'<p>This page is now part of <a href="{e(target)}">{e(label)}</a>.</p>\n')
 
-    def index(self):
+    def issues_list(self):
         rows = self.c.records()
         help_rows = [
             ("words", "issue number, title, Codex's reasoning and root cause, test names, numbers of linked issues"),
@@ -1626,9 +1705,9 @@ class Site:
             ("sort:opened|comments|analysed|links|failing|confirmed", "the order of the list (opened: newest first; "
              "confirmed: duplicates confirmed by a fix first)"),
         ]
-        header = self.list_header("SymPy issue catalogue",
+        header = self.list_header("All analysed issues",
                                   'Search issues, for example 31287, integrate or label:"Wrong Result"', help_rows,
-                                  LEGEND)
+                                  LEGEND, ' Summary: <a href="shared-causes.html">duplicates and related issues</a>.')
         app, script = self.list_app("Issues", LEGEND, "data", rows)
         default = [r for r in rows if r["verdict"] not in HIDDEN]
         # The page opens on the likely duplicates (without matches against reports that list many separate
@@ -1648,7 +1727,7 @@ class Site:
             static += f"<p>{e(NO_DUPLICATES)}</p>\n"
         static += ("<h2>All issues</h2>\n<p>Newest first, without feature requests and questions "
                    f"({len(rows) - len(default)} more).</p>\n" + self.static_table(default) + "</main>\n")
-        self.page("index.html", "SymPy issue catalogue", header, app + static + script)
+        self.page("issues.html", "All analysed issues - SymPy issue catalogue", header, app + static + script)
 
     def static_table(self, rows, links=False):
         """The list as a table; with `links`, a column saying each row's whole-issue duplicate links, as the row's
@@ -2031,11 +2110,164 @@ class Site:
         self.page(f"{issue}.html", f"{self.label(issue)} - SymPy issue catalogue", self.small_header(),
                   f'<main class="page wrap">\n{body}</main>\n')
 
+    # The front page: the open issues that could probably be closed (suggestions.jsonl), with the reason.
+
+    def issue_line(self, issue):
+        """An issue on the front page: its state, then #N and its title as one link to the SymPy issue."""
+        state, title = self.c.states.get(issue), self.c.titles.get(issue)
+        icon = ICONS[state] + " " if state else ""
+        return (f'<span class="iss">{icon}<a href="{e(issue_url(issue))}">#{int(issue)}'
+                + (f" {title_html(title)}" if title else "") + "</a></span>")
+
+    def closed_how(self, issue):
+        """"closed as a duplicate on 2026-12-16", as far as the tracker data says it."""
+        tracker = self.c.tracker.get(issue) or {}
+        return (CLOSED_AS.get(tracker.get("reason"), "closed")
+                + (f' on {day(tracker["closed"][:10])}' if tracker.get("closed") else ""))
+
+    @staticmethod
+    def number(issue):
+        return f'<a href="{e(issue_url(issue))}">#{int(issue)}</a>'
+
+    def numbers(self, issues):
+        links = [self.number(i) for i in issues]
+        return links[0] if len(links) == 1 else ", ".join(links[:-1]) + " and " + links[-1]
+
+    def closing(self, action, keep, several=False):
+        """"as a duplicate of #N" ("as duplicates of #N" for several issues), "as fixed" or "as not a bug"."""
+        if action == "duplicate":
+            return f"as {'duplicates' if several else 'a duplicate'} of {self.number(keep)}"
+        return ACTION_TEXT[action]
+
+    def record_details(self, r):
+        """The collapsed part of a suggestion: what each model said, who and when, and where the evidence is."""
+        c, prose = self.c, self.c.prose
+        close, keep = c.suggested(r)
+        first = r["found"]
+        body = f'<p class="who">Proposed by {e(first["by"])} on {day(first["date"])}'
+        if (sorted(close), keep) != (sorted(r["close"]), r.get("keep")):
+            body += f", first to close {self.numbers(close)} {self.closing(r['action'], keep, len(close) > 1)}"
+        body += ".</p>\n<dl>" + "".join(
+            f"<dt>{label}</dt><dd>{prose(first[key])}</dd>" for key, label in
+            (("reason", "Reason"), ("evidence", "Evidence"), ("doubts", "Doubts")) if first[key].strip()) + "</dl>\n"
+        check = r.get("checked")
+        if check:
+            body += (f'<p class="who">Checked by {e(check["by"])} on {day(check["date"])}, who reran the examples: '
+                     f'{VERDICT_WORDS[check["verdict"]]}.</p>\n<dl><dt>Note</dt><dd>{prose(check["note"])}</dd>')
+            if check["keep_open"]:
+                body += "<dt>Kept open</dt><dd><ul>" + "".join(
+                    f'<li>{self.number(k["issue"])}: {prose(k["why"])}</li>' for k in check["keep_open"]) + "</ul></dd>"
+            if check["already_known"]:
+                body += "<dt>Already known</dt><dd>The second model found this already said on the tracker.</dd>"
+            body += "</dl>\n"
+        else:
+            body += '<p class="who">Not yet checked by a second model.</p>\n'
+        dates = sorted({first["date"], *([check["date"]] if check else [])})
+        body += ("<p>The scripts and logs both models wrote: " + ", ".join(
+            f'<a href="{e(EVIDENCE_URL.format(d))}">suggestions/{e(d)}</a>' for d in dates)
+            + " in the repository.</p>\n")
+        named = dict.fromkeys([*([r["keep"]] if "keep" in r else []), *r["close"], *([keep] if keep else []), *close,
+                               *(k["issue"] for k in (check or {}).get("keep_open", []))])
+        analysed = [i for i in named if i in c.entries]
+        if analysed:
+            body += ("<p>Codex's analyses on this site: " + ", ".join(
+                f'<a href="{i}.html">issue {i}</a>' for i in analysed) + ".</p>\n")
+        return f'<details class="why"><summary>Why, and how it was checked</summary>\n{body}</details>\n'
+
+    def suggestion_html(self, r, still, done):
+        """One suggestion: the issue to keep and those to close, the summary, what to do first, and the details."""
+        html = f'<li class="sugg" id="s{int(r["id"])}">\n'
+        if r["action"] == "duplicate":
+            html += f'<div class="role">keep</div><div class="iss1">{self.issue_line(r["keep"])}</div>\n'
+        html += '<div class="role">close</div><ul class="issues">' + "".join(
+            f"<li>{self.issue_line(i)}</li>" for i in still) + "</ul>\n"
+        if done:
+            html += ('<p class="muted">Already closed: ' + "; ".join(
+                f"{self.number(i)} ({self.closed_how(i)})" for i in done) + ".</p>\n")
+        html += f'<p class="said">{self.c.prose(r["summary"])}</p>\n'
+        if "before_closing" in r:
+            html += f'<p class="before"><b>Before closing:</b> {self.c.prose(r["before_closing"])}</p>\n'
+        return html + self.record_details(r) + "</li>\n"
+
+    def front_page(self):
+        c, front = self.c, self.c.front()
+        shown = [item for action, *_ in FRONT_SECTIONS for item in front["agreed"][action]]
+        issues = sum(len(still) for _, still, _ in shown)
+        body = ('<h1>SymPy issues that could probably be closed</h1>\n'
+                '<p class="lead">Each suggestion was proposed by an AI model that read the whole catalogue of '
+                "analysed issues and ran the issues' examples on SymPy master. A different AI model then checked "
+                "it independently, running the examples again. A suggestion is listed here only where the second "
+                "model agrees. No person has reviewed them: read the issue, and the note before closing, before "
+                "acting on one.</p>\n"
+                f'<p class="count"><b>{issues} issue{"s" if issues != 1 else ""}</b> in '
+                f'<b>{len(shown)} suggestion{"s" if len(shown) != 1 else ""}</b>.</p>\n')
+        if not c.fetched:
+            body += ('<p class="before">The issues\' states could not be fetched for this build, so some of these '
+                     "issues may already be closed.</p>\n")
+        for action, anchor, heading, intro in FRONT_SECTIONS:
+            items = front["agreed"][action]
+            body += f'<h2 id="{anchor}">{e(heading)}</h2>\n<p class="muted">{e(intro)}</p>\n'
+            body += ('<ul class="suggs">\n' + "".join(self.suggestion_html(*item) for item in items) + "</ul>\n"
+                     if items else "<p>None at the moment.</p>\n")
+        if front["another_look"]:
+            body += ('<h2 id="another-look">Needs another look</h2>\n<p class="muted">The issue these were to be '
+                     "closed against has been closed, so they should not be closed against it.</p>\n"
+                     '<ul class="suggs">\n')
+            for r, still in front["another_look"]:
+                body += (f'<li class="sugg" id="s{int(r["id"])}">\n<ul class="issues">'
+                         + "".join(f"<li>{self.issue_line(i)}</li>" for i in still) + "</ul>\n"
+                         f'<p>Suggested {self.closing("duplicate", r["keep"], len(still) > 1)}, which is now '
+                         f'{self.closed_how(r["keep"])}.</p>\n<p class="said">{c.prose(r["summary"])}</p>\n'
+                         + self.record_details(r) + "</li>\n")
+            body += "</ul>\n"
+        if front["unchecked"]:
+            body += ('<h2 id="unchecked">Not yet checked by a second model</h2>\n<p class="muted">Proposed by the '
+                     "first model only.</p>\n<ul class=\"suggs\">\n" + "".join(
+                         self.suggestion_html(*item) for item in front["unchecked"]) + "</ul>\n")
+        body += ('<h2 id="not-agreed">Suggested by the first model, not agreed by the second</h2>\n<p class="muted">'
+                 "The second model reran the examples and did not agree that these issues should be closed. They "
+                 "show what the second look catches.</p>\n")
+        if front["not_agreed"]:
+            body += '<ul class="suggs">\n'
+            for r, item, still in front["not_agreed"]:
+                keep = c.suggested(r)[1]
+                issues_ = still or [item["issue"]]
+                why = c.prose(r["summary"]) if item is None else c.prose(item["why"])
+                body += (f'<li class="sugg" id="{"s" if item is None else "k"}{int(r["id"])}'
+                         f'{"" if item is None else "-" + str(int(item["issue"]))}">\n<ul class="issues">'
+                         + "".join(f"<li>{self.issue_line(i)}</li>" for i in issues_) + "</ul>\n"
+                         f'<p>Suggested closing {self.closing(r["action"], keep, len(issues_) > 1)}. '
+                         f'<span class="said">Not agreed: {why}</span></p>\n' + self.record_details(r) + "</li>\n")
+            body += "</ul>\n"
+        else:
+            body += "<p>None at the moment.</p>\n"
+        body += ('<h2 id="closed">Closed since they were suggested</h2>\n<p class="muted">Issues from the '
+                 "suggestions above that are now closed on the tracker.</p>\n")
+        if front["closed"]:
+            rows = []
+            for issue, r in front["closed"]:
+                if r["status"] == "unchecked":
+                    how = "not yet checked by a second model"
+                elif r["status"] == "agreed" and issue in r["close"]:
+                    how = "both models agreed"
+                else:
+                    how = "the second model did not agree"
+                keep = r.get("keep") if issue in r["close"] else c.suggested(r)[1]
+                rows.append(f"<li>{self.issue_line(issue)}: {self.closed_how(issue)}. Suggested "
+                            f"{self.closing(r['action'], keep)} ({how}).</li>\n")
+            body += '<ul class="closed">\n' + "".join(rows) + "</ul>\n"
+        else:
+            body += "<p>None.</p>\n"
+        self.page("index.html", "SymPy issues that could probably be closed", self.small_header(),
+                  f'<main class="page wrap front">\n{body}</main>\n', head=REDIRECT,
+                  who="Suggested and checked by AI models")
+
     def about(self):
         body = (
-            "<p>This site lists SymPy issues together with an analysis of each one. It is unofficial: it is not "
-            "part of the SymPy project, and nobody reviews the analyses before they appear here. Only some of the "
-            "listed issues have an analysis; the others appear because an analysis links to them.</p>\n"
+            "<p>This site suggests SymPy issues that could probably be closed (the front page), and lists SymPy "
+            "issues together with an analysis of each one. It is unofficial: it is not part of the SymPy project, "
+            "and nobody reviews the suggestions or the analyses before they appear here. Only some of the listed "
+            "issues have an analysis; the others appear because an analysis links to them.</p>\n"
             "<p>Each analysis is made by Codex, OpenAI's coding agent. First it decides whether the report describes "
             "a bug (the triage; its outcome is the assessment), and for a bug it writes tests that show it. Only for "
             "a confirmed bug does it go on: it looks for the root cause and lists other issues that it judges to be "
@@ -2050,7 +2282,30 @@ class Site:
             "were run, the model and reasoning level of each, the Codex version, and the SymPy commit (the "
             "provenance).</p>\n"
             f'<p>The analyses, the tests, the fixes and the log of results are in the <a href="{REPO_URL}">'
-            "repository</a>.</p>\n")
+            "repository</a>.</p>\n"
+            '<h2 id="suggestions">The suggestions on the front page</h2>\n'
+            "<p>The front page lists open issues that could probably be closed: as a duplicate of another issue, "
+            "because what they report no longer goes wrong on SymPy master, or because it is not a bug. These "
+            "suggestions come from a separate reading step, not from the analyses directly.</p>\n"
+            "<p>First, one AI model (Codex) reads across the whole catalogue: the analyses, the issues and their "
+            "discussions. It runs the issues' examples on SymPy master, with and without the fixes, and writes a "
+            "suggestion with its reason, its evidence and its doubts. Then a different AI model (Claude Opus) "
+            "checks each suggestion on its own: it reruns the examples, reads the issues again, and says whether "
+            "it agrees, agrees in part, or does not agree, and why. The scripts and logs of both are in the "
+            "repository, under <code>suggestions/</code>.</p>\n"
+            "<p>Each suggestion has one of three statuses:</p>\n<ul>\n"
+            "<li><b>agreed</b>: both models agree that the issues it lists could be closed. Where the second model "
+            "agrees only in part, the suggestion lists only the issues it agrees on, and the others are shown "
+            "as not agreed;</li>\n"
+            "<li><b>disputed</b>: the first model suggested it and the second did not agree;</li>\n"
+            "<li><b>unchecked</b>: no second model has looked at it yet.</li>\n</ul>\n"
+            "<p>Only agreed suggestions are listed as suggestions, and only while their issues are open on the "
+            "tracker. \u201cAgreed\u201d means that two models, working separately, came to the same conclusion "
+            "and that the examples were run twice. It does not mean that a person has checked it, that SymPy's "
+            "maintainers agree, or that nothing else in a long discussion is still wanted: read the issue, and "
+            "the note before closing, first.</p>\n"
+            "<p>The suggestions are kept in <code>suggestions.jsonl</code> in the repository; the issues' states "
+            "are fetched from the tracker each time the site is built.</p>\n")
         self.static_page("about.html", "About", body)
 
 

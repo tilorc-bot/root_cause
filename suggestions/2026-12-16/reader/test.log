@@ -1,0 +1,149 @@
+3de2294ddce790c550e4439ec7a61b4a0c094bfd
+trig
+/opt/sympy-git/sympy/__init__.py
+15402 2
+18384 0
+23223 0 1 [2, 4]
+21387 1 0
+25052/27379 -1 -1
+28400 2 2 4/3
+10140 Interval.open(pi/2, 3*pi/2) -pi True False
+13290 Interval.open(pi/3, 5*pi/3) -pi True False
+18346 Interval.open(0, pi) 5*pi/2 True False
+27573 Interval.open(0, pi) 5*pi/2 True False
+19997 Union(Interval.Ropen(0, pi/4), Interval.open(5*pi/4, 2*pi)) 2*pi True False
+matrix
+/opt/sympy-git/sympy/__init__.py
+26288 Derivative(X, Y) I
+28617 Derivative((a.T*a)**(1/2), X) 0
+28617 Derivative(a.T*a, X) 0
+31748/30900 A.T*M*A True True
+31748/30900 Y.T*X*Y True True
+31708/30844 AccumulationBounds(Integer(-1), Integer(1)) False True
+name 'AccumulationBounds' is not defined
+31708/30844 AccumulationBounds(Integer(-1), Integer(1)) False True
+name 'AccumulationBounds' is not defined
+nonlin
+/opt/sympy-git/sympy/__init__.py
+17594 {(log(3 - 2**y)/log(2), Complexes)}
+29315 {(4 - y, Complexes)}
+30849 {(log(2**(2*n))/log(2), Complexes)}
+beta
+/opt/sympy-git/sympy/__init__.py
+26477 gamma(a)*gamma(b)/gamma(a + b)
+26477 gamma(b)*gamma(a + 0.5)/gamma(a + b + 0.5)
+26477 -sqrt(pi)*gamma(a + 0.5)/(2*gamma(a + 2.0))
+29751 -0.458895961742876 0.458895961742876
+29751 -5.24411510858424 5.24411510858424
+31365 -5*pi/128 -7*pi/256 7*pi/256
+exit 124
+root
+/opt/sympy-git/sympy/__init__.py
+18060 pi/6
+1/(x*sqrt(x**2 - 1)) Piecewise((I*acosh(1/x), 1/Abs(x**2) > 1), (-asin(1/x), True)) -0.577350269189626
+1/(x*sqrt(x**2 - a**2)) Piecewise((I*acosh(a/x)/a, a**2/Abs(x**2) > 1), (-asin(a/x)/a, True)) -0.298142396999972
+sqrt(x**2 - 9)/x Piecewise((sqrt(x**2 - 9) - 3*I*log(x) + 3*I*log(x**2)/2 + 3*asin(3/x), Abs(x**2) > 9), (I*sqrt(9 - x**2) + 3*I*log(x**2)/2 - 3*I*log(sqrt(1 - x**2/9) + 1), True)) 1.70084012854152
+1/(x*sqrt(x**2 - 2)) Piecewise((sqrt(2)*I*acosh(sqrt(2)/x)/2, 1/Abs(x**2) > 1/2), (-sqrt(2)*asin(sqrt(2)/x)/2, True)) -0.707106781186548
+x**2/sqrt(y**2 - x**2) Piecewise((-I*x*y*sqrt(x**2/y**2 - 1)/2 - I*y**2*acosh(x/y)/2, Abs(x**2/y**2) > 1), (x**3/(2*y*sqrt(1 - x**2/y**2)) - x*y/(2*sqrt(1 - x**2/y**2)) + y**2*asin(x/y)/2, True)) -1.78885438199983*I
+poly
+/opt/sympy-git/sympy/__init__.py
+x 1 -polylog(2, x + 1) + I*pi*log(x + 1) 0.e-21 + 2.0943951023932*I -0.822467033424113 + 4.3551721806072*I
+x 2 Piecewise((-polylog(2, x/2 + 1), (Abs(x + 2) < 1) & (1/Abs(x + 2) < 1)), (3*I*pi*log(x + 2) + log(2)*log(x + 2) - polylog(2, x/2 + 1), Abs(x + 2) < 1), (-3*I*pi*log(1/(x + 2)) - log(2)*log(1/(x + 2)) - polylog(2, x/2 + 1), 1/Abs(x + 2) < 1), (-3*I*pi*meijerg(((), (1, 1)), ((0, 0), ()), x + 2) + 3*I*pi*meijerg(((1, 1), ()), ((), (0, 0)), x + 2) - meijerg(((), (1, 1)), ((0, 0), ()), x + 2)*log(2) + meijerg(((1, 1), ()), ((), (0, 0)), x + 2)*log(2) - polylog(2, x/2 + 1), True)) 3.14159265358979*I 0.307681804577718 + 6.41922410755464*I
+x 1 Piecewise((-polylog(2, x + 1), (Abs(x + 1) < 1) & (1/Abs(x + 1) < 1)), (-polylog(2, x + 1) + I*pi*log(x + 1), Abs(x + 1) < 1), (-polylog(2, x + 1) - I*pi*log(1/(x + 1)), 1/Abs(x + 1) < 1), (-I*pi*meijerg(((), (1, 1)), ((0, 0), ()), x + 1) + I*pi*meijerg(((1, 1), ()), ((), (0, 0)), x + 1) - polylog(2, x + 1), True)) 0.e-21 + 2.0943951023932*I -0.822467033424113 + 4.3551721806072*I
+x 3 Piecewise((-polylog(2, x/3 + 1), (Abs(x + 3) < 1) & (1/Abs(x + 3) < 1)), (3*I*pi*log(x + 3) + log(3)*log(x + 3) - polylog(2, x/3 + 1), Abs(x + 3) < 1), (-3*I*pi*log(1/(x + 3)) - log(3)*log(1/(x + 3)) - polylog(2, x/3 + 1), 1/Abs(x + 3) < 1), (-3*I*pi*meijerg(((), (1, 1)), ((0, 0), ()), x + 3) + 3*I*pi*meijerg(((1, 1), ()), ((), (0, 0)), x + 3) - meijerg(((), (1, 1)), ((0, 0), ()), x + 3)*log(3) + meijerg(((1, 1), ()), ((), (0, 0)), x + 3)*log(3) - polylog(2, x/3 + 1), True)) -0.e-21 + 2.51327412287183*I 0.248066103482504 + 5.0952248196784*I
+logs
+/opt/sympy-git/sympy/__init__.py
+-log(2) + log(x) + log(x - 1) {-1, 2} 2*I*pi
+2*log(t) - log(t**2) Reals 2*I*pi
+log(t - 3) + log(t + 3) {-sqrt(10), sqrt(10)} 2*I*pi
+testing 23223/periodic-inequalities
+trig
+Traceback (most recent call last):
+  File "/s/cases.py", line 1, in <module>
+    from sympy import *
+  File "/tmp/tree/sympy/__init__.py", line 31, in <module>
+    from sympy.release import __version__
+  File "/tmp/tree/sympy/release.py", line 79, in <module>
+    raise ImportError(
+    ...<6 lines>...
+    ) from None
+ImportError: SymPy could not determine its version. This source tree is neither an installed SymPy distribution nor an intact Git checkout. GitHub's automatically generated source archives do not contain the version metadata needed by SymPy. Install an official release from PyPI or a SymPy source distribution, or obtain the development source with Git.
+exit 1
+testing 26288/derivatives 31748/congruence 31708/accumbounds
+matrix
+Traceback (most recent call last):
+  File "/s/cases.py", line 1, in <module>
+    from sympy import *
+  File "/tmp/tree/sympy/__init__.py", line 31, in <module>
+    from sympy.release import __version__
+  File "/tmp/tree/sympy/release.py", line 79, in <module>
+    raise ImportError(
+    ...<6 lines>...
+    ) from None
+ImportError: SymPy could not determine its version. This source tree is neither an installed SymPy distribution nor an intact Git checkout. GitHub's automatically generated source archives do not contain the version metadata needed by SymPy. Install an official release from PyPI or a SymPy source distribution, or obtain the development source with Git.
+exit 1
+testing 17594/preserve-conditions
+nonlin
+Traceback (most recent call last):
+  File "/s/cases.py", line 1, in <module>
+    from sympy import *
+  File "/tmp/tree/sympy/__init__.py", line 31, in <module>
+    from sympy.release import __version__
+  File "/tmp/tree/sympy/release.py", line 79, in <module>
+    raise ImportError(
+    ...<6 lines>...
+    ) from None
+ImportError: SymPy could not determine its version. This source tree is neither an installed SymPy distribution nor an intact Git checkout. GitHub's automatically generated source archives do not contain the version metadata needed by SymPy. Install an official release from PyPI or a SymPy source distribution, or obtain the development source with Git.
+exit 1
+testing 31365/shifted-powers
+beta
+Traceback (most recent call last):
+  File "/s/cases.py", line 1, in <module>
+    from sympy import *
+  File "/tmp/tree/sympy/__init__.py", line 31, in <module>
+    from sympy.release import __version__
+  File "/tmp/tree/sympy/release.py", line 79, in <module>
+    raise ImportError(
+    ...<6 lines>...
+    ) from None
+ImportError: SymPy could not determine its version. This source tree is neither an installed SymPy distribution nor an intact Git checkout. GitHub's automatically generated source archives do not contain the version metadata needed by SymPy. Install an official release from PyPI or a SymPy source distribution, or obtain the development source with Git.
+exit 1
+testing 30236/binomial-root
+root
+Traceback (most recent call last):
+  File "/s/cases.py", line 1, in <module>
+    from sympy import *
+  File "/tmp/tree/sympy/__init__.py", line 31, in <module>
+    from sympy.release import __version__
+  File "/tmp/tree/sympy/release.py", line 79, in <module>
+    raise ImportError(
+    ...<6 lines>...
+    ) from None
+ImportError: SymPy could not determine its version. This source tree is neither an installed SymPy distribution nor an intact Git checkout. GitHub's automatically generated source archives do not contain the version metadata needed by SymPy. Install an official release from PyPI or a SymPy source distribution, or obtain the development source with Git.
+exit 1
+testing 13850/dilog
+poly
+Traceback (most recent call last):
+  File "/s/cases.py", line 1, in <module>
+    from sympy import *
+  File "/tmp/tree/sympy/__init__.py", line 31, in <module>
+    from sympy.release import __version__
+  File "/tmp/tree/sympy/release.py", line 79, in <module>
+    raise ImportError(
+    ...<6 lines>...
+    ) from None
+ImportError: SymPy could not determine its version. This source tree is neither an installed SymPy distribution nor an intact Git checkout. GitHub's automatically generated source archives do not contain the version metadata needed by SymPy. Install an official release from PyPI or a SymPy source distribution, or obtain the development source with Git.
+exit 1
+testing 31254/combined
+logs
+Traceback (most recent call last):
+  File "/s/cases.py", line 1, in <module>
+    from sympy import *
+  File "/tmp/tree/sympy/__init__.py", line 31, in <module>
+    from sympy.release import __version__
+  File "/tmp/tree/sympy/release.py", line 79, in <module>
+    raise ImportError(
+    ...<6 lines>...
+    ) from None
+ImportError: SymPy could not determine its version. This source tree is neither an installed SymPy distribution nor an intact Git checkout. GitHub's automatically generated source archives do not contain the version metadata needed by SymPy. Install an official release from PyPI or a SymPy source distribution, or obtain the development source with Git.
+exit 1

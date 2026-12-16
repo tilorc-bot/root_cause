@@ -6,7 +6,20 @@ Read this before changing `tools/build_site.py` or anything in `tools/site/`.
 ## Purpose and reader
 
 The reader is a SymPy maintainer looking at the issue tracker. The site
-answers three questions about the analysed issues:
+shows one thing first, on its front page (`index.html`): **the open issues,
+or groups of issues, that could probably be closed**, with the reason. They
+are the agreed records of `suggestions.jsonl` (see the repository's README):
+
+- One model (Codex) read across the whole catalogue, ran the issues'
+  examples and proposed the records; a second, different model (Claude Opus)
+  checked each one independently by rerunning the examples. A record is
+  shown as a suggestion only where the second agrees (`status: agreed`).
+- The page is plain HTML: a short account of how the list is made and how
+  far to trust it, a count, then the suggestions. It has no marks, tabs,
+  filters or search, and needs no JavaScript.
+
+Everything else on the site is supporting evidence. The list of all
+analysed issues (`issues.html`) answers three questions about them:
 
 1. **Which issues are duplicates?** An issue that could be closed as a
    duplicate of another carries the duplicate mark, and the list opens on
@@ -24,6 +37,10 @@ Where the text comes from:
 - **Codex** (an AI model) writes the analyses: assessments and their
   reasons, reports, root causes, the links between issues with their parts,
   tests and fixes.
+- **Two models** write the suggestions (`suggestions.jsonl`): the first
+  model's reason, evidence and doubts, the second model's note and the issues
+  it kept open, and each record's summary and note before closing. Their
+  scripts and logs are in `suggestions/<date>/`.
 - **Scripts** run the tests and record the measurements, and
   `build_site.py` writes everything else on the pages: the sentences, the
   counts, the marks and the apply command.
@@ -32,7 +49,8 @@ Where the text comes from:
 
 Nothing is reviewed by a person. Every page says so in its footer
 ("Unofficial. Written by an AI model and checked by scripts; not reviewed
-by a person."), and the two lists also in their header. The site is not
+by a person."; on the front page "Suggested and checked by AI models"), and
+the two lists also in their header. The site is not
 part of the SymPy project.
 
 It names and links only public things: SymPy's tracker, issues, pull
@@ -49,15 +67,27 @@ clicks them; the pages themselves load nothing from elsewhere (see Safety).
   - `Site` writes the pages.
 
   The pages it writes:
-  - `index.html`: the issues list.
+  - `index.html`: the front page, the suggestions (`Site.front_page`, from
+    `Catalogue.front`). Its head has a few lines of script (`REDIRECT`): an
+    old address of the list, `index.html?q=...` or `index.html#<digits>`,
+    goes on to `issues.html` with the same query and fragment. Without
+    JavaScript the front page is shown.
+  - `issues.html`: "All analysed issues", the issues list (`issues_list`;
+    until December 2026 the front page). Its header links to the summary
+    page.
   - `fixes.html`: the fixes list. Its search text is in `fixes-diffs.json`.
   - `<issue>.html`: one page per analysed issue.
   - `fix-<issue>-<name>.html`: one page per fix.
-  - `shared-causes.html`: "Duplicates and related issues".
-  - `about.html`.
-  - Short stubs for old addresses: `closable.html`, `now-passing.html` and
-    `issues.html` point to a search on the list, `cross-fixes.html` to the
-    summary page.
+  - `shared-causes.html`: "Duplicates and related issues", reached from
+    `issues.html`.
+  - `about.html`, with a section on how the suggestions are made.
+  - Short stubs for old addresses: `closable.html` and `now-passing.html`
+    point to a search on `issues.html`, `cross-fixes.html` to the summary
+    page.
+
+  The navigation on every page: Suggestions (`index.html`), All analysed
+  issues, Fixes, About, Repository. A link that expects the list goes to
+  `issues.html`, never to `index.html` or `./`.
 
   It also copies `app.js` and `style.css` into the output.
 - `tools/site/app.js`: the list pages' JavaScript, plain and without
@@ -85,10 +115,21 @@ clicks them; the pages themselves load nothing from elsewhere (see Safety).
     all its fixes: they come from the patches, not from the tracker.
   - A test file (`touches:tests`) is a file in a `tests` folder or named
     `test_*`.
+- `tools/check_suggestions.py [FILE]` checks `suggestions.jsonl` (each
+  line, ids unique, an issue in at most one `close` list among agreed
+  records, `keep` not in `close`); CI runs it. `build_site.py` reads the
+  file with its `load`, which leaves out a record with a problem of its own,
+  so the site still builds.
+- `suggestions/<date>/`: the scripts and logs the two models wrote. They are
+  published as evidence and linked from the front page; nothing here runs
+  them (`pytest.ini` limits pytest to `tests/`).
 - `tools/fetch_issues.py OUT` fetches the tracker data from the GitHub
   GraphQL API, about 100 numbers per request. It covers the issues with an
-  analysis, the issues their `cause.json` names, and the numbers their
-  reasons cite. For each it records title, state, opening date, labels (the
+  analysis, the issues their `cause.json` names, the numbers their
+  reasons cite, and every issue `suggestions.jsonl` names (to close, to
+  keep, first suggested, or kept open). For each it records title, state,
+  when it was closed and why (the tracker's state reason: `completed`,
+  `not_planned`, `duplicate`), opening date, labels (the
   first 30), comment count, the pull requests that close the issue (the
   first 30, open or closed), and whether the number is an issue or a pull
   request. It also records `"fetched"` (UTC), but only when the
@@ -126,7 +167,10 @@ GITHUB_TOKEN=$(gh auth token) python3 tools/fetch_issues.py SCRATCH/issues.json
 uv run --with markdown python tools/build_site.py --out SCRATCH/site --titles SCRATCH/issues.json
 ```
 
-The tracker data is optional: without it the site shows numbers only.
+Put the real `suggestions.jsonl` in `SCRATCH/cat` before fetching (it is
+part of the data of main). The tracker data is optional: without it the site
+shows numbers only, and the front page says that the states could not be
+fetched and counts every issue as open.
 `build_site.py` needs the `markdown` package for reports; without it, a
 report is shown as preformatted text. The tests:
 
@@ -159,7 +203,7 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={"width": 1300, "height": 900}, color_scheme="light")
     page.on("pageerror", lambda err: print("page error", err))
     page.on("response", lambda r: r.status >= 400 and print(r.status, r.url))
-    page.goto(base + "index.html")
+    page.goto(base + "issues.html")
     page.screenshot(path="SCRATCH/shots/default-1300.png")
     # java_script_enabled=False on new_page for the tables without JavaScript
 ```
@@ -172,6 +216,8 @@ the pane (from 1001 px). See Testing for what to check.
 Nothing is stored for the site. Every number and mark is derived at build
 time from:
 
+- `suggestions.jsonl`, for the front page, with the tracker data;
+
 - the entries: `entries/<issue>/`, with `triage.json`, `repro.py`,
   `report.md`, `cause.json` and `fixes/*.diff`;
 - the two append-only tables:
@@ -181,6 +227,40 @@ time from:
     `fix_run` of a fix applied, result, kind and detail;
 - `state.json`;
 - the fetched tracker data.
+
+### The front page
+
+`Catalogue.front` sorts the records by the issues' states now. An issue
+counts as closed only when the tracker data says so (without the data,
+every issue counts as open, and the page says so).
+
+- **Duplicates**, **No longer goes wrong**, **Not a bug** (by `action`), in
+  this order: the agreed records with at least one issue of `close` still
+  open, in file order. A closed issue of `close` is no longer suggested; the
+  rest of its group is shown, with "Already closed: #N (closed as ...)".
+- The count above them: the open issues of `close` in those records, and
+  the number of records ("18 issues in 10 suggestions"). The issue to keep
+  is not counted.
+- **Needs another look** (only when there is one): a duplicate group, agreed
+  or unchecked, whose `keep` issue is closed. Its other issues are not
+  suggested against it.
+- **Not yet checked by a second model** (only when there is one): unchecked
+  records with an open issue in `close`.
+- **Suggested by the first model, not agreed by the second**: each disputed
+  record with an open issue in `close`, with its summary as the reason; and
+  each open issue of `keep_open` in an agreed record (agreed in part), with
+  its `why`.
+- **Closed since they were suggested**: every issue in a record's `close` or
+  `found.suggested.close` that is closed now, once, with the tracker's reason
+  and date ("closed as a duplicate on 2026-12-16") and what was suggested for
+  it.
+
+Each suggestion shows the issue to keep (duplicates) and those to close,
+the summary, the note before closing (set apart), and a collapsed `<details>`
+with the first model's reason, evidence and doubts (and what it first
+suggested, when that differs), the second model's note, the issues it kept
+open, both models with their dates, a link to `suggestions/<date>/` on
+GitHub, and links to the analyses of the issues that have one.
 
 ### Results
 
@@ -271,7 +351,9 @@ the model. They may appear only on the About page and in the collapsed "How
 this was produced" section at the bottom of an issue page.
 
 Codex's own texts are not checked, since they are shown as written: the
-report, a fix's description, the patch, and the apply command.
+report, a fix's description, the patch, and the apply command. So are the
+texts of the suggestion records on the front page (the summary, the note
+before closing, and everything in the collapsed details).
 `test_no_internal_words_for_readers` (in `tests/test_build_site.py`) checks
 every page, and the node test of a row checks the list.
 
@@ -468,6 +550,16 @@ duplicate links are with issues in `long_reports.txt`. The control reads
 
 ## Links
 
+### On the front page
+
+Each issue is shown as its state (the open or closed icon, from the tracker
+data; none without it), then `#N` and its title as one link to
+`https://github.com/sympy/sympy/issues/N` (`Site.issue_line`). An issue
+without tracker data is `#N` alone. Inside sentences, an issue is a `#N`
+link. The record texts are escaped and their citations linked
+(`Catalogue.prose`, see Citations). Links to the analyses (`N.html`) are in
+the collapsed details only.
+
 ### Another issue
 
 The rule: another issue's number or name links to
@@ -556,8 +648,10 @@ column of the matches table), the quote is not shown.
 ## Safety
 
 - Escape all model-written text: reasons, reports, parts, quotes, own
-  parts, fix descriptions, test names and details. Escape all
-  tracker-written text too: titles and labels.
+  parts, fix descriptions, test names and details, and every text of a
+  suggestion record. Escape all tracker-written text too: titles and labels.
+  A tracker state reason is shown only when it is one of the known values
+  (`CLOSED_AS`), and a date only when it has the form of one.
 - Some fields of the embedded rows are HTML built in Python, with the data
   in them escaped there; `app.js` inserts them as they are: `dup_line`, and
   in each item of `named_by` the part, the own part and the sentence. Every
@@ -574,6 +668,9 @@ column of the matches table), the quote is not shown.
   `labelStyle`). Otherwise the label has no colour.
 - Data embedded in a page (`<script type="application/json">`) is written
   with `json_for_html`, which escapes `<`, `>` and `&`.
+- The only script on the front page is `REDIRECT`, a fixed string; the
+  evidence folders under `suggestions/` are linked by their date, which
+  `check_suggestions.py` requires to be `YYYY-MM-DD`.
 - The pages request nothing but the site's own files: no fonts, images or
   icons from elsewhere. The icons are the inline SVGs in `build_site.py`
   and `app.js`. The favicon is an inline `data:` SVG.
@@ -670,8 +767,9 @@ column of the matches table), the quote is not shown.
 
 - **The address** keeps the query (`?q=...`) and the selected row
   (`#N`). Opening such an address restores both. An old address
-  `index.html#N` without a query, whose row the default view hides,
-  switches to `show:issues` (or `show:all`) first.
+  `index.html?q=...` or `index.html#N` goes on to `issues.html` (the front
+  page's `REDIRECT`). An address `issues.html#N` without a query, whose row
+  the default view hides, switches to `show:issues` (or `show:all`) first.
 - **The pane.** On a wide screen (1001 px and wider) a row's title opens
   the issue beside the list:
   - an analysed issue: its page, fetched from the site, with the one-line
@@ -708,7 +806,7 @@ says that the search covers less.
 
 ### Without JavaScript
 
-`index.html` shows a table of the likely duplicates (with a column naming
+`issues.html` shows a table of the likely duplicates (with a column naming
 each row's link, the same combined line as the row's second line), then a
 table of all issues; both leave out feature requests and questions. When no
 row has the mark it says so instead of the first table. Matches against
@@ -753,7 +851,17 @@ dark themes must work. The widths that change the layout:
   - the no-JavaScript tables;
   - escaping and the internal words;
   - the footer;
-  - `fetch_issues.py`'s parsing.
+  - `fetch_issues.py`'s parsing, the state reason, and the issues of
+    `suggestions.jsonl`.
+- `tests/test_front_page.py` builds the front page from a fixture
+  `suggestions.jsonl` with every case: an agreed duplicate group, a group
+  partly closed upstream, a group whose issue to keep is closed, fixed,
+  not a bug, disputed, unchecked, agreed in part with `keep_open`, issues
+  closed since, missing tracker data, and hostile text in a summary and a
+  title. It also checks the redirect, that `issues.html` is the list, and
+  that no link expecting the list goes to `index.html`.
+- `tests/test_check_suggestions.py` covers each rule of the validator, and
+  checks the repository's `suggestions.jsonl`.
 - `tests/catalogue.py` builds a measured fixture catalogue from
   `tests/fixtures/<issue>/` with a small fake SymPy (`build`). The fixtures
   are:
@@ -778,11 +886,14 @@ dark themes must work. The widths that change the layout:
   on the workflows. Check that every file still parses on Python 3.10.
 
 Before opening a pull request that changes what a page shows, build the
-site from the real catalogue with fetched tracker data and look at it in
-headless Chromium:
+site from the real catalogue (with the real `suggestions.jsonl`) with
+fetched tracker data and look at it in headless Chromium:
 
-- the default view at 1300 px and 390 px, roomy and compact, in light and
-  dark;
+- the front page at 1300 px and 390 px, in light and dark: its top, and one
+  opened details; and that `index.html?q=x#31760` lands on
+  `issues.html?q=x#31760`;
+- the list's default view (`issues.html`) at 1300 px and 390 px, roomy and
+  compact, in light and dark;
 - an issue's pane, and the compact view with the pane open at 1001 px;
 - an issue page, a fix page and the summary page.
 

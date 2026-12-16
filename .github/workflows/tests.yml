@@ -24,6 +24,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install pytest markdown
       - run: python -m pytest -q
+      - name: Check suggestions.jsonl
+        run: python tools/check_suggestions.py
 
   node:
     runs-on: ubuntu-latest

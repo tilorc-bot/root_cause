@@ -1,0 +1,1 @@
+cp -r /opt/sympy-git /tmp/sp && chmod -R u+w /tmp/sp && cd /tmp/sp && git apply /s/p30236.diff && echo applied && cd / && PYTHONPATH=/tmp/sp timeout 250 python /s/r14.py; PYTHONPATH=/tmp/sp timeout 280 python /s/r13.py

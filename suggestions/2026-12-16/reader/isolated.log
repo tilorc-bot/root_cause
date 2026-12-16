@@ -1,0 +1,28 @@
+3de2294ddce790c550e4439ec7a61b4a0c094bfd
+        r = hyperexpand(r.subs(t, a*x**b), place=place)
+
+        # now substitute back
+        # Note: we really do want the powers of x to combine.
+        res += powdenest(fac_*r, polar=True)
+
+diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
+index 09955ea0b0..9b90dc7692 100644
+--- a/sympy/integrals/meijerint.py
++++ b/sympy/integrals/meijerint.py
+@@ -1737,7 +1737,8 @@ def tr(p):
+ 
+         # now substitute back
+         # Note: we really do want the powers of x to combine.
+-        res += powdenest(fac_*r, polar=True)
++        from sympy.functions.elementary.complexes import unpolarify
++        res += unpolarify(fac_*r)
+ 
+     def _clean(res):
+         """This multiplies out superfluous powers of x we created, and chops off
+isolated /tmp/tree/sympy/integrals/meijerint.py
+23566 -2 0 Piecewise((x*acosh(sqrt(x**2))/sqrt(x**2) - I*pi*x/(2*sqrt(x**2)), Abs(x**2) > 1), (-I*x*asin(sqrt(x**2))/sqrt(x**2), True))
+30234 -2 + I/10 -0.e-150 + 0.e-149*I Piecewise((pi*x/(2*sqrt(x**2)) - I*x*acosh(sqrt(x**2))/sqrt(x**2) + I*sqrt(x**2 - 1)/x - 1/x, Abs(x**2) > 1), (-x/sqrt(1 - x*
+30231 -4 0 Piecewise((sqrt(x**2 - 9) + 3*asin(3/sqrt(x**2)), Abs(x**2) > 9), (I*sqrt(9 - x**2) + 3*I*log(x**2)/2 - 3*I*log(sqrt(1 - x**2
+30236 -3 0 Piecewise((pi*a*x/(4*sqrt(x**2/a**2)) - I*a*x*acosh(sqrt(x**2/a**2))/(2*sqrt(x**2/a**2)) - I*a*x*sqrt(x**2/a**2 - 1)/2, Abs(x
+30319 -333/64 -0.0767656323 Piecewise((-sqrt(2)*pi/(4*x*sqrt(x**(-2))) + sqrt(2)*I*acosh(sqrt(2)*sqrt(x**(-2)))/(2*x*sqrt(x**(-2))), 1/Abs(x**2) > 1/2), 
+18060 -2 -0.577350269 Piecewise((-pi/(2*x*sqrt(x**(-2))) + I*acosh(sqrt(x**(-2)))/(x*sqrt(x**(-2))), 1/Abs(x**2) > 1), (-asin(sqrt(x**(-2)))/(x*sqr

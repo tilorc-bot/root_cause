@@ -1,0 +1,36 @@
+ M .ci/generate_durations_log.sh
+ M .ci/parse_durations_log.py
+ M bin/ask_update.py
+ M bin/coverage_doctest.py
+ M bin/coverage_report.py
+ M bin/diagnose_imports
+ M bin/doctest
+ M bin/isympy
+ M bin/mailmap_check.py
+ M bin/slotscheck
+R5 25052 Abs => 1
+R5 27379 sqrt => 1
+R5 25052 evalint => 1
+R5 25052 c2 sin^2 to 0 => a/2 - sin(2*a*k)/(4*k)
+R5 25052 c2 sin^2 to x => a/2 - sin(2*a*k)/(4*k)
+R6 23223 cos => 2
+R6 23223 sin k*pi => [2, 4, 6, 8]
+R6 23223 sin*cos 0..2pi => 2
+R6 23223 abs cos(th-phi) => Integral(Piecewise((cos(phi - theta), cos(phi - theta) >= 0), (-cos(phi - theta), True)), (theta, 0, pi))
+R6 15402 => 14
+R6 18384 => 1
+R6 18384 c1 => [1/2, 1/2, 1/2, 1/2]
+R6 21387 => (0, 0)
+R6 26068 => (sqrt(Abs(cos(2*tau))), Integral(sqrt(-cos(2*tau)), (tau, pi/4, 3*pi/4)) + Integral(sqrt(-cos(2*tau)), (tau, 5*pi/4, 7*pi/4)) + Integral(sqrt(cos(2*tau)), (tau, 0, pi/4)) + Integral(sqrt(cos(2*tau)), (tau, 3*pi/4, 5*pi/4)) + Integral(sqrt(cos(2*tau)), (tau, 7*pi/4, 2*pi)), 4.79256 + 0.e-22*I, 4.79256, 5.)
+R6 26068 c1 => (15.3953 + 0.e-22*I, 2.e+1)
+R7 10140 => ConditionSet(x, cos(x) < 0, Reals)
+R7 13290 => ConditionSet(x, cos(x) < 1/2, Reals)
+R7 13290 as_set => EXC NotImplementedError as_set is not implemented for relationals with periodic solutions
+R7 18346 => ConditionSet(x, sin(x) > 0, Reals)
+R7 27573 => ConditionSet(x, sin(x) > 0, Reals)
+R7 10033 a => (0.788079176244539 < x) & (x < 1.0*pi - 0.788079176244539)
+R7 10033 b => ((pi < x) & (x < 4*pi/3)) | ((pi/2 < x) & (x < 2*pi/3)) | ((3*pi/2 < x) & (x < 2*pi))
+R7 10033 b rel=False => Union(Interval.open(pi/2, 2*pi/3), Interval.open(pi, 4*pi/3), Interval.open(3*pi/2, 2*pi))
+R7 10033 c => ConditionSet(x, sin(x) <= 0, Reals)
+R7 10033 eq => Union(ImageSet(Lambda(_n, 2*_n*pi), Integers), ImageSet(Lambda(_n, 2*_n*pi + pi), Integers))
+R7 15402 solveset => ConditionSet(x, sin(x) >= 0, Reals)

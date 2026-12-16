@@ -1,0 +1,8 @@
+integral 0.2s Integral(Piecewise((cos(x + y), cos(x + y) >= 0), (-cos(x + y), True)), y)
+integrate 0.0s Integral(Piecewise((cos(x + y), cos(x + y) >= 0), (-cos(x + y), True)), y)
+definite 0..pi 0.1s Integral(Piecewise((cos(x + y), cos(x + y) >= 0), (-cos(x + y), True)), (y, 0, pi))
+function_range 60.0s TIMEOUT
+sui 0.0s EXC NotImplementedError 
+The inequality, cos(x + x) >= 0, cannot be solved using
+solve_univariate_inequality.
+solveset 0.0s ConditionSet(y, cos(x + y) >= 0, Reals)
