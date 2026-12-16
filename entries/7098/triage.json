@@ -1,0 +1,4 @@
+{
+  "verdict": "already-fixed",
+  "reason": "In fresh Python 3.13 processes using a Python 3 conversion of SymPy 0.7.3, integrate(1/sqrt(x) * 1/sqrt(1-x), (x, 0, 1)) returned -pi for PYTHONHASHSEED values 2, 7 and 9 and pi for the other seeds from 0 through 9. Master returned pi for all ten seeds, so neither the sign error nor the later unevaluated Integral recurred. With x = sin(t)^2 on 0 < t < pi/2, both square roots are positive and the integrand times dx becomes 2 dt, giving pi."
+}
