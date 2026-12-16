@@ -1,8 +1,9 @@
-Add a real positive argument Meijer G rewrite for atan
+Add a Meijer G representation for arctangent on the positive axis
 
-The Mellin kernel follows by integration by parts and the beta
-integral. Restrict the rewrite to positive monomials on the
-integration ray. This leaves complex branches untreated.
+The Mellin transform follows from integrating 1/(1+t**2).
+Restrict the substitution to positive real arguments to respect
+the branch of the squared argument. Complex continuations are not
+addressed.
 
 diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
 --- a/sympy/integrals/meijerint.py
@@ -16,19 +17,18 @@ diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
          TrigonometricFunction)
  from sympy.functions.special.bessel import besselj, bessely, besseli, besselk
  from sympy.functions.special.delta_functions import DiracDelta, Heaviside
-@@ -172,6 +172,12 @@
+@@ -169,6 +169,11 @@
+     # TODO can do t + a. but can also do by expansion... (XXX not really)
+     add(sin(t), [], [], [S.Half], [0], t**2/4, sqrt(pi))
+     add(cos(t), [], [], [0], [S.Half], t**2/4, sqrt(pi))
++
++    # For t > 0, the Mellin transform is -pi/(2*s*cos(pi*s/2))
++    # in -1 < re(s) < 0. The square requires a choice of branch.
++    add(atan(t), [S.Half, 1], [], [S.Half], [0], t**2, S.Half,
++        And(Eq(im(q), 0), Eq(arg(p), 0)))
  
      # Section 8.4.6 (sinc function)
      add(sinc(t), [], [], [0], [Rational(-1, 2)], t**2/4, sqrt(pi)/2)
-+
-+    # Mellin transform of atan(t) is -pi/(2*s*cos(pi*s/2))
-+    # on -1 < re(s) < 0. Use a positive real argument to keep the
-+    # branch of atan fixed when passing to the squared argument.
-+    add(atan(t), [S.Half, 1], [], [S.Half], [0], t**2, S.Half,
-+        cond=And(Eq(arg(p), 0), Eq(im(q), 0)))
- 
-     # Section 8.5.5
-     def make_log1(subs):
 diff --git a/sympy/integrals/tests/test_transforms.py b/sympy/integrals/tests/test_transforms.py
 --- a/sympy/integrals/tests/test_transforms.py
 +++ b/sympy/integrals/tests/test_transforms.py
@@ -38,6 +38,6 @@ diff --git a/sympy/integrals/tests/test_transforms.py b/sympy/integrals/tests/te
      assert fourier_transform(exp(x), x, y) == FourierTransform(exp(x), x, y)
 +
 +
-+def test_mellin_atan():
++def test_mellin_arctangent():
 +    assert mellin_transform(atan(x), x, s) == (
 +        -pi/(2*s*cos(pi*s/2)), (-1, 0), True)

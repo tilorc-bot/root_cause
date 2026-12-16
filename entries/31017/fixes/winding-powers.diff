@@ -1,0 +1,108 @@
+Sum the branch jumps of imaginary monomials on the positive axis
+
+For a principal power of x**(I*b), add a geometric correction to
+the local primitive to make it continuous at every cut. Differentiate
+in the outer exponent for powers of the principal logarithm. Require
+a real nonzero frequency and finite nonnegative endpoints. This does
+not change formal logarithm expansions in the Risch algorithm or
+handle general winding paths.
+
+diff --git a/sympy/integrals/integrals.py b/sympy/integrals/integrals.py
+--- a/sympy/integrals/integrals.py
++++ b/sympy/integrals/integrals.py
+@@ -37,6 +37,61 @@
+ if TYPE_CHECKING:
+     from sympy.core.containers import Tuple
+     SymbolLimits = Expr | tuple[Expr, Expr] | tuple[Expr, Expr, Expr]
++
++
++def _integrate_winding_power(f, x, lower, upper):
++    """Integrate x**p times a principal power or log power of x**(I*b)."""
++    from sympy.core.numbers import I
++    from sympy.functions.elementary.exponential import exp
++    from sympy.functions.elementary.hyperbolic import sinh
++    from sympy.functions.elementary.integers import ceiling
++    from sympy.functions.elementary.trigonometric import sin
++
++    coeff, dep = f.as_independent(x, as_Add=False)
++    weight = dep.as_powers_dict().get(x, S.Zero)
++    base, power = (dep/x**weight).as_base_exp()
++    logarithm = isinstance(base, log)
++    if logarithm:
++        if not (power.is_Integer and power.is_positive):
++            return None
++        base = base.args[0]
++    elif power.is_integer or not power.is_finite or power.has(x):
++        return None
++    if not base.is_Pow or base.base != x or not base.exp.is_imaginary:
++        return None
++    b = base.exp/I
++    a = weight + 1
++    if b.has(x) or a.has(x) or not a.is_positive:
++        return None
++
++    # In the kth turn the local primitive of x**(a-1)*(x**(I*b))**c
++    # is x**a*exp(I*c*(b*log(x) - 2*pi*k))/(a + I*b*c). At a cut
++    # b*log(x) = (2*k+1)*pi the numerator changes by
++    # -2*I*x**a*sin(pi*c) going from turn k to k+1. The second
++    # term below has exactly the opposite change. Both vanish at 0.
++    c = Dummy('c')
++
++    def primitive(t):
++        if t.is_zero:
++            return S.Zero
++        angle = b*log(t)
++        k = ceiling((angle/pi - 1)/2)
++        local = t**a*exp(I*c*(angle - 2*pi*k))
++        correction = I*sin(pi*c)*exp(2*pi*k*a/b)/sinh(pi*a/b)
++        return local + correction
++
++    numerator = primitive(upper) - primitive(lower)
++    result = numerator/(a + I*b*c)
++    if logarithm:
++        # The principal phase is bounded, so differentiation under
++        # the integral sign is valid to every order.
++        return coeff*result.diff(c, power).subs(c, 0)
++    if (a + I*b*power).is_zero:
++        # Removable singularity of the primitive as a function of c.
++        return coeff*numerator.diff(c).subs(c, power)/(I*b)
++    if (a + I*b*power).is_zero is None:
++        return None
++    return coeff*result.subs(c, power)
+ 
+ 
+ def _add_atan_floor_terms(antideriv, x):
+@@ -790,6 +845,14 @@
+                 if not isinstance(factored_function, Integral):
+                     function = factored_function
+                 continue
++
++            if (len(xab) == 3 and not (manual or meijerg or heurisch)
++                    and not function.is_Poly and function.has(S.ImaginaryUnit)
++                    and all(t.is_positive or t.is_zero for t in xab[1:])):
++                value = _integrate_winding_power(function, *xab)
++                if value is not None:
++                    function = value
++                    continue
+ 
+             if function.has(Abs, sign) and (
+                 (len(xab) < 3 and all(x.is_extended_real for x in xab)) or
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -2445,3 +2445,15 @@
+     assert r.subs(y, I) == -I*exp(I*z) + I
+     r = integrate(Piecewise((x, Eq(y, I)), (2*x, True)), (x, 0, 1))
+     assert r == Piecewise((S.Half, Eq(y, I)), (1, True))
++
++
++def test_winding_powers():
++    assert integrate(log(x**I)**2, (x, 0, 1)) == 2*pi/sinh(pi) - 2
++    assert integrate((x**(I/2))**I, (x, 0, 1)) == 2 - 2*sinh(pi)/sinh(2*pi)
++    assert integrate((x**I)**I, (x, 0, 1)) == pi*cosh(pi)/sinh(pi)
++    # The phase stays on the principal branch throughout this interval.
++    assert integrate(log(x**(-I)), (x, 1, exp(pi/2))).expand() == (
++        -I*((pi/2 - 1)*exp(pi/2) + 1)).expand()
++    # At the end of a full turn the mean is scaled by exp(2*pi).
++    assert integrate(log(x**I), (x, 0, exp(2*pi))).expand() == (
++        exp(2*pi)*I*(pi/sinh(pi) - 1)).expand()

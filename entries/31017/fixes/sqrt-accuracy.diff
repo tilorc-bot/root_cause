@@ -1,35 +1,26 @@
-Carry radicand accuracy through real square roots in evalf
+Carry radicand accuracy through real and imaginary square roots
 
-Cancellation can leave an approximation with no reliable bits.
-Do not promote such a residual to full precision on the real or
-imaginary axis. This does not change general complex powers.
+Cancellation can leave no significant bits in a real radicand.
+Do not turn its uncertain sign into a high-precision imaginary part
+that rules out a real sign for the sum. This does not resolve general
+complex error propagation or prove exact zeros.
 
 diff --git a/sympy/core/evalf.py b/sympy/core/evalf.py
 --- a/sympy/core/evalf.py
 +++ b/sympy/core/evalf.py
-@@ -866,11 +866,13 @@
-     # Pure square root
-     if exp is S.Half:
-         xre, xim, re_acc, im_acc = result
-+        # A square root cannot restore precision lost to cancellation.
-+        acc = min(prec, re_acc) if re_acc is not None else prec
-         if (xim and xre and mpf_lt(xre, fzero)
-                 and im_acc is not None and im_acc < 2):
-             if base.as_real_imag()[1].is_zero:
-                 # ^ or base.expand(complex=True).as_real_imag()[1].is_zero?
--                return None, mpf_sqrt(mpf_neg(xre), prec), None, prec
-+                return None, mpf_sqrt(mpf_neg(xre), prec), None, acc
-         # General complex square root
-         if xim:
-             re, im = mpc_sqrt((xre or fzero, xim), prec)
-@@ -879,9 +881,9 @@
+@@ -877,11 +877,12 @@
+             return finalize_complex(re, im, prec)
+         if not xre:
              return None, None, None, None
-         # Square root of a negative real number
+-        # Square root of a negative real number
++        # Taking a square root cannot restore significant bits lost
++        # to cancellation, even when the residual is negative.
++        acc = min(prec, re_acc) if re_acc is not None else prec
          if mpf_lt(xre, fzero):
 -            return None, mpf_sqrt(mpf_neg(xre), prec), None, prec
-+            return None, mpf_sqrt(mpf_neg(xre), prec), None, acc
-         # Positive square root
+-        # Positive square root
 -        return mpf_sqrt(xre, prec), None, prec, None
++            return None, mpf_sqrt(mpf_neg(xre), prec), None, acc
 +        return mpf_sqrt(xre, prec), None, acc, None
  
      # We first evaluate the exponent to find its magnitude
@@ -37,15 +28,16 @@ diff --git a/sympy/core/evalf.py b/sympy/core/evalf.py
 diff --git a/sympy/core/tests/test_evalf.py b/sympy/core/tests/test_evalf.py
 --- a/sympy/core/tests/test_evalf.py
 +++ b/sympy/core/tests/test_evalf.py
-@@ -909,3 +909,11 @@
+@@ -909,3 +909,12 @@
      z = sqrt(3 + 2*sqrt(2)) - 1 - sqrt(2)
      assert exp(I*z).evalf() == 1.0
      assert (2**(I*z)).evalf() == 1.0
 +
 +
-+def test_sqrt_accuracy_after_cancellation():
-+    a = sqrt(5 + 2*sqrt(6)) - sqrt(3) - sqrt(2)
-+    for radicand in (a, -a):
-+        value = sqrt(radicand).evalf(2)
-+        assert all(part == 0 or part._prec == 1 for part in value.as_real_imag())
-+        assert (sqrt(radicand) - 2).is_positive is not True
++def test_sqrt_cancellation_accuracy():
++    from sympy.core.evalf import evalf
++    zero = sqrt(5 + 2*sqrt(6)) - sqrt(2) - sqrt(3)
++    for sign in (1, -1):
++        re, im, ra, ia = evalf(sqrt(sign*zero), 30, {'maxprec': 80})
++        assert not re or ra <= 1
++        assert not im or ia <= 1

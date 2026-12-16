@@ -1,0 +1,41 @@
+Normalize outer constants in linear arithmetic constraints
+
+Separate an overall multiplier before splitting the additive offset
+from the variable terms. Include both multipliers in the inequality
+direction. The solver still requires rational tableau entries.
+
+diff --git a/sympy/assumptions/tests/test_query.py b/sympy/assumptions/tests/test_query.py
+--- a/sympy/assumptions/tests/test_query.py
++++ b/sympy/assumptions/tests/test_query.py
+@@ -2643,3 +2643,10 @@
+     assert _ask_recursive(Q.real(x) | ~Q.real(x)) is True
+     assert _ask_recursive(Q.real(x) & ~Q.real(x)) is False
+     assert _ask_recursive(Q.positive(x**y), Q.zero(x) & Q.positive(y)) is False
++
++
++def test_factored_linear_constraint():
++    t = Symbol('t', real=True)
++    assert ask(Q.positive(t), Q.gt(pi*(t + 1), 0)) is None
++    assert ask(Q.positive(t), Q.gt(pi*(t - 1), 0)) is True
++    assert ask(Q.positive(t), Q.gt(-pi*(t + 1), 0)) is False
+diff --git a/sympy/logic/algorithms/lra_theory.py b/sympy/logic/algorithms/lra_theory.py
+--- a/sympy/logic/algorithms/lra_theory.py
++++ b/sympy/logic/algorithms/lra_theory.py
+@@ -298,13 +298,16 @@
+             if prop.function in [Q.ge, Q.gt]:
+                 expr = -expr
+ 
+-            # Example: 2x + 3y, 2 <- _sep_const_terms(2x + 3y + 2)
++            # Strip an outer multiplier first so that pi*(x + 1)
++            # exposes its constant term before we introduce variables.
++            expr, outer_coeff = _sep_const_coeff(expr)
+             vars, const = _sep_const_terms(expr)
+             # Examples:
+             # x, 2 <- _sep_const_coeff(2x)
+             # 2x + 3y, 1 <- _sep_const_coeff(2x + 3y + 2)
+             vars, var_coeff = _sep_const_coeff(vars)
+             const = const / var_coeff
++            var_coeff *= outer_coeff
+             # Example: [2x, 3y] <- Add.make_args(2x + 3y)
+             terms = Add.make_args(vars)
+             for term in terms:

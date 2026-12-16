@@ -1,8 +1,9 @@
-Leave products unevaluated when only some polynomial roots are known
+Leave polynomial products unevaluated for incomplete root lists
 
-Use rising factorials only when they account for the full degree.
-Otherwise follow the existing unevaluated Product path. This avoids
-recursing on a Poly and does not attempt partial factor extraction.
+A partial factorization cannot be used as a complete rising factorial
+product. Skip that evaluation when roots are missing, avoiding recursive
+evaluation of a Poly and double counting its leading coefficient. This
+does not add a partial factorization algorithm.
 
 diff --git a/sympy/concrete/products.py b/sympy/concrete/products.py
 --- a/sympy/concrete/products.py
@@ -53,9 +54,9 @@ diff --git a/sympy/concrete/tests/test_products.py b/sympy/concrete/tests/test_p
      assert Product(sin(n*x), (n, -1, 1)).diff(x).doit() == S(0)
 +
 +
-+def test_product_incomplete_roots():
++def test_incomplete_polynomial_roots():
 +    p = k**5 - k + 1
-+    for term in (p, 2*k*p):
++    for term in (p, 2*(k + 1)*p):
 +        result = product(term, (k, 1, n))
 +        assert result == Product(term, (k, 1, n))
 +        assert result.subs(n, 3).doit() == product(term, (k, 1, 3))

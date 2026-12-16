@@ -1,14 +1,27 @@
-Rank symbolic Mellin convergence strips without relational sorting
+Avoid undecidable comparisons between Mellin strip widths
 
-Prefer unbounded width, then comparable numerical widths, and use
-a structural tie-break for unknown widths. This chooses one valid
-strip and does not merge different convergence regions. The cosh
-primitive can remain unevaluated.
+Prefer an unbounded strip, then compare finite numeric widths as
+before. Use a deterministic ordering for symbolic widths. This does
+not combine distinct sufficient convergence regions.
 
+diff --git a/sympy/integrals/tests/test_transforms.py b/sympy/integrals/tests/test_transforms.py
+--- a/sympy/integrals/tests/test_transforms.py
++++ b/sympy/integrals/tests/test_transforms.py
+@@ -642,3 +642,10 @@
+ def test_issue_12591():
+     x, y = symbols("x y", real=True)
+     assert fourier_transform(exp(x), x, y) == FourierTransform(exp(x), x, y)
++
++
++def test_mellin_symbolic_strips():
++    from sympy.integrals.integrals import integrate
++    from sympy.functions.elementary.hyperbolic import cosh
++    f = x**(1 + a)*cosh(b*x + c)
++    assert integrate(f, x).diff(x).simplify() == f
 diff --git a/sympy/integrals/transforms.py b/sympy/integrals/transforms.py
 --- a/sympy/integrals/transforms.py
 +++ b/sympy/integrals/transforms.py
-@@ -320,7 +320,19 @@
+@@ -320,7 +320,17 @@
  
      conds = [process_conds(c) for c in disjuncts(cond)]
      conds = [x for x in conds if x[2] != False]
@@ -16,11 +29,9 @@ diff --git a/sympy/integrals/transforms.py b/sympy/integrals/transforms.py
 +
 +    def strip_key(strip):
 +        a, b, aux = strip
-+        width = b - a
-+        # Symbolic widths need not be mutually comparable. Prefer
-+        # known infinite widths and preserve numeric width ordering.
-+        if width is S.Infinity:
++        if a is S.NegativeInfinity or b is S.Infinity:
 +            return (0, 0, count_ops(aux))
++        width = b - a
 +        if width.is_comparable:
 +            return (1, -width, count_ops(aux))
 +        return (2, default_sort_key(width), count_ops(aux))
@@ -29,16 +40,3 @@ diff --git a/sympy/integrals/transforms.py b/sympy/integrals/transforms.py
  
      if not conds:
          raise IntegralTransformError('Mellin', f, 'no convergence found')
-diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
---- a/sympy/integrals/tests/test_meijerint.py
-+++ b/sympy/integrals/tests/test_meijerint.py
-@@ -802,3 +802,9 @@
-     from sympy.core.symbol import symbols
-     y = symbols("y", nonzero=True)
-     assert integrate(cosh(y*(x + 1)), (x, -1, -0.25), meijerg=True) == sinh(0.75*y)/y
-+
-+
-+def test_symbolic_mellin_strips():
-+    f = x**(1 + c)*cosh(b*x + a)
-+    result = integrate(f, x)
-+    assert simplify(result.diff(x) - f) == 0

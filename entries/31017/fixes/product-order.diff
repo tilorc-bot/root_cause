@@ -1,8 +1,8 @@
-Make product order projections hashable
+Make the index projections of product monomial orders hashable
 
-Use the same index tuple for equality and hashing so a polynomial ring
-can cache its product ordering. Arbitrary user callables still need to
-be hashable themselves.
+Use the same tuple that defines equality so constructed orders can be
+used as ring keys. Arbitrary user-provided callables still need to be
+hashable themselves.
 
 diff --git a/sympy/polys/orderings.py b/sympy/polys/orderings.py
 --- a/sympy/polys/orderings.py
@@ -27,6 +27,6 @@ diff --git a/sympy/polys/tests/test_orderings.py b/sympy/polys/tests/test_orderi
 +
 +
 +def test_product_order_hash():
-+    spec = (("lex", x), ("grlex", y, z))
++    spec = (('lex', x), ('grlex', y, z))
 +    order = build_product_order(spec, [x, y, z])
 +    assert build_product_order(spec, [x, y, z]) in {order}

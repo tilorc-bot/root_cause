@@ -1,191 +1,278 @@
-# SymPy #31017 — multiple independent failures
+# SymPy 31017
 
-The failures span SymPy's solvers, integration, series, assumptions and polynomial arithmetic. Some answers violate the original equation or take the wrong branch. Other checks measure incomplete evaluation, exceptions or elapsed time. In particular, the two three-second performance failures eventually give correct values.
+The failures have several independent causes. For example, a polynomial rescaling drops a factor of the independent variable in W3, and a forced logarithm combination admits extraneous roots in W8. Several exceptions occur while evaluating intermediate expressions, well before the requested operation produces a result.
 
-I used master `3de2294ddc` with the Python arithmetic backend. The clean run had 62 failing comparisons out of 133. I repeated individual calls with Python line monitoring to record locals, captured exception stacks, and sampled the slow calls with a profiling timer. Paths below are relative to `sympy/` at that revision. Check prefixes refer to `repro.py`. The two regression comparisons used a separate checkout of 1.14.0.
+I investigated the 65 failing comparisons in the 140-check run on `3de2294ddc`. Headings below refer to groups in `repro.py`. Unless subdivided, a heading covers every failing comparison in that group. Paths are relative to `sympy/` at this commit. I recorded local variables at the indicated lines with Python line monitoring, inspected exception frames and ran reduced examples. The performance measurements include separate runs beyond the script's time limits. The coverage checks also flag missing evaluations, including documented limitations.
 
-## Differential equations
+## Series and differential equations
 
-### W2 — missing initial coefficient equations
+### W2 — Missing initial equations and a separate loss of order
 
-In `solvers/ode/ode.py`, `ode_2nd_power_series_ordinary` shifts the sums to a common index. At 2480–2497 the inner loop repeats the term at `val` for **every** index and accumulates all powers into one equation.
+**Polynomial and short series.** In `solvers/ode/ode.py`, `ode_2nd_power_series_ordinary` builds summands indexed by their first valid power. Lines 2480–2497 attempt to handle powers below the latest start.
 
 ```python
-for i in range(val, maxval):
-    teq += term.subs(n, val)
+maxval = max(suminit)
+for term in seriesdict:
+    val = seriesdict[term]
+    if val != maxval:
+        for i in range(val, maxval):
+            teq += term.subs(n, val)
+...
+sol = solve(teq, maxf)
 ```
 
-The routine solves just once for the highest indexed unknown in that sum. At 2513–2520 it starts the main recurrence at `startiter` and uses `nrhs = check.subs(finaldict)`. There is no equation left for an intervening missing coefficient.
+The loop repeatedly evaluates at `val` regardless of `i` and adds contributions for different powers into a single equation. Only one coefficient is determined. The later loop starts at the shift needed for the full recurrence and uses `for _ in range(tcounter, terms - 3):` (2515). Its count takes no account of gaps in the initial coefficients.
 
-* For the polynomial example I recorded `maxval=3`, `teq=6*r(0) + 6*r(2)` and `startiter=3`. The dictionary had keys `r(2), r(5), r(6)`. The first main step produced `-r(0)/20 - 11*r(3)/20`. This accounts for the internal function and the failures at powers 3, 4 and 5. Equating coefficients independently gives `(j+1)(j+2)c[j+2] + (j**2+2)c[j] + c[j-3] = 0` with negative subscripts zero. The equations at 1 and 2 are missing. The check at power 2 passes.
-* With the rational coefficients and explicit order four, the cleared equation produced `maxval=4` and `teq=497*r(0) + 16*r(1) + 64*r(2)`. The dictionary contained only `r(2)`. That explains both the erroneous quadratic coefficient and absent cubic term. In the original equation the constant term requires `2*c[2] + c[1]/2 + 17*c[0]/4 = 0`.
-* The default rational case has **another failure**. Via `factorable` the polynomial presented to the series routine has a different common factor removed. I observed `maxval=3` and `teq=123*r(0) + 6*r(1) + 24*r(2)`. The loop `for _ in range(tcounter, terms - 3):` counts nonzero initial entries rather than the index already reached. It runs through `r(6)` at order six. At 2529, `collect(expand_mul(series), [C0, C1]) + Order(x**terms)` leaves powers of six nested in both constant multiples. There was still a polynomial at entry to `odesimp`.
+* For the polynomial example I saw starts 0 and 3, `teq = 6*r(0) + 6*r(2)` and `startiter = 3`. The dictionary keys progressed from 2 to 2,5 to 2,5,6. No equations for 3 or 4 were solved. The fifth coefficient still contained `-11*r(3)/20`. Equating the missing powers separately gives `6*r(3)+3*r(1)=0` and `12*r(4)+6*r(2)=0`.
+* For the rational equation with `n=4`, the cleared leading polynomial had constant 8. Its actual constant equation is `16*r(2)+4*r(1)+34*r(0)=0`. I recorded `teq = 497*r(0)+16*r(1)+64*r(2)`, `startiter=4`, `tcounter=1`. The second loop has range(1,1), explaining both the factor 497/64 and the missing cubic.
 
-The default result becomes `O(1)` in `constantsimp` (2112, `commons, rexpr = cse(expr)`). In `simplify/cse_main.py`, `tree_cse._rebuild` at 830–832 does `new_args = list(map(_rebuild, args))` and `new_expr = expr.func(*new_args)`. The repeated `x**6` is replaced **inside the Order** by a temporary independent of x. Rebuilding the Order makes it `O(1)`, which absorbs the sum before back-substitution. I saw `x1 = x**6` and `rexpr = [Eq(f(x), O(1))]` immediately after CSE. Independently, `cse(C*(x**6+1) + D*(x+x**6) + O(x**6))` rebuilt the Order with arguments `[x0, (x, 0)]` and returned `([(x0, x**6)], [O(1)])`.
+**Default rational equation, both checks.** The recurrence also misbehaves here, but it still returned two constants and `O(x**6)` to `odesimp`. The dictionary again included the out-of-range coefficient 6. Collection put terms in `x**6` inside both constant multiples. At `constantsimp` (same file, 2112–2123), `commons, rexpr = cse(expr)` extracted `x**5`, `x**6` and `x**2`. I saw `rexpr = [Eq(f(x), O(1))]` immediately, before restoring the replacements.
 
-### W3 — incorrect scaling of a sparse cubic
+In `simplify/cse_main.py`, `tree_cse._rebuild` (830–832) does `new_args = list(map(_rebuild, args))` and `new_expr = expr.func(*new_args)`. This also rebuilds the Order with a temporary independent of x. In `series/order.py`, `Order.__new__` (308–309) does `if not expr.has(*variables) and not expr.is_zero:` followed by `expr = S.One`. Thus `Order(z,(x,0))` gave `O(1)`. Independently, `cse(a*(1+x**6)+b*(2+x**6)+O(x**6))` gave `([(x0,x**6)], [O(1)])`. All regular terms have already been absorbed when the temporary is restored.
 
-All four failing solver calls return the same arbitrary line. I recorded the equations in `solvers/ode/ode.py`, `odesimp`, before `eqsol = solve(eq, func, force=True, rational=False if floats else None)` at 1731. For the dependent-variable substitution this was `log(x) = C1 + log(y/x) - log(1+y**3/x**3)`. The reciprocal substitution gave `log(y) = C1 + log(x/y) - log(1+x**3/y**3)`. Both imply `y**3 - K*x*y + x**3 = 0` with `K=exp(C1)`. The invariant check independently differentiates `(x**3+y**3)/(x*y)` along the ODE and gives zero.
+### W3 — All five solver selections
 
-`solvers/solvers.py`, `_solve` at 1661, calls `soln = roots(poly, **solvers)`. I observed the cubic times `x**2` there for the first form. The loss occurs in `polys/polyroots.py`, `preprocess_roots`, 794–825. It compares the y exponent column with the **reversed** x column.
+I followed both homogeneous substitutions through `odesimp` in `solvers/ode/ode.py` (1731, 1763). Before `eqsol = solve(eq, func, force=True, rational=False if floats else None)`, one form was `log(x) = C1 + log(y/x) - log(1+y**3/x**3)`. Both versions lead to the cubic `y**3 - A*x*y + x**3` with `A=exp(C1)`, up to factors cleared from denominators. The returned radicals were already x times quantities independent of x. Then `eq[i] = constantsimp(eqi, constants)` absorbed those quantities. The default, factorable and best selections also returned the line with residual numerator `C1**4+C1`.
+
+The loss occurs in `polys/polyroots.py`, `preprocess_roots` (794–825), called by `roots` at 1156.
 
 ```python
 if strip[0] < strip[-1]:
     strip = reversed(strip)
     reverse = True
+...
+for a, b in zip(base, strip):
+    ...
+    _ratio = b // a
+...
+poly = poly.eval(gen, 1)
+coeff *= gen**(-ratio)
 ```
 
-On matching integer ratios it does `poly = poly.eval(gen, 1)` and `coeff *= gen**(-ratio)`. With `K=1` the columns are `(3,1,0)` and `(0,1,3)`. Reversal gives a perfect match, although the termwise sums are 3, 2, 3. I got `(x, Poly(y**3 - y + 1, y, domain='ZZ'))` directly. Substituting `y=x*u` actually leaves `u**3 - K*u/x + 1` after division by `x**3`. At `x=2,K=1` the real branch from `roots` was about −2.64944, whereas `roots_cubic` on the original polynomial gave −2.33075. Already at 1732 every branch was x times a function of the constant alone. `eq[i] = constantsimp(eqi, constants)` at 1763 absorbs those factors. The returned line requires `C1**4+C1=0`, so the constant cannot be arbitrary.
+The y exponents are (3,1,0) and the x exponents (0,1,3). Reversing the latter gives an exact match, although the total degrees are 3,2,3. The scaling `y=x*z` leaves `z**3 - A*z/x + 1` after division by `x**3`. Calling the preprocessor directly returned multiplier x and `Poly(y**3 - A*y + 1, y)`. I ran `roots` on the symbolic cubic and evaluated the original polynomial at each root with x=2, A=1. Absolute residuals were about 5.30, 3.48 and 3.48. In a separate process I bypassed just this preprocessing with the identity pair `(1, poly)`. All three residuals were zero to eight decimal places.
 
-### C2 — nonreal parameters ordered during classification
+### C2 — A nonreal comparison in classification
 
-In `solvers/ode/single.py`, `Factorable._matches` now uses `is_reduced = sum(ms) > 1 or den.has(f(x))`. There is one numerator factor and the denominator involves only x. My 1.14.0 trace entered a recursive solve through `factorable` on a rearranged equation and returned a series. Master went from the factorable test to `SecondHypergeometric._matches` on the original equation. Both versions can recognize the original coefficients as a 2F1 candidate when tested directly.
-
-In `solvers/ode/hypergeometric.py`, `match_2nd_2F1_hypergeometric` at 201 evaluates `_c = min(list(roots(eqs[2], c)))`. I logged `Eq(-4, c_*(c_ - 2))` and roots `1 ± sqrt(3)*I`. The comparison raises in `core/relational.py` before another hint is tried. The exposure through default classification changed. The minimum operation was already present in 1.14.0.
-
-### C7 — a reciprocal substitution cycles
-
-`HomogeneousCoeffBest._get_general_solution` in `solvers/ode/single.py` at 1729 passes the independent-over-dependent solution to `odesimp`. I observed `log(y)=C1-log(x/y)-asinh(y/x)/a` at the solve step. In `solvers/solvers.py`, `_tsolve` at 2874–2884 takes the minimum symbol exponent inside logs and makes a change of variable.
+In `solvers/ode/hypergeometric.py`, `match_2nd_2F1_hypergeometric` (199–201) uses
 
 ```python
-p = sym**spow
-u = Dummy('bivariate-cov')
-ueq = eq.subs(p, u)
-if not ueq.has_free(sym):
-    sol = _vsolve(ueq, u, **flags)
+_c = 1 - factor(sqrt(1+eqs[2].lhs))
+if not _c.has(Symbol):
+    _c = min(list(roots(eqs[2], c)))
 ```
 
-In four consecutive calls `spow` was −1. The log pair alternated between `log(y)+log(x/y)` and `log(1/u)+log(u*x)`, and the inverse hyperbolic term between `asinh(y/x)` and `asinh(1/(u*x))`. Two steps reproduce the input up to a fresh dummy. The full traceback repeats `_tsolve → _vsolve → _solve` until recursion depth is exhausted. With coefficient one I got `x*sinh(C1-log(x))`.
+Being symbol-free does not imply orderability. I captured singular points `[-1,-2]`, transformed invariant `-(x**2+4)/(4*x**2*(x-1)**2)` and `Eq(-4,c*(c-2))`. The two roots are `1 ± sqrt(3)*I`. The traceback ends at `StrictLessThan` during `min`.
 
-### Riccati rational solver and Riccati dsolve
+I also called the matcher directly on the original ODE on 1.14.0. It raised the same exception. What changed is reachability. In `solvers/ode/single.py`, `Factorable._matches` (866–875) uses `is_reduced = sum(ms) > 1 or den.has(f(x))`. I measured False on master and True on 1.14.0. The older default selected `factorable` and rearranged the equation around the first derivative. A wrapper on `match_2nd_hypergeometric` recorded an empty match on that rearrangement. On master, `SecondHypergeometric._matches` reaches line 2076 on the original equation.
 
-In `solvers/ode/riccati.py`, `solve_riccati` at 820–834 computes `poles = roots(den, x)`. The block headed `if len(poles):` contains `d = construct_d(num, den, x, val_inf)` and the entire auxiliary polynomial search. For `x**2-5` the denominator is one, so the search at infinity is skipped as well. I ran those functions separately. `construct_d` gave `[[0,1,-3],[0,-1,2]]`, `compute_m_ybar` gave `(-3,x)` and `(2,-x)`, and `solve_aux_eq` for the latter gave the monic polynomial `x**2-1/2`. Its logarithmic derivative added to `-x` gives the witness whose ODE residual cancels to zero.
+### C7 — Reciprocals alternate indefinitely
 
-The exception has a second cause. `get_gen_sol_from_part_sol` at 759–760 returns `[]` on empty input. With `gensol=True`, line 896 does `sols = [get_gen_sol_from_part_sol(part_sols, a, x)]`. I traced `part_sols=[]` and `sols=[[]]`. Line 901 sends the inner list to `riccati_inverse_normal` at 247, `return -y/b2 + bp`. Negating the list raises even in cases where the absence of a rational solution is legitimate.
-
-## Definite integration and transforms
-
-### W5 — endpoint values, jumps and a logarithm rewrite
-
-I recorded the actual primitives and endpoint values at `core/expr.py`, `Expr._eval_interval`, 1009–1066. `_eval_endpoint` starts with `C = self.subs(x, c)`. Only a result containing an exceptional value such as infinity, NaN or an accumulation bound triggers the directional limit. The interval logic starts with
+I traced `dsolve` into `odesimp` via `solvers/ode/single.py:1729`. The implicit equation was `log(y) = C1 - log(x/y) - asinh(y/x)/a`. In `solvers/solvers.py`, `_tsolve` (2710–2715, 2874–2884) tests `if eq in flags['tsolve_saw']:` and later performs a change of variable using the minimum exponent of the unknown in powers inside logs.
 
 ```python
-value = B - A
-if a.is_comparable and b.is_comparable:
+if spow != 1:
+    p = sym**spow
+    u = Dummy('bivariate-cov')
+    ueq = eq.subs(p, u)
+    if not ueq.has_free(sym):
+        sol = _vsolve(ueq, u, **flags)
 ```
 
-For comparable endpoints it searches `solveset(self.cancel().as_numer_denom()[1], x, domain=domain)` and `solveset(logterm.args[0], x, domain=domain)` for each explicit logarithm. Thus even when the jump adjustment at 1060 runs, it only sees points in those sets.
+For six consecutive calls I recorded `spow=-1`. The logs alternate between `log(y)+log(x/y)` and `log(1/u)+log(u*x)`, with the asinh argument changing accordingly. Each trip creates a distinct dummy, defeating the equality test. The exception stack repeated `_tsolve → _vsolve → _solve`. With a=1 the solver returned `x*sinh(C1-log(x))` and the residual check passed.
 
-* **Log lower segment.** The primitive was `-(log(z)+1)/z`. Direct substitution at −1 gave `1+I*pi`, while continuation from the lower half-plane gives `1-I*pi`. The finite value bypasses the limit. The upper path agrees with substitution.
-* **Cosecant vertical segment.** The primitive was `(log(cos(z)-1)-log(cos(z)+1))/2`. As the path crosses 1 upwards, `cos(z)-1` crosses the negative real axis from above. The first log contributes a jump of `-2*pi*I` before division by two. The complex bounds skip the interior scan. Straight-segment quadrature gave `1.89879495374555*I` versus `-1.24279769984425*I`. Quadrature also confirmed the lower log path.
-* **acoth integral.** The primitive was `(z-1)*acoth(z)+log(z+1)`. I obtained `acoth(0) = I*pi/2` from `functions/elementary/hyperbolic.py`, `acoth.eval` at 1826, `return pi*I / 2`. The right limit was `-I*pi/2`. The recorded lower primitive value was therefore `-I*pi/2` instead of `I*pi/2`. The upper value was `log(2)` and the candidate set empty.
-* **Nested powers.** `integrals/manualintegrate.py`, `nested_pow_rule._get_base_exp` at 1598–1603, uses `return base_, sub_exp * e`. `integral_steps` reported a `NestedPowRule` with base z and exponent −1/2. Its `eval` at 259–262 uses `m = self.base * self.integrand` and `m / (self.exp + 1)`. I saw the resulting local primitive `2*z*(z**(I/2))**I`, endpoint values 0 and 2 and `singularities=EmptySet`. The inner power crosses the outer power's cut at `z=exp(-2*(2*k+1)*pi)`. Neither the denominator nor an explicit log marks those jumps.
-* **Squared log.** Here the error precedes endpoint evaluation. `integrals/risch.py`, `DifferentialExtension._rewrite_logs` at 413–432, selects noninteger exponents and does `new = i.args[0].exp*lbase` then `self.newf = self.newf.xreplace({i: new})`. I recorded `log(z**I) → I*log(z)`, a transformed integrand `-t0**2` and a back-substitution for `I*log(z)`. That product no longer occurs in the primitive `-z*log(z)**2+2*z*log(z)-2*z` returned by Risch. The interval scan found only zero. The principal argument wraps below `exp(-pi)`.
+### Riccati — Missed solution and exception
 
-For the last two I integrated in `t=-log(z)`, splitting at successive odd multiples of `2*pi` and `pi` respectively. With weight `exp(-t)` the integrands use the wrapped angles `t/2` and `t`. The results 1.913733261666 and −1.455941890036 agree with the geometric sums in the script. The squared log check confined to `[exp(-1),1]` passes.
+In `solvers/ode/riccati.py`, `solve_riccati` (824–842) places the search including `d = construct_d(num, den, x)` under `if len(poles):`. With numerator `x**2-5` and denominator 1 I saw `poles=[]` and `presol=[]`. The search at infinity never ran. The rational function in the check gave zero residual by cancellation. With `2/x**2` in place of the polynomial the search returned two solutions including `-1/x`.
 
-### C1 — the singularity iterator never produces a candidate
+For `dsolve`, `gensol=True` exposes a second defect. In `get_gen_sol_from_part_sol` (759–760) the empty case does `return []`. Line 896 does `sols = [get_gen_sol_from_part_sol(part_sols, a, x)]`. I observed `sols=[[]]` at 901 and `y=[]` at `riccati_inverse_normal` (247), where `return -y/b2 + bp` negates a list.
 
-This period integral reaches the same interval routine with a **different** problem. I recorded the expected endpoint difference before line 1053, `for s in singularities:`. The denominator was `9*cos(T)*tan(T/2)**2 + 27*cos(T) + 18*tan(T/2)**2 + 54` on both 1.14.0 and master. On 1.14.0 the scan received `EmptySet`. On master I ran `solveset` on just that denominator. Over `S.Reals` it gave the empty set, but over `Interval(0,2*pi)` it gave four unevaluated intersections. The two factors `cos(T)+2` and `tan(T/2)**2+3` separately gave empty sets.
+## Integrals and transforms
 
-`solvers/solveset.py`, `_solve_trig1` at 936 and 955, generates inverse images and returns `ConditionSet(symbol, cond, Intersection(result, domain))`. The four integer progressions have nonreal offsets with imaginary parts `-log(2 ± sqrt(3))`. In `sets/handlers/intersection.py`, the `(ImageSet, Interval)` handler at 380 only narrows the linear index range `if all(v.is_comparable for v in [a, b, c, d]):`. For one progression I measured coefficients `[4*pi, pi-I*log(2-sqrt(3))]` with comparability `[True,False]`. Intersecting just that image with the interval stayed unevaluated. `sets/sets.py`, `Intersection.__iter__` at 1639–1642, executes `for x in s:` then `if x in other: yield x`. It enumerates an infinite image with no real member. In a 44-second sample run, 842 samples were at the interval loop through `roundrobin`, with stacks inside intersection iteration and membership. The integrator cannot reach the next loop body or exhaust that image.
+### W5 — Five errors in handling branches
 
-### W14 — closed form restricted by a sufficient condition
+I recorded the primitive passed by `Integral.doit` (`integrals/integrals.py:954`, `evalued = Add(*others)._eval_interval(x, a, b)`), the endpoint values and the candidate singularities. Four failures concern evaluation of locally valid primitives. In `core/expr.py`, `Expr._eval_interval` (1009–1066), the nested `_eval_endpoint` starts with
 
-In `integrals/meijerint.py`, `_meijerint_definite_4` at 2064 collects `cond = And(cond, _check_antecedents(f1_, f2_, x))`. At 2071 it unpolarifies this condition. In `_check_antecedents` I recorded `sigma=polar_lift(b)**2/4`, `bstar=0`, `omega=a**2*exp_polar(0)/4` and `cstar=1`. The phase test at 1037 is `c11 = Eq(Abs(unbranched_argument(sigma)), bstar*pi)`. The only surviving alternative at `r = Or(*conds)` (1221) was `Eq(2*Abs(arg(b)),0)`, also the value of `c11`. At 1222–1223 `if _eval_cond(r) != False: return r` accepts the symbolic condition. It simplifies to `Eq(Abs(arg(b)),0)`.
+```python
+C = self.subs(x, c)
+if C.has(S.NaN, S.Infinity, S.NegativeInfinity,
+         S.ComplexInfinity, AccumBounds):
+```
 
-At frequency 1 the result evaluates. At −1 and 0 the fallback is an Integral. This is incomplete evaluation. The frequency sign is irrelevant to cosine and the exponential bounds the integral for all real frequencies.
+Only those exceptional substitutions trigger endpoint limits. The interval computation starts with `value = B - A`. Its correction loop is gated by `if a.is_comparable and b.is_comparable:` and searches zeros of `self.cancel().as_numer_denom()[1]` and `logterm.args[0]`.
 
-### C9 — numerical evaluation of a G function at complex infinity
+* **Log from below.** For `-(log(z)+1)/z`, B was `1+I*pi` at -1. The path approaches argument −π, so the limiting B is `1-I*pi`. The finite substitution selects the other bank. The upper path agreed with the substituted value.
+* **Cosecant.** The primitive was `(log(cos(z)-1)-log(cos(z)+1))/2`. Along `z=1+it`, the first log argument crosses the negative real axis from above to below at t=0. The primitive jumps by −iπ. Neither complex path entered the real interval scan. Endpoint subtraction gave −1.242798i instead of 1.898795i.
+* **Acoth.** I got `(z-1)*acoth(z)+log(z+1)`, A=−iπ/2, B=log(2) and an empty scan. In `functions/elementary/hyperbolic.py`, `acoth.eval` (1825–1826) has `elif arg.is_zero:` then `return pi*I / 2`. In contrast, `acoth(1/100000).n()` gave about `0.00001-1.570796i`. The right limit of the primitive at zero is +iπ/2.
+* **Nested powers.** I got `2*z*(z**(I/2))**I`, A=0, B=2 and an empty scan. The phase of the inner power crosses the cut at `z=exp(-2*pi*(2*k+1))` for k≥0. These are neither denominator zeros nor logarithm zeros. Summing over the phase intervals with `t=-log(z)` gives `2-1/cosh(pi)`.
 
-In `functions/special/hyper.py`, `meijerg._eval_evalf`, 713–714,
+**Squared principal log.** Here the integrand has already changed in `integrals/risch.py`, `DifferentialExtension._rewrite_logs` (428–432).
+
+```python
+lbase = log(i.args[0].base)
+logs.append(lbase)
+new = i.args[0].exp*lbase
+self.newf = self.newf.xreplace({i: new})
+```
+
+I saw `i=log(z**I)` and `new=I*log(z)` with the integration dummy in place of z. The primitive reaching interval evaluation was `-z*log(z)**2+2*z*log(z)-2*z`. Its derivative uses the unwrapped phase even below `exp(-pi)`. The only detected point was 0. Integration of the wrapped square gives `-2+2*pi/sinh(pi)`.
+
+### C1 — The singularity iterator never produces a first point
+
+In the same `Expr._eval_interval` (1047–1053), `singularities = solveset(self.cancel().as_numer_denom()[1], x, domain=domain)` leads to `for s in singularities:`. I recorded the correct endpoint difference `-8*sqrt(3)*pi*cos(w)/9` before the stall. The set was a union of four unevaluated intersections of integer images with `[0,2*pi]`. The images had the form
+
+```text
+-2*i*(log(sqrt(2 ± sqrt(3))) + i*(2*n*pi ± pi/2)).
+```
+
+Each has constant nonzero imaginary part. In `sets/handlers/intersection.py` the ImageSet–Interval handler (360–396) restricts a linear image to an interval only under `if all(v.is_comparable for v in [a, b, c, d]):`. The intercept fails that test. In `sets/sets.py`, `Intersection.__iter__` (1635–1642) runs `for x in s:` then `if x in other: yield x`. The iterable source is the infinite image. Every point is rejected. Even the round-robin union waits for the first iterator.
+
+I isolated one image. Its first eight values all failed membership and `next(iter(image & interval))` exceeded two seconds. The identical intersection simplified to EmptySet on 1.14.0. The full call finished there in about 18 seconds and exceeded 90 seconds on master outside the check script.
+
+### W14 — Closed form coverage at 0 and −2
+
+In `integrals/meijerint.py`, `_meijerint_definite_4` (2064, 2071) combines the two-G convergence test with `cond = And(cond, _check_antecedents(f1_, f2_, x))` and then calls `_my_unpolarify`. In `_check_antecedents` (1036–1037, 1221–1223) the boundary test is `c11 = Eq(Abs(unbranched_argument(sigma)), bstar*pi)` and the alternatives are combined with `r = Or(*conds)`.
+
+I recorded `sigma=polar_lift(b)**2/4`, `bstar=0`, `cstar=1` and `r=Eq(2*Abs(arg(b)),0)`. This became `Eq(Abs(arg(b)),0)`. The sufficient phase condition survives in the Piecewise even though the original cosine is even and at zero becomes 1. Substitution at +2 chose the closed form, at −2 and 0 the unevaluated integral. These branches leave work undone.
+
+### C9 — Evaluating a Meijer G at complex infinity
+
+In `functions/special/hyper.py`, `meijerg._eval_evalf` (713–714) does
 
 ```python
 znum = self.argument._eval_evalf(prec)
 if znum.has(exp_polar):
 ```
 
-I recorded `argument=zoo` and `znum=None`. Direct `evalf` reaches that line, and `is_finite` reaches it through the assumptions engine's numerical sign probe. The finite argument 1 works. In the divergent integral, `Integral.doit` at `integrals/integrals.py` 954 evaluates the primitive at the limits. The lower substitution rebuilds a product at zero. `Mul.flatten` asks about zero factors, and I captured a different G function, again with argument `zoo` and the same `None`. The exception interrupts endpoint processing before it can identify the positive logarithmic divergence.
+I got None directly from `zoo._eval_evalf(57)`. The method assumes an expression. Direct evalf reached this line with precision 57, and a sign query while determining finiteness reached it with precision 2. For the divergent integral, `_eval_endpoint` substituted 0 into the primitive. During multiplication, zero testing of a different G with argument zoo reached this same line at precision 2. The finite argument 1 gave the correct exponential value. The crash precedes any numerical G evaluation in mpmath.
 
-### C11 — sorting symbolic convergence strips
+### C11 — Comparing symbolic strip widths
 
-The cached relational control now preserves the original exception. For the reported integral, `_rewrite_single` in `integrals/meijerint.py` at 1573–1574 makes this call.
-
-```python
-F, strip, _ = mellin_transform(f, x, s, integrator=my_integrator,
-                               simplify=False, needeval=True)
-```
-
-I traced the shifted exponential term `(x-a/b)**(m+1)*exp(b*x)/2` to `integrals/transforms.py`, `_mellin_transform` at 323.
+The cache check passed. In the integral, I traced the shifted exponential rewrite of cosh through `integrals/meijerint.py:_rewrite_single` (1573) to `integrals/transforms.py:_mellin_transform` (321–323).
 
 ```python
+conds = [process_conds(c) for c in disjuncts(cond)]
+conds = [x for x in conds if x[2] != False]
 conds.sort(key=lambda x: (x[0] - x[1], count_ops(x[2])))
 ```
 
-The three strips had bounds `(0,oo)`, `(0,-re(m))` and `(0,oo)`. The first sort keys therefore include `-oo` and `re(m)`. Python requests the truth value of an undecided relation. This is the TypeError in the derivative check, before differentiation. The old cache-wrapper AttributeError is gone.
+The three surviving strips had endpoints (0,∞), (0,∞), (0,−re(m)). Sorting compares −∞ with re(m). The resulting relational has no Python truth value. I reproduced the TypeError at the sort. On 1.14.0 the cache also raised an AttributeError while handling that exception.
 
-### C12 — an unresolved exact integer in the floor calculation
+### Mellin — Arctangent
 
-Both tracebacks end in `core/evalf.py`, `get_integer_part.calc_part` at 449–455. It forms `re_im = Add(re_im, -nint, evaluate=False)` and tests the precision of the residual. On insufficient precision it executes
+In `integrals/transforms.py:_mellin_transform` (269–275), `F = integrator(x**(s - 1) * f, x)` yielded the original Integral with a fresh s. It hits `if not F.is_Piecewise:` and raises `IntegralTransformError`. The default `IntegralTransform.doit` fallback (206) returns `coeff*self.__class__(*([Mul(*rest)] + list(self.args[1:])))`.
 
-```python
-if not re_im.equals(0):
-    raise PrecisionExhausted
-```
+I tested the underlying Meijer integration path separately. In `integrals/meijerint.py:_rewrite_single` (1502, 1542–1543), `if t in _lookup_table:` provides no direct atan representation and `if not recursive: return None` ends the nonrecursive lookup. I obtained None for both `_rewrite_single(atan(x),x,False)` and `meijerint_definite(x**(s-1)*atan(x),x,0,oo)`. Recursive lookup also returned None. I traced its attempted Mellin transforms of atan and scaled atan to unevaluated integrals. The fallback at 1573–1593 catches `IntegralTransformError` and sets `g = None`. With `needeval=True` the public call raised IntegralTransformError. The transform of the derivative at s+1 evaluated to `pi/(2*cos(pi*s/2))`, giving the check's value by integration by parts on −1 < Re(s) < 0.
 
-For both inputs I recorded `nint=2`, `is_int=False`, `x_acc=-1` and `re(1/2 - 3*exp_polar(I*pi)/2) - 2`. I tested `.equals(0)` separately and got `None`. The projected value is exactly zero, and the ordinary exponential control succeeds. For the radical integral the path was Meijer integration, `hyperexpand`, power substitution, `Pow._eval_power` and an assumptions query on a floor in the branch factor. The floor is evaluated internally, without an explicit numerical request from the caller.
+## Limits, special functions and assumptions
 
-### Mellin transform of atan
+### W6 — A polar boundary value loses iπ
 
-In `integrals/transforms.py`, `_mellin_transform` at 269–275, `F = integrator(x**(s - 1) * f, x)` returned the unevaluated integral itself. `if not F.is_Piecewise:` then raises `IntegralTransformError`. The public transform falls back to an unevaluated transform. With `needeval=True` I observed the exception.
-
-I traced the integration limitation to the G-function paths in `integrals/meijerint.py`. The single-function attempt at 2028 uses `gs = _rewrite1(f, x, recursive=False)`. The two-function attempt at 1633–1634 exits on `if any(_rewrite_single(expr, x, False) is None for expr in _mul_args(g)):`. I called the nonrecursive rewrite on `atan(x)` and both paths on the weighted integrand. All three returned `None`. There is no successful direct rewrite here. In contrast, transforming `x/(1+x**2)` returned `pi/(2*cos(pi*s/2))` on `(-1,1)`. Integration by parts gives the additional factor `-1/s` with vanishing boundary terms only on `(-1,0)`.
-
-## Series, limits and simplification
-
-### W6 — the upper lip of the Ei cut
-
-In `functions/special/error_functions.py`, `expint._eval_nseries` at 1446–1451 uses `f = self._eval_rewrite_as_Si(*self.args)` for order one and `f = self._eval_rewrite_as_Ei(*self.args)` for higher positive integers. For order two I got `exp(-x) - x*(-Ei(x*exp_polar(I*pi)) + I*pi)`. At zero `Ei._eval_nseries` at 1264 itself rewrites to Si. `Ei._eval_rewrite_as_Si` at 1233–1236 contains
+In `functions/special/error_functions.py`, `expint._eval_nseries` (1444–1451) uses `f = self._eval_rewrite_as_Ei(*self.args)` for integers greater than one. At zero `Ei._eval_nseries` (1263–1265) calls `self._eval_rewrite_as_Si(*self.args)`. That method (1232–1236) uses
 
 ```python
 if z.is_negative:
     return Shi(z) + Chi(z) - I*pi
+else:
+    return Shi(z) + Chi(z)
 ```
 
-I logged the positive series dummy times `exp_polar(I*pi)`. Its negative predicate was true and the sum **before subtraction** was `I*pi + Chi(_x) - Shi(_x)`. Removing that imaginary part yields the real-axis value for an argument carrying an upper-lip phase. The standalone Si rewrite lost exactly `I*pi` at positive argument magnitude 1. The order-two coefficient picks up `-I*pi*x`, the order-three coefficient `I*pi*x**2/2`. The first explains the imaginary part −0.314159… in the truncated numerical check. Order one and direct numerical evaluation pass.
+I traced both series to the subtraction with `z = _x*exp_polar(I*pi)`. For positive u, I measured `z.is_negative=True`, `Shi(z)=-Shi(u)` and `Chi(z)=Chi(u)+I*pi`. The subtraction converts the upper polar value to the real-axis value. The explicit Si rewrite loses exactly this term. In the Ei forms of orders 2 and 3 the multipliers of Ei were x and −x²/2, respectively, explaining both unwanted coefficients and the −0.314159i at x=0.1. Order 1 went directly through its own Si rewrite.
 
-### W7 — a dependent exponential treated as a coefficient
+### W7 — A power depending on the scale becomes a coefficient
 
-`series/gruntz.py`, `mrv_leadterm` at 518–535, changes variables with `f, logw = rewrite(exps, Omega, x, w)`. When the leading power cannot be selected it falls back to
+In `series/gruntz.py:mrv_leadterm` (525–535) the leading-term attempt failed and the fallback used
 
 ```python
 _series = f._eval_nseries(w, n=n0+incr, logx=logw, cdir=0)
+...
+series = _series.expand().removeO()
+lt = series.leadterm(w, logx=logw)
 ```
 
-It then takes `series.leadterm(w, logx=logw)`. In the recursive limit of `log(exp(a*n)+exp(b*n))/n` I saw `logw=-b*n` and `f=log((w+w**(a/b))/(w*w**(a/b)))/n`. The orders of `w` and `w**(a/b)` cannot be compared generally. In `core/power.py`, `Pow._eval_nseries` at 1550–1555, `res = exp(e*log(b))._eval_nseries(x, n=n, logx=logx, cdir=cdir)` turned `w**(-a/b)` into `exp(a*n)`. The fallback series became `b + w*exp(a*n)/n`. I recorded `O(1)` versus `O(w)` in `core/add.py`, `Add._eval_as_leading_term`, 1090–1096, where `order = Order(term, x)` sees n as independent of w. The selected leading term was `(b,0)`.
+I recorded the first leading coefficient `log(exp(a*n)+exp(b*n))/n`. The next pass used `logw=-b*n` and `f=log((w+w**(a/b))/(w*w**(a/b)))/n`. In `core/power.py:Pow._eval_nseries` (1550–1555) a symbolic exponent on this base goes through `res = exp(e*log(b))._eval_nseries(x, n=n, logx=logx, cdir=cdir)`. I called the method directly on `x**(a/b)` with logx=−b*n and got `exp(-a*n)`, independent of the formal x.
 
-In fact `w*exp(a*n)=exp((a-b)*n)` can grow. At `a=3,b=2` the symbolic result gives 2 but taking the numerical powers first gives 3. The opposite ordering and equality controls agree with b.
+In `functions/elementary/exponential.py:log._eval_nseries` (1048–1059) the fallback calls `a, b = s.removeO().leadterm(t, cdir=1)`. The observed s was `exp(a*n)+1/t`. It chose (1,−1) and treated `t*exp(a*n)` as a small correction. In fact this is `exp((a-b)*n)`. Gruntz then took the constant b from `b+w*exp(a*n)/n`. This explains the symbolic answer and why specializing it at (3,2) fails while specializing first gives 3.
 
-### C5 — tuple parameters reach scalar operations
+### W10 — Sign decisions from an inaccurate imaginary component
 
-The arguments of `hyper([x],[2],1)` are `((x,), (2,), 1)`. I obtained `(x,)` again from the first parameter tuple's `as_leading_term(x)`. This is the componentwise return at `functions/special/hyper.py` 39–40, `return TupleArg(*[f.as_leading_term(*x, logx=logx, cdir=cdir) for f in self.args])`.
+I replayed the script's hash and assumptions seeds in fresh interpreters, recording the numerical tuples and predicate results before printing expressions. Both inner radicands are exactly zero, by squaring `sqrt(2)+sqrt(3)` and expanding `(sqrt(2)-2)**2`, respectively.
 
-* `hyper._eval_as_leading_term` at 260–268 checks the third argument for a zero limit. Here it is 1, so the call goes to `Function._eval_as_leading_term` in `core/function.py` at 849, `if any(x in a.free_symbols and o.contains(a) for a in args):`. The tuple depends on x. `Order.__new__` in `series/order.py` at 270 calls `expr.as_independent(*args, as_Add=False)` on it and raises.
-* `Limit.doit` first tests meromorphicity. In `core/function.py`, `Function._eval_is_meromorphic` at 673–677, the trailing arguments have no x, so `arg = self.args[0]` is followed by `if not arg._eval_is_meromorphic(x, a):`. The parameter tuple lacks that method too. These were separate tracebacks. Setting x to zero before expansion gave 1.
+1. In `core/evalf.py:evalf_pow` (858–884) the square-root branch takes `xre, xim, re_acc, im_acc = result`. For a real input it uses `if mpf_lt(xre, fzero): return None, mpf_sqrt(mpf_neg(xre), prec), None, prec`. The returned imaginary accuracy is the requested precision even when the real input has no reliable sign. For seeds (2,4) I saw the first zero represented at 24 bits as −2⁻⁶⁸ with accuracy 0, and at 56 bits as +2⁻¹⁹³ with accuracy −1. The second zero appeared as −5·2⁻⁸⁴ with accuracy −1.
+2. In `core/expr.py:Expr._eval_is_extended_positive_negative` (961–972), `f = self.evalf(2)` is followed by `if r._prec != 1 and i._prec != 1:` and `return bool(not i and ((r > 0) if positive else (r < 0)))`. I observed `-2.0 + 5.8e-11*I` for q and `2.8 + 1.0e-12*I` for p. The imaginary components pass the precision check and veto either sign. In `core/assumptions.py:_ask` (574–596), `assumptions.deduce_all_facts(((fact_i, fact_i_value),))` propagates results and `shuffle(new_facts_to_check)` varies the traversal. In the failing q run the extended-negative test returned False. Together with real and nonzero this implied positive. Similarly p's extended-positive test returned False and p was inferred negative. The control seeds (1,0) gave q the correct sign.
+3. **Principal square root.** `core/mul.py:Mul._eval_power` (782) calls `p._eval_expand_power_base()`. In `core/power.py` (931–933, 995–1008) `return fuzzy_bool(x.is_extended_nonnegative)` puts q in the nonnegative group. I recorded the constructed expression as `(-2)**(1/6)*sqrt(q)` for (2,4), versus the unsplit `sqrt((-2)**(1/3)*q)` for (1,0). The two numerical results have opposite signs.
+4. **Logarithms.** In `functions/elementary/exponential.py:log.eval` (791–800), `if arg.is_negative: return pi * I + cls(-arg)` precedes `if arg.is_zero: return S.ComplexInfinity`. For (2,4) the real −p got False for both strict signs, implying zero. Seeds (1,0) also gave zoo. With (1,4) I recorded repeated visits to line 793 with alternating arguments −p and p, until RecursionError. This last run queried a newly negated expression inside the recursion. The initial standalone test of p had returned False.
 
-### gammasimp shift half
+### W11 — Parity ignores a possible zero factor
 
-`simplify/gammasimp.py`, `_rf.eval` at 481–488, takes `c, _b = b.as_coeff_Add()` and splits a shift only under `if c.is_Integer:`. I traced the two calls with `a=1` and `b=n-1/2,n+1/2`. Their constants are −1/2 and 1/2. Neither separates, despite their difference being one. No later cancellation occurred. For a shift of pi the two constants were −1 and 0, leaving a common symbolic part and giving `n+pi`.
+In `assumptions/handlers/sets.py` the `ImaginaryPredicate` handler registered for Mul (580–598) has
 
-### hyperexpand repeated parameters
+```python
+for arg in expr.args:
+    if _ask_recursive(Q.imaginary(arg), assumptions):
+        result = result ^ True
+    elif not _ask_recursive(Q.real(arg), assumptions):
+        break
+else:
+    if reals == len(expr.args):
+        return False
+    return result
+```
 
-In `simplify/hyperexpand.py`, `_meijergexpand.do_slater` at 2268–2271 uses `if not can_do(pbm, pap): return S.Zero, False`. The local `can_do` test at 2261 rejects a congruence class `if l + 1 < len(pbm[i]):`, where l counts compensating upper parameters. I logged `pbm={0:[0,0]}` and `pap={}`. This double pole fails the test. The inverted expansion fails its degree condition at 2273–2277. The fallback at 2446 therefore leaves the G function. With parameters 0 and 1/2 I saw two singleton buckets and obtained the elementary hyperbolic expression. The missing repeated-parameter evaluation is the Bessel K case.
+I traced x and y under each hypothesis. Both real x and zero x pass the real test, y toggles the parity, and `reals` stays at its initial 0. There is no nonzero test. The handler returns True in both cases even though `Q.imaginary` excludes zero. A separate zero query proved the product zero under the second hypothesis.
 
-## Equations and assumptions
+### C5 — Hypergeometric parameter tuples reach scalar methods
 
-### W8 — solving a changed logarithmic equation
+In `functions/special/hyper.py`, `TupleArg` subclasses Tuple (31) and provides elementwise leading terms. The scalar argument of `hyper([x],[2],1)` tends to 1, so `hyper._eval_as_leading_term` (265–268) falls through to `return super()._eval_as_leading_term(x, logx=logx, cdir=cdir)`.
 
-In `solvers/solveset.py`, `_solve_logarithm` at 2032–2035 does
+* In `core/function.py:Function._eval_as_leading_term` (847–849), `if any(x in a.free_symbols and o.contains(a) for a in args):` sends the tuple containing x into `Order.contains`. My stack ended in `series/order.py:Order.__new__` (270) at `expr = expr.as_independent(*args, as_Add=False)[1]`.
+* The limit instead reached `Function._eval_is_meromorphic` (673–677). Only the first argument contains x, so it passes the early test on `self.args[1:]`, then runs `arg = self.args[0]` and `if not arg._eval_is_meromorphic(x, a):`. That method is also absent on TupleArg.
+
+With x in the scalar argument of `hyper([1],[2],x)`, both checks returned 1.
+
+### C10 — A constant becomes an LRA variable
+
+In `logic/algorithms/lra_theory.py:LRASolver.from_encoded_cnf` (302–312) the sequence is
+
+```python
+vars, const = _sep_const_terms(expr)
+vars, var_coeff = _sep_const_coeff(vars)
+const = const / var_coeff
+terms = Add.make_args(vars)
+for term in terms:
+    term, _ = _sep_const_coeff(term)
+    assert len(term.free_symbols) > 0
+```
+
+I logged `expr=-pi*(x+1)`, `const=0`, `var_coeff=-pi`, `vars=x+1`, `terms=(1,x)`. Removing the factor exposes an additive constant after constant extraction. The assertion sees 1. With 2 the input was distributed to `-2*x-2`, giving normalized constant 1 and only x in terms.
+
+### C12 — Both calls hit the same undecidable floor
+
+In `core/evalf.py:get_integer_part.calc_part` (405–410, 449–455) `is_int = exponent == 0` was False for the normalized binary tuple (0,1,1,1) representing 2. The subsequent boundary test uses
+
+```python
+re_im = Add(re_im, -nint, evaluate=False)
+x, _, x_acc, _ = evalf(re_im, 10, options)
+...
+except PrecisionExhausted:
+    if not re_im.equals(0):
+        raise PrecisionExhausted
+```
+
+I saw the difference `re(1/2-3*exp_polar(I*pi)/2)-2`, accuracy −1 and `.equals(0)` returning None. The Boolean test treats the undecided identity as a failed equality. With ordinary exp the check gave 2.
+
+The integral's traceback passed through `integrals/meijerint.py:_meijerint_indefinite_1` (1736), `r = hyperexpand(r.subs(t, a*x**b), place=place)`. During a power substitution the assumptions engine called evalf on exactly the same floor. The nearest integer, low-accuracy difference and final frame were identical to the direct example.
+
+### Gamma and Meijer G expansion coverage
+
+**Gamma.** In `simplify/gammasimp.py:_gammasimp` (98–99) gamma arguments become `_rf(1, (n - 1).expand())`. In `_rf.eval` (481–488), `c, _b = b.as_coeff_Add()` is followed by `if c.is_Integer:`. I recorded c=±1/2 and unevaluated `_rf(1,n+1/2)` and `_rf(1,n-1/2)`. No common rising factorial emerged even though the arguments differ by one. The controls extracted −1 and 0 with remaining part n or n+π and cancelled.
+
+**Meijer G.** In `simplify/hyperexpand.py:_meijergexpand` (2230, 2254–2277, 2369–2379), `f = _meijercollection.lookup_origin(func)` returned None. The inner `can_do` tests `if l + 1 < len(pbm[i]): return False`. The observed bucket was `{0:[0,0]}` with no matching upper parameters, so l=0. For the reciprocal expansion `cond = len(an) + len(ap) < len(bm) + len(bq)` failed with 2 versus 0. Both Slater conditions were False. Changing one parameter to 1/2 created two singleton buckets and the first expansion succeeded.
+
+## Equations, products and polynomial operations
+
+### W8 — Both real logarithm equations
+
+In `solvers/solveset.py:_solve_logarithm` (2032–2035) the transformed equation replaces the original.
 
 ```python
 new_lhs = logcombine(lhs, force=True)
@@ -193,116 +280,96 @@ new_f = new_lhs - rhs
 return _solveset(new_f, symbol, domain)
 ```
 
-I recorded `new_f=log(_R*(_R-1))-log(2)`. This has both roots. The finite result filter in `_solveset` at 1422–1424 uses `or domain_check(fx, symbol, s)`. Both original logs are finite at −1. Their principal arguments add to `2*pi` whereas the combined log has argument zero. Substituting into the original equation returned `2*pi*I`. The product-log control genuinely has both roots.
+I recorded `log(x*(x-1))-log(2)`. At −1 this is zero while the original residual is 2πi. The unrestricted real domain permits two negative arguments, whose phases disappear on multiplication. The shifted example also returned −1 and the positive-interval control returned only 2.
 
-### W9 — lost roots and lost constraints
+### W9 — Incompleteness and loss of a constraint
 
-The two completeness checks for `solve_poly_system` and `solve` take the same polynomial route. For the latter, `_solve_system` in `solvers/solvers.py` at 1926 executes `result = solve_poly_system(polys, *symbols)`. In `solvers/polysys.py`, `solve_generic._solve_reduced_system` at 323, `zeros = list(roots(f.ltrim(gen), strict=strict).keys())` gives the two choices for y. At 291–292 it uses
+**solve_poly_system and solve.** Both calls reached `solvers/polysys.py:solve_generic._solve_reduced_system`. Line 323 obtains the last variable via `zeros = list(roots(f.ltrim(gen), strict=strict).keys())`. In the one-variable recursion (291–292) it uses
 
 ```python
 zeros = list(roots(system[0], gens[-1], strict=strict).keys())
 return [(zero,) for zero in zeros]
 ```
 
-In both calls I saw the remaining equations `x**5-x-1 ± sqrt(2)`. Neither yields roots by this method. Non-strict solving gives zero tuples. With `strict=True` I obtained `UnsolvableFactorError`. This is the documented incompleteness of the radical solver. Elimination gives the square-free degree-ten polynomial `(x**5-x-1)**2-2` with y uniquely determined.
+I recorded y=±√2 then `zeros=[]` for both quintics `x**5-x-1∓sqrt(2)`. I called roots directly on the minus-√2 quintic and, separately, on C3's bare quintic. In `polys/polyroots.py:roots._try_heuristics` (1139–1142) I observed n=5, `quintics=False` and an empty result in both runs. The branch `elif n == 5 and quintics:` was skipped. Neither call produced RootOf representations. The default documented allowance for incomplete radical solutions explains the two empty lists. Strict mode raised UnsolvableFactorError. The square-free eliminant has degree ten, with y uniquely determined.
 
-The **two nonlinsolve checks** expose a separate error. In `solvers/solveset.py`, `_handle_poly` at 3880–3885 catches the strict error and passes `poly_eqs = list(basis)` for substitution. I saw each unsolved quintic come back as a ConditionSet with its equation intact, over both Reals and Complexes. `substitution._solve_using_known_values` at 3610–3616 sets `soln = S.EmptySet` and `not_solvable = True` on these full base sets. The partial bindings for y survive. At 3679 `if total_conditionset == total_solveset_call and total_solveset_call != -1:` failed with counters 3 and 5. Finally at 3710 `res[unsolved_sym] = unsolved_sym` inserted `x:x` into each dictionary. This turns an unresolved constraint into an unrestricted coordinate. With `y-1` I got five actual CRootOf tuples.
+**nonlinsolve.** In `solvers/solveset.py:_handle_poly` (3880–3885) the strict exception leads to `poly_eqs = list(basis)`. I saw both real and complex substitution passes obtain y and then receive ConditionSets for x. In `substitution._solve_using_known_values` (3610–3616) a ConditionSet over Reals or Complexes becomes `soln = S.EmptySet` with `not_solvable = True`. At 3664–3665, `if newresult: result = newresult` retained the previous y-only dictionaries because newresult was empty. The all-ConditionSet test at 3679 failed because the y equation succeeded. At 3705–3711, `res[unsolved_sym] = unsolved_sym` turned that missing information into a free x. This accounts for both the free symbol and the count of two. With y=1 the substitution produced five actual CRootOf values.
 
-### W10 — numerical sign inference after cancellation
+### C3 — Both quintic products
 
-The two radicands are zero by squaring `sqrt(2)+sqrt(3)` and expanding `(sqrt(2)-2)**2` respectively. I cleared caches and varied the SymPy random seed. `core/assumptions.py`, `_ask` at 596, uses `shuffle(new_facts_to_check)`. Different orders can establish different facts first.
-
-In `core/evalf.py`, `evalf_pow` at 867–884 unpacks `xre, xim, re_acc, im_acc = result`. For a negative real approximation it returns `None, mpf_sqrt(mpf_neg(xre), prec), None, prec`. For the first radicand I captured a negative residual of magnitude `2**-68` with real accuracy **zero bits**. The square root was assigned **24 bits**. The sign of the residual varies with precision. The square root alone evaluated to a tiny imaginary value at two digits and a tiny real value at 30.
-
-`core/expr.py`, `Expr._eval_is_extended_positive_negative` at 961–972, uses `f = self.evalf(2)` followed by
+In `concrete/products.py:Product._eval_product` (320–335) the polynomial path starts at `elif term.is_polynomial(k):`. After counting roots it does
 
 ```python
-if r._prec != 1 and i._prec != 1:
-    return bool(not i and ((r > 0) if positive else (r < 0)))
-```
-
-* **q positive, q negative, principal square root.** In one run the negative test saw `-2.0 + 5.8e-11*I` and returned false. With reality and nonzero facts this yielded a positive q. `Mul._eval_power` in `core/mul.py` at 782 calls `p._eval_expand_power_base()`. In `core/power.py` at 931 and 996–1008, `return fuzzy_bool(x.is_extended_nonnegative)` classifies factors which can be taken out separately. I observed `(-2)**(1/6)*sqrt(q)`, on the opposite branch from the original product. In an isolated run I supplied the exact sign for the outer sum in that numerical predicate. Seeds 0, 1 and 4 then gave the correct root, about `0.793701-1.374730*I`.
-* **p negative and the three log checks.** The analogous values were `2.8 + 1.0e-12*I` and its negative. I observed a run with both p and −p classified negative. In `functions/elementary/exponential.py`, `log.eval` at 792–793, `if arg.is_negative: return pi * I + cls(-arg)` alternated between the two expressions until RecursionError. In another seed I captured the argument −p at line 800, `return S.ComplexInfinity`, under `if arg.is_zero:`. This explains the alternative `zoo` result. The checks need not all expose the same outcome across processes.
-
-### W11 — parity of imaginary factors ignores zero
-
-The Mul handler for `ImaginaryPredicate` in `assumptions/handlers/sets.py` at 590–598 toggles `result = result ^ True` for each imaginary factor. Otherwise it tests `elif not _ask_recursive(Q.real(arg), assumptions): break`. A real zero passes that test. There is no zero test before `return result`. I obtained True with the real factor unspecified, zero, or nonzero. In the zero case `Q.zero(x*y)` was also true, although `ask(Q.imaginary(0))` was false. Only the nonzero case justifies True.
-
-### C10 — a constant becomes an LRA variable
-
-`logic/algorithms/lra_theory.py`, `LRASolver.from_encoded_cnf` at 302–312, first performs `vars, const = _sep_const_terms(expr)` and then `vars, var_coeff = _sep_const_coeff(vars)`. The loop over `terms = Add.make_args(vars)` asserts `assert len(term.free_symbols) > 0`. I logged `-pi*(x+1)`, `const=0`, `var_coeff=-pi` and `terms=(1,x)`. Removing the outside coefficient exposes an addition **after** constant separation. The assertion fails on 1. The square-root multiplier followed the same path. With 2, the expression arrived as `-2*x-2` and the variable list contained only x.
-
-## Polynomial and product failures
-
-### C3 — a polynomial object becomes the product term
-
-`concrete/products.py`, `Product._eval_product` at 320–335, enters the polynomial branch with `elif term.is_polynomial(k):` and counts the roots it can express. For each such root it does `Q *= (n - r)**m`, where n is the upper bound. It then executes
-
-```python
+    Q *= (n - r)**m
 if M < poly.degree():
     arg = quo(poly, Q.as_poly(k))
     B = self.func(arg, (k, a, n)).doit()
 ```
 
-The quintic has no returned roots. Dividing by one leaves the same polynomial as a Poly. In the mixed example I recorded `Q=n` and a degree-six Poly over `ZZ(n)`, because n is constant in k. Both tracebacks re-enter line 320 with a Poly which has no `is_polynomial` method. Thus the immediate type failure occurs before the lack of degree reduction could cause further recursion. The linear control never enters this fallback.
+The recursive term is a Poly, which lacks the Expr method `is_polynomial`. For the bare quintic my exception frames showed M=0, Q=1 and the unchanged polynomial. For the extra linear factor I got M=1, Q=n+1 and a degree-six Poly over ZZ(n). The upper limit n in Q explains why that division also leaves the degree unchanged. Both recursive calls failed at 320. The linear control had no unsolved part.
 
-### C8 — the projection in a product ordering is unhashable
+### C8 — Product order hashing
 
-`polys/orderings.py`, `build_product_order` at 327, constructs projections with `return _ItemGetter(gens2idx[g] for g in var)`. `_ItemGetter` at 284–296 implements equality by `return self.seq == other.seq` and has no hash. I inspected the two order arguments and found both projection objects had class `__hash__ = None`. `ProductOrder.__hash__` at 137 does `return hash((self.__class__, self.args))`. This raises while `PolyRing.__new__` in `polys/rings.py` at 364 executes `obj._hash = hash(obj._hash_tuple)`, before any basis calculation. Lex order on the same generators gave `[x-y**2,y**3-z]`.
+In `polys/orderings.py`, `build_product_order` creates selectors with `return _ItemGetter(gens2idx[g] for g in var)`. The class (284–294) defines `def __eq__(self, other):` without a hash. I measured `__hash__ = None` on the selector. `ProductOrder.__hash__` (137) uses `return hash((self.__class__, self.args))`. Direct `hash(order)` failed just like `polys/rings.py:PolyRing.__new__` (364), `obj._hash = hash(obj._hash_tuple)`. No basis computation had begun. Using a hashable callable delegating the ordering to the same object yielded the list `[x-y**2,y**3-z]`.
 
-### C15 — zero in the divisor prefix
+### C15 — Leading zero in the ring interface
 
-`polys/groebnertools.py`, `_buchberger` at 200–205, evaluates `r = p.rem(f[:i])` before `if r: f1.append(r.monic())`. The filtered output is accumulated separately. A preceding zero remains in f for this whole pass. `PolyElement.rem` at `polys/rings.py` 2322–2323 executes `if not all(G): raise ZeroDivisionError("polynomial division")`. I saw that exact stack for one and two leading zeros. A trailing zero left `[x]`. The higher-level `GroebnerBasis.__new__` in `polys/polytools.py` at 8073 filters with `for poly in polys if poly`, and `groebner([0,x],x,y)` succeeded.
+In `polys/groebnertools.py:_buchberger` (196–205) the first reduction does `p = f[i]`, `r = p.rem(f[:i])` and only appends nonzero remainders to a separate list f1. Thus the original zero is still a divisor for x. My stack showed `f=[0,x]` at 202 and the check `if not all(G): raise ZeroDivisionError("polynomial division")` in `polys/rings.py:PolyElement.rem` (2322–2323). With zero last, no subsequent polynomial uses it as a divisor and the result was [x].
 
-## Performance checks
+## The two performance timeouts
 
-I sampled Python stacks at 30 ms of CPU time and logged the requested precision for root refinement. These two checks have a three-second budget in the reproduction. The sample counts below come from separate, longer runs. Times depend on the machine and backend.
+I let each computation finish separately, and sampled Python stacks every 10 ms of process CPU time in a second run. Both timeouts measure costs under the script's four-second budgets. Both longer runs returned correct values.
 
-* **CRootOf exact cancellation.** `core/evalf.py`, `evalf_add` at 600 and 612–622, computes `terms = [evalf(arg, prec + 10, options) for arg in v.args]` and, when the relative accuracy is insufficient, retries with `prec = prec + max(10 + 2**i, target_prec - acc)` until the precision limit. For this root `c**5-c-1` is the positive square root of two. The addition cannot obtain the requested relative accuracy from cancellation at exact zero. The conjugate expression returned `2.82842712474619` with requests at 21 digits. The cancelling one reached requests at 21, 39, 56, 74 and 92 digits before I stopped the sample. In `polys/rootoftools.py`, `ComplexRootOf._eval_evalf` at 1008 uses `self.eval_rational(n=prec_to_dps(prec))`. At 1079 `interval = interval.refine_size(dx, dy)` was on all 497 samples in that run, with repeated bisection and real-root isolation. An unrestricted run took about 99 seconds and gave components of order `0.e-128`.
-* **Degree 48 field conversion.** I checked that the primitive element has degree 48. In `polys/domains/algebraicfield.py`, `AlgebraicField.from_sympy` at 395, `return self(to_number_field(a, self.ext).native_coeffs())` searches for an embedding even for this original generator. In `polys/numberfields/subfield.py`, `field_isomorphism_pslq` at 84–85 rejects `if not a.root.is_real or not b.root.is_real:`. The primitive element is complex. `field_isomorphism` falls through to `return field_isomorphism_factor(a, b)` at 240. Its `_, factors = factor_list(a.minpoly, extension=b)` at 141 was present in all 597 samples. Of these, 577 included `h, _, g = dup_inner_gcd(h, g, K)` in `polys/factortools.py`, `dup_ext_factor` at 1365, and 574 included polynomial inversion. The expensive step was arithmetic over the extension during factorization of a quadratic. Building the field took about 0.2 seconds in the longer run. Conversion took about 41 seconds and the resulting element squared to the field element 2.
+**Root evaluation, cancellation.** In `core/evalf.py:evalf_add` (596–622) the loop evaluates `terms = [evalf(arg, prec + 10, options) for arg in v.args]`. If the resulting accuracy is insufficient it uses `prec = prec + max(10 + 2**i, target_prec - acc)` until limited by the precision budget. Here the polynomial is `(x**5-x-1)**2-2` and index 8 gives the positive square root before subtraction. Relative accuracy cannot be established by comparing successively smaller residuals with zero.
+
+I monitored the outer addition at eight digits and maxn=18. The nonzero sum needed one pass at 34 bits. The cancellation took passes at 34, 71 and 108 bits. In `polys/rootoftools.py:ComplexRootOf._eval_evalf` (1008), `return self.eval_rational(n=prec_to_dps(prec))._evalf(prec)` led to repeated `interval = interval.refine_size(dx, dy)` (1079). In `polys/rootisolation.py:ComplexInterval.refine_size` (2179–2180) each iteration does `expr = expr._inner_refine()`. Both bisections call `dup_isolate_real_roots_list` (1363, 1469), which runs `for f, k in dup_factor_list(p, K)[1]:` (667).
+
+At 15 digits I got `-0.e-128 + 0.e-128*I` after about 68 seconds, versus about 1.5 seconds for the nonzero expression. In the sampled cancellation run 7,611 of 7,631 samples included refine_size, and 4,686 included factorization at `polys/factortools.py:1500`.
+
+**Field conversion, degree 48.** Even for an original generator, `polys/domains/algebraicfield.py:AlgebraicField.from_sympy` (385–395) tries the ground domain, then `return self(to_number_field(a, self.ext).native_coeffs())`. The target primitive element was `2**(1/3)+sqrt(2)+exp(I*pi/5)+I` of degree 48. In `polys/numberfields/subfield.py:field_isomorphism_pslq` (84–85) the guard `if not a.root.is_real or not b.root.is_real:` raised NotImplementedError in my direct call. The target's real predicate was None. The fallback in `field_isomorphism` (231–240) goes to `field_isomorphism_factor` (141), which does `_, factors = factor_list(a.minpoly, extension=b)`.
+
+The factorization of the quadratic over this extension took nearly all the time. In `polys/factortools.py:dup_ext_factor` (1365), `h, _, g = dup_inner_gcd(h, g, K)` accounted for 4,608 of 4,750 samples. Of those, 3,925 included monic normalization at `polys/euclidtools.py:dup_ff_prs_gcd` (1157), `h = dup_monic(h, K)`, involving costly extension-field inversion. The unprofiled conversion took about 41 seconds after field construction. The converted element squared to the field's 2.
 
 ## Related issues
 
-I searched the offline SymPy issue index by titles involving the operations, exceptions and mathematical forms, then searched bodies and comments for function names, traceback lines, exception text, expressions and references to #31017. I read the linked reports and their relevant comments. The commonality below is local to the stated examples. I found no duplicate of the entire collection.
+I searched the local SymPy index by title, then searched issue bodies and comments for method names, exception text, expressions and cross-references. Examples of search terms include `preprocess_roots`, `_solve_logarithm`, `_vsolve(ueq`, `TupleArg`, `conds.sort`, `term.is_polynomial(k)`, `PrecisionExhausted`, `ask(Q.imaginary`, `build_product_order` and `31017`. I checked the shape of the inputs and the failing operation. The classifications below apply only to the indicated parts.
 
-### Matches
+### Duplicates
 
-| Issue and part | Evidence for the shared cause |
-| --- | --- |
-| #6774, the two G terms | I passed the displayed terms with upper list `[1]` and lower lists `[1,0,0]` and `[2,-1,0]` separately to `hyperexpand`. Both stayed unevaluated. After order reduction the `do_slater` buckets were `{0:[0,0]}` and `{0:[-1,0]}` with no compensating upper entries. Both fail the same multiplicity test as the repeated-parameter check. |
-| #8033, March 2019 member comment | I ran the corrected three polynomials with lex on t and grevlex on x,y,z. The construction failed at `ProductOrder.__hash__` on `_ItemGetter`, exactly as in C8. I exclude the original pretty-printing IndexError. |
-| #11179, empty polynomial solution list | I ran `solve_poly_system([3*x**3*y+5*x*y**6+2,x**5+y**5-1],x,y)`. The elimination polynomial at `solve_generic` line 323 has degree 35. I got `[]` by default and `UnsolvableFactorError` with strict solving. This is the W9 non-strict `roots` limitation at an earlier elimination step. |
-| #12114, historical Buchberger exception | The original traceback shows `p.rem(f[:i])` and the zero divisor check, and the member discussion identifies zeros in the prefix. I ran the seven-variable solve on master and it returned a list. I also compared high-level `groebner([0,x],x,y)` with the ring-level call. Only the latter still exposes the same prefix failure as C15, since the public constructor filters zero inputs. |
-| #13298, sign of the LambertW expression | I ran `((cbrt(3)+3**(S(5)/6)*I)**6*LambertW(1)+1).is_positive`. The sixth power is 576. I saw False and logged `3.3e+2 + 4.4e-12*I` at the two-digit sign test. As in W10, the imaginary residue vetoes the correct sign. I did not require the later inconsistent-facts exception. |
-| #15743, December 2021 comment | I evaluated the difference between root 2 of `x**4+x**3+x**2+x+1` and `-1-sum(exp(2*j*I*pi/5) for j in (1,2,3))` with caches cleared, then compared the unit-shifted expression. The difference drove `eval_rational` through 19, 37, 56, 73, 91, 109 and 128 digits in about 9.7 seconds. With one added, it used 19 digits and about 0.3 seconds. This is the cancelling CRootOf refinement path. |
-| #17587, CSE on a series at 1 | I ran `cse(exp(x).series(x,1,n=5))`. The same `tree_cse` rebuild as W2 replaced `x-1` by `x0` inside the Order. I recorded `[x0**5,(x,1)]` as its new arguments and `O(1,(x,1))` as the entire reduced expression. |
-| #19183, polynomial Riccati example | I ran `dsolve(f.diff(x)+f**2-x*f-1,f)`. Here `f=x` is already a particular solution. The trace showed no finite poles, valuation −2, no particular solutions returned, then `sols=[[]]` and the same unary minus exception in `riccati_inverse_normal`. |
-| #22893, unexpanded positive-rate expression | For `(a*exp(-a*x)+b*exp(-b*x))*exp(b*x)` I got infinity. The W7 fallback rewrote `w**(a/b)` to `exp(-a*x)` with `logw=-b*x`. I recorded the fallback sum `b+a*exp(-a*x)/w` and leading exponent −1. This again compares w powers after hiding one rate in a coefficient. |
-| #23637, rationalized opening system | I transcribed the two decimal equations with exact coefficients 1/10000, 13/10 and 299/100. The degree-18 elimination step returned just enough roots for `(-11,8),(-3,2),(-2,-1),(5,-4)`. Strict solving raised `UnsolvableFactorError` at that step. As in W9 the non-strict polynomial solver retains only the roots it obtains. I exclude the separate floating-point and nonlinsolve claims. |
-| #23874, reduced number in the comments | I reconstructed the reduced radical sum from its integer coefficients. At two digits I got `1.0 - 6.7e+148*I` and `_eval_is_extended_negative()` returned False. At 12 digits it gave `-1.16197776984e+51`. The same numerical sign test as W10 trusts the spurious imaginary part. I did not reproduce the entire polynomial conversion stack. |
-| #26510, opening integral | I ran the same symbolic cosh integral independently and got the same `-oo < re(m)` TypeError at `_mellin_transform` line 323. This is C11's underlying strip sort. |
-| #27443, member comment | I ran `ask(Q.imaginary(x*y),Q.real(x) & Q.imaginary(y))` and got True. I also invoked the registered Mul handler directly with real, zero and nonzero hypotheses. It returned True for each. This is W11. The opening question there concerns a separate real predicate. |
-| #29904, Riccati subsection | I ran `dsolve(f.diff(x)-x**2+f**2,f)`. The empty particular-solution list became `[[]]` at line 896 and failed at line 247. This establishes the shared empty-list exception independently of whether a rational particular solution exists. |
-| #31254, logarithm equations | For real x, `2*log(x)-log(x**2)` reached `_solve_logarithm` with `new_f=0` and returned Reals. I also got both signs of `sqrt(10)` for the comment's `log(x-3)+log(x+3)`. As in W8 the forced combination loses a full turn of phase. |
-| #31275, V23 | I ran the stated `_ask_recursive(Q.imaginary(x*y),Q.imaginary(x) & Q.real(y))`, obtaining True. Interchanging the factors preserves W11's parity test and its missing zero check. The link concerns the behavior asserted by that test. |
-| #31282, P12 | I ran `fps((1+x)**5*exp(x))` and the direct quintic product. In the series path I recorded a degree-five Poly at line 335 of `_eval_product`. Both raised on `term.is_polynomial(k)` at line 320, like C3. |
-| #31288, P11 | For `product((k+2)*(k**5-k+1),(k,1,n))` I observed `Q=n+2` and a degree-six Poly over `ZZ(n)` at line 335, then the identical AttributeError. This link covers the unmodified behavior only. |
-| #31760, opening integral | I traced `integrate(exp(-1/x**2)/x**2,(x,-1,1))`. `_eval_interval` received `-sqrt(pi)*erf(1/x)/2` and found `EmptySet`. The jump at zero is inside a function argument and absent from the outer denominator and explicit log tests, just as the nested-power jumps are in W5. The common fault is the limited interior jump scan. |
+* **#31254, W8.** I ran `solveset(2*log(x)-log(x**2),x,S.Reals)`. The same forced combination at 2032 produced 0 and thus Reals. The lost 2πi at −1 is the same spurious-root problem, here admitting a whole interval.
+* **#27443, W11.** The member's multiplication example in the comments is exactly `ask(Q.imaginary(x*y),Q.real(x)&Q.imaginary(y))`. I got True and traced the parity-only Mul handler as above. This match concerns that example, separate from the original real predicate.
+* **#29480, W11.** I ran the zero-factor imaginary query with `I*x`. The same handler toggled for I, accepted x as real under `Q.zero(x)` and returned True. The issue describes that answer as correct, but the predicate's own documentation excludes zero. Only this query overlaps.
+* **#31282 P12, C3.** I ran `fps((1+x)**5*exp(x))`. Its product recursion passed a Poly with a quintic residual from line 335 to 320, producing the same AttributeError. P12 also gives the bare quintic in C3 explicitly.
+* **#31288 P11, C3.** `Product((k+2)*(k**5-k+1),(k,1,n)).doit()` raised at the same recursive test. I observed Q=n+2 and a degree-six Poly. This duplicates the partial-root example, including the unchanged degree. I tested the master behavior only.
+* **#26510, C11.** Its integrand and symbols coincide with C11. I got the same undecidable comparison in the strip sort, with the widths recorded above. This match is limited to the integration TypeError.
+* **#29904, Riccati exception.** I ran `dsolve(f(x).diff(x)-x**2+f(x)**2,f(x))`. I saw `sols=[[]]` followed by the same unary minus on a list. This duplicates the empty-result handling error regardless of whether a particular solution exists.
+* **#15743, root cancellation.** I reconstructed the expanded sum of `exp(r)*(r**5+11*r-2)` over the five CRootOf roots of the quintic. At eight digits and maxn=18 its outer addition retried at 34, 69 and 104 bits with 60 visits to the complex refinement line. The same exact-zero cancellation drives repeated high-precision root evaluations. I did not reproduce the historical hour-long wait.
+
+### Shared causes with different scope or symptoms
+
+* **#17587, W2 default.** `cse(exp(x).series(x,1,n=5))` returned a temporary for `x-1` and `O(1,(x,1))`. The same Order reconstruction destroys the dependent expression. That issue concerns direct CSE away from zero. W2 involves a repeated power at zero in ODE postprocessing and also has independent recurrence errors.
+* **#31760, W5 nested powers.** I recorded an empty singularity set for the primitive `-sqrt(pi)*erf(1/x)/2` in the reported Gaussian integral over [−1,1] and for direct interval evaluation of `atan(1/x)`. The same denominator and log-only scan in `Expr._eval_interval` fails to see jumps inside a function and uses the endpoint difference. The other issue has isolated inner poles, while W5 has repeated branch crossings without poles. This link concerns the missing jump scan only.
+* **#22893, W7.** For `(a*exp(-a*x)+b*exp(-b*x))*exp(b*x)` I observed the same `w**(a/b)` reaching `Pow._eval_nseries` with logw=−b times the positive dummy. The result was `exp(-a*dummy)`. The series became `b+a*exp(-a*dummy)/w` and the limit was ∞. It loses dependence on the same exponent comparison outside a logarithm, producing a different leading power.
+* **#11179 and #23637, W9 coverage.** I ran `solve_poly_system` in default and strict modes on #11179's pair and on #23637's exact pair after clearing denominators. For #11179 the degree-35 eliminant had 35 distinct roots and `roots` gave none, so the result was empty. For #23637 the eliminant had ten distinct roots, `roots` found four distinct rational ones and only four pairs returned. Both strict runs raised UnsolvableFactorError from `_solve_reduced_system` at 323. These lose roots at the first elimination stage through the same reliance on radical roots. W9 loses them in recursive back-substitution at 291 over algebraic coefficients. Neither comparison establishes the separate free-x failure.
+* **#13298, W10.** For the sixth power times LambertW(1) plus 1 I measured `evalf(2) = 3.3e+2 + 4.4e-12*I`. Both calls to `_eval_is_extended_positive_negative` gave False even though the sixth power is exactly 576. The same test rejects a real sign on spurious imaginary noise. The earlier report concerns inconsistent facts for a complex power, with no zero under a square root.
+* **#23874, W10.** I reconstructed the expanded scalar e isolated in the comments from the integer coefficients and nested square roots. I got `1.0 - 6.7e+148*I` at two digits, about −1.162·10⁵¹ at 20 digits and False from `_eval_is_extended_negative()`. Factoring the shared radical before evaluation gave the correct sign. The same low-precision nonreal veto affects polynomial construction there. I did not observe the full intermittent Poly exception.
+* **#6774, repeated-parameter Meijer G.** I applied hyperexpand separately to the two displayed G terms for the integral of the Bessel derivative. After order reduction the first was precisely the (0,0) case, the second had (−1,0) in one residue class. Both had no direct origin, no upper bucket to offset the repetition and two False Slater conditions. The other report involves a sum with shifted parameters and the current integral already simplifies partly.
+* **#28486, root refinement.** I isolated the degree-12 root with index 11 in its timing example. At 12 digits I counted 100 executions of `refine_size`'s bisection line and 642 visits to the factorization loop at 667, versus 100 and 757 for index 8 here. It shares the cost of repeated factorization during complex refinement. The other report also covers trigonometric range finding and filtering roots lifted from Gaussian coefficients.
 
 ### Candidates excluded
 
-* **#22525 and #31286 O1.** I reran the floating-coefficient example of #22525. `teq` was zero, the dictionary included indices 2, 3 and 4, and the returned series had no stray coefficient function. That report involved floating indices. O1 concerns nonpolynomial coefficients admitted to a polynomial method. The W2 inputs have polynomial coefficients after clearing denominators.
-* **#25882.** Running its `(x-1)*f''-f'` classification reached `sing_point[1]` at line 162 and raised IndexError. C2 reaches the comparison of two nonreal roots later in the matcher.
-* **#8241 and #9252.** The #8241 limit with positive integer n exceeded my 20-second process budget. With n assumed positive alone I saw the leading exponent `1/a-1` retained and the limit left unevaluated. The positive-base #9252 limit raised a sign-dependent NotImplementedError. Neither trace established W7's conversion of one competing power into a coefficient.
-* **#16648, #31283 S7 and #30114.** I got `{-2,0,2}` for `(x**2-4)*sqrt(x)`. The value at −2 is zero even using the complex square root. There is no log combination. S7 tests `logcombine` on arguments known negative, while W8 passes arguments of unknown sign and accepts the transformed equation as equivalent. #30114 concerns the inverse range of atan.
-* **#12385, #12345 and #12594.** The proposed missing point (0,1) in #12385 violates `y=x`. #12345 is about radical coefficients in a biquadratic system. I found no evidence of the W9 quintic fallback or a discarded ConditionSet there. #12594 is a documentation and warning request citing #11179, which I tested directly.
-* **#18193 and #24879.** Their constant parameter tuples lacked leading-term methods in the historical traces. The #24879 integral now returned an expression containing hypergeometric functions in my run. C5 gets through the componentwise leading-term call, then fails because a variable-dependent tuple reaches Order or a meromorphicity test.
-* **#6725 and #31281 Z3/Z8.** The half-integer #6725 series now gave `-x**4/84`. I saw the unwanted imaginary term in Z3 at infinity without entry into `Ei._eval_rewrite_as_Si`. In Z8, `Ei(x**2-x)` retains an extra `I*pi` because the ordinary argument's global sign is unknown. W6 takes the subtraction branch on an explicitly polar argument whose negative predicate is true. These are different triggers.
-* **#30150 and #31291 L2.** The `Q.ne` satisfiability example hit `assert prop.function in ALLOWED_PRED` at 279. L2 concerns the treatment of nonlinear terms as independent variables. Neither fails on the constant exposed at 312 in C10.
-* **#12677, #15285, #30677, #30869 and #31287 I11/I12.** The historical #12677 scan enumerated an unrestricted periodic set. Its integral now gave 1/6 and the bounded denominator set was empty. #15285 involved a noniterable ConditionSet. The stack for the log-cosine integral in #30677 is inside manual integration. Its follow-up #30869 reports a hang on the same integral without a trace tying it to interval evaluation. I11 fails while solving for log zeros. I12 enumerates unrestricted poles in `principal_value`. C1 already has a primitive and interval restrictions, and iterates an empty intersection with an infinite source.
-* **#4849 and #11877.** The acoth example in #4849 concerns the indefinite primitive. W5 concerns the finite endpoint value. I ran the floating log integral in #11877 and got the real result −0.84657359028 with a detected endpoint singularity.
-* **#8813, #17990 and #29080.** #8813 asks for a different representation of quadratic roots. The recurrence traceback in #17990 goes through polynomial preprocessing and division, without the W3 sparse rescaling evidence or the C15 divisor prefix. #29080 concerns what `is_polynomial` returns for dependent expressions. In C3 the method is absent altogether.
+* **#22525** had a floating index `r(2.0)` instead of `r(2)`. Its Float example ran without that leak here. W2 skips entire integer indices. **#31286 O1 and O2** concern acceptance of non-polynomial coefficients such as sin(x) and a homogeneity test on multi-argument functions, respectively. W3 reaches a valid cubic before the error.
+* **#3386** has a constant-coefficient cubic, without the symbolic exponent strips involved in W3. **#16589** loses a zero root and **#31620** applies a predicate to temporary symbols. Neither reports the erroneous scaling. **#23253** discusses recognizing a Lambert W substitution, without reporting a cycle of reciprocal substitutions.
+* **#25882** raised IndexError at hypergeometric.py:162 with a missing second singular point. C2 has both points. **#30150** raised at lra_theory.py:279 on the predicate whitelist for Q.ne, before coefficient separation.
+* **#24879, #10802, #11465 and #18193** describe tuple handling on fixed-parameter examples or older missing methods. TupleArg now implements `as_leading_term`. I ran the antiderivative limit from #24879 and the reciprocal limit from #11465. Neither reached C5's two missing methods. I only inspected the other traces. **#2711** concerns pattern matching with find on a Meijer G.
+* **#8033** concerns a printing IndexError. I could compute and list C8's basis through a hashable delegating order, then reproduce an indexing failure when formatting the basis. The hashing error precedes printing. **#7133** takes a nonpolynomial trigonometric product down a recursive product path, without the C3 polynomial quotient.
+* **#31287 I11 and I12** concern a failure during solveset itself and a principal-value comprehension over unrestricted singularities. C1 instead waits in an already formed interval intersection. **#12677** converted the unrestricted periodic solution set to a list, before restricting the domain. **#15285** concerns a noniterable ConditionSet. **#16362** concerns yielding Boolean objects from finite intersections. **#14226** concerns simplifying an intersection with Reals where one point really is real.
+* **#6725** is an order-dependent half-integer series error. I obtained the correct −1/84 fourth coefficient. **#23596** concerns an improper endpoint limit and gave ∞ here. **#31281** distinguishes its large-argument and direction cases from W6's zero expansion. **#4849** discusses indefinite inverse-trig primitives, without W5's endpoint substitutions.
+* **#8241 and #9252** also involve parameter-dependent limits. The #8241 nested-log example exceeded a 12-second bound with the integer assumption, and I found no evidence of W7's specific power conversion. The #9252 probe explicitly declined to decide the sign of a logarithm. **#16648** contains a square root and no logarithm combination. Its −2 gives zero even using the complex square root.
+* **#12594** concerns documentation of incomplete answers. **#12345** concerns biquadratics with a radical coefficient and **#5957** misses solutions of a low-degree system. Neither gives evidence of losing an unsolved high-degree factor. **#12385** proposes a point that fails the equations. **#28742** now raises NotImplementedError for Abs in the complex domain. **#26787** concerns the coefficient-domain sign rule, separate from Expr's numerical decision.
+* **#31279 P14** reached the same raise at evalf.py:455, but I saw `re(exp(x))-7` with an unapplied substitution x=log(7). C12 has no substitutions. **#6939** gave 3 for the old ceiling example. **#19752** concerns gamma reflection at integers. **#22736** discusses field-isomorphism verification and candidate selection, whereas the time here went into the factorization before candidate testing.
+* **#5555** establishes the intended W15 convention. **#27902, #16982, #18874 and #30692** were leads attached to passing groups W1, C4, C13 and C14. I did not infer a common cause from those references.
 
-### Limits of the investigation
+## Scope and limits
 
-I investigated the failing checks from the recorded master run. I did not trace the historical causes of passing examples or the items explicitly left out of #31017. I compared the two reported regressions against 1.14.0 without bisecting the intervening commits. I did not exhaust hash seeds, precision settings, arithmetic backends, alternative integration contours or solver hints. The timing data describe this container. My searches covered the local SymPy issue index, selected full-text patterns and related discussions in the issue and pull-request threads. I did not systematically search standalone discussions, external references or the mpmath tracker, or replay every example from the large umbrella issues. I found the decisive operations in SymPy itself.
+I examined failing comparisons on the specified master and made targeted version comparisons. I did not bisect the history. I did not investigate the former causes of every passing check, test every hint or seed, prove that no other algorithms can evaluate the coverage examples, or benchmark across machines and arithmetic backends. Times are local observations. I searched the supplied SymPy issue and comment snapshot. I did not check the live tracker, omitted pull requests, the mpmath tracker or external packages' histories. The searches were selective and may miss equivalent examples expressed differently. The positive matches above have executable evidence. The rejected candidates include both reruns and comparisons based on the archived descriptions.
