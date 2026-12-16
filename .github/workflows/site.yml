@@ -1,10 +1,12 @@
 name: site
 
 # Builds the site from main (tools/build_site.py) and deploys it to GitHub
-# Pages. Runs on a push to main, by hand, and at the end of the rerun and
+# Pages. Runs on a push to main, by hand, at the end of the rerun and
 # cross-check workflows, whose pushes (made with the workflow token) do not
-# start other workflows. Building and deploying are one job in one
-# concurrency group, so that an older build never deploys after a newer one.
+# start other workflows, and every six hours, so that the issues' states,
+# titles and labels (fetched at build time) stay fresh on a quiet day.
+# Building and deploying are one job in one concurrency group, so that an
+# older build never deploys after a newer one.
 # The deploy step may fail (for example while Pages is not enabled) without
 # failing anything.
 on:
@@ -12,6 +14,8 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+  schedule:
+    - cron: "23 */6 * * *"
 
 permissions:
   contents: read

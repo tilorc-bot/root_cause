@@ -205,7 +205,9 @@ then work over the whole catalogue. They use no model and no secret.
   cross-checked against each other, so a job that stops at its time
   budget, or is cancelled, is continued by the next.
 - **site**: builds the site below and deploys it to GitHub Pages, on every
-  push to main and at the end of the two jobs above.
+  push to main, at the end of the two jobs above, and every six hours, so
+  that the issues' states, titles and labels (fetched at each build) stay
+  fresh; the footer says when they were fetched.
 
 Both jobs first check that SymPy imports from the tree they measure, and
 stop without writing anything when it does not. An entry with a script is

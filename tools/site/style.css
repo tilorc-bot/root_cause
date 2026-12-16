@@ -130,6 +130,7 @@ h2 .dup, h2 .rel { vertical-align: -2px; margin-right: 2px; }
 .l2 a { color: var(--muted); }
 .l2 .sep { margin: 0 5px; color: var(--faint); }
 .analysis { font-size: 0.85em; color: var(--muted); }
+.leftout { margin-left: 12px; color: var(--muted); font-size: 13px; }
 .lbl a { color: inherit; }
 .cnum { display: none; color: var(--muted); font-size: 12px; margin-left: 2px; }
 .rcols { display: grid; grid-template-columns: repeat(4, 46px); gap: 0 4px; padding-top: 2px; }
