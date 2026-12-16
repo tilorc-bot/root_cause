@@ -100,8 +100,8 @@ def text(html):
 
 
 def data(out):
-    """The rows embedded in index.html."""
-    raw = re.search(r'<script id="data" type="application/json">(.*?)</script>', read(out, "index.html"), re.S)
+    """The rows embedded in issues.html."""
+    raw = re.search(r'<script id="data" type="application/json">(.*?)</script>', read(out, "issues.html"), re.S)
     return {r["n"]: r for r in json.loads(raw.group(1))}
 
 
@@ -140,10 +140,11 @@ def test_every_page_builds_and_parses(site):
             page = Page(read(folder, name))
             assert page.problems == [], name
             scripts = [attrs for tag, attrs in page.tags if tag == "script"]
-            # Only the two lists have scripts: app.js and their data.
-            data_id = {"index.html": "data", "fixes.html": "fixdata"}.get(name)
+            # Only the two lists have scripts: app.js and their data; and the front page the few lines that send an
+            # old address of the list on to it.
+            data_id = {"issues.html": "data", "fixes.html": "fixdata"}.get(name)
             assert scripts == ([{"src": "app.js"}, {"id": data_id, "type": "application/json"}]
-                               if data_id else []), name
+                               if data_id else [{}] if name == "index.html" else []), name
 
 
 def test_internal_links_resolve(site):
@@ -151,8 +152,8 @@ def test_internal_links_resolve(site):
     pages = {name: Page(read(out, name)) for name in PAGES}
     for name, page in pages.items():
         for link in page.links:
-            if re.match(r"https://github\.com/(sympy/sympy/(issues/\d+|commit/[0-9a-f]{40})|tilorc-bot/root_cause)\Z",
-                        link):
+            if re.match(r"https://github\.com/(sympy/sympy/(issues/\d+|commit/[0-9a-f]{40})|tilorc-bot/root_cause"
+                        r"(/tree/main/suggestions/\d{4}-\d\d-\d\d)?)\Z", link):
                 continue
             if link.startswith("data:image/svg+xml,"):  # the favicon, inline
                 continue
@@ -221,8 +222,8 @@ def test_tracker_data_is_checked_and_optional(site):
         "title": "", "state": None, "created": None, "labels": [], "comments": None, "prs": None}
     assert "<h1>Issue 102</h1>" in read(out, "102.html")
     assert "<h1>Issue 102: add and mul give wrong results</h1>" in read(titled, "102.html")
-    assert "add(1, 1) &lt;b&gt;is&lt;/b&gt; 0" in read(titled, "index.html")  # the table without JavaScript
-    assert "core &lt;b&gt;" in read(titled, "index.html")
+    assert "add(1, 1) &lt;b&gt;is&lt;/b&gt; 0" in read(titled, "issues.html")  # the table without JavaScript
+    assert "core &lt;b&gt;" in read(titled, "issues.html")
     assert label_color("0000FF") == "0000ff" and label_color("#00f") is None and label_color(None) is None
 
 
@@ -389,7 +390,7 @@ def test_what_codex_said_about_a_measured_link(tmp_path):
 
 def test_the_list_without_javascript(site):
     _, out, titled, _, c2 = site
-    html = read(titled, "index.html")
+    html = read(titled, "issues.html")
     page = text(html.split('<main class="page wrap nojs">')[1].split("</main>")[0])
     assert "without feature requests and questions (1 more)" in page
     # The first cell: the number as on the list, #N with the external-link glyph, linked to the SymPy issue.
@@ -403,7 +404,7 @@ def test_the_list_without_javascript(site):
     assert "#102 add and mul give wrong results yes 2026-12-10 Wrong Result, core &lt;b&gt; open confirmed bug " \
            "confirmed 3 of 3 2" in page  # 102's duplicate link does not say how much of 102: related only
     assert "#109 analysis no longer confirmed bug yes no fix mul(0, 3) raises ValueError" in \
-        text(read(out, "index.html"))
+        text(read(out, "issues.html"))
     header = text(html.split("</header>")[0])
     assert "Unofficial. Written by an AI model and checked by scripts, not reviewed by a person." in header
     assert f"The catalogue's latest measurement: SymPy master {c2[:10]} , 2026-12-16." in text(html.split("<footer")[1])
@@ -484,9 +485,8 @@ def test_nothing_measured_yet(tmp_path):
 
 def test_old_pages_link_to_the_list(site):
     _, out, _, _, _ = site
-    assert 'href="index.html?q=tests:passing+type:confirmed-bug,already-fixed"' in read(out, "closable.html")
-    assert 'href="index.html?q=tests:passing+type:confirmed-bug,already-fixed"' in read(out, "now-passing.html")
-    assert 'href="index.html?q=show:all"' in read(out, "issues.html")
+    assert 'href="issues.html?q=tests:passing+type:confirmed-bug,already-fixed"' in read(out, "closable.html")
+    assert 'href="issues.html?q=tests:passing+type:confirmed-bug,already-fixed"' in read(out, "now-passing.html")
     assert 'href="shared-causes.html"' in read(out, "cross-fixes.html")
 
 
@@ -559,8 +559,8 @@ def test_empty_catalogue_and_command_line(tmp_path):
     tool = [sys.executable, str(TOOLS / "build_site.py"), "--root", str(root), "--out", str(out)]
     run = subprocess.run([*tool, "--titles", str(titles)], capture_output=True, text=True)
     assert run.returncode == 0 and "building without titles" in run.stderr
-    assert "No measurements yet." in read(out, "index.html")
-    assert '<script id="data" type="application/json">[]</script>' in read(out, "index.html")
+    assert "No measurements yet." in read(out, "issues.html")
+    assert '<script id="data" type="application/json">[]</script>' in read(out, "issues.html")
     titles.write_text(json.dumps(["not", "a", "map"]))
     assert subprocess.run([*tool, "--titles", str(titles)], capture_output=True).returncode == 0
     assert subprocess.run([*tool[:2], "--help"], capture_output=True).returncode == 0
@@ -639,14 +639,23 @@ def test_fetch_issues(tmp_path):
               "labels": {"nodes": [{"name": "core", "color": "0000FF"}]},
               "closedByPullRequestsReferences": {"nodes": [{"number": 7, "state": "MERGED"}]}}
     assert issue_data(answer) == {"type": "issue", "title": "t", "state": "open", "created": "2026-12-13T20:52:18Z",
+                                  "closed": None, "reason": None,
                                   "labels": [{"name": "core", "color": "0000FF"}], "comments": 2,
                                   "prs": [{"number": 7, "state": "merged"}]}
+    closed = issue_data(dict(answer, state="CLOSED", closedAt="2026-12-16T02:08:29Z", stateReason="DUPLICATE"))
+    assert (closed["state"], closed["closed"], closed["reason"]) == ("closed", "2026-12-16T02:08:29Z", "duplicate")
     assert issue_data({"title": "pr", "state": "MERGED"})["state"] == "closed"
     assert issue_data({"__typename": "PullRequest", "title": "pr"})["type"] == "pull"
     # The numbers a reason cites are asked about too, but not those of another repository.
     (root / "entries" / "101" / "triage.json").write_text(json.dumps({"verdict": "not-a-bug-report", "reason": (
         "See #27949, PR 103 and [mpmath issue #43](https://github.com/mpmath/mpmath/issues/43), mpmath/mpmath#44.")}))
     assert issues(root) == [101, 102, 103, 109, 120, 27949, 99999]
+    # And every issue that suggestions.jsonl names: to close, to keep, first suggested, or kept open; a line that is
+    # not JSON is skipped (tools/check_suggestions.py reports it).
+    record = {"close": [7001], "keep": 7002, "found": {"suggested": {"close": [7001, 7003], "keep": 7004}},
+              "checked": {"keep_open": [{"issue": 7003, "why": "w"}, {"issue": 7005, "why": "w"}]}}
+    (root / "suggestions.jsonl").write_text(json.dumps(record) + "\nnot json\n" + json.dumps({"close": [7006]}) + "\n")
+    assert issues(root) == [101, 102, 103, 109, 120, 7001, 7002, 7003, 7004, 7005, 7006, 27949, 99999]
 
 
 def test_untrusted_text_in_the_embedded_data(tmp_path):
@@ -655,7 +664,7 @@ def test_untrusted_text_in_the_embedded_data(tmp_path):
     (root / "runs.jsonl").write_text(json.dumps(run_line(120, "c" * 40)) + "\n")
     title = "Document the syntax <!-- <script> in code </script> & examples"
     Site(Catalogue(root, {"120": title, "102": "a > b"}), tmp_path / "site").build()
-    html = read(tmp_path / "site", "index.html")
+    html = read(tmp_path / "site", "issues.html")
     raw = re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S).group(1)
     assert "<" not in raw and ">" not in raw and "&" not in raw
     rows = {r["n"]: r for r in json.loads(raw)}
@@ -706,8 +715,15 @@ def test_about_page(site):
     assert "Only some of the listed issues have an analysis" in page
     assert "Only for a confirmed bug does it go on" in page
     assert "records the first results and every later change of a result, not every run" in page
-    assert "nobody reviews the analyses" in page and "not part of the SymPy project" in page
+    assert "nobody reviews the suggestions or the analyses" in page and "not part of the SymPy project" in page
     assert '"Measured" always means that a script ran the tests' in page
+    # The suggestions on the front page: the reading step, the second look, the three statuses, what agreed means.
+    about = page.split("The suggestions on the front page")[1]
+    for words in ("one AI model (Codex) reads across the whole catalogue", "a different AI model (Claude Opus) "
+                  "checks each suggestion on its own: it reruns the examples", "agreed : both models agree",
+                  "disputed : the first model suggested it and the second did not agree",
+                  "unchecked : no second model has looked at it yet", "It does not mean that a person has checked it"):
+        assert words in about, words
 
 
 def test_reproduces_follows_the_latest_results(tmp_path):
@@ -876,7 +892,7 @@ def test_no_longer_reproduces_is_an_x(site):
     assert h1.endswith("no longer reproduces on SymPy master</span>")
     assert "<title>No longer reproduces on SymPy master</title>" in h1 and page.count('class="icon gone"') == 1
     assert "gone" not in read(out, "102.html") and "nolonger" not in page
-    html = read(out, "index.html")
+    html = read(out, "issues.html")
     legend_html = html.split('<details class="legend"')[1].split("</details>")[0]
     assert "reproduces on SymPy master no longer reproduces likely duplicate" in text(legend_html)
     assert legend_html.count('<svg class="icon gone"') == 1 and "nolonger" not in html
@@ -973,7 +989,7 @@ def test_a_row_without_tests_shows_its_reason_and_citations(tmp_path):
             'discussion in <a href="https://github.com/sympy/sympy/issues/102">#102</a>' + ANALYSIS.format(102)
             + ' and <a href="https://github.com/sympy/sympy/issues/120">issue 120</a>' + ANALYSIS.format(120)
             + "; issue 106 is this one, #123456789 is not known") in page
-    assert "cites:21634 issues whose assessment cites issue or pull request 21634" in text(read(out, "index.html"))
+    assert "cites:21634 issues whose assessment cites issue or pull request 21634" in text(read(out, "issues.html"))
 
 
 def test_control_names():
@@ -1189,7 +1205,7 @@ def test_the_measured_table_links_each_fix_to_its_page(site):
         html = read(out, name)
         assert '<a href="fix-120-add-sign.html"><code>120/add-sign.diff</code></a>' in html, name
         assert 'href="120.html#fix-' not in html, name
-    help_ = unescape(text(read(out, "index.html").split('<div id="help"')[1].split("</div>")[0]))
+    help_ = unescape(text(read(out, "issues.html").split('<div id="help"')[1].split("</div>")[0]))
     assert ("quoted part a linked issue's part may end with the first words of that passage in quotation marks; the "
             "link opens the issue at that passage where the browser and GitHub allow it; otherwise search the page "
             "for the quoted words") in help_
@@ -1266,7 +1282,7 @@ def test_long_reports_and_the_default_view_without_javascript(tmp_path):
     rows = data(out)
     # Left out only when every whole-issue duplicate link is with a listed report.
     assert (rows[102]["dup_long"], rows[109]["dup_long"], rows[130]["dup_long"]) == (True, False, True)
-    static = read(out, "index.html").split('<main class="page wrap nojs">')[1].split("</main>")[0]
+    static = read(out, "issues.html").split('<main class="page wrap nojs">')[1].split("</main>")[0]
     dups = static.split("<h2>Likely duplicates</h2>")[1].split("<h2>All issues</h2>")[0]
     assert re.findall(r'<tr><td><a class="inum" href="https://github.com/sympy/sympy/issues/(\d+)"', dups) == ["109"]
     # The counterpart is named, in the right direction, as on the row's second line.
@@ -1276,7 +1292,7 @@ def test_long_reports_and_the_default_view_without_javascript(tmp_path):
     # No likely duplicate at all: all issues, and why.
     out = tmp_path / "none"
     Site(Catalogue(small_catalogue(tmp_path / "n", (102, 120))), out).build()
-    static = read(out, "index.html").split('<main class="page wrap nojs">')[1]
+    static = read(out, "issues.html").split('<main class="page wrap nojs">')[1]
     assert f"<p>{escape(build_site.NO_DUPLICATES, quote=True)}</p>" in static
     assert "<h2>Likely duplicates</h2>" not in static
     assert build_site.NO_DUPLICATES in read(out, "app.js")  # the same words when JavaScript falls back
@@ -1294,10 +1310,10 @@ def test_when_the_tracker_data_was_fetched(tmp_path):
     root = small_catalogue(tmp_path, (102,))
     out = tmp_path / "site"
     Site(Catalogue(root, {"fetched": "2026-12-16T10:23:45Z", "102": {"title": "t"}}), out).build()
-    footer = read(out, "index.html").split("<footer")[1]
+    footer = read(out, "issues.html").split("<footer")[1]
     assert "Issue states, titles and labels as of 2026-12-16 10:23 UTC." in footer
     Site(Catalogue(root, {"fetched": "yesterday"}), tmp_path / "b").build()
-    footer = read(tmp_path / "b", "index.html").split("<footer")[1]
+    footer = read(tmp_path / "b", "issues.html").split("<footer")[1]
     assert "as of" not in footer
     assert "The issues' states, titles and labels could not be fetched for this build." in footer
     workflow = (Path(TOOLS).parent / ".github" / "workflows" / "site.yml").read_text()
@@ -1358,7 +1374,7 @@ def test_the_second_line_combines_the_analyses_that_name_a_row(tmp_path):
     # The page without JavaScript: the issue number is the first column of both tables.
     out = tmp_path / "site"
     Site(c, out).build()
-    for name in ("index.html", "fixes.html"):
+    for name in ("issues.html", "fixes.html"):
         static = read(out, name).split('<main class="page wrap nojs">')[1]
         heads = re.findall(r"<thead><tr><th[^>]*>([^<]*)</th>", static)
         assert heads and set(heads) == {"Issue"}, name
@@ -1377,7 +1393,7 @@ def test_the_tables_without_javascript_read_like_the_list(tmp_path):
               'a1 1 0 0 1 1-1h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" '
               'stroke-linejoin="round"/></svg></a>')
     num = '<a href="https://github.com/sympy/sympy/issues/{0}">{0}</a>'
-    static = read(out, "index.html").split('<main class="page wrap nojs">')[1].split("</main>")[0]
+    static = read(out, "issues.html").split('<main class="page wrap nojs">')[1].split("</main>")[0]
     dups = static.split("<h2>Likely duplicates</h2>")[1].split("<h2>All issues</h2>")[0]
     # Five analyses name the row: the number with its glyph, then the combined line, four numbers and "1 more".
     assert ("<tr><td>" + number.format(99999) + '</td><td><span class="muted"> (not analysed yet)</span></td><td>'
@@ -1458,7 +1474,7 @@ def test_duplicate_links_that_the_tests_contradict(tmp_path):
     assert "Issue 109: u Issue 102 a likely duplicate the whole issue issue 109 issue 102" in section
     assert "Issue 120" not in section
     assert "Issue 102 the whole issue Issue 109: u (closed) x neither (contradicted by the tests)" in summary
-    assert "duplicate:whole|part|unknown|contradicted" in unescape(text(read(out, "index.html")))
+    assert "duplicate:whole|part|unknown|contradicted" in unescape(text(read(out, "issues.html")))
 
 
 def test_a_contradicted_duplicate_with_a_shared_fix(tmp_path):
@@ -1498,7 +1514,7 @@ def test_format_3_candidates_are_related_links(tmp_path):
     assert c.link_kinds(140, 109) == {"same-cause": whys[109]}
     out = tmp_path / "site"
     Site(c, out).build()
-    for name in ("index.html", "140.html", "120.html", "shared-causes.html"):
+    for name in ("issues.html", "140.html", "120.html", "shared-causes.html"):
         assert Page(read(out, name)).problems == [], name
     page = text(read(out, "140.html"))
     assert "Root cause In SymPy (module: sympy)" in page

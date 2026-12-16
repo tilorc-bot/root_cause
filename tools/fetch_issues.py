@@ -5,15 +5,18 @@
 
 Asks the GitHub GraphQL API (100 numbers per request) about every issue that
 has an entry folder or is named in an entry's cause.json (same_cause_as, or candidates in format 3), and
-every number an entry's reason cites (an issue or a pull request), and writes
+every number an entry's reason cites (an issue or a pull request), and every
+issue named in suggestions.jsonl (to close, to keep, or kept open), and writes
 to OUT a JSON object mapping each number to
 
     {"type": "issue" or "pull", "title": ..., "state": "open" or "closed", "created": "YYYY-MM-DDTHH:MM:SSZ",
+     "closed": "YYYY-MM-DDTHH:MM:SSZ" or null, "reason": "completed", "not_planned", "duplicate", ... or null,
      "labels": [{"name": ..., "color": "rrggbb"}, ...], "comments": <count>,
      "prs": [{"number": ..., "state": "open", "closed" or "merged"}, ...]}
 
-where "prs" are the pull requests linked to the issue as closing it (a
-merged pull request counts as closed for "state"). No authors, assignees or
+where "reason" is why an issue was closed (the tracker's state reason; null for
+a pull request), and "prs" are the pull requests linked to the issue as
+closing it (a merged pull request counts as closed for "state"). No authors, assignees or
 milestones. Issues the API does not return are left out. The key "fetched"
 holds when the data was fetched (UTC, "YYYY-MM-DDTHH:MM:SSZ"), only when the
 API returned any. This is public
@@ -35,8 +38,9 @@ ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.github.com/graphql"
 
 
-FIELDS = "title state createdAt comments { totalCount } labels(first: 30) { nodes { name color } }"
-ISSUE_FIELDS = FIELDS + " closedByPullRequestsReferences(first: 30, includeClosedPrs: true) { nodes { number state } }"
+FIELDS = "title state createdAt closedAt comments { totalCount } labels(first: 30) { nodes { name color } }"
+ISSUE_FIELDS = (FIELDS + " stateReason closedByPullRequestsReferences(first: 30, includeClosedPrs: true) "
+                "{ nodes { number state } }")
 
 
 def issue_data(value):
@@ -44,7 +48,8 @@ def issue_data(value):
     nodes = lambda key: ((value.get(key) or {}).get("nodes") or [])  # noqa: E731
     return {"type": "pull" if value.get("__typename") == "PullRequest" else "issue",
             "title": value["title"], "state": "open" if value.get("state") == "OPEN" else "closed",
-            "created": value.get("createdAt"),
+            "created": value.get("createdAt"), "closed": value.get("closedAt"),
+            "reason": value["stateReason"].lower() if isinstance(value.get("stateReason"), str) else None,
             "labels": [{"name": n["name"], "color": n.get("color")} for n in nodes("labels")],
             "comments": (value.get("comments") or {}).get("totalCount"),
             "prs": [{"number": n["number"], "state": str(n.get("state", "")).lower()}
@@ -69,9 +74,10 @@ def fetch(numbers, token):
 
 
 def issues(root):
-    """The issues with an entry folder, the issues named in the entries' same_cause_as or candidates, and the
-    numbers their reasons cite, read as the site reads them."""
+    """The issues with an entry folder, the issues named in the entries' same_cause_as or candidates, the
+    numbers their reasons cite, read as the site reads them, and the issues named in suggestions.jsonl."""
     from build_site import citations
+    from check_suggestions import named_issues
     entries = Path(root) / "entries"
     numbers = set()
     for folder in (entries.iterdir() if entries.is_dir() else []):
@@ -85,6 +91,14 @@ def issues(root):
             if triage.is_file():
                 reason = json.loads(triage.read_text(encoding="utf-8")).get("reason", "")
                 numbers |= {n for n, _, _, _ in citations(reason, int(folder.name), 9_999_999)}
+    suggestions = Path(root) / "suggestions.jsonl"
+    for line in (suggestions.read_text(encoding="utf-8").splitlines() if suggestions.is_file() else []):
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue  # tools/check_suggestions.py reports it
+        if isinstance(record, dict):
+            numbers |= named_issues(record)
     return sorted(numbers)
 
 

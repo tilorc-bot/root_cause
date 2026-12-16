@@ -18,6 +18,8 @@ measurement.
     runs.jsonl            one line per run that wrote an entry
     measurements.jsonl    the log of check results
     state.json            how far the re-run and cross-check jobs have got
+    suggestions.jsonl     issues that could probably be closed (see "Suggestions")
+    suggestions/<date>/   the scripts and logs the suggestions were made with
     tools/                the tools below (Python 3.11+, standard library only;
                           the site renders reports with `markdown` when installed)
     tests/                tests of the tools (pytest)
@@ -101,6 +103,37 @@ verdict:
 | `expected-behaviour` | the result is correct, or is a documented limitation | `triage.json` |
 | `missing-feature` | the complaint is that something is not implemented | `triage.json` |
 | `unclear` | the right behaviour is not defined anywhere; a maintainer has to decide | `triage.json` |
+
+## Suggestions
+
+`suggestions.jsonl` lists open SymPy issues, or groups of issues, that could
+probably be closed, with the reason; the site's front page shows them. They
+come from a separate reading step, not from the entries directly: one model
+(Codex) reads across the whole catalogue, runs the issues' examples and
+proposes records; a second, different model (Claude Opus) checks each record
+independently by rerunning the examples. That process adds the records here
+with a pull request, and the scripts and logs both models wrote go to
+`suggestions/<date>/` (model-written evidence: published, never run by any tool
+or workflow here). No person reviews them.
+
+One JSON object per line:
+
+| Field | Content |
+|---|---|
+| `id` | a positive integer, unique |
+| `action` | `duplicate`, `fixed` or `not-a-bug` |
+| `close` | the issues suggested for closing |
+| `keep` | for `duplicate` only, and required there: the issue to keep open, not in `close` |
+| `status` | `agreed` (both models agree on these closures), `disputed` (the first suggested it, the second did not agree) or `unchecked` (no second check yet) |
+| `summary` | one to three sentences for the list |
+| `before_closing` | optional: what a maintainer should do or know first |
+| `found` | the first model's record: `by`, `date`, `suggested` (what it first proposed: `close`, and `keep`), `reason`, `evidence`, `doubts` |
+| `checked` | the second model's check, absent when unchecked: `by`, `date`, `verdict` (`agree`, `agree-in-part`, `disagree`), `note`, `keep_open` (a list of `{"issue", "why"}`), `already_known` (true when the tracker already says so) |
+
+Where the second model agrees only in part, `close` and `keep` hold what both
+agree on and `found.suggested` what the first model proposed. An issue is in
+at most one `close` list among agreed records.
+`python tools/check_suggestions.py` checks the file (CI runs it).
 
 ## Script contract
 
@@ -261,7 +294,13 @@ Its pages use the words a SymPy maintainer uses on the tracker (issue,
 test, fix, assessment, analysed); the catalogue's own terms are explained
 on its About page.
 
-- **The list** (the front page), like SymPy's issue tracker: every entry and
+- **The front page**: the suggestions above that both models agreed on and
+  whose issues are still open (by the tracker data fetched at build time),
+  under Duplicates, No longer goes wrong and Not a bug; then those the second
+  model did not agree with, and the suggested issues closed since. Plain HTML,
+  no script needed. Old addresses of the list (`index.html?q=...`,
+  `index.html#N`) go on to `issues.html`.
+- **All analysed issues** (`issues.html`), like SymPy's issue tracker: every entry and
   every issue an entry names, two lines per issue (or one, in the compact
   view). It opens on the **likely duplicates**: issues that could be closed
   as a duplicate because a `duplicate` link covers the whole issue (the
@@ -350,12 +389,15 @@ commits and pushes to main, as described above.
 
     python tools/build_site.py --out DIR [--titles FILE]
     python tools/fetch_issues.py FILE
+    python tools/check_suggestions.py [FILE]
 
 Builds the site; `--titles` is the tracker data that `fetch_issues.py`
 (formerly `fetch_titles.py`, which still works) gets from the GitHub API
-(with `GITHUB_TOKEN`) for the entries and the issues they name: title,
-state, opening date, labels, comment count and linked pull requests. The
-site builds without it, showing numbers only.
+(with `GITHUB_TOKEN`) for the entries, the issues they name and the issues
+in `suggestions.jsonl`: title, state (and when and why it was closed),
+opening date, labels, comment count and linked pull requests. The site builds
+without it, showing numbers only. `check_suggestions.py` checks
+`suggestions.jsonl` (see "Suggestions").
 
 ## Running the tools
 

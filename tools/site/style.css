@@ -37,7 +37,8 @@ header.top { padding-top: 12px; padding-bottom: 8px; }
 .title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
 .title-row .note { color: var(--muted); font-size: 13px; }
 .title-row h1, .title-row .home { font-size: 20px; font-weight: 600; margin: 0; color: var(--ink); }
-.title-row .links { margin-left: auto; display: flex; gap: 16px; }
+.title-row .links { margin-left: auto; display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.title-row .links a { white-space: nowrap; }
 .sub { color: var(--muted); margin: 4px 0 12px; max-width: 980px; }
 .qrow { display: flex; gap: 8px; align-items: center; }
 #q { flex: 1; min-width: 0; height: 32px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
@@ -277,3 +278,25 @@ pre.cmd { white-space: pre-wrap; overflow-wrap: anywhere; }
   #list.compact .rcols { grid-column: 2; justify-content: start; }
   #list.compact .col { text-align: left; }
 }
+
+/* the front page: the issues that could probably be closed */
+main.front { max-width: 860px; }
+.front .lead { max-width: 760px; }
+.front .count { font-size: 15px; }
+.suggs { list-style: none; margin: 0; padding: 0; }
+.sugg { border: 1px solid var(--line); border-radius: 6px; padding: 10px 16px 4px; margin: 0 0 12px; }
+.sugg .role { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.sugg .iss1 { margin-bottom: 6px; }
+.issues, ul.closed { list-style: none; margin: 0 0 6px; padding: 0; }
+.issues li, ul.closed li { margin: 2px 0; }
+ul.closed li { margin-bottom: 8px; }
+.iss a { font-weight: 600; }
+.iss .icon { vertical-align: -3px; }
+.iss a code { font-weight: 500; }
+.sugg .said { margin: 8px 0; }
+.before { border-left: 3px solid var(--warn); background: var(--warn-bg); padding: 6px 12px; border-radius: 0 6px 6px 0; }
+.why dl { margin: 4px 0 8px; }
+.why dt { font-weight: 600; margin-top: 6px; }
+.why dd { margin: 0; }
+.why dd ul { margin: 2px 0; padding-left: 20px; }
+.why .who { margin: 12px 0 2px; font-weight: 600; }
