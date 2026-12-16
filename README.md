@@ -131,9 +131,16 @@ One JSON object per line:
 | `checked` | the second model's check, absent when unchecked: `by`, `date`, `verdict` (`agree`, `agree-in-part`, `disagree`), `note`, `keep_open` (a list of `{"issue", "why"}`), `already_known` (true when the tracker already says so) |
 
 Where the second model agrees only in part, `close` and `keep` hold what both
-agree on and `found.suggested` what the first model proposed. An issue is in
-at most one `close` list among agreed records.
-`python tools/check_suggestions.py` checks the file (CI runs it).
+agree on and `found.suggested` what the first model proposed: `close` and
+`keep_open` together are exactly the issues the first model proposed to
+close, and `keep` may differ from the one it proposed. Otherwise `close` and
+`keep` are what the first model proposed, and `keep_open` names only issues
+it proposed to close. An issue is in at most one `close` list among agreed
+records, and is not the `keep` of one agreed record and in the `close` of
+another. Dates are calendar dates (`YYYY-MM-DD`).
+`python tools/check_suggestions.py` checks the file (CI runs it). The site
+also leaves out a record that names a pull request as an issue (the tracker
+data tells which numbers are pull requests).
 
 ## Script contract
 
@@ -297,7 +304,7 @@ on its About page.
 - **The front page**: the suggestions above that both models agreed on and
   whose issues are still open (by the tracker data fetched at build time),
   under Duplicates, No longer goes wrong and Not a bug; then those the second
-  model did not agree with, and the suggested issues closed since. Plain HTML,
+  model did not agree with, and the suggested issues now closed. Plain HTML,
   no script needed. Old addresses of the list (`index.html?q=...`,
   `index.html#N`) go on to `issues.html`.
 - **All analysed issues** (`issues.html`), like SymPy's issue tracker: every entry and

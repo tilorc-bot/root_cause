@@ -656,6 +656,10 @@ def test_fetch_issues(tmp_path):
               "checked": {"keep_open": [{"issue": 7003, "why": "w"}, {"issue": 7005, "why": "w"}]}}
     (root / "suggestions.jsonl").write_text(json.dumps(record) + "\nnot json\n" + json.dumps({"close": [7006]}) + "\n")
     assert issues(root) == [101, 102, 103, 109, 120, 7001, 7002, 7003, 7004, 7005, 7006, 27949, 99999]
+    # A record with fields of the wrong type does not stop the others from being fetched.
+    bad = {"close": [{}], "keep": [7007], "found": {"suggested": {"close": [7008]}}, "checked": {"keep_open": 5}}
+    (root / "suggestions.jsonl").write_text(json.dumps(bad) + "\n" + json.dumps({"close": [7006]}) + "\n")
+    assert issues(root) == [101, 102, 103, 109, 120, 7006, 7008, 27949, 99999]
 
 
 def test_untrusted_text_in_the_embedded_data(tmp_path):
@@ -722,7 +726,9 @@ def test_about_page(site):
     for words in ("one AI model (Codex) reads across the whole catalogue", "a different AI model (Claude Opus) "
                   "checks each suggestion on its own: it reruns the examples", "agreed : both models agree",
                   "disputed : the first model suggested it and the second did not agree",
-                  "unchecked : no second model has looked at it yet", "It does not mean that a person has checked it"):
+                  "unchecked : no second model has looked at it yet", "It does not mean that a person has checked it",
+                  "An issue that is closed on the tracker is listed at the end of the front page, under \u201cNow "
+                  "closed on the tracker\u201d, whether it was closed before or after it was suggested"):
         assert words in about, words
 
 

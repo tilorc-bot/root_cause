@@ -9,7 +9,7 @@ suggestions.jsonl for the front page.
 Files:
 
   index.html          the front page: the open issues that could probably be closed (the agreed records of
-                      suggestions.jsonl, by the issues' states now), then those not agreed and those closed since;
+                      suggestions.jsonl, by the issues' states now), then those not agreed and those now closed;
                       plain HTML. An old address of the list (?q=... or #N) goes on to issues.html.
   issues.html         the list of issues, newest first: every entry, and every
                       issue an entry names as sharing its cause. With
@@ -47,7 +47,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_suggestions import load as load_suggestions  # noqa: E402
+from check_suggestions import load as load_suggestions, named_issues  # noqa: E402
 from diffs import changed_lines, is_test_file, modules, parse_diff, paths, render_files, split_fix  # noqa: E402
 from tables import KINDS, ROOT, current_runs, read_jsonl, read_state  # noqa: E402
 
@@ -622,6 +622,15 @@ def tracker_data(value):
     }
 
 
+def suggestion_fields(r):
+    """(field, issue) for every issue a valid suggestion record names, in the order of its fields."""
+    suggested = r["found"]["suggested"]
+    return ([("close", n) for n in r["close"]] + ([("keep", r["keep"])] if "keep" in r else [])
+            + [("found.suggested.close", n) for n in suggested["close"]]
+            + ([("found.suggested.keep", suggested["keep"])] if "keep" in suggested else [])
+            + [("checked.keep_open", k["issue"]) for k in (r.get("checked") or {}).get("keep_open", [])])
+
+
 class Catalogue:
     """The entries and both tables, with what the pages derive from them."""
 
@@ -648,8 +657,17 @@ class Catalogue:
             if value.get("type") in ("issue", "pull"):
                 self.types[int(key)] = value["type"]  # what the number is on SymPy's tracker
         # The suggestions of issues to close (suggestions.jsonl): records with a problem of their own are left
-        # out; tools/check_suggestions.py reports them.
-        self.suggestions = load_suggestions(root / "suggestions.jsonl")[0]
+        # out; tools/check_suggestions.py reports them. So is a record that names a pull request where it means an
+        # issue, which only the tracker data can tell: build_site.py reports it (suggestion_problems).
+        self.suggestions, self.suggestion_problems = [], []
+        for r in load_suggestions(root / "suggestions.jsonl")[0]:
+            fields = {}  # each number once, with the first field that names it
+            for field, n in suggestion_fields(r):
+                fields.setdefault(n, field)
+            pulls = [f"{field} names pull request {n}" for n, field in fields.items() if self.types.get(n) == "pull"]
+            self.suggestion_problems += [f"suggestions.jsonl: record {r['id']} left out: {p}" for p in pulls]
+            if not pulls:
+                self.suggestions.append(r)
         self.runs = read_jsonl(root / "runs.jsonl")
         self.log = read_jsonl(root / "measurements.jsonl")
         self.state = read_state(root)
@@ -1371,17 +1389,20 @@ class Catalogue:
         - "another_look": [(record, issues still open in its close list)]: a group whose issue to keep was closed;
         - "unchecked": [(record, open, closed)], as "agreed" but not checked by a second model yet;
         - "not_agreed": [(record, None, open issues)] for a disputed record, and [(record, keep_open item, None)]
-          for each issue the second model kept open in an agreed record, while that issue is open;
-        - "closed": [(issue, record)]: each issue suggested for closing in any record that is closed now.
+          for each issue the second model kept open in an agreed record, while that issue is open, unless it is
+          the record's issue to keep (the second model chose it as the issue to keep instead);
+        - "closed": {issue: [record, ...]}: each issue suggested for closing in any record that is closed now,
+          with every record that suggests it;
+        - "unknown": the issues the records name that the tracker data has no state for (all of them when there
+          is no tracker data).
         """
         out = {"agreed": {a: [] for a in ("duplicate", "fixed", "not-a-bug")}, "another_look": [], "unchecked": [],
-               "not_agreed": [], "closed": []}
-        seen = set()
+               "not_agreed": [], "closed": {},
+               "unknown": sorted({n for r in self.suggestions for n in named_issues(r)} - set(self.states))}
         for r in self.suggestions:
-            for issue in [*r["close"], *self.suggested(r)[0]]:
-                if self.closed(issue) and issue not in seen:
-                    seen.add(issue)
-                    out["closed"].append((issue, r))
+            for issue in dict.fromkeys([*r["close"], *self.suggested(r)[0]]):
+                if self.closed(issue):
+                    out["closed"].setdefault(issue, []).append(r)
             still = [i for i in r["close"] if not self.closed(i)]
             done = [i for i in r["close"] if self.closed(i)]
             if r["status"] == "disputed":
@@ -1390,7 +1411,7 @@ class Catalogue:
                 continue
             if r["status"] == "agreed":
                 for item in r["checked"]["keep_open"]:
-                    if not self.closed(item["issue"]):
+                    if not self.closed(item["issue"]) and item["issue"] != r.get("keep"):
                         out["not_agreed"].append((r, item, None))
             if not still:
                 continue
@@ -2139,6 +2160,13 @@ class Site:
             return f"as {'duplicates' if several else 'a duplicate'} of {self.number(keep)}"
         return ACTION_TEXT[action]
 
+    def keeper_changed(self, r):
+        """A sentence for a group whose issue to keep the second model changed, else nothing."""
+        first = self.c.suggested(r)[1]
+        if r["action"] != "duplicate" or first == r["keep"]:
+            return ""
+        return f'<p class="muted">The first model had suggested keeping {self.number(first)} instead.</p>\n'
+
     def record_details(self, r):
         """The collapsed part of a suggestion: what each model said, who and when, and where the evidence is."""
         c, prose = self.c, self.c.prose
@@ -2163,7 +2191,7 @@ class Site:
         else:
             body += '<p class="who">Not yet checked by a second model.</p>\n'
         dates = sorted({first["date"], *([check["date"]] if check else [])})
-        body += ("<p>The scripts and logs both models wrote: " + ", ".join(
+        body += (f"<p>The scripts and logs {'both models' if check else 'the first model'} wrote: " + ", ".join(
             f'<a href="{e(EVIDENCE_URL.format(d))}">suggestions/{e(d)}</a>' for d in dates)
             + " in the repository.</p>\n")
         named = dict.fromkeys([*([r["keep"]] if "keep" in r else []), *r["close"], *([keep] if keep else []), *close,
@@ -2184,7 +2212,9 @@ class Site:
         if done:
             html += ('<p class="muted">Already closed: ' + "; ".join(
                 f"{self.number(i)} ({self.closed_how(i)})" for i in done) + ".</p>\n")
-        html += f'<p class="said">{self.c.prose(r["summary"])}</p>\n'
+        if r["status"] == "unchecked":
+            html += f'<p>Suggested closing {self.closing(r["action"], r.get("keep"), len(still) > 1)}.</p>\n'
+        html += self.keeper_changed(r) + f'<p class="said">{self.c.prose(r["summary"])}</p>\n'
         if "before_closing" in r:
             html += f'<p class="before"><b>Before closing:</b> {self.c.prose(r["before_closing"])}</p>\n'
         return html + self.record_details(r) + "</li>\n"
@@ -2204,6 +2234,11 @@ class Site:
         if not c.fetched:
             body += ('<p class="before">The issues\' states could not be fetched for this build, so some of these '
                      "issues may already be closed.</p>\n")
+        elif front["unknown"]:
+            several = len(front["unknown"]) > 1
+            body += (f'<p class="before">The state{"s" if several else ""} of {self.numbers(front["unknown"])} could '
+                     f'not be fetched for this build, so {"they are" if several else "it is"} counted as open and '
+                     f'may already be closed.</p>\n')
         for action, anchor, heading, intro in FRONT_SECTIONS:
             items = front["agreed"][action]
             body += f'<h2 id="{anchor}">{e(heading)}</h2>\n<p class="muted">{e(intro)}</p>\n'
@@ -2217,7 +2252,8 @@ class Site:
                 body += (f'<li class="sugg" id="s{int(r["id"])}">\n<ul class="issues">'
                          + "".join(f"<li>{self.issue_line(i)}</li>" for i in still) + "</ul>\n"
                          f'<p>Suggested {self.closing("duplicate", r["keep"], len(still) > 1)}, which is now '
-                         f'{self.closed_how(r["keep"])}.</p>\n<p class="said">{c.prose(r["summary"])}</p>\n'
+                         f'{self.closed_how(r["keep"])}.</p>\n' + self.keeper_changed(r)
+                         + f'<p class="said">{c.prose(r["summary"])}</p>\n'
                          + self.record_details(r) + "</li>\n")
             body += "</ul>\n"
         if front["unchecked"]:
@@ -2241,20 +2277,24 @@ class Site:
             body += "</ul>\n"
         else:
             body += "<p>None at the moment.</p>\n"
-        body += ('<h2 id="closed">Closed since they were suggested</h2>\n<p class="muted">Issues from the '
-                 "suggestions above that are now closed on the tracker.</p>\n")
+        body += ('<h2 id="closed">Now closed on the tracker</h2>\n<p class="muted">Issues named in the suggestions '
+                 "above that are closed on the tracker now. Some may have been closed before they were suggested: "
+                 "the first model works from a copy of the tracker that can be some hours old.</p>\n")
         if front["closed"]:
             rows = []
-            for issue, r in front["closed"]:
-                if r["status"] == "unchecked":
-                    how = "not yet checked by a second model"
-                elif r["status"] == "agreed" and issue in r["close"]:
-                    how = "both models agreed"
-                else:
-                    how = "the second model did not agree"
-                keep = r.get("keep") if issue in r["close"] else c.suggested(r)[1]
+            for issue, records in front["closed"].items():
+                said = {}  # each distinct action, issue to keep and verdict, in file order
+                for r in records:
+                    if r["status"] == "unchecked":
+                        how = "not yet checked by a second model"
+                    elif r["status"] == "agreed" and issue in r["close"]:
+                        how = "both models agreed"
+                    else:
+                        how = "the second model did not agree"
+                    keep = r.get("keep") if issue in r["close"] else c.suggested(r)[1]
+                    said.setdefault(f"{self.closing(r['action'], keep)} ({how})", None)
                 rows.append(f"<li>{self.issue_line(issue)}: {self.closed_how(issue)}. Suggested "
-                            f"{self.closing(r['action'], keep)} ({how}).</li>\n")
+                            + "; suggested ".join(said) + ".</li>\n")
             body += '<ul class="closed">\n' + "".join(rows) + "</ul>\n"
         else:
             body += "<p>None.</p>\n"
@@ -2296,11 +2336,14 @@ class Site:
             "<p>Each suggestion has one of three statuses:</p>\n<ul>\n"
             "<li><b>agreed</b>: both models agree that the issues it lists could be closed. Where the second model "
             "agrees only in part, the suggestion lists only the issues it agrees on, and the others are shown "
-            "as not agreed;</li>\n"
+            "as not agreed, except one that it chose as the issue to keep instead;</li>\n"
             "<li><b>disputed</b>: the first model suggested it and the second did not agree;</li>\n"
             "<li><b>unchecked</b>: no second model has looked at it yet.</li>\n</ul>\n"
             "<p>Only agreed suggestions are listed as suggestions, and only while their issues are open on the "
-            "tracker. \u201cAgreed\u201d means that two models, working separately, came to the same conclusion "
+            "tracker. An issue that is closed on the tracker is listed at the end of the front page, under "
+            "\u201cNow closed on the tracker\u201d, whether it was closed before or after it was suggested: the "
+            "first model works from a copy of the tracker that can be some hours old.</p>\n"
+            "<p>\u201cAgreed\u201d means that two models, working separately, came to the same conclusion "
             "and that the examples were run twice. It does not mean that a person has checked it, that SymPy's "
             "maintainers agree, or that nothing else in a long discussion is still wanted: read the issue, and "
             "the note before closing, first.</p>\n"
@@ -2323,7 +2366,10 @@ def main(argv=None):
             print(f"{args.titles}: {err}; building without titles", file=sys.stderr)
         if not isinstance(titles, dict):
             titles = {}
-    Site(Catalogue(args.root, titles), args.out).build()
+    catalogue = Catalogue(args.root, titles)
+    for problem in catalogue.suggestion_problems:
+        print(problem, file=sys.stderr)
+    Site(catalogue, args.out).build()
     print(f"site written to {args.out}")
     return 0
 
