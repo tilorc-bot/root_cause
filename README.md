@@ -212,7 +212,9 @@ Each tool is a script with `--help`, and a module that can be imported.
 Static checks of one entry folder: file names, JSON fields, verdicts, which
 files the verdict needs, the fix files. It never runs `repro.py`. `--stage`
 requires only the files written up to that step. `--format` is the entry
-format (default 2; for a published entry, its run's format). With `--sympy`,
+format (for a published entry, its run's format); without it, lint takes
+the environment variable `ENTRY_FORMAT` when it is set (it must be 1, 2 or
+3), otherwise the newest format, 3. `verify.py` has the same default. With `--sympy`,
 also checks that each fix applies to that SymPy checkout (without changing
 it).
 

@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 
@@ -160,16 +161,26 @@ def test_format_2(entry, sympy_git):
 
 
 def test_format_command_line(entry, sympy_git):
-    entries = {name: entry(name) for name in ("102", "130")}
+    """Without --format: ENTRY_FORMAT when set, otherwise the newest format (3); --format always wins."""
+    entries = {name: entry(name) for name in ("102", "130", "140")}
 
-    def run(name, *args):
+    def run(name, *args, entry_format=None):
+        env = {k: v for k, v in os.environ.items() if k != "ENTRY_FORMAT"}
+        if entry_format is not None:
+            env["ENTRY_FORMAT"] = entry_format
         return subprocess.run([sys.executable, str(TOOLS / "verify.py"), str(entries[name]), "--sympy", str(sympy_git),
-                               "--run", f"{name}-20261215-120000", *args], capture_output=True, text=True)
-    assert run("130").returncode == 0
+                               "--run", f"{name}-20261215-120000", *args], capture_output=True, text=True, env=env)
+    assert run("140").returncode == 0
+    r = run("130")
+    assert r.returncode == 1 and "keys must be exactly candidates" in r.stdout
+    assert run("130", entry_format="2").returncode == 0
     assert run("130", "--format", "2").returncode == 0
-    r = run("102")
+    assert run("130", "--format", "2", entry_format="3").returncode == 0
+    r = run("102", entry_format="2")
     assert r.returncode == 1 and "and optionally quote, comment, own_part (entry format 2)" in r.stdout
-    assert run("102", "--format", "1").returncode == 0
+    assert run("102", "--format", "1", entry_format="2").returncode == 0
+    r = run("140", entry_format="5")
+    assert r.returncode == 2 and "ENTRY_FORMAT must be one of 1, 2, 3" in r.stderr
 
 
 def test_format_3(entry, sympy_git):
