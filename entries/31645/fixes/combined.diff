@@ -1,45 +1,39 @@
-Reject impossible conditioning events in sympy.stats
+stats: Reject false conditions and finite conditional spaces of zero mass
 
-Raise ValueError for false conditions and for known zero normalizers in
-finite and countably infinite discrete spaces. Keep the probability of
-a false target at zero under valid conditioning. Preserve symbolic weights
-and continuous point conditioning.
+Raise ValueError for a false conditioning event in given, P and E. Check
+the normalizing probability in the shared finite-space implementation
+before filtering can silently produce an empty density. Update the tests
+that assigned probability zero to queries under impossible conditions.
 
-This does not add support checks to equality substitution or independence
-shortcuts, or change continuous integration and rejection sampling.
+This leaves symbolic probabilities of unknown zero status, shortcuts
+that bypass construction of a finite space, and conditioning on
+continuous level sets unchanged.
 
-diff --git a/sympy/stats/drv.py b/sympy/stats/drv.py
-index 63eb6c28fd..19d147843e 100644
---- a/sympy/stats/drv.py
-+++ b/sympy/stats/drv.py
-@@ -276,9 +276,12 @@ def eval_prob(self, _domain):
-             return rv
- 
-     def conditional_space(self, condition):
-+        prob = self.probability(condition)
-+        if prob.is_zero:
-+            raise ValueError("Cannot condition on an event of probability zero.")
-         # XXX: Converting from set to tuple. The order matters to Lambda
-         # though so we should be starting with a set...
--        density = Lambda(tuple(self.symbols), self.pdf/self.probability(condition))
-+        density = Lambda(tuple(self.symbols), self.pdf/prob)
-         condition = condition.xreplace({rv: rv.symbol for rv in self.values})
-         domain = ConditionalDiscreteDomain(self.domain, condition)
-         return DiscretePSpace(domain, density)
 diff --git a/sympy/stats/frv.py b/sympy/stats/frv.py
-index 7387f6769b..abbdb967f6 100644
+index 7387f6769b..74a072b1db 100644
 --- a/sympy/stats/frv.py
 +++ b/sympy/stats/frv.py
-@@ -343,6 +343,8 @@ def probability(self, condition):
+@@ -343,6 +343,9 @@ def probability(self, condition):
      def conditional_space(self, condition):
          domain = self.where(condition)
          prob = self.probability(condition)
++        # An empty domain would skip the division in the comprehension.
 +        if prob.is_zero:
-+            raise ValueError("Cannot condition on an event of probability zero.")
++            raise ValueError("Cannot condition on an event of probability zero")
          density = {key: val / prob
                  for key, val in self._density.items() if domain._test(key)}
          return FinitePSpace(domain, density)
-@@ -475,11 +477,7 @@ def conditional_space(self, condition):
+@@ -465,21 +468,11 @@ def probability(self, condition):
+         return FinitePSpace(self.domain, self.distribution).probability(condition)
+ 
+     def conditional_space(self, condition):
+-        """
+-        This method is used for transferring the
+-        computation to probability method because
+-        conditional space of random variables with
+-        symbolic dimensions is currently not possible.
+-        """
+         if self._is_symbolic:
              #TODO: Implement the mechanism for handling queries for symbolic sized distributions.
              raise NotImplementedError("Conditional space is not supported "
              "for random variables with symbolic sized distributions.")
@@ -53,32 +47,33 @@ index 7387f6769b..abbdb967f6 100644
  
  class ProductFinitePSpace(IndependentProductPSpace, FinitePSpace):
 diff --git a/sympy/stats/rv.py b/sympy/stats/rv.py
-index d5b7820be9..ac02f18f8c 100644
+index d5b7820be9..a0bf6deb84 100644
 --- a/sympy/stats/rv.py
 +++ b/sympy/stats/rv.py
-@@ -687,6 +687,11 @@ def rs_swap(a, b):
+@@ -687,6 +687,12 @@ def rs_swap(a, b):
      return d
  
  
 +def _check_given_condition(condition):
++    """Reject an impossible condition before treating it as non-random."""
 +    if condition is False or condition is S.false:
-+        raise ValueError("Cannot condition on an event of probability zero.")
++        raise ValueError("Cannot condition on an event of probability zero")
 +
 +
  def given(expr, condition=None, **kwargs):
      r""" Conditional Random Expression.
  
-@@ -697,6 +702,9 @@ def given(expr, condition=None, **kwargs):
+@@ -697,6 +703,9 @@ def given(expr, condition=None, **kwargs):
      probability space from the condition and returns the same expression on that
      conditional probability space.
  
-+    Conditioning on a relation that evaluates to ``False`` raises
-+    ``ValueError``, since the conditional distribution is undefined.
++    A ``ValueError`` is raised if the condition evaluates to false or if
++    the probability used to normalize a finite conditional space is zero.
 +
      Examples
      ========
  
-@@ -726,6 +734,7 @@ def given(expr, condition=None, **kwargs):
+@@ -726,6 +735,7 @@ def given(expr, condition=None, **kwargs):
          2*\/ pi
      """
  
@@ -86,42 +81,36 @@ index d5b7820be9..ac02f18f8c 100644
      if not is_random(condition) or pspace_independent(expr, condition):
          return expr
  
-@@ -805,6 +814,8 @@ def expectation(expr, condition=None, numsamples=None, evaluate=True, **kwargs):
+@@ -782,7 +792,8 @@ def expectation(expr, condition=None, numsamples=None, evaluate=True, **kwargs):
+     expr : Expr containing RandomSymbols
+         The expression of which you want to compute the expectation value
+     given : Expr containing RandomSymbols
+-        A conditional expression. E(X, X>0) is expectation of X given X > 0
++        A conditional expression. ``E(X, X > 0)`` is the expectation of X
++        given X > 0. A false condition raises a ``ValueError`` on evaluation.
+     numsamples : int
+         Enables sampling and approximates the expectation with this many samples
+     evalf : Bool (defaults to True)
+@@ -805,6 +816,7 @@ def expectation(expr, condition=None, numsamples=None, evaluate=True, **kwargs):
      """
  
      if not is_random(expr):  # expr isn't random?
-+        if evaluate:
-+            _check_given_condition(condition)
++        _check_given_condition(condition)
          return expr
      kwargs['numsamples'] = numsamples
      from sympy.stats.symbolic_probability import Expectation
-diff --git a/sympy/stats/stochastic_process_types.py b/sympy/stats/stochastic_process_types.py
-index 1e013cde5d..ea4f7de646 100644
---- a/sympy/stats/stochastic_process_types.py
-+++ b/sympy/stats/stochastic_process_types.py
-@@ -44,7 +44,7 @@
- from sympy.stats.rv import (RandomIndexedSymbol, random_symbols, RandomSymbol,
-                             _symbol_converter, _value_check, pspace, given,
-                            dependent, is_random, sample_iter, Distribution,
--                           Density)
-+                           Density, _check_given_condition)
- from sympy.stats.stochastic_process import StochasticPSpace
- from sympy.stats.symbolic_probability import Probability, Expectation
- from sympy.stats.frv_types import Bernoulli, BernoulliDistribution, FiniteRV
-@@ -1879,11 +1879,12 @@ def _probability(self, condition, given_condition=None, evaluate=True, **kwargs)
-             else:
-                 return self._probability(new_condition)
- 
-+        _check_given_condition(new_givencondition)
-         if new_givencondition is not None and \
-                 not isinstance(new_givencondition, (Relational, Boolean)):
-             raise ValueError("%s is not a relational or combination of relationals"
-                     % (new_givencondition))
--        if new_givencondition == False or new_condition == False:
-+        if new_condition == False:
-             return S.Zero
-         if new_condition == True:
-             return S.One
+@@ -824,8 +836,9 @@ def probability(condition, given_condition=None, numsamples=None,
+     condition : Combination of Relationals containing RandomSymbols
+         The condition of which you want to compute the probability
+     given_condition : Combination of Relationals containing RandomSymbols
+-        A conditional expression. P(X > 1, X > 0) is expectation of X > 1
+-        given X > 0
++        A conditional expression. ``P(X > 1, X > 0)`` is the probability of
++        X > 1 given X > 0. A false conditioning event raises a ``ValueError``
++        on evaluation.
+     numsamples : int
+         Enables sampling and approximates the probability with this many samples
+     evaluate : Bool (defaults to True)
 diff --git a/sympy/stats/symbolic_probability.py b/sympy/stats/symbolic_probability.py
 index 2ab72590ed..ec4a925612 100644
 --- a/sympy/stats/symbolic_probability.py
@@ -160,36 +149,8 @@ index 2ab72590ed..ec4a925612 100644
          expr = self.args[0]
          numsamples = hints.get('numsamples', False)
          evaluate = hints.get('evaluate', True)
-diff --git a/sympy/stats/tests/test_discrete_rv.py b/sympy/stats/tests/test_discrete_rv.py
-index f711d33a72..92b9e9d36f 100644
---- a/sympy/stats/tests/test_discrete_rv.py
-+++ b/sympy/stats/tests/test_discrete_rv.py
-@@ -18,7 +18,7 @@
- from sympy.functions.elementary.exponential import exp
- from sympy.logic.boolalg import Or
- from sympy.sets.fancysets import Range
--from sympy.stats import (P, E, variance, density, characteristic_function,
-+from sympy.stats import (P, E, variance, density, given, characteristic_function,
-                          where, moment_generating_function, skewness, cdf,
-                          kurtosis, coskewness)
- from sympy.stats.drv_types import (PoissonDistribution, GeometricDistribution,
-@@ -324,6 +324,14 @@ def test_conditional():
-     assert P(X > 2, Eq(X, 3)) == 1
- 
- 
-+def test_zero_probability_condition():
-+    X = Poisson('X', 2)
-+    raises(ValueError, lambda: given(X, X < 0))
-+    raises(ValueError, lambda: P(X > 0, X < 0))
-+    assert P(X < 0) == 0
-+    assert P(X > 0, X < 1) == 0
-+
-+
- def test_product_spaces():
-     X1 = Geometric('X1', S.Half)
-     X2 = Geometric('X2', Rational(1, 3))
 diff --git a/sympy/stats/tests/test_finite_rv.py b/sympy/stats/tests/test_finite_rv.py
-index 6d5fc26654..e00fb7e26f 100644
+index 6d5fc26654..160d74a304 100644
 --- a/sympy/stats/tests/test_finite_rv.py
 +++ b/sympy/stats/tests/test_finite_rv.py
 @@ -21,7 +21,7 @@
@@ -201,7 +162,7 @@ index 6d5fc26654..e00fb7e26f 100644
                           correlation, moment, cmoment, smoment, characteristic_function,
                           moment_generating_function, quantile,  kurtosis, median, coskewness)
  from sympy.stats.frv_types import DieDistribution, BinomialDistribution, \
-@@ -164,6 +164,21 @@ def test_given():
+@@ -164,6 +164,23 @@ def test_given():
      assert where(X > 2, X > 5).as_boolean() == Eq(X.symbol, 6)
  
  
@@ -213,7 +174,9 @@ index 6d5fc26654..e00fb7e26f 100644
 +    raises(ValueError, lambda: variance(X, X > 6))
 +    raises(ValueError, lambda: given(X, X + Y > 12))
 +    assert P(X > 6, X > 5) == 0
++    assert E(X, X > 5) == 6
 +
++    # A listed outcome can also have zero weight.
 +    B = Bernoulli('B', 0)
 +    raises(ValueError, lambda: given(B, B > 0))
 +    C = Bernoulli('C', Symbol('p'))
@@ -224,33 +187,10 @@ index 6d5fc26654..e00fb7e26f 100644
      X, Y = Die('x', 6), Die('y', 6)
      x, y = X.symbol, Y.symbol
 diff --git a/sympy/stats/tests/test_rv.py b/sympy/stats/tests/test_rv.py
-index 67c5362c54..fac42cc1ac 100644
+index 67c5362c54..475b65d991 100644
 --- a/sympy/stats/tests/test_rv.py
 +++ b/sympy/stats/tests/test_rv.py
-@@ -254,6 +254,22 @@ def test_given():
-     assert X == A == B
- 
- 
-+def test_false_condition():
-+    X = Normal('X', 3, 1)
-+    raises(ValueError, lambda: given(X, False))
-+    raises(ValueError, lambda: E(X, X > oo))
-+    raises(ValueError, lambda: E(5, False))
-+    raises(ValueError, lambda: P(X > 0, X > oo))
-+    raises(ValueError, lambda: P(X > oo, X > oo))
-+    prob = P(X > 0, False, evaluate=False)
-+    mean = E(X, False, evaluate=False)
-+    raises(ValueError, prob.doit)
-+    raises(ValueError, mean.doit)
-+    assert P(X > oo, X > 0) == 0
-+    assert E(X, True) == 3
-+    assert E(X, Eq(X, 2)) == 2
-+
-+
- def test_factorial_moment():
-     X = Poisson('X', 2)
-     Y = Binomial('Y', 2, S.Half)
-@@ -359,10 +375,10 @@ def test_issue_10052():
+@@ -359,13 +359,27 @@ def test_issue_10052():
      X = Exponential('X', 3)
      assert P(X < oo) == 1
      assert P(X > oo) == 0
@@ -264,11 +204,28 @@ index 67c5362c54..fac42cc1ac 100644
      raises(ValueError, lambda: P(1))
      raises(ValueError, lambda: P(X < 1, 2))
  
++
++def test_false_given_condition():
++    X = Normal('X', 3, 1)
++    raises(ValueError, lambda: given(X, False))
++    raises(ValueError, lambda: E(X, X > oo))
++    raises(ValueError, lambda: E(1, False))
++    raises(ValueError, lambda: E(X, S.false, evaluate=False).doit())
++    raises(ValueError, lambda: P(X > 0, X > oo))
++    raises(ValueError, lambda: P(S.false, S.false))
++    assert P(X > oo) == 0
++    assert P(X > oo, X > 0) == 0
++    assert E(X, S.true) == 3
++
++
+ def test_issue_11934():
+     density = {0: .5, 1: .5}
+     X = FiniteRV('X', density)
 diff --git a/sympy/stats/tests/test_stochastic_process.py b/sympy/stats/tests/test_stochastic_process.py
-index b9544874a0..73e1e36678 100644
+index b9544874a0..2c89142ac9 100644
 --- a/sympy/stats/tests/test_stochastic_process.py
 +++ b/sympy/stats/tests/test_stochastic_process.py
-@@ -515,10 +515,11 @@ def test_BernoulliProcess():
+@@ -515,10 +515,10 @@ def test_BernoulliProcess():
      assert P(B[12] * B[5] > 0, B[4] < 1).round(2) == Float(0.36, 2)
      assert P(Eq(B[2], 1), B[2] > 0) == 1.0
      assert P(Eq(B[5], 3)) == 0
@@ -278,7 +235,6 @@ index b9544874a0..73e1e36678 100644
      assert P(B[2] < 0, Eq(B[2], 1)) == 0
 -    assert P(B[2] > 0, B[2]==7) == 0
 +    raises(ValueError, lambda: P(B[2] > 0, B[2] == 7))
-+    raises(ValueError, lambda: B.probability(B[2] > 0, S.false))
      assert P(B[5] > 0, B[5]) == BernoulliDistribution(0.6, 0, 1)
      raises(ValueError, lambda: P(3))
      raises(ValueError, lambda: P(B[3] > 0, 3))

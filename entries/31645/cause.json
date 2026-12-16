@@ -3,7 +3,8 @@
   "same_cause_as": [
     {
       "issue": 13324,
-      "part": "Only E(v, where(v > 1/2)), where given discards the supplied nonrandom condition and E returns the unconditional mean"
+      "kind": "same-cause",
+      "part": "The second example, E(v, where(v > 1/2)), returns the unconditional mean"
     }
   ]
 }

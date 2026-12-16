@@ -1,32 +1,36 @@
-Reject false conditioning events in stats queries
+stats: Reject false conditioning events in given, P and E
 
-Distinguish a false condition from a false target and from an absent
-condition. Raise ValueError at evaluation time, including for direct
-given calls and Bernoulli process queries. This change does not detect
-zero mass in inequalities that remain symbolic.
+Raise ValueError when the conditioning event is already False, before
+dispatching or returning an unconditional result. A false event in the
+first argument of P still has probability zero under a valid condition.
+Update the exponential and Bernoulli process tests that expected zero
+when the second argument was false.
+
+This does not detect events whose impossibility depends on the support
+of a distribution, such as a die roll greater than six.
 
 diff --git a/sympy/stats/rv.py b/sympy/stats/rv.py
-index d5b7820be9..ac02f18f8c 100644
+index d5b7820be9..00e99d44f1 100644
 --- a/sympy/stats/rv.py
 +++ b/sympy/stats/rv.py
-@@ -687,6 +687,11 @@ def rs_swap(a, b):
+@@ -687,6 +687,12 @@ def rs_swap(a, b):
      return d
  
  
 +def _check_given_condition(condition):
++    """Reject an impossible condition before treating it as non-random."""
 +    if condition is False or condition is S.false:
-+        raise ValueError("Cannot condition on an event of probability zero.")
++        raise ValueError("Cannot condition on an event of probability zero")
 +
 +
  def given(expr, condition=None, **kwargs):
      r""" Conditional Random Expression.
  
-@@ -697,6 +702,9 @@ def given(expr, condition=None, **kwargs):
+@@ -697,6 +703,8 @@ def given(expr, condition=None, **kwargs):
      probability space from the condition and returns the same expression on that
      conditional probability space.
  
-+    Conditioning on a relation that evaluates to ``False`` raises
-+    ``ValueError``, since the conditional distribution is undefined.
++    A condition that evaluates to false raises a ``ValueError``.
 +
      Examples
      ========
@@ -39,42 +43,36 @@ index d5b7820be9..ac02f18f8c 100644
      if not is_random(condition) or pspace_independent(expr, condition):
          return expr
  
-@@ -805,6 +814,8 @@ def expectation(expr, condition=None, numsamples=None, evaluate=True, **kwargs):
+@@ -782,7 +791,8 @@ def expectation(expr, condition=None, numsamples=None, evaluate=True, **kwargs):
+     expr : Expr containing RandomSymbols
+         The expression of which you want to compute the expectation value
+     given : Expr containing RandomSymbols
+-        A conditional expression. E(X, X>0) is expectation of X given X > 0
++        A conditional expression. ``E(X, X > 0)`` is the expectation of X
++        given X > 0. A false condition raises a ``ValueError`` on evaluation.
+     numsamples : int
+         Enables sampling and approximates the expectation with this many samples
+     evalf : Bool (defaults to True)
+@@ -805,6 +815,7 @@ def expectation(expr, condition=None, numsamples=None, evaluate=True, **kwargs):
      """
  
      if not is_random(expr):  # expr isn't random?
-+        if evaluate:
-+            _check_given_condition(condition)
++        _check_given_condition(condition)
          return expr
      kwargs['numsamples'] = numsamples
      from sympy.stats.symbolic_probability import Expectation
-diff --git a/sympy/stats/stochastic_process_types.py b/sympy/stats/stochastic_process_types.py
-index 1e013cde5d..ea4f7de646 100644
---- a/sympy/stats/stochastic_process_types.py
-+++ b/sympy/stats/stochastic_process_types.py
-@@ -44,7 +44,7 @@
- from sympy.stats.rv import (RandomIndexedSymbol, random_symbols, RandomSymbol,
-                             _symbol_converter, _value_check, pspace, given,
-                            dependent, is_random, sample_iter, Distribution,
--                           Density)
-+                           Density, _check_given_condition)
- from sympy.stats.stochastic_process import StochasticPSpace
- from sympy.stats.symbolic_probability import Probability, Expectation
- from sympy.stats.frv_types import Bernoulli, BernoulliDistribution, FiniteRV
-@@ -1879,11 +1879,12 @@ def _probability(self, condition, given_condition=None, evaluate=True, **kwargs)
-             else:
-                 return self._probability(new_condition)
- 
-+        _check_given_condition(new_givencondition)
-         if new_givencondition is not None and \
-                 not isinstance(new_givencondition, (Relational, Boolean)):
-             raise ValueError("%s is not a relational or combination of relationals"
-                     % (new_givencondition))
--        if new_givencondition == False or new_condition == False:
-+        if new_condition == False:
-             return S.Zero
-         if new_condition == True:
-             return S.One
+@@ -824,8 +835,9 @@ def probability(condition, given_condition=None, numsamples=None,
+     condition : Combination of Relationals containing RandomSymbols
+         The condition of which you want to compute the probability
+     given_condition : Combination of Relationals containing RandomSymbols
+-        A conditional expression. P(X > 1, X > 0) is expectation of X > 1
+-        given X > 0
++        A conditional expression. ``P(X > 1, X > 0)`` is the probability of
++        X > 1 given X > 0. A false conditioning event raises a ``ValueError``
++        on evaluation.
+     numsamples : int
+         Enables sampling and approximates the probability with this many samples
+     evaluate : Bool (defaults to True)
 diff --git a/sympy/stats/symbolic_probability.py b/sympy/stats/symbolic_probability.py
 index 2ab72590ed..ec4a925612 100644
 --- a/sympy/stats/symbolic_probability.py
@@ -114,33 +112,10 @@ index 2ab72590ed..ec4a925612 100644
          numsamples = hints.get('numsamples', False)
          evaluate = hints.get('evaluate', True)
 diff --git a/sympy/stats/tests/test_rv.py b/sympy/stats/tests/test_rv.py
-index 67c5362c54..fac42cc1ac 100644
+index 67c5362c54..475b65d991 100644
 --- a/sympy/stats/tests/test_rv.py
 +++ b/sympy/stats/tests/test_rv.py
-@@ -254,6 +254,22 @@ def test_given():
-     assert X == A == B
- 
- 
-+def test_false_condition():
-+    X = Normal('X', 3, 1)
-+    raises(ValueError, lambda: given(X, False))
-+    raises(ValueError, lambda: E(X, X > oo))
-+    raises(ValueError, lambda: E(5, False))
-+    raises(ValueError, lambda: P(X > 0, X > oo))
-+    raises(ValueError, lambda: P(X > oo, X > oo))
-+    prob = P(X > 0, False, evaluate=False)
-+    mean = E(X, False, evaluate=False)
-+    raises(ValueError, prob.doit)
-+    raises(ValueError, mean.doit)
-+    assert P(X > oo, X > 0) == 0
-+    assert E(X, True) == 3
-+    assert E(X, Eq(X, 2)) == 2
-+
-+
- def test_factorial_moment():
-     X = Poisson('X', 2)
-     Y = Binomial('Y', 2, S.Half)
-@@ -359,10 +375,10 @@ def test_issue_10052():
+@@ -359,13 +359,27 @@ def test_issue_10052():
      X = Exponential('X', 3)
      assert P(X < oo) == 1
      assert P(X > oo) == 0
@@ -154,14 +129,33 @@ index 67c5362c54..fac42cc1ac 100644
      raises(ValueError, lambda: P(1))
      raises(ValueError, lambda: P(X < 1, 2))
  
++
++def test_false_given_condition():
++    X = Normal('X', 3, 1)
++    raises(ValueError, lambda: given(X, False))
++    raises(ValueError, lambda: E(X, X > oo))
++    raises(ValueError, lambda: E(1, False))
++    raises(ValueError, lambda: E(X, S.false, evaluate=False).doit())
++    raises(ValueError, lambda: P(X > 0, X > oo))
++    raises(ValueError, lambda: P(S.false, S.false))
++    assert P(X > oo) == 0
++    assert P(X > oo, X > 0) == 0
++    assert E(X, S.true) == 3
++
++
+ def test_issue_11934():
+     density = {0: .5, 1: .5}
+     X = FiniteRV('X', density)
 diff --git a/sympy/stats/tests/test_stochastic_process.py b/sympy/stats/tests/test_stochastic_process.py
+index b9544874a0..af7916c5fa 100644
 --- a/sympy/stats/tests/test_stochastic_process.py
 +++ b/sympy/stats/tests/test_stochastic_process.py
-@@ -519,5 +519,6 @@
+@@ -518,7 +518,7 @@ def test_BernoulliProcess():
+     assert P(Eq(B[1], 1), B[1] < 0) == 0
      assert P(B[2] > 0, Eq(B[2], 1)) == 1
      assert P(B[2] < 0, Eq(B[2], 1)) == 0
 -    assert P(B[2] > 0, B[2]==7) == 0
 +    raises(ValueError, lambda: P(B[2] > 0, B[2] == 7))
-+    raises(ValueError, lambda: B.probability(B[2] > 0, S.false))
      assert P(B[5] > 0, B[5]) == BernoulliDistribution(0.6, 0, 1)
      raises(ValueError, lambda: P(3))
+     raises(ValueError, lambda: P(B[3] > 0, 3))
