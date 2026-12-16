@@ -101,6 +101,16 @@ when at least one is BUG; anything else means the script is broken. A name
 has 1 to 60 characters, no `]`, `/` or newline, and is unique in the script.
 There is at least one check.
 
+Two conventions for names let the site group and tag checks. A check that
+belongs to one example or claim of the issue may begin with it, followed by
+a colon, as in `example 4: pole inside erf`; every check of that example
+uses the same words before the colon, and the site groups checks by them.
+A control, a check that the author expects to pass and that shows where the
+problem stops, begins with the word `control` and a comma, after the example
+if there is one: `control, integral split at the pole` or `example 4:
+control, split at the pole`. A colon is used only after an example, since
+the part of a name before its first colon is read as the example.
+
 Elsewhere a check is named `<issue>/<name>`, such as `31760/Gaussian`, and a
 fix `<issue>/<file>`, such as `31760/combined.diff`.
 
