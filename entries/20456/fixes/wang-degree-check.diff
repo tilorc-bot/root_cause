@@ -1,0 +1,94 @@
+Reject impossible Wang lifts before multiplying the trial factors
+
+Each correction extends the Taylor expansion of the factors while
+preserving the leading coefficients. If their degrees in any variable
+already sum to more than the degree of the input, the split cannot
+lift. Raise ExtraneousFactors so Wang can retry with a new point.
+
+This avoids the large intermediate products in #20456. It leaves point
+selection unchanged and cannot prevent expensive lifts that stay within
+the degree bounds.
+
+diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py
+index d2d852a869..7c4fedf39b 100644
+--- a/sympy/polys/factortools.py
++++ b/sympy/polys/factortools.py
+@@ -960,7 +960,8 @@ def dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K):
+         s = dmp_eval_in(S[0], a, n - i, u - i, K)
+         S.insert(0, dmp_ground_trunc(s, p, v - i, K))
+ 
+-    d = max(dmp_degree_list(f, u)[1:])
++    degrees = dmp_degree_list(f, u)
++    d = max(degrees[1:])
+ 
+     for j, s, a in zip(range(2, n + 2), S, A):
+         G, w = list(H), j - 1
+@@ -993,6 +994,15 @@ def dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K):
+                     h = dmp_add_mul(h, dmp_raise(t, 1, w - 1, K), M, w, K)
+                     H[i] = dmp_ground_trunc(h, p, w, K)
+ 
++                # The leading coefficients are fixed. The others are Taylor
++                # polynomials in x_w - a, so further lifting cannot lower
++                # their degrees in any variable. Since degrees add, we can
++                # reject an impossible split before expanding the product.
++                factor_degrees = [dmp_degree_list(h, w) for h in H]
++                for bound, *degs in zip(degrees, *factor_degrees):
++                    if sum(degs) > bound:
++                        raise ExtraneousFactors
++
+                 h = dmp_sub(s, dmp_expand(H, w, K), w, K)
+                 c = dmp_ground_trunc(h, p, w, K)
+ 
+diff --git a/sympy/polys/tests/test_factortools.py b/sympy/polys/tests/test_factortools.py
+index 2d1d983360..40c7e4e829 100644
+--- a/sympy/polys/tests/test_factortools.py
++++ b/sympy/polys/tests/test_factortools.py
+@@ -5,7 +5,7 @@
+ from sympy.polys.domains import FF, ZZ, QQ, ZZ_I, QQ_I, RR, EX
+ 
+ from sympy.polys import polyconfig as config
+-from sympy.polys.polyerrors import DomainError
++from sympy.polys.polyerrors import DomainError, ExtraneousFactors
+ from sympy.polys.polyclasses import ANP
+ from sympy.polys.specialpolys import f_polys, w_polys
+ 
+@@ -324,6 +324,39 @@ def test_dmp_zz_wang_fail():
+     assert R.dmp_zz_diophantine(H_3, c_3, [ZZ(-14)], 5, p) == [0, 0, -1]
+ 
+ 
++def test_issue_20456():
++    from unittest.mock import patch
++    from sympy.polys import factortools
++    from sympy.polys.densebasic import dmp_degree_in
++
++    R, x, y, z = ring("x,y,z", ZZ)
++    _, X = ring("x", ZZ)
++    H = [X - 1, X + 1]
++    LC = [R[1:].one]*2
++    A = [ZZ.zero]*2
++    p = ZZ(101)
++
++    # At y = z = 0 both polynomials split as (x - 1)*(x + 1).
++    # The first lift exceeds the degree in y when restoring y itself,
++    # the second only when restoring z. Neither product should be formed.
++    expand = factortools.dmp_expand
++
++    def checked_expand(factors, u, K):
++        product = expand(factors, u, K)
++        assert dmp_degree_in(product, 1, u) <= f.degree(y)
++        return product
++
++    with patch.object(factortools, 'dmp_expand', checked_expand):
++        for f in (x**2 - 1 - y - z, x**2 - (1 + y)**2 - z - z**2):
++            with raises(ExtraneousFactors):
++                R.dmp_zz_wang_hensel_lifting(f, H, LC, A, p)
++
++    # A genuine split can attain the degree bound in both variables.
++    factors = [x - 1 - y + z, x + 1 + y + z]
++    f = R.dmp_expand(factors)
++    assert R.dmp_zz_wang_hensel_lifting(f, H, LC, A, p) == factors
++
++
+ def test_issue_6355():
+     # This tests a bug in the Wang algorithm that occurred only with a very
+     # specific set of random numbers.
