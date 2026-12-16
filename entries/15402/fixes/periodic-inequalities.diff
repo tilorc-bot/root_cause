@@ -1,0 +1,367 @@
+Respect the requested domain for periodic inequalities in solveset and Piecewise
+
+Pass finite bounds to the sign analysis before looking for roots. Keep
+the one-period convention for solve_univariate_inequality and inequality
+reduction on the real line. When a complete answer is needed, preserve
+an unresolved periodic condition instead of dropping other periods.
+
+Use the resulting intervals directly in disjunctive normal form during
+integration. This avoids expanding a union of intervals to CNF and back.
+The change does not construct infinite unions or general periodic
+antiderivatives. Symbolic bounds can still leave an integral unevaluated.
+
+diff --git a/sympy/calculus/tests/test_singularities.py b/sympy/calculus/tests/test_singularities.py
+index bfdee467f5..0a0d731318 100644
+--- a/sympy/calculus/tests/test_singularities.py
++++ b/sympy/calculus/tests/test_singularities.py
+@@ -17,7 +17,7 @@
+     is_monotonic
+ )
+ from sympy.sets import Interval, FiniteSet, Union, ImageSet
+-from sympy.testing.pytest import raises, XFAIL
++from sympy.testing.pytest import raises
+ from sympy.abc import x, y
+ 
+ 
+@@ -150,6 +150,6 @@ def test_monotonicity_with_interior_singularities():
+     assert not is_decreasing(1/x, Interval(-1, 1), x)
+     assert not is_increasing(1/x, Interval(-1, 1), x)
+ 
+-@XFAIL
++
+ def test_singularities_periodic_exponent():
+     assert singularities(sin(x)**(sin(x) - S.Half), x, S.Reals).contains(2*pi) is S.true
+diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+index 1e270d0972..ad74548d79 100644
+--- a/sympy/functions/elementary/piecewise.py
++++ b/sympy/functions/elementary/piecewise.py
+@@ -11,7 +11,7 @@
+ from sympy.core.sorting import ordered
+ from sympy.functions.elementary.miscellaneous import Max, Min
+ from sympy.logic.boolalg import (And, Boolean, distribute_and_over_or, Not,
+-    true, false, Or, ITE, simplify_logic, to_cnf, distribute_or_over_and)
++    true, false, Or, ITE, simplify_logic, to_dnf)
+ from sympy.utilities.iterables import uniq, sift, common_prefix
+ from sympy.utilities.misc import filldedent, func_name
+ 
+@@ -592,7 +592,9 @@ def handler(ipw):
+ 
+         # handle a Piecewise with lo <= hi and no x-independent relationals
+         # -----------------------------------------------------------------
+-        ok, abei = self._intervals(x)
++        from sympy.sets.sets import Interval
++        domain = Interval(lo, hi) if lo.is_comparable and hi.is_comparable else S.Reals
++        ok, abei = self._intervals(x, domain=domain)
+         if not ok:
+             from sympy.integrals.integrals import Integral
+             # not being able to do the interval of f(x) can
+@@ -634,7 +636,7 @@ def handler(ipw):
+                 upto = b
+         return sum
+ 
+-    def _intervals(self, sym, err_on_Eq=False):
++    def _intervals(self, sym, err_on_Eq=False, *, domain=None):
+         r"""Return a bool and a message (when bool is False), else a
+         list of unique tuples, (a, b, e, i), where a and b
+         are the lower and upper bounds in which the expression e of
+@@ -647,6 +649,10 @@ def _intervals(self, sym, err_on_Eq=False):
+         routine should have removed such relationals before calling
+         this routine.
+ 
++        When a domain is given, the ranges only need to describe the
++        conditions within that domain. This allows a finite list of
++        intervals for periodic conditions on bounded intervals.
++
+         The evaluated conditions will be returned as ranges.
+         Discontinuous ranges will be returned separately with
+         identical expressions. The first condition that evaluates to
+@@ -655,6 +661,8 @@ def _intervals(self, sym, err_on_Eq=False):
+         from sympy.solvers.inequalities import _solve_inequality
+ 
+         assert isinstance(self, Piecewise)
++        if domain is None:
++            domain = S.Reals
+ 
+         def nonsymfail(cond):
+             return False, filldedent('''
+@@ -665,10 +673,12 @@ def _solve_relational(r):
+             if sym not in r.free_symbols:
+                 return nonsymfail(r)
+             try:
+-                rv = _solve_inequality(r, sym)
++                rv = _solve_inequality(r, sym, domain=domain)
+             except NotImplementedError:
+                 return False, 'Unable to solve relational %s for %s.' % (r, sym)
+             if isinstance(rv, Relational):
++                if rv.rhs == sym:
++                    rv = rv.reversed
+                 free = rv.args[1].free_symbols
+                 if rv.args[0] != sym or sym in free:
+                     return False, 'Unable to solve relational %s for %s.' % (r, sym)
+@@ -719,9 +729,9 @@ def _solve_relational(r):
+                     return False, 'encountered Eq condition: %s' % cond
+                 continue  # zero width interval
+ 
+-            cond = to_cnf(cond)
+-            if isinstance(cond, And):
+-                cond = distribute_or_over_and(cond)
++            # A union of intervals is already in disjunctive normal form.
++            # Converting it to CNF and back can be exponential.
++            cond = to_dnf(cond)
+ 
+             if isinstance(cond, Or):
+                 expr_cond.extend(
+diff --git a/sympy/functions/elementary/tests/test_piecewise.py b/sympy/functions/elementary/tests/test_piecewise.py
+index 9fb6264cb2..d4570629f7 100644
+--- a/sympy/functions/elementary/tests/test_piecewise.py
++++ b/sympy/functions/elementary/tests/test_piecewise.py
+@@ -1194,9 +1194,11 @@ def test__intervals():
+         (1, True))._intervals(x) == (True, [(-oo, oo, 1, 1)])
+     assert Piecewise((1, Ne(x, I)), (0, True))._intervals(x) == (True,
+         [(-oo, oo, 1, 0)])
+-    assert Piecewise((-cos(x), sin(x) >= 0), (cos(x), True)
+-        )._intervals(x) == (True,
+-        [(0, pi, -cos(x), 0), (-oo, oo, cos(x), 1)])
++    # Infinitely many intervals are required on the real line.
++    periodic = Piecewise((-cos(x), sin(x) >= 0), (cos(x), True))
++    assert not periodic._intervals(x)[0]
++    assert periodic._intervals(x, domain=Interval(0, 3*pi)) == (True, [
++        (0, pi, -cos(x), 0), (2*pi, 3*pi, -cos(x), 0), (-oo, oo, cos(x), 1)])
+     # the following tests that duplicates are removed and that non-Eq
+     # generated zero-width intervals are removed
+     assert Piecewise((1, Abs(x**(-2)) > 1), (0, True)
+@@ -1353,6 +1355,20 @@ def test_issue_14052():
+     assert integrate(abs(sin(x)), (x, 0, 2*pi)) == 4
+ 
+ 
++def test_periodic_piecewise_intervals():
++    # Issues 15402, 23223 and 28400
++    primitive = Piecewise((-cos(x), sin(x) >= 0), (cos(x), True))
++    assert primitive._eval_interval(x, 0, 7*pi) == 14
++    assert primitive._eval_interval(x, 3*pi, 2*pi) == -2
++    assert Integral(abs(sin(x)), (x, 0, 7*pi)).doit() == 14
++    assert integrate(abs(sin(x)), (x, 0, 7*pi/3)) == Rational(9, 2)
++    assert integrate(abs(cos(x)), (x, -pi/2, pi/2)) == 2
++    assert integrate(abs(cos(x)), (x, -pi/2, 0)) == 1
++    assert integrate(abs(sin(2*x)), (x, 0, 2*pi)) == 4
++    indicator = Piecewise((1, (sin(x) >= 0) & (x > pi/2)), (0, True))
++    assert integrate(indicator, (x, 0, 4*pi)) == 3*pi/2
++
++
+ def test_issue_14240():
+     assert piecewise_fold(
+         Piecewise((1, a), (2, b), (4, True)) +
+diff --git a/sympy/solvers/inequalities.py b/sympy/solvers/inequalities.py
+index 490b17ee0c..e51d043ab5 100644
+--- a/sympy/solvers/inequalities.py
++++ b/sympy/solvers/inequalities.py
+@@ -8,6 +8,7 @@
+ from sympy.core.exprtools import factor_terms
+ from sympy.core.relational import Relational, Eq, Ne
+ from sympy.core.symbol import Symbol, Dummy
++from sympy.sets.conditionset import ConditionSet
+ from sympy.sets.sets import Interval, FiniteSet, Union, Intersection
+ from sympy.core.singleton import S
+ from sympy.core.function import expand_mul
+@@ -480,8 +481,9 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+     relation.
+ 
+     Currently, we cannot solve all the inequalities due to limitations in
+-    :func:`sympy.solvers.solveset.solvify`. Also, the solution returned for trigonometric inequalities
+-    are restricted in its periodic interval.
++    :func:`sympy.solvers.solveset.solvify`. For trigonometric inequalities
++    over the reals, solutions may be restricted to one period. Specify
++    a bounded interval to solve over that whole interval.
+ 
+     See Also
+     ========
+@@ -491,7 +493,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+     Examples
+     ========
+ 
+-    >>> from sympy import solve_univariate_inequality, Symbol, sin, Interval, S
++    >>> from sympy import solve_univariate_inequality, Symbol, sin, Interval, S, pi
+     >>> x = Symbol('x')
+ 
+     >>> solve_univariate_inequality(x**2 >= 4, x)
+@@ -506,32 +508,41 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+ 
+     >>> solve_univariate_inequality(sin(x) > 0, x, relational=False)
+     Interval.open(0, pi)
++    >>> solve_univariate_inequality(sin(x) > 0, x, False, Interval(2*pi, 3*pi))
++    Interval.open(2*pi, 3*pi)
+ 
++    """
++    rv = _solve_univariate_inequality(
++        expr, gen, domain, continuous, allow_one_period=True)
++    return rv.as_relational(gen) if relational else rv
++
++
++def _solve_univariate_inequality(expr, gen, requested, continuous=False, *,
++                                 allow_one_period=False):
++    """Solve on the requested set, keeping periodic conditions unevaluated
++    if the intervals cannot be enumerated. Only callers that accept a
++    solution in one period should set ``allow_one_period``.
+     """
+     from sympy.solvers.solvers import denoms
+ 
+-    if domain.is_subset(S.Reals) is False:
++    if requested.is_subset(S.Reals) is False:
+         raise NotImplementedError(filldedent('''
+         Inequalities in the complex domain are
+         not supported. Try the real domain by
+         setting domain=S.Reals'''))
+-    elif domain is not S.Reals:
+-        rv = solve_univariate_inequality(
+-        expr, gen, relational=False, continuous=continuous).intersection(domain)
+-        if relational:
+-            rv = rv.as_relational(gen)
+-        return rv
+-    else:
+-        pass  # continue with attempt to solve in Real domain
++
++    # Usually solve over the reals and intersect with the requested set
++    # afterwards. For periodic inequalities the bounds are needed earlier,
++    # when finding the zeros and discontinuities.
++    domain = S.Reals
+ 
+     # This keeps the function independent of the assumptions about `gen`.
+     # `solveset` makes sure this function is called only when the domain is
+     # real.
+     _gen = gen
+-    _domain = domain
++    _expr = expr
+     if gen.is_extended_real is False:
+-        rv = S.EmptySet
+-        return rv if not relational else rv.as_relational(_gen)
++        return S.EmptySet
+     if gen.is_extended_real is None or not isinstance(gen, Symbol):  # e.g. gen could be RandomSymbol
+         gen = Dummy('gen', extended_real=True)
+         try:
+@@ -576,12 +587,19 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+                 elif not expr.func(frange.sup, 0):
+                     rv = S.EmptySet
+ 
+-            inf, sup = domain.inf, domain.sup
+-            if sup - inf is S.Infinity:
+-                domain = Interval(0, period, False, True).intersect(_domain)
+-                _domain = domain
++            if rv is None:
++                if allow_one_period and requested is S.Reals:
++                    domain = Interval.Ropen(0, period)
++                elif (isinstance(requested, Interval) and
++                      all(b.is_finite and b.is_comparable
++                          for b in (requested.start, requested.end))):
++                    domain = requested
++                else:
++                    # A single period cannot describe the full truth set.
++                    return ConditionSet(_gen, _expr, requested)
+ 
+         if rv is None:
++            _domain = domain
+             n, d = e.as_numer_denom()
+             try:
+                 if gen not in n.free_symbols and len(e.free_symbols) > 1:
+@@ -743,7 +761,7 @@ def valid(x):
+                 rv = Intersection(
+                     (Union(*sol_sets)), make_real, _domain).subs(gen, _gen)
+ 
+-    return rv if not relational else rv.as_relational(_gen)
++    return rv if requested is S.Reals else rv.intersect(requested)
+ 
+ 
+ def _pt(start, end):
+@@ -779,12 +797,17 @@ def _pt(start, end):
+     return pt
+ 
+ 
+-def _solve_inequality(ie, s, linear=False):
++def _solve_inequality(ie, s, linear=False, *, domain=S.Reals, allow_one_period=False):
+     """Return the inequality with s isolated on the left, if possible.
+     If the relationship is non-linear, a solution involving And or Or
+     may be returned. False or True are returned if the relationship
+     is never True or always True, respectively.
+ 
++    A caller interested only in a particular interval can pass it as
++    `domain` to bound the search for periodic solutions. With
++    `allow_one_period=True`, the search on the real line can be restricted
++    to one period, as in `reduce_inequalities`.
++
+     If `linear` is True (default is False) an `s`-dependent expression
+     will be isolated on the left, if possible
+     but it will not be solved for `s` unless the expression is linear
+@@ -898,7 +921,11 @@ def classify(ie, s, i):
+             try:
+                 rv = reduce_rational_inequalities([[(expr, ie.rel_op)]], s)
+             except PolynomialError:
+-                rv = solve_univariate_inequality(ie, s)
++                solution = _solve_univariate_inequality(
++                    ie, s, domain, allow_one_period=allow_one_period)
++                if isinstance(solution, ConditionSet):
++                    return ie
++                rv = solution.as_relational(s)
+             # remove restrictions wrt +/-oo that may have been
+             # applied when using sets to simplify the relationship
+             okoo = classify(ie, s, oo)
+@@ -1005,7 +1032,9 @@ def _reduce_inequalities(inequalities, symbols):
+             if components and all(isinstance(i, Abs) for i in components):
+                 abs_part.setdefault(gen, []).append((expr, rel))
+             else:
+-                other.append(_solve_inequality(inequality, gen))
++                # reduce_inequalities reports periodic solutions in one period.
++                other.append(_solve_inequality(
++                    inequality, gen, allow_one_period=True))
+ 
+     poly_reduced = [reduce_rational_inequalities([exprs], gen) for gen, exprs in poly_part.items()]
+     abs_reduced = [reduce_abs_inequalities(exprs, gen) for gen, exprs in abs_part.items()]
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+index 01ac6836e4..4d16dc9576 100644
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -1326,10 +1326,9 @@ def _solveset(f, symbol, domain, _check=False):
+         result = solver(Add(f.lhs, -f.rhs, evaluate=False), symbol, domain)
+ 
+     elif f.is_Relational:
+-        from .inequalities import solve_univariate_inequality
++        from .inequalities import _solve_univariate_inequality
+         try:
+-            result = solve_univariate_inequality(
+-            f, symbol, domain=domain, relational=False)
++            result = _solve_univariate_inequality(f, symbol, domain)
+         except NotImplementedError:
+             result = ConditionSet(symbol, f, domain)
+         return result
+diff --git a/sympy/solvers/tests/test_inequalities.py b/sympy/solvers/tests/test_inequalities.py
+index 1ab0146bf0..ad9394bafb 100644
+--- a/sympy/solvers/tests/test_inequalities.py
++++ b/sympy/solvers/tests/test_inequalities.py
+@@ -361,6 +361,29 @@ def test_trig_inequalities():
+     assert isolve(cos(x) > S.One, x, relational=False) == S.EmptySet
+ 
+ 
++def test_periodic_inequality_domains():
++    # Issues 15402 and 31286. Outside one period the solution must
++    # still have the same truth value as the original comparison.
++    cond = sin(x) >= 0
++    reduced = _solve_inequality(cond, x)
++    solution = solveset(cond, x, S.Reals)
++    for point in [-3*pi/2, 3*pi/2, 2*pi, 5*pi/2]:
++        assert reduced.subs(x, point) == cond.subs(x, point)
++        assert solution.contains(point) == cond.subs(x, point)
++
++    half_line = solveset(cond, x, Interval(-oo, pi))
++    assert half_line.contains(-3*pi/2) is S.true
++    assert half_line.contains(5*pi/2) is S.false
++    assert solveset(cond, x, Interval(0, 4*pi)) == Union(
++        Interval(0, pi), Interval(2*pi, 3*pi), FiniteSet(4*pi))
++    assert isolve(sin(x) > 0, x, False, Interval(2*pi, 3*pi)) == \
++        Interval.open(2*pi, 3*pi)
++    assert isolve(cos(x) < 0, x, False, Interval(-pi, 0)) == \
++        Interval.Ropen(-pi, -pi/2)
++    assert solveset(cond, x, Interval.open(pi/2, 3*pi)) == Union(
++        Interval.Lopen(pi/2, pi), Interval.Ropen(2*pi, 3*pi))
++
++
+ def test_issue_9954():
+     assert isolve(x**2 >= 0, x, relational=False) == S.Reals
+     assert isolve(x**2 >= 0, x, relational=True) == S.Reals.as_relational(x)

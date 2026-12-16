@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, Integral(abs(sin(x)), (x, 0, 7*pi)).doit() and the reported Piecewise._eval_interval both give 2, while evalf() gives approximately 14. Each of the seven periods of |sin(x)| contributes the integral of sin(x) from 0 to pi, which is cos(0) - cos(pi) = 2, so the total is 14. For sin(x) >= 0, both _solve_inequality and solveset over the reals omit 5*pi/2, where sine is 1, violating the former's requirement to preserve the relation and the latter's completeness guarantee (see #27573)."
+}
