@@ -1,8 +1,8 @@
-Respect failed numerical evaluation of a Meijer G argument
+Respect an unavailable numerical argument in Meijer G evaluation
 
-Propagate the evalf protocol's None before examining polar factors.
-This leaves values at complex infinity unevaluated and does not assign
-a limit to functions with direction-dependent behavior.
+Propagate the evalf fallback when the argument has no numerical
+approximation, including complex infinity. This assigns no limiting
+value there and does not diagnose divergent integrals.
 
 diff --git a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
 --- a/sympy/functions/special/hyper.py
@@ -27,5 +27,5 @@ diff --git a/sympy/functions/special/tests/test_hyper.py b/sympy/functions/speci
 +
 +def test_meijerg_complex_infinity():
 +    g = meijerg([], [], [0], [], S.ComplexInfinity)
-+    assert g.evalf() == g
 +    assert g.is_finite is None
++    assert g.evalf() == g

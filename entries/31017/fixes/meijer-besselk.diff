@@ -1,0 +1,61 @@
+Expand Meijer G with two equal lower poles using Bessel K
+
+Use the Mellin pair Gamma(s+a)**2 and 2*z**a*K0(2*sqrt(z)).
+Include the Euler derivative basis so reductions can apply operators.
+Other repeated-pole patterns still use the existing formulae.
+
+diff --git a/sympy/simplify/hyperexpand.py b/sympy/simplify/hyperexpand.py
+--- a/sympy/simplify/hyperexpand.py
++++ b/sympy/simplify/hyperexpand.py
+@@ -68,7 +68,7 @@
+ from sympy.core.mod import Mod
+ from sympy.core.sorting import default_sort_key
+ from sympy.functions import (exp, sqrt, root, log, lowergamma, cos,
+-        besseli, gamma, uppergamma, expint, erf, sin, besselj, Ei, Ci, Si, Shi,
++        besseli, besselk, gamma, uppergamma, expint, erf, sin, besselj, Ei, Ci, Si, Shi,
+         sinh, cosh, Chi, fresnels, fresnelc, polar_lift, exp_polar, floor, ceiling,
+         rf, factorial, lerchphi, Piecewise, re, elliptic_k, elliptic_e)
+ from sympy.functions.elementary.complexes import polarify, unpolarify
+@@ -393,6 +393,20 @@
+     def add(an, ap, bm, bq, B, C, M, matcher):
+         formulae.append(MeijerFormula(an, ap, bm, bq, z, [a, b, c, rho],
+                                       B, C, M, matcher))
++
++    def detect_besselk(func):
++        u, v = func.bm
++        if u == v:
++            return {a: u}, func
++
++    # The Mellin transform of the first component is Gamma(s + a)**2.
++    # Slater's simple-pole expansion cannot separate the two poles.
++    add([], [], [a, a], [],
++        Matrix([2*z**a*besselk(0, 2*sqrt(z)),
++                2*z**(a + S.Half)*besselk(1, 2*sqrt(z))]),
++        Matrix([[1, 0]]),
++        Matrix([[a, -1], [-z, a]]),
++        detect_besselk)
+ 
+     def detect_uppergamma(func):
+         x = func.an[0]
+diff --git a/sympy/simplify/tests/test_hyperexpand.py b/sympy/simplify/tests/test_hyperexpand.py
+--- a/sympy/simplify/tests/test_hyperexpand.py
++++ b/sympy/simplify/tests/test_hyperexpand.py
+@@ -28,7 +28,7 @@
+ from sympy.functions.elementary.hyperbolic import atanh
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.trigonometric import (asin, cos, sin)
+-from sympy.functions.special.bessel import besseli
++from sympy.functions.special.bessel import besseli, besselk
+ from sympy.functions.special.error_functions import erf
+ from sympy.functions.special.gamma_functions import (gamma, lowergamma)
+ 
+@@ -1078,3 +1078,9 @@
+     assert hyperexpand(h) == Rational(1, 30)
+     h = hyper((-6, -7, -5), (-6, -6), 1)
+     assert hyperexpand(h) == Rational(-1, 6)
++
++
++def test_meijer_equal_poles():
++    for u in (0, 1):
++        g = meijerg([], [], [u, u], [], z)
++        assert hyperexpand(g) == 2*z**u*besselk(0, 2*sqrt(z))

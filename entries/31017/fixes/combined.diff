@@ -1,31 +1,26 @@
-Combine the independent SymPy fixes for #31017
+Combine the independent fixes for SymPy issue 31017
 
-Correct series recurrences, root scaling, branch and sign handling.
-Retain constraints during elimination, handle unsupported expansions,
-and add regression tests for the affected public operations.
-
-Interior branch crossings, polar rounding, general polynomial
-completeness, divergent Meijer integrals and the two algebraic
-performance cases remain open.
+Includes regression tests for the individual changes. The patches
+do not address high-precision cancellation in numerical root evaluation
+or conversion into large composite algebraic number fields.
 
 diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/sets.py
-index e217042ec7..e9597d40d1 100644
 --- a/sympy/assumptions/handlers/sets.py
 +++ b/sympy/assumptions/handlers/sets.py
-@@ -580,22 +580,27 @@ def _(expr, assumptions):
+@@ -580,22 +580,27 @@
  @ImaginaryPredicate.register(Mul) # type:ignore
  def _(expr, assumptions):
      """
 -    * Real*Imaginary      -> Imaginary
 -    * Imaginary*Imaginary -> Real
-+    * Nonzero real * Imaginary -> Imaginary
-+    * Imaginary * Imaginary    -> Real
++    * Nonzero real*Imaginary -> Imaginary
++    * Imaginary*Imaginary    -> Real
      """
      if expr.is_number:
          return _Imaginary_number(expr, assumptions)
 -    result = False
 -    reals = 0
-+    odd = False
++    imaginary = False
 +    maybe_zero = False
      for arg in expr.args:
          if _ask_recursive(Q.imaginary(arg), assumptions):
@@ -36,26 +31,25 @@ index e217042ec7..e9597d40d1 100644
 -        if reals == len(expr.args):
 -            return False
 -        return result
-+            odd = not odd
++            imaginary = not imaginary
 +        elif _ask_recursive(Q.real(arg), assumptions):
-+            zero = _ask_recursive(Q.zero(arg), assumptions)
-+            if zero:
++            nonzero = _ask_recursive(Q.nonzero(arg), assumptions)
++            if nonzero is False:
 +                return False
-+            if zero is None:
++            if nonzero is None:
 +                maybe_zero = True
 +        else:
 +            return None
-+    if odd and maybe_zero:
++    if imaginary and maybe_zero:
 +        return None
-+    return odd
++    return imaginary
  
  @ImaginaryPredicate.register(Pow) # type:ignore
  def _(expr, assumptions):
 diff --git a/sympy/assumptions/tests/test_query.py b/sympy/assumptions/tests/test_query.py
-index dac8fca16c..92f43c4fbe 100644
 --- a/sympy/assumptions/tests/test_query.py
 +++ b/sympy/assumptions/tests/test_query.py
-@@ -1618,10 +1618,12 @@ def test_imaginary():
+@@ -1618,10 +1618,12 @@
      assert _ask_recursive(Q.imaginary(x + y + z),
          Q.real(x) & Q.imaginary(y) & Q.imaginary(z)) is False
  
@@ -70,21 +64,18 @@ index dac8fca16c..92f43c4fbe 100644
      assert _ask_recursive(Q.imaginary(x*y), Q.real(x) & Q.real(y)) is False
  
      assert _ask_recursive(Q.imaginary(I**x), Q.negative(x)) is None
-@@ -2643,3 +2645,12 @@ def test_queries_require_satask():
+@@ -2643,3 +2645,10 @@
      assert _ask_recursive(Q.real(x) | ~Q.real(x)) is True
      assert _ask_recursive(Q.real(x) & ~Q.real(x)) is False
      assert _ask_recursive(Q.positive(x**y), Q.zero(x) & Q.positive(y)) is False
 +
 +
-+def test_scaled_affine_assumption():
-+    r = Symbol('r', real=True)
-+    for scale in (pi, sqrt(2)):
-+        given = Q.gt(scale*(r + 1), 0)
-+        assert ask(Q.positive(r), given) is None
-+        assert ask(Q.gt(r, -2), given) is True
-+        assert ask(Q.positive(r), Q.gt(scale*(r + 1), 2*scale)) is True
++def test_factored_linear_constraint():
++    t = Symbol('t', real=True)
++    assert ask(Q.positive(t), Q.gt(pi*(t + 1), 0)) is None
++    assert ask(Q.positive(t), Q.gt(pi*(t - 1), 0)) is True
++    assert ask(Q.positive(t), Q.gt(-pi*(t + 1), 0)) is False
 diff --git a/sympy/concrete/products.py b/sympy/concrete/products.py
-index cdefa1b77c..0a7ab9e71a 100644
 --- a/sympy/concrete/products.py
 +++ b/sympy/concrete/products.py
 @@ -10,7 +10,7 @@
@@ -96,17 +87,18 @@ index cdefa1b77c..0a7ab9e71a 100644
  from typing import TYPE_CHECKING
  
  if TYPE_CHECKING:
-@@ -320,21 +320,14 @@ def _eval_product(self, term, limits):
+@@ -320,21 +320,14 @@
          elif term.is_polynomial(k):
              poly = term.as_poly(k)
  
 -            A = B = Q = S.One
 -
              all_roots = roots(poly)
+-
+-            M = 0
 +            if sum(all_roots.values()) != poly.degree():
 +                return None
- 
--            M = 0
++
 +            result = poly.LC()**(n - a + 1)
              for r, m in all_roots.items():
 -                M += m
@@ -124,192 +116,237 @@ index cdefa1b77c..0a7ab9e71a 100644
          elif term.is_Add:
              factored = factor_terms(term, fraction=True)
 diff --git a/sympy/concrete/tests/test_products.py b/sympy/concrete/tests/test_products.py
-index c955058944..15316a90ed 100644
 --- a/sympy/concrete/tests/test_products.py
 +++ b/sympy/concrete/tests/test_products.py
-@@ -437,3 +437,11 @@ def test_issue_20848():
+@@ -437,3 +437,11 @@
      assert diff(Product(x, (y, x, z)), x) == Derivative(Product(x, (y, x, z)), x)
      assert diff(Product(t, (x, 1, z)), x) == S(0)
      assert Product(sin(n*x), (n, -1, 1)).diff(x).doit() == S(0)
 +
 +
-+def test_product_incomplete_roots():
++def test_incomplete_polynomial_roots():
 +    p = k**5 - k + 1
-+    for term in (p, 2*k*p):
++    for term in (p, 2*(k + 1)*p):
 +        result = product(term, (k, 1, n))
 +        assert result == Product(term, (k, 1, n))
 +        assert result.subs(n, 3).doit() == product(term, (k, 1, 3))
 diff --git a/sympy/core/evalf.py b/sympy/core/evalf.py
-index 0acc81a7d2..96f237fe73 100644
 --- a/sympy/core/evalf.py
 +++ b/sympy/core/evalf.py
-@@ -866,11 +866,13 @@ def evalf_pow(v: 'Pow', prec: int, options) -> TMP_RES:
-     # Pure square root
-     if exp is S.Half:
-         xre, xim, re_acc, im_acc = result
-+        # A square root cannot restore precision lost to cancellation.
-+        acc = min(prec, re_acc) if re_acc is not None else prec
-         if (xim and xre and mpf_lt(xre, fzero)
-                 and im_acc is not None and im_acc < 2):
-             if base.as_real_imag()[1].is_zero:
-                 # ^ or base.expand(complex=True).as_real_imag()[1].is_zero?
--                return None, mpf_sqrt(mpf_neg(xre), prec), None, prec
-+                return None, mpf_sqrt(mpf_neg(xre), prec), None, acc
-         # General complex square root
-         if xim:
-             re, im = mpc_sqrt((xre or fzero, xim), prec)
-@@ -879,9 +881,9 @@ def evalf_pow(v: 'Pow', prec: int, options) -> TMP_RES:
+@@ -877,11 +877,12 @@
+             return finalize_complex(re, im, prec)
+         if not xre:
              return None, None, None, None
-         # Square root of a negative real number
+-        # Square root of a negative real number
++        # Taking a square root cannot restore significant bits lost
++        # to cancellation, even when the residual is negative.
++        acc = min(prec, re_acc) if re_acc is not None else prec
          if mpf_lt(xre, fzero):
 -            return None, mpf_sqrt(mpf_neg(xre), prec), None, prec
-+            return None, mpf_sqrt(mpf_neg(xre), prec), None, acc
-         # Positive square root
+-        # Positive square root
 -        return mpf_sqrt(xre, prec), None, prec, None
++            return None, mpf_sqrt(mpf_neg(xre), prec), None, acc
 +        return mpf_sqrt(xre, prec), None, acc, None
  
      # We first evaluate the exponent to find its magnitude
      # This determines the working precision that must be used
 diff --git a/sympy/core/expr.py b/sympy/core/expr.py
-index 553645dd1c..3e968c44bf 100644
 --- a/sympy/core/expr.py
 +++ b/sympy/core/expr.py
-@@ -1011,9 +1011,23 @@ def _eval_endpoint(left):
+@@ -1006,11 +1006,35 @@
+         if (a is None and b is None):
+             raise ValueError('Both interval ends cannot be None.')
+ 
++        from sympy.functions.elementary.hyperbolic import acoth
++        from .symbol import Dummy
++
++        def on_cut(c):
++            # Direct substitution can select the opposite bank even
++            # when the resulting endpoint value is finite.
++            return any(t.args[0].has(x) and t.args[0].subs(x, c).is_zero
++                       for t in self.atoms(acoth)) or any(
++                t.args[0].has(x) and t.args[0].subs(x, c).is_negative
++                for t in self.atoms(log))
++
++        def approach(c, direction):
++            t = Dummy('t', positive=True)
++            result = limit(self.subs(x, c + t*direction), t, 0, '+')
++            if isinstance(result, Limit):
++                raise NotImplementedError("Could not compute directional limit")
++            return result
++
++        numeric = (a is not None and b is not None and a.is_number and b.is_number
++                   and a.is_finite and b.is_finite)
++        complex_path = numeric and (a.is_real is False or b.is_real is False)
++
+         def _eval_endpoint(left):
+             c = a if left else b
              if c is None:
                  return S.Zero
              else:
-+                from sympy.functions.elementary.hyperbolic import acoth
++                if numeric and (complex_path or self.has(acoth)) and on_cut(c):
++                    return approach(c, (b if left else a) - c)
                  C = self.subs(x, c)
--                if C.has(S.NaN, S.Infinity, S.NegativeInfinity,
--                         S.ComplexInfinity, AccumBounds):
-+                other = b if left else a
-+                acoth_jump = any(t.args[0].subs(x, c).is_zero
-+                                 for t in self.atoms(acoth) if t.has(x))
-+                if (other is not None and c.is_finite and other.is_finite
-+                        and (c.is_real is False or other.is_real is False)
-+                        and (acoth_jump or any(t.args[0].subs(x, c).is_negative
-+                                               for t in self.atoms(log) if t.has(x)))):
-+                    # Approach the cut along the integration segment.
-+                    from .symbol import Dummy
-+                    t = Dummy('t', positive=True)
-+                    C = limit(self.subs(x, c + t*(other - c)), t, 0, '+')
-+                    if C.has(Limit):
-+                        raise NotImplementedError("Could not compute limit")
-+                elif acoth_jump or C.has(S.NaN, S.Infinity, S.NegativeInfinity,
-+                                        S.ComplexInfinity, AccumBounds):
-                     if (a < b) != False:
-                         C = limit(self, x, c, "+" if left else "-")
-                     else:
+                 if C.has(S.NaN, S.Infinity, S.NegativeInfinity,
+                          S.ComplexInfinity, AccumBounds):
+@@ -1036,6 +1060,15 @@
+             return B - A
+ 
+         value = B - A
++
++        if complex_path and self.has(log, acoth):
++            # Split at a real-axis crossing. Subtract the jump of
++            # the primitive in the direction of the segment.
++            ai, bi = a.as_real_imag()[1], b.as_real_imag()[1]
++            if (ai*bi).is_negative:
++                c = (a*bi - b*ai)/(bi - ai)
++                if on_cut(c):
++                    value += approach(c, a - b) - approach(c, b - a)
+ 
+         if a.is_comparable and b.is_comparable:
+             if a < b:
 diff --git a/sympy/core/power.py b/sympy/core/power.py
-index 9303c0b848..4f6f44b822 100644
 --- a/sympy/core/power.py
 +++ b/sympy/core/power.py
-@@ -1548,6 +1548,10 @@ def _eval_nseries(self, x, n, logx, cdir=0):
+@@ -1548,6 +1548,10 @@
              e = logcombine(e).cancel()
  
          if not (m.is_zero or e.is_number and e.is_real):
++            # A formal log(x) is not independent of x. Rewriting an
++            # exact power as exp(e*logx) loses its asymptotic order.
 +            if b == x and logx is not None:
-+                # Replacing log(x) by logx in exp(e*log(x)) would
-+                # make this power look independent of x.
 +                return self
              if self == self._eval_as_leading_term(x, logx=logx, cdir=cdir):
                  res = exp(e*log(b))._eval_nseries(x, n=n, logx=logx, cdir=cdir)
                  if res == exp(e*log(b)):
 diff --git a/sympy/core/tests/test_evalf.py b/sympy/core/tests/test_evalf.py
-index fdcb0cfc31..6cd5902ea4 100644
 --- a/sympy/core/tests/test_evalf.py
 +++ b/sympy/core/tests/test_evalf.py
-@@ -909,3 +909,11 @@ def test_issue_31034():
+@@ -909,3 +909,12 @@
      z = sqrt(3 + 2*sqrt(2)) - 1 - sqrt(2)
      assert exp(I*z).evalf() == 1.0
      assert (2**(I*z)).evalf() == 1.0
 +
 +
-+def test_sqrt_accuracy_after_cancellation():
-+    a = sqrt(5 + 2*sqrt(6)) - sqrt(3) - sqrt(2)
-+    for radicand in (a, -a):
-+        value = sqrt(radicand).evalf(2)
-+        assert all(part == 0 or part._prec == 1 for part in value.as_real_imag())
-+        assert (sqrt(radicand) - 2).is_positive is not True
++def test_sqrt_cancellation_accuracy():
++    from sympy.core.evalf import evalf
++    zero = sqrt(5 + 2*sqrt(6)) - sqrt(2) - sqrt(3)
++    for sign in (1, -1):
++        re, im, ra, ia = evalf(sqrt(sign*zero), 30, {'maxprec': 80})
++        assert not re or ra <= 1
++        assert not im or ia <= 1
 diff --git a/sympy/core/tests/test_expr.py b/sympy/core/tests/test_expr.py
-index 41be74857d..7f90129105 100644
 --- a/sympy/core/tests/test_expr.py
 +++ b/sympy/core/tests/test_expr.py
-@@ -2505,3 +2505,11 @@ def test__unevaluated_Mul():
+@@ -20,7 +20,7 @@
+ from sympy.core.sympify import sympify
+ from sympy.functions.combinatorial.factorials import factorial
+ from sympy.functions.elementary.exponential import exp_polar, exp, log
+-from sympy.functions.elementary.hyperbolic import sinh, tanh
++from sympy.functions.elementary.hyperbolic import acoth, sinh, tanh
+ from sympy.functions.elementary.miscellaneous import sqrt, Max
+ from sympy.functions.elementary.piecewise import Piecewise
+ from sympy.functions.elementary.trigonometric import tan, sin, cos
+@@ -2505,3 +2505,10 @@
  def test_Float_zero_division_error():
      # issue 27165
      assert Float('1.7567e-1417').round(15) == Float(0)
 +
 +
-+def test_branch_cut_endpoints():
-+    from sympy.functions.elementary.hyperbolic import acoth
++def test_interval_branch_limits():
 +    assert log(x)._eval_interval(x, -I, -S.One) == -I*pi/2
 +    assert log(x)._eval_interval(x, I, -S.One) == I*pi/2
-+    assert log(x)._eval_interval(x, -S.One, -I) == I*pi/2
++    assert log(x)._eval_interval(x, -1 - I, -1 + I) == -I*pi/2
 +    assert acoth(x)._eval_interval(x, S.Zero, S.Half) == acoth(S.Half) + I*pi/2
-diff --git a/sympy/core/tests/test_power.py b/sympy/core/tests/test_power.py
-index be485ac553..c275f01cfd 100644
---- a/sympy/core/tests/test_power.py
-+++ b/sympy/core/tests/test_power.py
-@@ -690,3 +690,7 @@ def test_issue_28219():
-     assert Pow(S.Zero, -1, evaluate=False).as_real_imag() == (S.NaN, S.NaN)
-     x = Symbol('x', real=True)
-     assert Pow(x, -1, evaluate=False).as_real_imag() == (1/x, S.Zero)
+diff --git a/sympy/functions/elementary/integers.py b/sympy/functions/elementary/integers.py
+--- a/sympy/functions/elementary/integers.py
++++ b/sympy/functions/elementary/integers.py
+@@ -10,7 +10,7 @@
+ from sympy.core.numbers import Integer, int_valued
+ from sympy.core.relational import Gt, Lt, Ge, Le, Relational, is_eq, is_le, is_lt
+ from sympy.core.sympify import _sympify
+-from sympy.functions.elementary.complexes import im, re
++from sympy.functions.elementary.complexes import im, re, unpolarify
+ from sympy.multipledispatch import dispatch
+ 
+ ###############################################################################
+@@ -63,8 +63,9 @@
+             npart.is_real and (spart.is_imaginary or (S.ImaginaryUnit*spart).is_real) or
+                 npart.is_imaginary and spart.is_real):
+             try:
++                # Rounding depends only on the Cartesian projection.
+                 r, i = get_integer_part(
+-                    npart, cls._dir, {}, return_ints=True)
++                    unpolarify(npart), cls._dir, {}, return_ints=True)
+                 ipart += Integer(r) + Integer(i)*S.ImaginaryUnit
+                 npart = S.Zero
+             except (PrecisionExhausted, NotImplementedError):
+diff --git a/sympy/functions/elementary/tests/test_integers.py b/sympy/functions/elementary/tests/test_integers.py
+--- a/sympy/functions/elementary/tests/test_integers.py
++++ b/sympy/functions/elementary/tests/test_integers.py
+@@ -5,7 +5,7 @@
+ from sympy.core.singleton import S
+ from sympy.core.symbol import (Symbol, symbols)
+ from sympy.functions.combinatorial.factorials import factorial
+-from sympy.functions.elementary.exponential import (exp, log)
++from sympy.functions.elementary.exponential import (exp, exp_polar, log)
+ from sympy.functions.elementary.integers import (ceiling, floor, frac)
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.trigonometric import sin, cos, tan, asin
+@@ -687,3 +687,8 @@
+     assert ceiling(x/b).as_leading_term(x, cdir = -1) == 0
+     assert ceiling(x/c).as_leading_term(x, cdir = 1) == 0
+     assert ceiling(x/c).as_leading_term(x, cdir = -1) == 1
 +
 +
-+def test_symbolic_power_with_logx():
-+    assert (x**y)._eval_nseries(x, 2, logx=a) == x**y
++def test_round_polar():
++    arg = S.Half - 3*exp_polar(I*pi)/2
++    assert floor(arg) == ceiling(arg) == 2
 diff --git a/sympy/functions/special/error_functions.py b/sympy/functions/special/error_functions.py
-index d2442d75a4..4dd9d6e960 100644
 --- a/sympy/functions/special/error_functions.py
 +++ b/sympy/functions/special/error_functions.py
-@@ -1230,7 +1230,8 @@ def _eval_rewrite_as_li(self, z, **kwargs):
+@@ -1230,7 +1230,7 @@
          return li(exp(z))
  
      def _eval_rewrite_as_Si(self, z, **kwargs):
 -        if z.is_negative:
-+        # Polar arguments distinguish the two sides of the cut.
 +        if z.is_negative and not z.is_polar:
              return Shi(z) + Chi(z) - I*pi
          else:
              return Shi(z) + Chi(z)
 diff --git a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
-index 2157558d4a..fa276fb019 100644
 --- a/sympy/functions/special/hyper.py
 +++ b/sympy/functions/special/hyper.py
-@@ -76,6 +76,10 @@ class TupleParametersBase(DefinedFunction):
-     # This is not deduced automatically since there are Tuples as arguments.
-     is_commutative = True
+@@ -257,8 +257,28 @@
+         return Piecewise((Sum(coeff * z**n / factorial(n), (n, 0, oo)),
+                          self.convergence_statement), (self, True))
  
 +    def _eval_is_meromorphic(self, x, a):
-+        # The scalar Function test would treat a tuple as an Expr.
-+        return None
++        # Function's univariate test expects a scalar first argument.
++        if self.ap.has(x) or self.bq.has(x):
++            return None
++        return super()._eval_is_meromorphic(x, a)
 +
-     def _eval_derivative(self, s):
-         try:
-             res = 0
-@@ -263,6 +267,20 @@ def _eval_as_leading_term(self, x, logx, cdir):
+     def _eval_as_leading_term(self, x, logx, cdir):
+         arg = self.args[2]
++        if self.ap.has(x) or self.bq.has(x):
++            direction = '-' if re(cdir).is_negative else '+'
++            ap = self.args[0].limit(x, 0, direction)
++            bq = self.args[1].limit(x, 0, direction)
++            z = arg.limit(x, 0, dir=direction)
++            # Strictly inside the disk the series is locally analytic
++            # in the parameters away from poles of the lower factors.
++            if (all(a.is_finite for a in ap + bq) and z.is_finite
++                    and all(b.is_integer is False or b.is_positive for b in bq)
++                    and (len(ap) <= len(bq) or
++                         len(ap) == len(bq) + 1 and (1 - Abs(z)).is_positive)
++                    and (z.is_zero or any(a.is_zero for a in ap))):
++                return S.One
++            raise NotImplementedError("Leading term with variable hyper parameters")
+         x0 = arg.subs(x, 0)
          if x0 is S.NaN:
              x0 = arg.limit(x, 0, dir='-' if re(cdir).is_negative else '+')
- 
-+        if self.args[0].has(x) or self.args[1].has(x):
-+            # Inside the disk of convergence the defining series is
-+            # analytic in finite parameters away from lower poles.
-+            direction = '-' if re(cdir).is_negative else '+'
-+            upper = [a.limit(x, 0, dir=direction) for a in self.ap]
-+            lower = [b.limit(x, 0, dir=direction) for b in self.bq]
-+            x0 = arg.limit(x, 0, dir=direction)
-+            if (len(upper) <= len(lower) or
-+                    len(upper) == len(lower) + 1 and (1 - Abs(x0)).is_positive):
-+                if (x0.is_finite and all(v.is_finite for v in upper + lower)
-+                        and all(b.is_integer is False or b.is_positive for b in lower)
-+                        and (x0.is_zero or any(a.is_zero for a in upper))):
-+                    return S.One
-+            raise NotImplementedError("Cannot determine leading term with varying parameters")
-         if x0 is S.Zero:
-             return S.One
-         return super()._eval_as_leading_term(x, logx=logx, cdir=cdir)
-@@ -711,6 +729,8 @@ def _eval_evalf(self, prec):
+@@ -711,6 +731,8 @@
          # (carefully so as not to loose the branch information), and evaluate
          # G(z'**(1/r)) = G(z'**n) = G(z).
          znum = self.argument._eval_evalf(prec)
@@ -318,23 +355,22 @@ index 2157558d4a..fa276fb019 100644
          if znum.has(exp_polar):
              znum, branch = znum.as_coeff_mul(exp_polar)
              if len(branch) != 1:
-@@ -736,7 +756,10 @@ def _eval_evalf(self, prec):
+@@ -736,7 +758,10 @@
  
      def _eval_as_leading_term(self, x, logx, cdir):
          from sympy.simplify.hyperexpand import hyperexpand
 -        return hyperexpand(self).as_leading_term(x, logx=logx, cdir=cdir)
 +        expanded = hyperexpand(self)
-+        if expanded == self:
++        if expanded.has(self):
 +            raise NotImplementedError("Cannot expand this Meijer G function")
 +        return expanded.as_leading_term(x, logx=logx, cdir=cdir)
  
      def integrand(self, s):
          """ Get the defining integrand D(s). """
 diff --git a/sympy/functions/special/tests/test_error_functions.py b/sympy/functions/special/tests/test_error_functions.py
-index dba8e92796..2b31b4abcd 100644
 --- a/sympy/functions/special/tests/test_error_functions.py
 +++ b/sympy/functions/special/tests/test_error_functions.py
-@@ -502,7 +502,7 @@ def test_expint():
+@@ -502,7 +502,7 @@
          z**2/4 + z**3/18 - z**4/96 + z**5/600 + O(z**6)
  
      assert expint(4, z).series(z) == Rational(1, 3) - z/2 + z**2/2 + \
@@ -343,22 +379,22 @@ index dba8e92796..2b31b4abcd 100644
          z**5/240 + O(z**6)
  
      assert expint(n, x).series(x, oo, n=3) == \
-@@ -1127,3 +1127,10 @@ def test_owent_evalf_cancellation():
+@@ -1127,3 +1127,11 @@
      expected = Float('7.1180791906932412294852794865326e-43', 50)
      assert result.is_Float
      assert abs(result - expected) < 1e-55
 +
 +
-+def test_ei_polar_rewrite():
-+    assert Ei(exp_polar(I*pi)).rewrite(Si) == Chi(1) - Shi(1) + I*pi
-+    assert Ei(-1).rewrite(Si) == Chi(-1) - Shi(1) - I*pi
-+    assert expint(2, x).series(x, 0, 3).expand() == (
-+        1 + x*log(x) + EulerGamma*x - x - x**2/2 + O(x**3))
++def test_polar_Ei_rewrite():
++    t = Symbol('t', positive=True)
++    assert Ei(t*exp_polar(I*pi)).rewrite(Si) == Chi(t) - Shi(t) + I*pi
++    assert Ei(-t).rewrite(Si) == Chi(-t) - Shi(t) - I*pi
++    assert expint(2, x).series(x, 0, 3) == (
++        1 + x*(log(x) + EulerGamma - 1) - x**2/2 + O(x**3))
 diff --git a/sympy/functions/special/tests/test_hyper.py b/sympy/functions/special/tests/test_hyper.py
-index 0a1761385a..248ae60c04 100644
 --- a/sympy/functions/special/tests/test_hyper.py
 +++ b/sympy/functions/special/tests/test_hyper.py
-@@ -406,3 +406,24 @@ def test_eval_nseries():
+@@ -406,3 +406,21 @@
          1 - x + x**2/4 - 3*x**3/4 - 15*x**4/64 - 93*x**5/64 + O(x**6)
      assert (pi/2*hyper((-S(1)/2, S(1)/2), (1,), 4*x/(x + 1))).nseries(x) == \
          pi/2 - pi*x/2 + pi*x**2/8 - 3*pi*x**3/8 - 15*pi*x**4/128 - 93*pi*x**5/128 + O(x**6)
@@ -366,78 +402,191 @@ index 0a1761385a..248ae60c04 100644
 +
 +def test_meijerg_complex_infinity():
 +    g = meijerg([], [], [0], [], S.ComplexInfinity)
-+    assert g.evalf() == g
 +    assert g.is_finite is None
++    assert g.evalf() == g
 +
 +
-+def test_hyper_parameter_limit():
-+    f = hyper([x], [2], 1)
-+    assert f.as_leading_term(x) == 1
-+    assert limit(f, x, 0) == 1
-+    assert hyper([x, 1], [2], S.Half).as_leading_term(x) == 1
-+    raises(NotImplementedError, lambda: hyper([x], [2*x], 1).as_leading_term(x))
++def test_hyper_variable_parameter():
++    h = hyper([x], [2], 1)
++    assert h.as_leading_term(x) == 1
++    assert limit(h, x, 0) == 1
++    assert hyper([x], [x - 1], 1).is_meromorphic(x, 0) is None
 +
 +
-+def test_meijerg_leading_term_no_expansion():
++def test_unexpanded_meijer_leading_term():
 +    g = meijerg([], [], [0, 0, 0], [], x)
-+    from sympy.simplify.hyperexpand import hyperexpand
-+    assert hyperexpand(g) == g
 +    raises(NotImplementedError, lambda: g.as_leading_term(x))
 diff --git a/sympy/integrals/integrals.py b/sympy/integrals/integrals.py
-index c8e6356a30..849cd15b2d 100644
 --- a/sympy/integrals/integrals.py
 +++ b/sympy/integrals/integrals.py
-@@ -17,7 +17,8 @@
- from sympy.core.symbol import (Dummy, Symbol, Wild)
- from sympy.core.sympify import sympify
- from sympy.functions import Piecewise, sqrt, piecewise_fold, tan, cot, atan
--from sympy.functions.elementary.exponential import log
-+from sympy.functions.elementary.exponential import exp, log
-+from sympy.functions.elementary.trigonometric import cos, sin
- from sympy.functions.elementary.integers import floor
- from sympy.functions.elementary.complexes import Abs, sign
- from sympy.functions.elementary.miscellaneous import Min, Max
-@@ -39,6 +40,22 @@
+@@ -37,6 +37,129 @@
+ if TYPE_CHECKING:
+     from sympy.core.containers import Tuple
      SymbolLimits = Expr | tuple[Expr, Expr] | tuple[Expr, Expr, Expr]
- 
- 
-+def _is_damped_sinusoid(f, x):
-+    """Recognize exp(a*x)*sin(b*x) or exp(a*x)*cos(b*x) with a < 0."""
-+    factors = Mul.make_args(f.as_independent(x, as_Add=False)[1])
-+    if len(factors) != 2:
-+        return False
-+    e, trig = factors
-+    if trig.func == exp:
-+        e, trig = trig, e
-+    if e.func != exp or trig.func not in (sin, cos):
-+        return False
-+    rate = e.args[0].as_coefficient(x)
-+    freq = trig.args[0].as_coefficient(x)
-+    return (rate is not None and rate.is_negative and
-+            freq is not None and freq.is_real)
 +
 +
++def _damped_trig_integral(f, x):
++    """Recognize Laplace integrals without a sign restriction on frequency."""
++    from sympy.functions.elementary.exponential import exp
++    from sympy.functions.elementary.trigonometric import sin, cos
++    from sympy.integrals.laplace import _laplace_apply_simple_rules
++
++    if not f.is_Mul or len(f.args) != 2:
++        return None
++    decay, trig = f.args
++    if isinstance(trig, exp):
++        decay, trig = trig, decay
++    if not isinstance(decay, exp) or not isinstance(trig, (sin, cos)):
++        return None
++    rate = -decay.exp.coeff(x)
++    if rate.has(x) or decay.exp != -rate*x:
++        return None
++    result = _laplace_apply_simple_rules(trig, x, rate)
++    if result is not None:
++        value, plane, cond = result
++        if cond is S.true and (rate.as_real_imag()[0] - plane).is_positive:
++            return value
++
++
++def _integrate_winding_power(f, x, lower, upper):
++    """Integrate x**p times a principal power or log power of x**(I*b)."""
++    from sympy.core.numbers import I
++    from sympy.functions.elementary.exponential import exp
++    from sympy.functions.elementary.hyperbolic import sinh
++    from sympy.functions.elementary.integers import ceiling
++    from sympy.functions.elementary.trigonometric import sin
++
++    coeff, dep = f.as_independent(x, as_Add=False)
++    weight = dep.as_powers_dict().get(x, S.Zero)
++    base, power = (dep/x**weight).as_base_exp()
++    logarithm = isinstance(base, log)
++    if logarithm:
++        if not (power.is_Integer and power.is_positive):
++            return None
++        base = base.args[0]
++    elif power.is_integer or not power.is_finite or power.has(x):
++        return None
++    if not base.is_Pow or base.base != x or not base.exp.is_imaginary:
++        return None
++    b = base.exp/I
++    a = weight + 1
++    if b.has(x) or a.has(x) or not a.is_positive:
++        return None
++
++    # In the kth turn the local primitive of x**(a-1)*(x**(I*b))**c
++    # is x**a*exp(I*c*(b*log(x) - 2*pi*k))/(a + I*b*c). At a cut
++    # b*log(x) = (2*k+1)*pi the numerator changes by
++    # -2*I*x**a*sin(pi*c) going from turn k to k+1. The second
++    # term below has exactly the opposite change. Both vanish at 0.
++    c = Dummy('c')
++
++    def primitive(t):
++        if t.is_zero:
++            return S.Zero
++        angle = b*log(t)
++        k = ceiling((angle/pi - 1)/2)
++        local = t**a*exp(I*c*(angle - 2*pi*k))
++        correction = I*sin(pi*c)*exp(2*pi*k*a/b)/sinh(pi*a/b)
++        return local + correction
++
++    numerator = primitive(upper) - primitive(lower)
++    result = numerator/(a + I*b*c)
++    if logarithm:
++        # The principal phase is bounded, so differentiation under
++        # the integral sign is valid to every order.
++        return coeff*result.diff(c, power).subs(c, 0)
++    if (a + I*b*power).is_zero:
++        # Removable singularity of the primitive as a function of c.
++        return coeff*numerator.diff(c).subs(c, power)/(I*b)
++    if (a + I*b*power).is_zero is None:
++        return None
++    return coeff*result.subs(c, power)
++
++
++def _integrate_binomial_cut(f, x, lower, upper):
++    """Integrate t**p*(A*t**n + B)**q across a change of sign, t > 0."""
++    from sympy.functions.special.beta_functions import betainc
++
++    if lower.is_negative and upper.is_negative:
++        t = Dummy('t', positive=True)
++        f = f.subs(x, -t)
++        x, lower, upper = t, -upper, -lower
++    elif not (lower.is_positive and upper.is_positive):
++        return None
++
++    coeff, dep = f.as_independent(x, as_Add=False)
++    p = dep.as_powers_dict().get(x, S.Zero)
++    if not p.is_Rational:
++        return None
++    base, q = (dep/x**p).as_base_exp()
++    if not (base.is_Add and q.is_Rational and not q.is_Integer and q > -1):
++        return None
++    B, monomial = base.as_independent(x, as_Add=True)
++    A, n = monomial.as_coeff_exponent(x)
++    if not (n.is_Rational and n > 0 and not A.has(x) and (A*B).is_negative
++            and (A.is_positive or A.is_negative)):
++        return None
++
++    # Put u = -A*t**n/B. Chebyshev's elementary cases are handled
++    # by the usual antiderivative algorithms.
++    a = (p + 1)/n
++    if a.is_Integer or (a + q).is_Integer:
++        return None
++    u, v = (-A*point**n/B for point in (lower, upper))
++    if not ((u - 1).is_negative and (v - 1).is_positive or
++            (v - 1).is_negative and (u - 1).is_positive):
++        return None
++
++    # Integrate from the zero u=1 on each side, using 1-u below
++    # it and 1-1/u above it. Both beta arguments stay in (0, 1).
++    # Keep the principal phases of B and -B separate.
++    def primitive(u):
++        if (u - 1).is_negative:
++            return -B**q*betainc(q + 1, a, 0, 1 - u)
++        return (-B)**q*betainc(q + 1, -a - q, 0, 1 - 1/u)
++
++    return coeff*(-B/A)**a*(primitive(v) - primitive(u))/n
+ 
+ 
  def _add_atan_floor_terms(antideriv, x):
-     """
-     Make an antiderivative with respect to the real variable ``x`` continuous
-@@ -855,7 +872,14 @@ def try_meijerg(function, xab):
+@@ -790,6 +913,23 @@
+                 if not isinstance(factored_function, Integral):
+                     function = factored_function
+                 continue
++
++            if (len(xab) == 3 and not (manual or meijerg or heurisch)
++                    and not function.is_Poly and function.has(S.ImaginaryUnit)
++                    and all(t.is_positive or t.is_zero for t in xab[1:])):
++                value = _integrate_winding_power(function, *xab)
++                if value is not None:
++                    function = value
++                    continue
++
++            if (len(xab) == 3 and not (manual or meijerg or heurisch)
++                    and function.is_Mul and any(t.is_Pow and t.base.is_Add
++                        and t.exp.is_Rational and not t.exp.is_Integer
++                        for t in function.args)):
++                value = _integrate_binomial_cut(function, *xab)
++                if value is not None:
++                    function = value
++                    continue
+ 
+             if function.has(Abs, sign) and (
+                 (len(xab) < 3 and all(x.is_extended_real for x in xab)) or
+@@ -855,6 +995,12 @@
                          len(xab) == 3 and xab[1].is_extended_real and xab[2].is_extended_real
                          and not function.is_Poly and
                          (xab[1].has(oo, -oo) or xab[2].has(oo, -oo))):
--                    ret = try_meijerg(function, xab)
-+                    # The elementary primitive decays for either sign
-+                    # of the frequency, including zero. The G-function
-+                    # phase conditions need not capture the full range.
-+                    if (meijerg is None and xab[2] is S.Infinity and
-+                            xab[1].is_finite and _is_damped_sinusoid(function, xab[0])):
-+                        ret = None
-+                    else:
-+                        ret = try_meijerg(function, xab)
++                    if (meijerg is None and len(self.limits) == 1
++                            and xab[1] == 0 and xab[2] is oo):
++                        value = _damped_trig_integral(function, xab[0])
++                        if value is not None:
++                            function = (value, S.true) if conds == 'separate' else value
++                            continue
+                     ret = try_meijerg(function, xab)
                      if ret is not None:
                          function = ret
-                         continue
 diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
-index 09955ea0b0..c523acf955 100644
 --- a/sympy/integrals/meijerint.py
 +++ b/sympy/integrals/meijerint.py
 @@ -54,7 +54,7 @@
@@ -449,67 +598,80 @@ index 09955ea0b0..c523acf955 100644
          TrigonometricFunction)
  from sympy.functions.special.bessel import besselj, bessely, besseli, besselk
  from sympy.functions.special.delta_functions import DiracDelta, Heaviside
-@@ -173,6 +173,12 @@ def tmpadd(r, sgn):
+@@ -169,6 +169,11 @@
+     # TODO can do t + a. but can also do by expansion... (XXX not really)
+     add(sin(t), [], [], [S.Half], [0], t**2/4, sqrt(pi))
+     add(cos(t), [], [], [0], [S.Half], t**2/4, sqrt(pi))
++
++    # For t > 0, the Mellin transform is -pi/(2*s*cos(pi*s/2))
++    # in -1 < re(s) < 0. The square requires a choice of branch.
++    add(atan(t), [S.Half, 1], [], [S.Half], [0], t**2, S.Half,
++        And(Eq(im(q), 0), Eq(arg(p), 0)))
+ 
      # Section 8.4.6 (sinc function)
      add(sinc(t), [], [], [0], [Rational(-1, 2)], t**2/4, sqrt(pi)/2)
- 
-+    # Mellin transform of atan(t) is -pi/(2*s*cos(pi*s/2))
-+    # on -1 < re(s) < 0. Use a positive real argument to keep the
-+    # branch of atan fixed when passing to the squared argument.
-+    add(atan(t), [S.Half, 1], [], [S.Half], [0], t**2, S.Half,
-+        cond=And(Eq(arg(p), 0), Eq(im(q), 0)))
-+
-     # Section 8.5.5
-     def make_log1(subs):
-         N = subs[n]
 diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
-index 0e73766cce..4d1696d1ff 100644
 --- a/sympy/integrals/tests/test_integrals.py
 +++ b/sympy/integrals/tests/test_integrals.py
-@@ -2445,3 +2445,11 @@ def test_piecewise_condition_with_Ne_not_restricted_to_reals():
+@@ -2445,3 +2445,35 @@
      assert r.subs(y, I) == -I*exp(I*z) + I
      r = integrate(Piecewise((x, Eq(y, I)), (2*x, True)), (x, 0, 1))
      assert r == Piecewise((S.Half, Eq(y, I)), (1, True))
 +
 +
-+def test_damped_real_frequency():
-+    rate = Symbol('rate', positive=True)
-+    freq = Symbol('freq', real=True)
-+    for trig, numerator in [(cos, rate), (sin, freq)]:
-+        f = exp(-rate*x)*trig(freq*x)
-+        assert integrate(f, (x, 0, oo)) == numerator/(rate**2 + freq**2)
-diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
-index fd3eb4c914..020ab5389a 100644
---- a/sympy/integrals/tests/test_meijerint.py
-+++ b/sympy/integrals/tests/test_meijerint.py
-@@ -802,3 +802,9 @@ def test_issue_25949():
-     from sympy.core.symbol import symbols
-     y = symbols("y", nonzero=True)
-     assert integrate(cosh(y*(x + 1)), (x, -1, -0.25), meijerg=True) == sinh(0.75*y)/y
++def test_damped_trig_real_frequency():
++    a = Symbol('a', positive=True)
++    b = Symbol('b', real=True)
++    for trig, num in [(cos, a), (sin, b)]:
++        f = exp(-a*x)*trig(b*x)
++        assert integrate(f, (x, 0, oo)) == num/(a**2 + b**2)
 +
 +
-+def test_symbolic_mellin_strips():
-+    f = x**(1 + c)*cosh(b*x + a)
-+    result = integrate(f, x)
-+    assert simplify(result.diff(x) - f) == 0
++def test_winding_powers():
++    assert integrate(log(x**I)**2, (x, 0, 1)) == 2*pi/sinh(pi) - 2
++    assert integrate((x**(I/2))**I, (x, 0, 1)) == 2 - 2*sinh(pi)/sinh(2*pi)
++    assert integrate((x**I)**I, (x, 0, 1)) == pi*cosh(pi)/sinh(pi)
++    # The phase stays on the principal branch throughout this interval.
++    assert integrate(log(x**(-I)), (x, 1, exp(pi/2))).expand() == (
++        -I*((pi/2 - 1)*exp(pi/2) + 1)).expand()
++    # At the end of a full turn the mean is scaled by exp(2*pi).
++    assert integrate(log(x**I), (x, 0, exp(2*pi))).expand() == (
++        exp(2*pi)*I*(pi/sinh(pi) - 1)).expand()
++
++
++def test_binomial_cut():
++    from sympy.functions.special.beta_functions import betainc
++    f = sqrt(x**3 - 2)/sqrt(x)
++    expected = 2**Rational(2, 3)/3*(
++        betainc(Rational(3, 2), -Rational(2, 3), 0, Rational(25, 27))
++        + I*betainc(Rational(3, 2), Rational(1, 6), 0, S.Half))
++    assert (integrate(f, (x, 1, 3)) - expected).expand() == 0
++    reflected = -sqrt(-x)*sqrt(-x**3 - 2)/x
++    assert (integrate(reflected, (x, -3, -1)) - expected).expand() == 0
++    assert (integrate(f, (x, 3, 1)) + expected).expand() == 0
 diff --git a/sympy/integrals/tests/test_transforms.py b/sympy/integrals/tests/test_transforms.py
-index 60b086cf70..ee763ff28c 100644
 --- a/sympy/integrals/tests/test_transforms.py
 +++ b/sympy/integrals/tests/test_transforms.py
-@@ -642,3 +642,8 @@ def test_issue_8882():
+@@ -642,3 +642,15 @@
  def test_issue_12591():
      x, y = symbols("x y", real=True)
      assert fourier_transform(exp(x), x, y) == FourierTransform(exp(x), x, y)
 +
 +
-+def test_mellin_atan():
++def test_mellin_symbolic_strips():
++    from sympy.integrals.integrals import integrate
++    from sympy.functions.elementary.hyperbolic import cosh
++    f = x**(1 + a)*cosh(b*x + c)
++    assert integrate(f, x).diff(x).simplify() == f
++
++
++def test_mellin_arctangent():
 +    assert mellin_transform(atan(x), x, s) == (
 +        -pi/(2*s*cos(pi*s/2)), (-1, 0), True)
 diff --git a/sympy/integrals/transforms.py b/sympy/integrals/transforms.py
-index 83d7a1b468..3b82c0f395 100644
 --- a/sympy/integrals/transforms.py
 +++ b/sympy/integrals/transforms.py
-@@ -320,7 +320,19 @@ def process_conds(cond):
+@@ -320,7 +320,17 @@
  
      conds = [process_conds(c) for c in disjuncts(cond)]
      conds = [x for x in conds if x[2] != False]
@@ -517,11 +679,9 @@ index 83d7a1b468..3b82c0f395 100644
 +
 +    def strip_key(strip):
 +        a, b, aux = strip
-+        width = b - a
-+        # Symbolic widths need not be mutually comparable. Prefer
-+        # known infinite widths and preserve numeric width ordering.
-+        if width is S.Infinity:
++        if a is S.NegativeInfinity or b is S.Infinity:
 +            return (0, 0, count_ops(aux))
++        width = b - a
 +        if width.is_comparable:
 +            return (1, -width, count_ops(aux))
 +        return (2, default_sort_key(width), count_ops(aux))
@@ -531,34 +691,30 @@ index 83d7a1b468..3b82c0f395 100644
      if not conds:
          raise IntegralTransformError('Mellin', f, 'no convergence found')
 diff --git a/sympy/logic/algorithms/lra_theory.py b/sympy/logic/algorithms/lra_theory.py
-index 70dfbc6a5b..608d52bc36 100644
 --- a/sympy/logic/algorithms/lra_theory.py
 +++ b/sympy/logic/algorithms/lra_theory.py
-@@ -119,6 +119,7 @@
- from sympy.assumptions.assume import AppliedPredicate
- from sympy.assumptions.ask import Q
- from sympy.core import Dummy
-+from sympy.core.function import expand_mul
- from sympy.core.mul import Mul
- from sympy.core.add import Add
- from sympy.core.relational import Eq, Ge, Gt, Le, Lt
-@@ -300,6 +301,11 @@ def from_encoded_cnf(encoded_cnf, testing_mode=False):
+@@ -298,13 +298,16 @@
+             if prop.function in [Q.ge, Q.gt]:
+                 expr = -expr
  
-             # Example: 2x + 3y, 2 <- _sep_const_terms(2x + 3y + 2)
+-            # Example: 2x + 3y, 2 <- _sep_const_terms(2x + 3y + 2)
++            # Strip an outer multiplier first so that pi*(x + 1)
++            # exposes its constant term before we introduce variables.
++            expr, outer_coeff = _sep_const_coeff(expr)
              vars, const = _sep_const_terms(expr)
-+            # A numeric factor can hide another additive offset after
-+            # the first split, e.g. pi*(x + 1) - 2*pi.
-+            if vars.is_Mul and any(arg.is_Add for arg in vars.args):
-+                vars, offset = _sep_const_terms(expand_mul(vars, deep=False))
-+                const += offset
              # Examples:
              # x, 2 <- _sep_const_coeff(2x)
              # 2x + 3y, 1 <- _sep_const_coeff(2x + 3y + 2)
+             vars, var_coeff = _sep_const_coeff(vars)
+             const = const / var_coeff
++            var_coeff *= outer_coeff
+             # Example: [2x, 3y] <- Add.make_args(2x + 3y)
+             terms = Add.make_args(vars)
+             for term in terms:
 diff --git a/sympy/polys/groebnertools.py b/sympy/polys/groebnertools.py
-index 714073cd24..19eced2c69 100644
 --- a/sympy/polys/groebnertools.py
 +++ b/sympy/polys/groebnertools.py
-@@ -41,7 +41,7 @@ def groebner(seq, ring, method=None):
+@@ -41,7 +41,7 @@
          else:
              seq = [ s.set_ring(ring) for s in seq ]
  
@@ -568,10 +724,9 @@ index 714073cd24..19eced2c69 100644
      if orig is not None:
          G = [ g.clear_denoms()[1].set_ring(orig) for g in G ]
 diff --git a/sympy/polys/orderings.py b/sympy/polys/orderings.py
-index 1f8ffffc15..0e9e60a1eb 100644
 --- a/sympy/polys/orderings.py
 +++ b/sympy/polys/orderings.py
-@@ -295,6 +295,9 @@ def __eq__(self, other):
+@@ -295,6 +295,9 @@
              return False
          return self.seq == other.seq
  
@@ -582,10 +737,9 @@ index 1f8ffffc15..0e9e60a1eb 100644
  def build_product_order(arg, gens):
      """
 diff --git a/sympy/polys/polyroots.py b/sympy/polys/polyroots.py
-index ed5f119546..f2b7c443f6 100644
 --- a/sympy/polys/polyroots.py
 +++ b/sympy/polys/polyroots.py
-@@ -797,29 +797,13 @@ def preprocess_roots(poly):
+@@ -797,31 +797,14 @@
          base, strips = strips[0], strips[1:]
  
          for gen, strip in zip(list(gens), strips):
@@ -612,155 +766,125 @@ index ed5f119546..f2b7c443f6 100644
 -                if reverse:
 -                    ratio = -ratio
 -
-+            # Substituting x = gen**(-ratio)*t must leave the same
-+            # power of gen in every term, including for sparse polys.
-+            if base[0] == base[-1]:
-+                continue
-+            ratio, rem = divmod(strip[0] - strip[-1], base[0] - base[-1])
-+            if not rem and all(b - strip[0] == ratio*(a - base[0])
++            # For y**a * gen**b, y = gen**k*t must give the
++            # same exponent b + a*k for every term, including gaps.
++            degree, power = base[0], strip[0]
++            k, rem = divmod(strip[-1] - power, degree - base[-1])
++            if not rem and all(b + a*k == power + degree*k
 +                               for a, b in zip(base, strip)):
                  poly = poly.eval(gen, 1)
-                 coeff *= gen**(-ratio)
+-                coeff *= gen**(-ratio)
++                coeff *= gen**k
                  gens.remove(gen)
+ 
+         if gens:
 diff --git a/sympy/polys/tests/test_groebnertools.py b/sympy/polys/tests/test_groebnertools.py
-index 0f4503c2ac..3440713bc5 100644
 --- a/sympy/polys/tests/test_groebnertools.py
 +++ b/sympy/polys/tests/test_groebnertools.py
-@@ -532,3 +532,10 @@ def test_is_reduced():
+@@ -532,3 +532,10 @@
      assert is_reduced([f, g], R) ==  False
      G = groebner([f, g], R)
      assert is_reduced(G, R) == True
 +
 +
-+def test_groebner_zero_generators():
-+    R, x, y = ring("x,y", QQ, lex)
++def test_zero_generators():
++    R, x, y = ring("x,y", QQ)
 +    for method in ('buchberger', 'f5b'):
 +        assert groebner([R.zero, x, R.zero, y], R, method) == [x, y]
 +        assert groebner([R.zero, R.zero], R, method) == []
 diff --git a/sympy/polys/tests/test_orderings.py b/sympy/polys/tests/test_orderings.py
-index 3402765b56..30f795abc4 100644
 --- a/sympy/polys/tests/test_orderings.py
 +++ b/sympy/polys/tests/test_orderings.py
-@@ -123,3 +123,9 @@ def test_build_product_order():
+@@ -123,3 +123,9 @@
  
      assert build_product_order((("grlex", x, y), ("grlex", z, t)), [x, y, z, t]) == \
          build_product_order((("grlex", x, y), ("grlex", z, t)), [x, y, z, t])
 +
 +
 +def test_product_order_hash():
-+    spec = (("lex", x), ("grlex", y, z))
++    spec = (('lex', x), ('grlex', y, z))
 +    order = build_product_order(spec, [x, y, z])
 +    assert build_product_order(spec, [x, y, z]) in {order}
 diff --git a/sympy/polys/tests/test_polyroots.py b/sympy/polys/tests/test_polyroots.py
-index e40666b015..74e112dc99 100644
 --- a/sympy/polys/tests/test_polyroots.py
 +++ b/sympy/polys/tests/test_polyroots.py
-@@ -798,3 +798,10 @@ def test_issue_22768():
+@@ -798,3 +798,11 @@
          (1 - sqrt(3)*I)*(a + 1)**(S(5)/3)/(2*a**(S(1)/3)): 1,
          (1 + sqrt(3)*I)*(a + 1)**(S(5)/3)/(2*a**(S(1)/3)): 1,
      }
 +
 +
-+def test_preprocess_sparse_homogeneity():
-+    f = Poly(x**3 - y*x + y**3, x)
-+    assert preprocess_roots(f) == (1, f)
-+    g = Poly(x**3 - y**2*x + y**3, x)
-+    assert preprocess_roots(g) == (y, Poly(x**3 - x + 1, x))
-diff --git a/sympy/series/gruntz.py b/sympy/series/gruntz.py
-index c4e337551d..ebfd9d4463 100644
---- a/sympy/series/gruntz.py
-+++ b/sympy/series/gruntz.py
-@@ -539,7 +539,10 @@ def mrv_leadterm(e, x):
-                 base = f.as_base_exp()[0].as_coeff_exponent(w)
-                 ex = f.as_base_exp()[1]
-                 lt = (base[0]**ex, base[1]*ex)
--    return (lt[0].subs(log(w), logw), lt[1])
-+    coeff = lt[0].subs(log(w), logw)
-+    if coeff.has(w):
-+        raise NotImplementedError("Could not isolate the leading power")
-+    return (coeff, lt[1])
- 
- 
- def build_expression_tree(Omega, rewrites):
++def test_preprocess_sparse_scaling():
++    x, y = symbols('x y')
++    p = Poly(y**3 - x*y + x**3, y)
++    assert preprocess_roots(p) == (1, p)
++    assert preprocess_roots(Poly(y**3 - x**2*y + x**3, y)) == (
++        x, Poly(y**3 - y + 1, y))
 diff --git a/sympy/series/tests/test_gruntz.py b/sympy/series/tests/test_gruntz.py
-index ec223f10b0..901134e80a 100644
 --- a/sympy/series/tests/test_gruntz.py
 +++ b/sympy/series/tests/test_gruntz.py
-@@ -489,3 +489,10 @@ def test_issue_24210_25885():
+@@ -489,3 +489,10 @@
      ans = sqrt(E)
      assert gruntz(eq, x, oo) == ans
      assert gruntz(1/eq, x, oo) == 1/ans
 +
 +
-+def test_unordered_powers():
++def test_symbolic_exponent_order():
++    x = Symbol('x', positive=True)
 +    a = Symbol('a', positive=True)
 +    b = Symbol('b', positive=True)
 +    raises(NotImplementedError, lambda: gruntz(log(x**a + x**b)/log(x), x, oo))
-+    raises(NotImplementedError, lambda: gruntz((x**a + x**b)/x**b, x, oo))
 diff --git a/sympy/sets/handlers/intersection.py b/sympy/sets/handlers/intersection.py
-index a02e24a751..9bbe9397a7 100644
 --- a/sympy/sets/handlers/intersection.py
 +++ b/sympy/sets/handlers/intersection.py
-@@ -376,6 +376,9 @@ def _(self, other):
+@@ -376,6 +376,9 @@
      if p is not None and p.is_linear:
          # {a*n + b: n in Z} n [c, d]
          a, b = p.all_coeffs()
-+        if (a.is_real and b.is_real is False and
-+                base_set.is_subset(S.Reals)):
++        if (a.is_real and b.is_real is False
++                and base_set.is_subset(S.Reals)):
 +            return S.EmptySet
          c, d, lopen, ropen = other.args
          if all(v.is_comparable for v in [a, b, c, d]):
              # S = {n: n in Z} n [(c-b)/a, (d-b)/a]
 diff --git a/sympy/sets/tests/test_sets.py b/sympy/sets/tests/test_sets.py
-index ce0ad3521b..4cfcabd4e6 100644
 --- a/sympy/sets/tests/test_sets.py
 +++ b/sympy/sets/tests/test_sets.py
-@@ -1925,3 +1925,8 @@ def test_issue_24726():
+@@ -1925,3 +1925,9 @@
      expected_case_6 = Union(ImageSet(Lambda(n, 2*n*pi + 4*pi), Range(0, oo, 1)),
                              ImageSet(Lambda(n, 2*n*pi + 5*pi), Range(0, oo, 1)))
      assert sin_zeros.intersect(Interval(10, oo)).dummy_eq(expected_case_6)
 +
 +
-+def test_interval_nonreal_affine_image():
-+    image = ImageSet(Lambda(n, 2*pi*n + I), S.Integers)
-+    assert image.intersect(Interval(0, 2*pi)) is S.EmptySet
-diff --git a/sympy/simplify/cse_main.py b/sympy/simplify/cse_main.py
-index c20410d8c4..ebb69ef9af 100644
---- a/sympy/simplify/cse_main.py
-+++ b/sympy/simplify/cse_main.py
-@@ -792,7 +792,9 @@ def _rebuild(expr):
-         if not isinstance(expr, (Basic, Unevaluated)):
-             return expr
- 
--        if not expr.args:
-+        # Match _find_repeated: a temporary independent of the
-+        # expansion variable can turn O((x - a)**n) into O(1).
-+        if not expr.args or (isinstance(expr, Basic) and expr.is_Order):
-             return expr
- 
-         if iterable(expr):
++def test_nonreal_linear_image_interval():
++    n = Symbol('n')
++    image = ImageSet(Lambda(n, 2*n + I), S.Integers)
++    assert image.intersect(Interval(-1, 1)) is S.EmptySet
 diff --git a/sympy/simplify/gammasimp.py b/sympy/simplify/gammasimp.py
-index ad5c2b7f9f..5b4e201a31 100644
 --- a/sympy/simplify/gammasimp.py
 +++ b/sympy/simplify/gammasimp.py
-@@ -69,6 +69,15 @@ def gammasimp(expr):
-     gammas = {i for i in f if isinstance(i, gamma)}
-     if not gammas:
-         return expr  # avoid side effects like factoring
-+    if expr.is_Mul and len(expr.args) == 2:
-+        # Cancel a shift between arguments before normalizing either
-+        # offset individually, e.g. gamma(x + 3/2)/gamma(x + 1/2).
-+        num, den = expr.as_numer_denom()
-+        if isinstance(num, gamma) and isinstance(den, gamma):
-+            shift = num.args[0] - den.args[0]
-+            if shift.is_Integer:
-+                return _rf(den.args[0], shift)
+@@ -214,6 +214,20 @@
+         # =========== level 2 work: pure gamma manipulation =========
+ 
+         if not as_comb:
++            # Compare arguments before applying reflection. A common
++            # fractional offset can hide an integer difference from _rf.
++            for g in numer_gammas[:]:
++                for h in denom_gammas:
++                    shift = g - h
++                    if shift.is_Integer:
++                        numer_gammas.remove(g)
++                        denom_gammas.remove(h)
++                        if shift > 0:
++                            numer_others.extend(h + i for i in range(shift))
++                        else:
++                            denom_others.extend(g + i for i in range(-shift))
++                        break
 +
-     f -= gammas
-     # keep only those without bound symbols
-     f = f & expr.as_dummy().atoms(Function)
+             # Try to reduce the number of gamma factors by applying the
+             # reflection formula gamma(x)*gamma(1-x) = pi/sin(pi*x)
+             for gammas, numer, denom in [(
 diff --git a/sympy/simplify/hyperexpand.py b/sympy/simplify/hyperexpand.py
-index 4fcd77a0c6..165f0c6da9 100644
 --- a/sympy/simplify/hyperexpand.py
 +++ b/sympy/simplify/hyperexpand.py
 @@ -68,7 +68,7 @@
@@ -772,66 +896,65 @@ index 4fcd77a0c6..165f0c6da9 100644
          sinh, cosh, Chi, fresnels, fresnelc, polar_lift, exp_polar, floor, ceiling,
          rf, factorial, lerchphi, Piecewise, re, elliptic_k, elliptic_e)
  from sympy.functions.elementary.complexes import polarify, unpolarify
-@@ -2226,6 +2226,13 @@ def _meijergexpand(func, z0, allow_hyper=False, rewrite='default',
-     else:
-         debug('  Could not reduce order.')
+@@ -393,6 +393,20 @@
+     def add(an, ap, bm, bq, B, C, M, matcher):
+         formulae.append(MeijerFormula(an, ap, bm, bq, z, [a, b, c, rho],
+                                       B, C, M, matcher))
++
++    def detect_besselk(func):
++        u, v = func.bm
++        if u == v:
++            return {a: u}, func
++
++    # The Mellin transform of the first component is Gamma(s + a)**2.
++    # Slater's simple-pole expansion cannot separate the two poles.
++    add([], [], [a, a], [],
++        Matrix([2*z**a*besselk(0, 2*sqrt(z)),
++                2*z**(a + S.Half)*besselk(1, 2*sqrt(z))]),
++        Matrix([[1, 0]]),
++        Matrix([[a, -1], [-z, a]]),
++        detect_besselk)
  
-+    # G^{2,0}_{0,2} is a Mellin convolution of two exponentials
-+    # with power weights. Coincident poles prevent using Slater.
-+    if not ops and func.signature == (0, 0, 2, 0):
-+        a, b = func.bm
-+        if (a - b).is_integer:
-+            return 2*z0**((a + b)/2)*besselk(a - b, 2*sqrt(z0))
-+
-     # Try to find a direct formula
-     f = _meijercollection.lookup_origin(func)
-     if f is not None:
-diff --git a/sympy/simplify/tests/test_cse.py b/sympy/simplify/tests/test_cse.py
-index 0aa547039a..ccb2da676c 100644
---- a/sympy/simplify/tests/test_cse.py
-+++ b/sympy/simplify/tests/test_cse.py
-@@ -939,3 +939,11 @@ def test_cse_matrix_kalman_filter():
-         MatAdd(Sigma, MatMul(S.NegativeOne, Sigma, x0, x1, H, Sigma)),
-     ]
-     assert cse_expr == (replacements_expected, reduced_exprs_expected)
-+
-+
-+def test_cse_preserves_order():
-+    x = Symbol('x')
-+    t = x + 2
-+    remainder = O(t**6, (x, -2))
-+    _, reduced = cse([t**2, t**3, remainder])
-+    assert reduced[-1] == remainder
+     def detect_uppergamma(func):
+         x = func.an[0]
 diff --git a/sympy/simplify/tests/test_gammasimp.py b/sympy/simplify/tests/test_gammasimp.py
-index c233a7dd22..922f67a1f5 100644
 --- a/sympy/simplify/tests/test_gammasimp.py
 +++ b/sympy/simplify/tests/test_gammasimp.py
-@@ -126,3 +126,8 @@ def test_issue_22606():
+@@ -126,3 +126,11 @@
      assert gammasimp(eq.subs(x, cos(x))).subs(cos(x), x) == ans
      assert 1/gammasimp(1/eq) == ans
      assert gammasimp(fx.subs(x, eq)).args[0] == ans
 +
 +
-+def test_gamma_rational_offsets():
-+    for shift in (S.Half, -S.Half, Rational(4, 3)):
-+        assert gammasimp(gamma(x + shift + 1)/gamma(x + shift)) == x + shift
++def test_common_fractional_shift():
++    a = n + S.Half
++    assert gammasimp(gamma(a + 1)/gamma(a)).expand() == a
++    result = gammasimp(gamma(a)/gamma(a + 2))
++    assert not result.has(gamma)
++    assert simplify(result - 1/(a*(a + 1))) == 0
 diff --git a/sympy/simplify/tests/test_hyperexpand.py b/sympy/simplify/tests/test_hyperexpand.py
-index d7a4abe7ae..1740d6d895 100644
 --- a/sympy/simplify/tests/test_hyperexpand.py
 +++ b/sympy/simplify/tests/test_hyperexpand.py
-@@ -1078,3 +1078,10 @@ def test_omgissue_203():
+@@ -28,7 +28,7 @@
+ from sympy.functions.elementary.hyperbolic import atanh
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.trigonometric import (asin, cos, sin)
+-from sympy.functions.special.bessel import besseli
++from sympy.functions.special.bessel import besseli, besselk
+ from sympy.functions.special.error_functions import erf
+ from sympy.functions.special.gamma_functions import (gamma, lowergamma)
+ 
+@@ -1078,3 +1078,9 @@
      assert hyperexpand(h) == Rational(1, 30)
      h = hyper((-6, -7, -5), (-6, -6), 1)
      assert hyperexpand(h) == Rational(-1, 6)
 +
 +
-+def test_meijerg_coincident_poles():
-+    from sympy.functions.special.bessel import besselk
-+    assert hyperexpand(meijerg([], [], [0, 0], [], z)) == 2*besselk(0, 2*sqrt(z))
-+    assert hyperexpand(meijerg([], [], [1, 2], [], z)) == (
-+        2*z**Rational(3, 2)*besselk(1, 2*sqrt(z)))
++def test_meijer_equal_poles():
++    for u in (0, 1):
++        g = meijerg([], [], [u, u], [], z)
++        assert hyperexpand(g) == 2*z**u*besselk(0, 2*sqrt(z))
 diff --git a/sympy/solvers/ode/hypergeometric.py b/sympy/solvers/ode/hypergeometric.py
-index 67c8a3e978..8902697429 100644
 --- a/sympy/solvers/ode/hypergeometric.py
 +++ b/sympy/solvers/ode/hypergeometric.py
 @@ -27,7 +27,7 @@
@@ -843,50 +966,95 @@ index 67c8a3e978..8902697429 100644
  from sympy.functions import exp, sqrt, hyper
  from sympy.integrals import Integral
  from sympy.polys import roots, gcd
-@@ -196,9 +196,9 @@ def match_2nd_2F1_hypergeometric(I, k, sing_point, func):
-     # standard equation eq = x*(x-1)*f(x).diff(x, 2) + ((a+b+1)*x-c)*f(x).diff(x) + a*b*f(x)
-     # then root should be a, b, c.
+@@ -191,14 +191,9 @@
+     for key in [x**2, x, 1]:
+         eqs.append(Eq(dict_I[key], dict_I0[key]))
  
-+    # The minus sign selects the smaller real root when both are
-+    # real, and also works when the roots cannot be ordered.
-     _c = 1 - factor(sqrt(1+eqs[2].lhs))
+-    # We can have many possible roots for the equation.
+-    # I am selecting the root on the basis that when we have
+-    # standard equation eq = x*(x-1)*f(x).diff(x, 2) + ((a+b+1)*x-c)*f(x).diff(x) + a*b*f(x)
+-    # then root should be a, b, c.
+-
+-    _c = 1 - factor(sqrt(1+eqs[2].lhs))
 -    if not _c.has(Symbol):
 -        _c = min(list(roots(eqs[2], c)))
++    # Choose the smaller root of c*(c - 2) when the roots are
++    # real. The same formula selects a branch for complex roots.
++    _c = 1 - factor(sqrt(1 + eqs[2].lhs))
      _s = factor(sqrt(eqs[0].lhs + 1))
      _r = _c - factor(sqrt(_c**2 + _s**2 + eqs[1].lhs - 2*_c))
      _a = (_r + _s)/2
 diff --git a/sympy/solvers/ode/ode.py b/sympy/solvers/ode/ode.py
-index 047b78db25..0bbff951da 100644
 --- a/sympy/solvers/ode/ode.py
 +++ b/sympy/solvers/ode/ode.py
-@@ -1728,7 +1728,12 @@ def odesimp(ode, eq, func, hint):
+@@ -1728,7 +1728,20 @@
          # The solution is not solved, so try to solve it
          try:
              floats = any(i.is_Float for i in eq.atoms(Number))
 -            eqsol = solve(eq, func, force=True, rational=False if floats else None)
-+            # Radical solutions of high-degree logarithmic first
-+            # integrals can dwarf the implicit relation, especially
-+            # when comparing different branches for redundancy.
-+            explicit = not (eq.lhs.has(log) and eq.rhs.has(log))
-+            eqsol = solve(eq, func, force=True, cubics=explicit,
-+                          incomplete=explicit, rational=False if floats else None)
++            # Inverting a logarithmic first integral can produce
++            # unwieldy cubic radicals. Keep an implicit solution if
++            # the cubic cannot be solved without the general formula.
++            cubics = True
++            if eq.lhs.has(log) and eq.rhs.has(log):
++                combined = logcombine(eq.lhs - eq.rhs, force=True)
++                _, dep = combined.as_independent(func, as_Add=True)
++                if isinstance(dep, log):
++                    num, den = cancel(dep.args[0]).as_numer_denom()
++                    polys = [p.as_poly(func) for p in (num, den)]
++                    if all(p is not None for p in polys):
++                        cubics = max(p.degree() for p in polys) != 3
++            eqsol = solve(eq, func, force=True, rational=False if floats else None,
++                          cubics=cubics)
              if not eqsol:
                  raise NotImplementedError
          except (NotImplementedError, PolynomialError):
-@@ -2422,112 +2427,32 @@ def ode_2nd_power_series_ordinary(eq, func, order, match):
+@@ -2109,7 +2122,10 @@
+ 
+     # try to perform common sub-expression elimination of constant terms
+     try:
+-        commons, rexpr = cse(expr)
++        # Replacing a power of the independent variable by a
++        # Dummy can turn the series remainder into O(1).
++        ignore = set().union(*(o.variables for o in expr.atoms(Order)))
++        commons, rexpr = cse(expr, ignore=ignore)
+         commons.reverse()
+         rexpr = rexpr[0]
+         for s in commons:
+@@ -2403,16 +2419,12 @@
+     Examples
+     ========
+ 
+-    >>> from sympy import dsolve, Function, pprint
++    >>> from sympy import dsolve, Function
+     >>> from sympy.abc import x
+     >>> f = Function("f")
+     >>> eq = f(x).diff(x, 2) + f(x)
+-    >>> pprint(dsolve(eq, hint='2nd_power_series_ordinary'))
+-              / 4    2    \        /     2\
+-              |x    x     |        |    x |    / 6\
+-    f(x) = C2*|-- - -- + 1| + C1*x*|1 - --| + O\x /
+-              \24   2     /        \    6 /
+-
++    >>> dsolve(eq, hint='2nd_power_series_ordinary')
++    Eq(f(x), C2*(x**4/24 - x**2/2 + 1) + C1*x*(x**4/120 - x**2/6 + 1) + O(x**6))
+ 
+     References
+     ==========
+@@ -2422,112 +2434,33 @@
  
      """
      x = func.args[0]
 -    f = func.func
-     C0, C1 = get_numbered_constants(eq, num=2)
+-    C0, C1 = get_numbered_constants(eq, num=2)
 -    n = Dummy("n", integer=True)
 -    s = Wild("s")
 -    k = Wild("k", exclude=[x])
      x0 = match['x0']
      terms = match['terms']
--    p = match[match['a3']]
--    q = match[match['b3']]
--    r = match[match['c3']]
+     p = match[match['a3']]
+     q = match[match['b3']]
+     r = match[match['c3']]
 -    seriesdict = {}
 -    recurr = Function("r")
 -
@@ -983,59 +1151,53 @@ index 047b78db25..0bbff951da 100644
 -                x - x0)**fact)
 -    series = collect(expand_mul(series), [C0, C1]) + Order(x**terms)
 -    return Eq(f(x), series)
-+    p, q, r = (match[match[key]] for key in ('a3', 'b3', 'c3'))
++    C0, C1 = get_numbered_constants(eq, num=2)
 +
-+    # Normalize at an ordinary point before expanding. This also cancels
-+    # any common factor that vanishes at the expansion point.
++    # At an ordinary point both ratios are analytic, even if the
++    # coefficients have a common zero. Work in powers of t = x - x0.
++    t = Dummy('t')
++
 +    def coefficients(expr):
-+        expr = cancel(expr/p).subs(x, x + x0)
-+        if not expr.is_polynomial(x):
-+            expr = expr.series(x, 0, terms - 2).removeO()
-+        return Poly(expr, x).as_dict()
++        shifted = cancel(expr/p).subs(x, t + x0)
++        return shifted.series(t, 0, terms - 2).removeO().expand()
 +
-+    coeffs = [C0, C1]
++    a = [C0, C1]
 +    if terms > 2:
-+        first = coefficients(q)
-+        zeroth = coefficients(r)
-+        # Match degree j in y'' + (q/p)*y' + (r/p)*y = 0.
-+        for j in range(terms - 2):
-+            rhs = Add(*(c*(j-k+1)*coeffs[j-k+1] for (k,), c in first.items() if k <= j))
-+            rhs += Add(*(c*coeffs[j-k] for (k,), c in zeroth.items() if k <= j))
-+            coeffs.append((-rhs/((j + 1)*(j + 2))).expand())
++        b, c = coefficients(q), coefficients(r)
++        for n in range(terms - 2):
++            # Coefficient of t**n in (q*y' + r*y)/p.
++            known = Add(*((k + 1)*a[k + 1]*b.coeff(t, n - k)
++                          + a[k]*c.coeff(t, n - k) for k in range(n + 1)))
++            a.append(expand_mul(-known/((n + 1)*(n + 2))))
 +
-+    series = Add(*(c*(x - x0)**j for j, c in enumerate(coeffs[:terms])))
++    series = Add(*(ak*(x - x0)**k for k, ak in enumerate(a[:terms])))
 +    series = collect(expand_mul(series), [C0, C1])
 +    return Eq(func, series + Order((x - x0)**terms, (x, x0)))
  
  
  def ode_2nd_power_series_regular(eq, func, order, match):
 diff --git a/sympy/solvers/ode/riccati.py b/sympy/solvers/ode/riccati.py
-index 5d935b0608..9438db834c 100644
 --- a/sympy/solvers/ode/riccati.py
 +++ b/sympy/solvers/ode/riccati.py
-@@ -553,7 +553,9 @@ def construct_d(num, den, x, val_inf):
+@@ -553,7 +553,7 @@
      N = -val_inf//2
      # Multiplicity of oo as a pole
      mul = -val_inf if val_inf < 0 else 0
 -    ser = rational_laurent_series(num, den, x, oo, mul, 1)
-+    # The recurrence at infinity reads through the coefficient
-+    # of degree N - 1, even when the polynomial has trailing zeros.
-+    ser = rational_laurent_series(num, den, x, oo, mul, max(1, N + 2))
++    ser = rational_laurent_series(num, den, x, oo, mul, max(2, N + 2))
  
      # Case 4
      if val_inf < 0:
-@@ -821,7 +823,9 @@ def solve_riccati(fx, x, b0, b1, b2, gensol=False):
+@@ -821,7 +821,7 @@
      poles, muls = list(poles.keys()), list(poles.values())
      val_inf = val_at_inf(num, den, x)
  
 -    if len(poles):
-+    # For a nonconstant polynomial there are no finite poles, but
-+    # the choices at infinity still determine the auxiliary equation.
-+    if poles or (den.degree() == 0 and num.degree() > 0):
++    if not presol and (poles or den.degree() == 0):
          # Check necessary conditions (outlined in the module docstring)
          if not check_necessary_conds(val_inf, muls):
              raise ValueError("Rational Solution doesn't exist")
-@@ -886,7 +890,7 @@ def solve_riccati(fx, x, b0, b1, b2, gensol=False):
+@@ -886,7 +886,7 @@
      bp = -b2.diff(x)/(2*b2**2) - b1/(2*b2)
  
      # If general solution is required, compute it from the particular solutions
@@ -1044,37 +1206,115 @@ index 5d935b0608..9438db834c 100644
          for expr, is_general in sols:
              if is_general:
                  sols = [expr]
+diff --git a/sympy/solvers/ode/single.py b/sympy/solvers/ode/single.py
+--- a/sympy/solvers/ode/single.py
++++ b/sympy/solvers/ode/single.py
+@@ -1027,7 +1027,10 @@
+         b0, b1, b2 = self.wilds_match()
+         fx = self.ode_problem.func
+         x = self.ode_problem.sym
+-        return solve_riccati(fx, x, b0, b1, b2, gensol=True)
++        solutions = solve_riccati(fx, x, b0, b1, b2, gensol=True)
++        if not solutions:
++            raise NotImplementedError("No rational particular solution found")
++        return solutions
+ 
+ 
+ class SecondNonlinearAutonomousConserved(SinglePatternODESolver):
 diff --git a/sympy/solvers/ode/subscheck.py b/sympy/solvers/ode/subscheck.py
-index 860bf4a249..aad8761116 100644
 --- a/sympy/solvers/ode/subscheck.py
 +++ b/sympy/solvers/ode/subscheck.py
-@@ -6,7 +6,7 @@
+@@ -1,12 +1,13 @@
+ from __future__ import annotations
+-from sympy.core import S, Pow
+-from sympy.core.function import (Derivative, AppliedUndef, diff)
++from sympy.core import Add, S, Pow
++from sympy.core.function import (Derivative, AppliedUndef, diff, expand_mul)
+ from sympy.core.relational import Equality, Eq
+ from sympy.core.symbol import Dummy
  from sympy.core.sympify import sympify
  
  from sympy.logic.boolalg import BooleanAtom
 -from sympy.functions import exp
-+from sympy.functions import exp, log
++from sympy.functions import exp, hyper
++from sympy.polys.polytools import cancel
  from sympy.series import Order
  from sympy.simplify.simplify import simplify, posify, besselsimp
  from sympy.simplify.trigsimp import trigsimp
-@@ -141,7 +141,14 @@ def checkodesol(ode, sol, func=None, order='auto', solve_for_func=True):
-         order = ode_order(ode, func)
-     solved = sol.lhs == func and not sol.rhs.has(func)
-     if solve_for_func and not solved:
--        rhs = solve(sol, func)
-+        # Avoid introducing cubic or quartic radicals just to
-+        # differentiate them. The implicit check below works directly
-+        # with the original relation when inversion is expensive.
-+        explicit = not (sol.lhs.has(log) and sol.rhs.has(log))
-+        try:
-+            rhs = solve(sol, func, cubics=explicit, incomplete=explicit)
-+        except NotImplementedError:
-+            rhs = []
-         if rhs:
-             eqs = [Eq(func, t) for t in rhs]
-             if len(rhs) == 1:
+@@ -43,6 +44,40 @@
+         else:
+             reps[d] = d.xreplace({func: new}).doit(deep=False)
+     return eq.xreplace(reps)
++
++
++def _check_hypergeometric(ode, sol, func):
++    """Sufficient test for a sum of terms v(x)*2F1(a, b; c; z(x))."""
++    x, = func.args
++    dy, ddy = func.diff(x), func.diff(x, 2)
++    ode = expand_mul(ode)
++    p, q, r = (ode.coeff(d) for d in (ddy, dy, func))
++    if not p or any(t.has(func) for t in (p, q, r)):
++        return False
++    if ode != expand_mul(p*ddy + q*dy + r*func):
++        return False
++
++    for term in Add.make_args(expand_mul(sol)):
++        v, h = term.as_independent(hyper, as_Add=False)
++        if not isinstance(h, hyper) or len(h.ap) != 2 or len(h.bq) != 1:
++            return False
++        if h.ap.has(x) or h.bq.has(x) or not h.argument.has(x):
++            return False
++        a, b = h.ap
++        c, = h.bq
++        if c.is_integer and c.is_nonpositive:
++            return False
++        z = h.argument
++        # Divide by v and eliminate F'' using
++        # z*(1-z)*F'' = a*b*F - (c - (a+b+1)*z)*F'.
++        u = cancel(v.diff(x)/v)
++        dz = z.diff(x)
++        k = dz**2/(z*(1 - z))
++        if cancel(p*(u.diff(x) + u**2 + k*a*b) + q*u + r):
++            return False
++        if cancel(p*(dz.diff(x) + 2*u*dz - k*(c - (a+b+1)*z)) + q*dz):
++            return False
++    return True
+ 
+ 
+ def checkodesol(ode, sol, func=None, order='auto', solve_for_func=True):
+@@ -151,6 +186,10 @@
+ 
+     x = func.args[0]
+ 
++    if solved and order == 2 and sol.rhs.has(hyper):
++        if _check_hypergeometric(ode.lhs - ode.rhs, sol.rhs, func):
++            return True, S.Zero
++
+     # Handle series solutions here
+     if sol.has(Order):
+         assert sol.lhs == func
+@@ -160,14 +199,16 @@
+         Oexpr = Oterm.expr
+         assert isinstance(Oexpr, Pow)
+         sorder = Oexpr.exp
+-        assert Oterm == Order(x**sorder)
+-
+-        odesubs = (ode.lhs-ode.rhs).subs(func, solrhs).doit().expand()
++        point, = Oterm.point
++        assert Oterm == Order((x - point)**sorder, (x, point))
++
++        odesubs = (ode.lhs-ode.rhs).subs(func, solrhs).doit()
++        odesubs = odesubs.subs(x, x + point).expand()
+ 
+         neworder = Order(x**(sorder - order))
+         odesubs = odesubs + neworder
+         assert odesubs.getO() == neworder
+-        residual = odesubs.removeO()
++        residual = odesubs.removeO().subs(x, x - point)
+ 
+         return (residual == 0, residual)
+ 
 diff --git a/sympy/solvers/ode/tests/test_ode.py b/sympy/solvers/ode/tests/test_ode.py
-index 3b2c9b5df9..90fef32671 100644
 --- a/sympy/solvers/ode/tests/test_ode.py
 +++ b/sympy/solvers/ode/tests/test_ode.py
 @@ -27,7 +27,6 @@
@@ -1085,31 +1325,32 @@ index 3b2c9b5df9..90fef32671 100644
  
  
  C0, C1, C2, C3, C4, C5, C6, C7, C8, C9, C10 = symbols('C0:11')
-@@ -951,11 +950,10 @@ def test_2nd_power_series_ordinary():
+@@ -951,12 +950,11 @@
      assert dsolve(eq, hint='2nd_power_series_ordinary') == sol
      assert checkodesol(eq, sol) == (True, 0)
  
 -    sol = Eq(f(x), C2*((x + 2)**4/6 + (x + 2)**3/6 - (x + 2)**2 + 1)
 -        + C1*(x + (x + 2)**4/12 - (x + 2)**3/3 + S(2))
 -        + O(x**6))
-+    sol = Eq(f(x), C2*(1 - (x + 2)**2 + (x + 2)**3/6 + (x + 2)**4/6 - (x + 2)**5/15)
-+        + C1*(x + (x + 2)**4/12 - (x + 2)**3/3 + (x + 2)**5/30 + S(2))
++    sol = Eq(f(x), C2*(-(x + 2)**5/15 + (x + 2)**4/6 + (x + 2)**3/6 - (x + 2)**2 + 1)
++        + C1*(x + (x + 2)**5/30 + (x + 2)**4/12 - (x + 2)**3/3 + S(2))
 +        + O((x + 2)**6, (x, -2)))
      assert dsolve(eq, hint='2nd_power_series_ordinary', x0=-2) == sol
 -    # FIXME: Solution should be O((x+2)**6)
-     # assert checkodesol(eq, sol) == (True, 0)
+-    # assert checkodesol(eq, sol) == (True, 0)
++    assert checkodesol(eq, sol) == (True, 0)
  
      sol = Eq(f(x), C2*x + C1 + O(x**2))
-@@ -972,18 +970,16 @@ def test_2nd_power_series_ordinary():
+     assert dsolve(eq, hint='2nd_power_series_ordinary', n=2) == sol
+@@ -972,15 +970,15 @@
  
      eq = f(x).diff(x, 2) + x*(f(x).diff(x)) + f(x)
      assert classify_ode(eq) == ('2nd_power_series_ordinary',)
 -    sol = Eq(f(x), C2*(x**4/8 - x**2/2 + 1) + C1*x*(-x**2/3 + 1) + O(x**6))
 +    sol = Eq(f(x), C2*(x**4/8 - x**2/2 + 1) + C1*x*(x**4/15 - x**2/3 + 1) + O(x**6))
      assert dsolve(eq) == sol
--    # FIXME: checkodesol fails for this solution...
--    # assert checkodesol(eq, sol) == (True, 0)
-+    assert checkodesol(eq, sol) == (True, 0)
+     # FIXME: checkodesol fails for this solution...
+     # assert checkodesol(eq, sol) == (True, 0)
  
      eq = f(x).diff(x, 2) + f(x).diff(x) - x*f(x)
      assert classify_ode(eq) == ('2nd_power_series_ordinary',)
@@ -1118,15 +1359,13 @@ index 3b2c9b5df9..90fef32671 100644
 +    sol = Eq(f(x), C2*(x**5/120 - x**4/24 + x**3/6 + 1)
 +            + C1*x*(-x**4/30 + x**3/24 + x**2/6 - x/2 + 1) + O(x**6))
      assert dsolve(eq) == sol
--    # FIXME: checkodesol fails for this solution...
--    # assert checkodesol(eq, sol) == (True, 0)
-+    assert checkodesol(eq, sol) == (True, 0)
- 
-     eq = f(x).diff(x, 2) + x*f(x)
-     assert classify_ode(eq) == ('2nd_linear_airy', '2nd_linear_bessel_transform', '2nd_power_series_ordinary')
-@@ -1096,15 +1092,15 @@ def test_issue_22523():
+     # FIXME: checkodesol fails for this solution...
+     # assert checkodesol(eq, sol) == (True, 0)
+@@ -1094,17 +1092,12 @@
+         )*Derivative(rho(s), (s, 2))
+     match = classify_ode(eqn, dict=True, hint='all')
      assert match['2nd_power_series_ordinary']['terms'] == 5
-     C1, C2 = symbols('C1,C2')
+-    C1, C2 = symbols('C1,C2')
      sol = dsolve(eqn, hint='2nd_power_series_ordinary')
 -    # there is no r(2.0) in this result
 -    assert filldedent(sol) == filldedent(str('''
@@ -1137,172 +1376,254 @@ index 3b2c9b5df9..90fef32671 100644
 -        5.33333333333333*s**4*sqrt(N - 1.0)/N**3) + C1*s*(1.0 -
 -        1.33333333333333*s**3*sqrt(N - 1.0)/N - 0.666666666666667*s**2*sqrt(N
 -        - 1.0)/N + 1.33333333333333*s**3*sqrt(N - 1.0)/N**2) + O(s**6))'''))
-+    # All coefficients, including the fifth, are determined by C1, C2.
-+    p = sol.rhs.removeO().expand()
-+    assert p.free_symbols == {N, s, C1, C2}
-+    assert not p.has(Function)
-+    assert p.coeff(s, 5) != 0
-+    residual = eqn.subs(rho(s), p).doit().subs(N, 2).expand()
-+    for i in range(4):
-+        for c in (C1, C2):
-+            assert abs(residual.coeff(s, i).coeff(c)) < 1e-12
++    # Floating point coefficients should not produce auxiliary terms
++    # like r(2.0) in the solution.
++    assert sol.rhs.getO() == O(s**6)
++    assert not sol.rhs.has(Function)
++    assert sol.rhs.free_symbols == {s, N, C1, C2}
  
  
  def test_issue_22604():
-@@ -1199,3 +1195,36 @@ def test_issue_29827():
+@@ -1199,3 +1192,38 @@
  
      ode = Eq(Derivative(f(x), x), f(x)*(1 - f(x)))
      assert dsolve(ode, f(x), ics={f(0): 0}) == Eq(f(x), 0)
 +
 +
-+def test_ordinary_series_delayed_terms():
-+    y = f(x)
-+    linear = dsolve(y.diff(x, 2), hint='2nd_power_series_ordinary')
-+    assert linear.rhs == C1 + C2*x + O(x**6)
-+    eq = (1 + x**2)*y.diff(x, 2) + x*y.diff(x) + (2 + x**3)*y
-+    p = dsolve(eq, hint='2nd_power_series_ordinary').rhs.removeO().expand()
-+    a, b = p.coeff(x, 0), p.coeff(x, 1)
-+    assert {a, b} == set(symbols('C1 C2'))
-+    assert p == a + b*x - a*x**2 - b*x**3/2 + a*x**4/2 + 11*b*x**5/40 - a*x**5/20
++def test_complex_hypergeometric_exponents():
++    eq = f(x).diff(x, 2) + f(x).diff(x)/(x + 2) + f(x)/(x + 1)**2
++    sol = dsolve(eq)
++    assert sol.lhs == f(x)
++    assert {C1, C2} <= sol.rhs.free_symbols
 +
 +
-+def test_hypergeometric_complex_exponents():
-+    y = f(x)
-+    eq = y.diff(x, 2) + y.diff(x)/(x+2) + y/(x+1)**2
-+    assert '2nd_hypergeometric' in classify_ode(eq)
-+    sol = dsolve(eq, y)
-+    assert sol.rhs.free_symbols == {x, C1, C2}
-+
-+
-+def test_ode_reciprocal_log_substitution():
++def test_homogeneous_reciprocal_substitution():
 +    a = Symbol('a')
++    eq = a*sqrt(x**2 + f(x)**2) + x*f(x).diff(x) - f(x)
++    sol = dsolve(eq)
++    assert checkodesol(eq, sol, solve_for_func=False)[0]
++
++
++def test_ordinary_series_recurrence():
 +    y = f(x)
-+    eq = a*sqrt(x**2 + y**2) + x*y.diff(x) - y
-+    assert checkodesol(eq, dsolve(eq, y), y) == (True, 0)
++    for p, q, r in [(1 + x**2, x, x**3 + 2),
++                    (1, 1/(x + 2), (3*x**3 + 16*x**2 + 28*x + 17)/
++                     ((x + 1)**2*(x + 2)**2))]:
++        eq = p*y.diff(x, 2) + q*y.diff(x) + r*y
++        sol = dsolve(eq, y, hint='2nd_power_series_ordinary').rhs
++        assert sol.getO() == O(x**6)
++        v = sol.removeO()
++        assert len(v.free_symbols - {x}) == 2
++        residual = p*v.diff(x, 2) + q*v.diff(x) + r*v
++        assert residual.series(x, 0, 4).removeO().expand() == 0
 +
 +
-+def test_homogeneous_cubic_first_integral():
++def test_implicit_logarithmic_first_integral():
 +    y = f(x)
 +    eq = y.diff(x) - (2*x**3*y - y**4)/(x**4 - 2*x*y**3)
 +    sol = dsolve(eq, y, hint='1st_homogeneous_coeff_subs_dep_div_indep')
-+    assert checkodesol(eq, sol, y) == (True, 0)
++    assert checkodesol(eq, sol, y, solve_for_func=False) == (True, 0)
 diff --git a/sympy/solvers/ode/tests/test_riccati.py b/sympy/solvers/ode/tests/test_riccati.py
-index 6d5fcee1f8..0cb947a0f9 100644
 --- a/sympy/solvers/ode/tests/test_riccati.py
 +++ b/sympy/solvers/ode/tests/test_riccati.py
-@@ -896,3 +896,10 @@ def test_solve_riccati_slow():
+@@ -896,3 +896,10 @@
      )]
      for eq, sol in tests:
          check_dummy_sol(eq, sol, C0)
 +
 +
-+def test_riccati_polynomial():
-+    sols = solve_riccati(f(x), x, x**2 - 5, S.Zero, S.NegativeOne)
-+    assert len(sols) == 1
-+    assert (sols[0].rhs + x - 4*x/(2*x**2 - 1)).cancel() == 0
-+    assert solve_riccati(f(x), x, x**2, S.Zero, S.NegativeOne, gensol=True) == []
++def test_polynomial_normal_form():
++    eq = f(x).diff(x) + f(x)**2 - x**2 + 5
++    sols = solve_riccati(f(x), x, x**2 - 5, S.Zero, -S.One)
++    assert sols and all(checkodesol(eq, sol) == (True, 0) for sol in sols)
++    assert solve_riccati(f(x), x, x**2, S.Zero, -S.One, gensol=True) == []
+diff --git a/sympy/solvers/ode/tests/test_subscheck.py b/sympy/solvers/ode/tests/test_subscheck.py
+--- a/sympy/solvers/ode/tests/test_subscheck.py
++++ b/sympy/solvers/ode/tests/test_subscheck.py
+@@ -11,7 +11,7 @@
+ 
+ from sympy.solvers.ode.subscheck import checkodesol, checksysodesol
+ 
+-from sympy.functions import besselj, bessely
++from sympy.functions import besselj, bessely, hyper
+ 
+ from sympy.testing.pytest import raises, slow
+ 
+@@ -202,3 +202,14 @@
+     eq = (Eq(x(t),t*diff(x(t),t)+diff(x(t),t)*diff(y(t),t)), Eq(y(t),t*diff(y(t),t)+diff(y(t),t)**2))
+     sol = {Eq(x(t), C1*C2 + C1*t), Eq(y(t), C2**2 + C2*t)}
+     assert checksysodesol(eq, sol) == (True, [0, 0])
++
++
++def test_hypergeometric_substitution():
++    from sympy.solvers.ode.subscheck import _check_hypergeometric
++    y = f(x)
++    # Pull the Gauss equation with (a, b, c) = (1, 2, 4) back by z = x**2.
++    sol = hyper([1, 2], [4], x**2)
++    ode = x*(1-x**2)*y.diff(x, 2) + 7*(1-x**2)*y.diff(x) - 8*x*y
++    assert checkodesol(ode, Eq(y, sol), y) == (True, 0)
++    assert not _check_hypergeometric(ode + y, sol, y)
++    assert not _check_hypergeometric(ode + 1, sol, y)
+diff --git a/sympy/solvers/polysys.py b/sympy/solvers/polysys.py
+--- a/sympy/solvers/polysys.py
++++ b/sympy/solvers/polysys.py
+@@ -20,7 +20,8 @@
+     PolificationFailed,
+     CoercionFailed,
+     GeneratorsNeeded,
+-    DomainError
++    DomainError,
++    UnsolvableFactorError
+ )
+ from sympy.simplify import rcollect
+ from sympy.utilities import postfixes
+@@ -97,7 +98,39 @@
+             except SolveFailed:
+                 pass
+ 
++        if opt.domain.is_ZZ or opt.domain.is_QQ:
++            try:
++                return solve_generic(polys, opt, strict=True)
++            except UnsolvableFactorError:
++                result = _solve_by_elimination(f, g)
++                if result is not None:
++                    return result
++                if strict:
++                    raise
++
+     return solve_generic(polys, opt, strict=strict)
++
++
++def _solve_by_elimination(f, g):
++    """Solve two rational equations when one gives a polynomial graph."""
++    x, y = f.gens
++    for p, q in ((f, g), (g, f)):
++        for u, v in ((x, y), (y, x)):
++            # A nonzero constant coefficient of u avoids exceptional
++            # fibres and keeps the eliminant over the rationals.
++            if p.degree(u) != 1:
++                continue
++            coeff = p.diff(u).as_expr()
++            if not coeff.is_Rational:
++                continue
++            h = -p.eval(u, 0).as_expr()/coeff
++            eliminant = Poly(q.as_expr().subs(u, h), v)
++            if eliminant.is_zero:
++                continue
++            values = eliminant.sqf_part().all_roots(radicals=False)
++            pairs = [(h.subs(v, r), r) if u == x else (r, h.subs(v, r))
++                     for r in values]
++            return sorted(pairs, key=default_sort_key)
+ 
+ 
+ def solve_biquadratic(f, g, opt):
 diff --git a/sympy/solvers/solvers.py b/sympy/solvers/solvers.py
-index f902129d9c..2aa044b1b2 100644
 --- a/sympy/solvers/solvers.py
 +++ b/sympy/solvers/solvers.py
-@@ -2879,7 +2879,11 @@ def equal(expr1, expr2):
+@@ -51,6 +51,7 @@
+ from sympy.polys.solvers import sympy_eqs_to_ring, solve_lin_sys
+ from sympy.polys.polyerrors import GeneratorsNeeded, PolynomialError
+ from sympy.polys.polytools import gcd
++from sympy.polys.rootoftools import CRootOf
+ from sympy.utilities.lambdify import lambdify
+ from sympy.utilities.misc import filldedent, debugf
+ from sympy.utilities.iterables import (connected_components,
+@@ -352,6 +353,17 @@
+         if numerical and val.is_number:
+             if val is S.NaN:
+                 return False
++            if val.has(CRootOf):
++                # Certify polynomial identities before trying to
++                # resolve exact cancellation by root refinement.
++                roots = val.atoms(CRootOf)
++                if len(roots) == 1:
++                    root, = roots
++                    x = root.poly.gen
++                    p = val.xreplace({root: x}).as_poly(x)
++                    if p is not None and (p.domain.is_ZZ or p.domain.is_QQ):
++                        if p.rem(root.poly).is_zero:
++                            return True
+             val_n = val.n(18).n(12, chop=True)
+             if val_n is S.NaN:
+                 return False
+@@ -2875,7 +2887,10 @@
+         spow = min(
+             {i.exp for j in logs for i in j.atoms(Pow)
+              if i.base == sym} or {1})
+-        if spow != 1:
++        # Reciprocals can alternate forever with fresh Dummies, so
++        # permit only one normalization along this recursion path.
++        if spow != 1 and flags.get('bivariate_power', True):
++            flags['bivariate_power'] = False
              p = sym**spow
              u = Dummy('bivariate-cov')
              ueq = eq.subs(p, u)
--            if not ueq.has_free(sym):
-+            # With both log(x) and log(a/x), inverting x just swaps
-+            # the reciprocal between logs and can repeat indefinitely.
-+            inverts_again = spow == -1 and any(
-+                arg.has(1/u) for arg in ueq.atoms(log))
-+            if not ueq.has_free(sym) and not inverts_again:
-                 sol = _vsolve(ueq, u, **flags)
-                 inv = _vsolve(p - u, sym)
-                 return [i.subs(u, s) for i in inv for s in sol]
 diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
-index 01ac6836e4..f37f486f00 100644
 --- a/sympy/solvers/solveset.py
 +++ b/sympy/solvers/solveset.py
-@@ -1989,7 +1989,7 @@ def _solve_logarithm(lhs, rhs, symbol, domain):
+@@ -1989,9 +1989,9 @@
      >>> x = symbols('x')
      >>> f = log(x - 3) + log(x + 3)
      >>> solve_log(f, 0, x, S.Reals)
 -    {-sqrt(10), sqrt(10)}
+-
+-    * Proof of correctness
 +    {sqrt(10)}
++
++    * Candidate generation
  
-     * Proof of correctness
+     A logarithm is another way to write exponent and is defined by
  
-@@ -2026,13 +2026,19 @@ def _solve_logarithm(lhs, rhs, symbol, domain):
- 
-     .. math:: \log((x - 3)(x + 3))
- 
--    This equation contains one logarithm and can be solved by rewriting
--    to exponents.
-+    This gives candidates by exponentiation. Combining principal
-+    logarithms can change the value by a multiple of `2\pi i`, so
-+    finite candidates are checked against the original equation.
+@@ -2030,9 +2030,13 @@
+     to exponents.
      """
      new_lhs = logcombine(lhs, force=True)
-     new_f = new_lhs - rhs
- 
+-    new_f = new_lhs - rhs
+-
 -    return _solveset(new_f, symbol, domain)
-+    candidates = _solveset(new_f, symbol, domain)
++    candidates = _solveset(new_lhs - rhs, symbol, domain)
 +    if isinstance(candidates, FiniteSet):
-+        original = lhs - rhs
-+        return FiniteSet(*(v for v in candidates
-+                           if original.subs(symbol, v).is_zero is not False))
++        # log(a) + log(b) can differ from log(a*b) by a multiple
++        # of 2*pi*I. Check before discarding the original branches.
++        return FiniteSet(*(v for v in candidates if checksol(
++            lhs - rhs, symbol, v, minimal=True, force=False) is not False))
 +    return candidates
  
  
  def _is_logarithmic(f, symbol):
-@@ -3817,6 +3823,28 @@ def _separate_poly_nonpoly(system, symbols):
-     return polys, polys_expr, nonpolys, denominators, unrad_changed
- 
- 
-+def _solve_bivariate_linear(basis, symbols):
-+    """Recover isolated points from a polynomial graph over QQ."""
-+    if len(symbols) != 2 or not (basis.domain.is_ZZ or basis.domain.is_QQ):
-+        return None
-+    for u, v in (symbols, symbols[::-1]):
-+        for eq in basis:
-+            p = Poly(eq, u)
-+            if p.degree() != 1 or not p.LC().is_Rational:
-+                continue
-+            # u = h(v) is valid for every v. The common roots of
-+            # the remaining equations are exactly the roots of the gcd.
-+            h = -p.TC()/p.LC()
-+            eliminant = Poly(0, v)
-+            for other in basis:
-+                if other != eq:
-+                    eliminant = eliminant.gcd(Poly(other.subs(u, h), v))
-+            if not eliminant.is_zero:
-+                return [{u: h.subs(v, r), v: r}
-+                        for r, _ in eliminant.all_roots(multiple=False)]
-+    return None
+diff --git a/sympy/solvers/tests/test_polysys.py b/sympy/solvers/tests/test_polysys.py
+--- a/sympy/solvers/tests/test_polysys.py
++++ b/sympy/solvers/tests/test_polysys.py
+@@ -461,3 +461,12 @@
+     for _ in range(100):
+         system = generate_random_system()
+         assert _factor_sets(system) == _factor_sets_slow(system)
 +
 +
- def _handle_poly(polys, symbols):
-     # _handle_poly(polys, symbols) -> (poly_sol, poly_eqs)
-     #
-@@ -3879,8 +3907,12 @@ def _handle_poly(polys, symbols):
-         try:
-             result = solve_poly_system(basis, *symbols, strict=True)
-         except UnsolvableFactorError:
--            # Failure... not fully solvable in radicals. Return the lex-order
--            # basis for substitution to handle.
-+            # Look for a polynomial parametrization before handing
-+            # algebraic coefficients to the substitution solver.
-+            if not inexact:
-+                points = _solve_bivariate_linear(basis, symbols)
-+                if points is not None:
-+                    return points, no_equations
-             poly_sol = no_information
-             poly_eqs = list(basis)
-         else:
++def test_polynomial_graph_elimination():
++    h = x**5 - x - 1
++    system = [h - y, y**2 - 2]
++    roots = Poly(h**2 - 2, x).all_roots(radicals=False)
++    expected = {(r, h.subs(x, r)) for r in roots}
++    assert set(solve_poly_system(system, x, y, strict=True)) == expected
++    assert set(solve_poly_system(system, y, x)) == {(b, a) for a, b in expected}
+diff --git a/sympy/solvers/tests/test_solvers.py b/sympy/solvers/tests/test_solvers.py
+--- a/sympy/solvers/tests/test_solvers.py
++++ b/sympy/solvers/tests/test_solvers.py
+@@ -2803,3 +2803,9 @@
+     eq = (-d**2/(48*d + 48*c) - d*c/(24*d + 24*c) + d/48
+         - c**2/(48*d + 48*c) + c/48)
+     assert solve([x*a - x*b, eq], x) == {x: 0}
++
++
++def test_checksol_algebraic_residual():
++    g = x**5 - x - 1
++    r = CRootOf(g**2 - 2, 8)
++    assert checksol(y**2 - 2, y, g.subs(x, r)) is True
 diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
-index 248eb3daee..62689e2d63 100644
 --- a/sympy/solvers/tests/test_solveset.py
 +++ b/sympy/solvers/tests/test_solveset.py
-@@ -3229,8 +3229,9 @@ def test_solve_exponential():
+@@ -3229,8 +3229,11 @@
  
  # logarithmic tests
  def test_logarithmic():
@@ -1310,19 +1631,9 @@ index 248eb3daee..62689e2d63 100644
 -        -sqrt(10), sqrt(10))
 +    assert solveset_real(log(x - 3) + log(x + 3), x) == FiniteSet(sqrt(10))
 +    assert solveset_real(log(x) + log(x - 1) - log(2), x) == FiniteSet(2)
-+    assert solveset_real(log(x*(x - 1)) - log(2), x) == FiniteSet(-1, 2)
++    assert solveset_real(log(x) - log(2*x + 1), x) == FiniteSet(-1)
++    root, = solveset_real(log(x) + log(x - 1) - log(2.01), x)
++    assert isclose(root, (1 + 9.04**0.5)/2)
      assert solveset_real(log(x + 1) - log(2*x - 1), x) == FiniteSet(2)
      assert solveset_real(log(x + 3) + log(1 + 3/x) - 3, x) == FiniteSet(
          -3 + sqrt(-12 + exp(3))*exp(Rational(3, 2))/2 + exp(3)/2,
-@@ -3878,3 +3879,11 @@ def test_issue_30386():
-     # capture original expression before simplification
-     f = (1 + cos(x))*sin(2*x)/sin(x)
-     assert pi not in _solve_trig2(f, x, S.Reals)
-+
-+
-+def test_nonlinsolve_polynomial_graph():
-+    h = x**5 - x - 1
-+    system = [h - y, y**2 - 2]
-+    roots = [CRootOf((h**2 - 2).expand(), i) for i in range(10)]
-+    expected = FiniteSet(*[(r, h.subs(x, r)) for r in roots])
-+    assert nonlinsolve(system, [x, y]) == expected

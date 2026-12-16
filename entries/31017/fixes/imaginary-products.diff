@@ -1,8 +1,8 @@
-Account for real zero factors in the imaginary product predicate
+Account for vanishing real factors in Q.imaginary
 
-Odd imaginary parity implies a strictly imaginary result only if
-each real factor is nonzero. Leave unclassified factors and the
-power predicate to the existing inference rules.
+An odd number of imaginary factors only gives an imaginary product
+when every real factor is nonzero. Leave uncertain cases undecided.
+The predicates for sums and powers are unchanged.
 
 diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/sets.py
 --- a/sympy/assumptions/handlers/sets.py
@@ -13,14 +13,14 @@ diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/set
      """
 -    * Real*Imaginary      -> Imaginary
 -    * Imaginary*Imaginary -> Real
-+    * Nonzero real * Imaginary -> Imaginary
-+    * Imaginary * Imaginary    -> Real
++    * Nonzero real*Imaginary -> Imaginary
++    * Imaginary*Imaginary    -> Real
      """
      if expr.is_number:
          return _Imaginary_number(expr, assumptions)
 -    result = False
 -    reals = 0
-+    odd = False
++    imaginary = False
 +    maybe_zero = False
      for arg in expr.args:
          if _ask_recursive(Q.imaginary(arg), assumptions):
@@ -31,18 +31,18 @@ diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/set
 -        if reals == len(expr.args):
 -            return False
 -        return result
-+            odd = not odd
++            imaginary = not imaginary
 +        elif _ask_recursive(Q.real(arg), assumptions):
-+            zero = _ask_recursive(Q.zero(arg), assumptions)
-+            if zero:
++            nonzero = _ask_recursive(Q.nonzero(arg), assumptions)
++            if nonzero is False:
 +                return False
-+            if zero is None:
++            if nonzero is None:
 +                maybe_zero = True
 +        else:
 +            return None
-+    if odd and maybe_zero:
++    if imaginary and maybe_zero:
 +        return None
-+    return odd
++    return imaginary
  
  @ImaginaryPredicate.register(Pow) # type:ignore
  def _(expr, assumptions):

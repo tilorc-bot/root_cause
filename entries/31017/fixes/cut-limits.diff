@@ -1,0 +1,85 @@
+Use limits along the integration segment at principal branch cuts
+
+For numerical segments, check logarithms at non-real approaches to
+their cut and acoth at zero. Include the jump when a complex segment
+crosses the real axis at such a point. This does not locate arbitrary
+preimages of cuts or deal with infinitely many jumps.
+
+diff --git a/sympy/core/expr.py b/sympy/core/expr.py
+--- a/sympy/core/expr.py
++++ b/sympy/core/expr.py
+@@ -1006,11 +1006,35 @@
+         if (a is None and b is None):
+             raise ValueError('Both interval ends cannot be None.')
+ 
++        from sympy.functions.elementary.hyperbolic import acoth
++        from .symbol import Dummy
++
++        def on_cut(c):
++            # Direct substitution can select the opposite bank even
++            # when the resulting endpoint value is finite.
++            return any(t.args[0].has(x) and t.args[0].subs(x, c).is_zero
++                       for t in self.atoms(acoth)) or any(
++                t.args[0].has(x) and t.args[0].subs(x, c).is_negative
++                for t in self.atoms(log))
++
++        def approach(c, direction):
++            t = Dummy('t', positive=True)
++            result = limit(self.subs(x, c + t*direction), t, 0, '+')
++            if isinstance(result, Limit):
++                raise NotImplementedError("Could not compute directional limit")
++            return result
++
++        numeric = (a is not None and b is not None and a.is_number and b.is_number
++                   and a.is_finite and b.is_finite)
++        complex_path = numeric and (a.is_real is False or b.is_real is False)
++
+         def _eval_endpoint(left):
+             c = a if left else b
+             if c is None:
+                 return S.Zero
+             else:
++                if numeric and (complex_path or self.has(acoth)) and on_cut(c):
++                    return approach(c, (b if left else a) - c)
+                 C = self.subs(x, c)
+                 if C.has(S.NaN, S.Infinity, S.NegativeInfinity,
+                          S.ComplexInfinity, AccumBounds):
+@@ -1036,6 +1060,15 @@
+             return B - A
+ 
+         value = B - A
++
++        if complex_path and self.has(log, acoth):
++            # Split at a real-axis crossing. Subtract the jump of
++            # the primitive in the direction of the segment.
++            ai, bi = a.as_real_imag()[1], b.as_real_imag()[1]
++            if (ai*bi).is_negative:
++                c = (a*bi - b*ai)/(bi - ai)
++                if on_cut(c):
++                    value += approach(c, a - b) - approach(c, b - a)
+ 
+         if a.is_comparable and b.is_comparable:
+             if a < b:
+diff --git a/sympy/core/tests/test_expr.py b/sympy/core/tests/test_expr.py
+--- a/sympy/core/tests/test_expr.py
++++ b/sympy/core/tests/test_expr.py
+@@ -20,7 +20,7 @@
+ from sympy.core.sympify import sympify
+ from sympy.functions.combinatorial.factorials import factorial
+ from sympy.functions.elementary.exponential import exp_polar, exp, log
+-from sympy.functions.elementary.hyperbolic import sinh, tanh
++from sympy.functions.elementary.hyperbolic import acoth, sinh, tanh
+ from sympy.functions.elementary.miscellaneous import sqrt, Max
+ from sympy.functions.elementary.piecewise import Piecewise
+ from sympy.functions.elementary.trigonometric import tan, sin, cos
+@@ -2505,3 +2505,10 @@
+ def test_Float_zero_division_error():
+     # issue 27165
+     assert Float('1.7567e-1417').round(15) == Float(0)
++
++
++def test_interval_branch_limits():
++    assert log(x)._eval_interval(x, -I, -S.One) == -I*pi/2
++    assert log(x)._eval_interval(x, I, -S.One) == I*pi/2
++    assert log(x)._eval_interval(x, -1 - I, -1 + I) == -I*pi/2
++    assert acoth(x)._eval_interval(x, S.Zero, S.Half) == acoth(S.Half) + I*pi/2

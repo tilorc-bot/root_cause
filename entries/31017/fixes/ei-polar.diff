@@ -1,18 +1,17 @@
-Retain the branch contribution in polar Ei rewrites
+Preserve the logarithmic jump in the Si rewrite of polar Ei
 
-Only the ordinary negative real axis takes the real principal value.
-The hyperbolic integrals already carry the lip of the cut for polar
-arguments. Leave arguments of unknown sign unchanged.
+The correction on the negative real axis belongs to ordinary real
+arguments. Chi already includes the phase on the polar surface. This
+does not change branch conventions for ordinary negative reals.
 
 diff --git a/sympy/functions/special/error_functions.py b/sympy/functions/special/error_functions.py
 --- a/sympy/functions/special/error_functions.py
 +++ b/sympy/functions/special/error_functions.py
-@@ -1230,7 +1230,8 @@
+@@ -1230,7 +1230,7 @@
          return li(exp(z))
  
      def _eval_rewrite_as_Si(self, z, **kwargs):
 -        if z.is_negative:
-+        # Polar arguments distinguish the two sides of the cut.
 +        if z.is_negative and not z.is_polar:
              return Shi(z) + Chi(z) - I*pi
          else:
@@ -29,14 +28,15 @@ diff --git a/sympy/functions/special/tests/test_error_functions.py b/sympy/funct
          z**5/240 + O(z**6)
  
      assert expint(n, x).series(x, oo, n=3) == \
-@@ -1127,3 +1127,10 @@
+@@ -1127,3 +1127,11 @@
      expected = Float('7.1180791906932412294852794865326e-43', 50)
      assert result.is_Float
      assert abs(result - expected) < 1e-55
 +
 +
-+def test_ei_polar_rewrite():
-+    assert Ei(exp_polar(I*pi)).rewrite(Si) == Chi(1) - Shi(1) + I*pi
-+    assert Ei(-1).rewrite(Si) == Chi(-1) - Shi(1) - I*pi
-+    assert expint(2, x).series(x, 0, 3).expand() == (
-+        1 + x*log(x) + EulerGamma*x - x - x**2/2 + O(x**3))
++def test_polar_Ei_rewrite():
++    t = Symbol('t', positive=True)
++    assert Ei(t*exp_polar(I*pi)).rewrite(Si) == Chi(t) - Shi(t) + I*pi
++    assert Ei(-t).rewrite(Si) == Chi(-t) - Shi(t) - I*pi
++    assert expint(2, x).series(x, 0, 3) == (
++        1 + x*(log(x) + EulerGamma - 1) - x**2/2 + O(x**3))

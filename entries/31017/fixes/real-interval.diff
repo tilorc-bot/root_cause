@@ -1,8 +1,9 @@
-Exclude affine images with nonreal offsets from real intervals
+Exclude non-real translates of real linear images from intervals
 
-A real step on a real domain cannot cancel a nonzero imaginary part.
-Resolve the empty intersection without enumerating an infinite image.
-Leave complex steps and domains to the existing set machinery.
+If the slope and base are real and the intercept has nonzero
+imaginary part, the image misses every real interval. This avoids
+an infinite search through its elements. Nonlinear images and
+non-real slopes still use the existing fallback.
 
 diff --git a/sympy/sets/handlers/intersection.py b/sympy/sets/handlers/intersection.py
 --- a/sympy/sets/handlers/intersection.py
@@ -11,8 +12,8 @@ diff --git a/sympy/sets/handlers/intersection.py b/sympy/sets/handlers/intersect
      if p is not None and p.is_linear:
          # {a*n + b: n in Z} n [c, d]
          a, b = p.all_coeffs()
-+        if (a.is_real and b.is_real is False and
-+                base_set.is_subset(S.Reals)):
++        if (a.is_real and b.is_real is False
++                and base_set.is_subset(S.Reals)):
 +            return S.EmptySet
          c, d, lopen, ropen = other.args
          if all(v.is_comparable for v in [a, b, c, d]):
@@ -20,12 +21,13 @@ diff --git a/sympy/sets/handlers/intersection.py b/sympy/sets/handlers/intersect
 diff --git a/sympy/sets/tests/test_sets.py b/sympy/sets/tests/test_sets.py
 --- a/sympy/sets/tests/test_sets.py
 +++ b/sympy/sets/tests/test_sets.py
-@@ -1925,3 +1925,8 @@
+@@ -1925,3 +1925,9 @@
      expected_case_6 = Union(ImageSet(Lambda(n, 2*n*pi + 4*pi), Range(0, oo, 1)),
                              ImageSet(Lambda(n, 2*n*pi + 5*pi), Range(0, oo, 1)))
      assert sin_zeros.intersect(Interval(10, oo)).dummy_eq(expected_case_6)
 +
 +
-+def test_interval_nonreal_affine_image():
-+    image = ImageSet(Lambda(n, 2*pi*n + I), S.Integers)
-+    assert image.intersect(Interval(0, 2*pi)) is S.EmptySet
++def test_nonreal_linear_image_interval():
++    n = Symbol('n')
++    image = ImageSet(Lambda(n, 2*n + I), S.Integers)
++    assert image.intersect(Interval(-1, 1)) is S.EmptySet

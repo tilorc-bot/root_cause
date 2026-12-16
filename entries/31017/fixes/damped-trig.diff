@@ -1,62 +1,56 @@
-Prefer elementary primitives for exponentially damped sinusoids
+Use convergent Laplace rules for exponentially damped trigonometric integrals
 
-The Meijer G phase restrictions can exclude negative and zero real
-frequencies. On a right half-line with known exponential decay the
-ordinary primitive has an unconditional limit. Leave unknown decay
-and explicit method requests to the existing dispatch.
+For a sine or cosine multiplied by an exponential on the positive
+half-line, check the Laplace table before the Meijer G method. Accept
+only a known convergence region, including real frequencies of either
+sign and zero. Leave conditional and forced Meijer G cases alone.
 
 diff --git a/sympy/integrals/integrals.py b/sympy/integrals/integrals.py
 --- a/sympy/integrals/integrals.py
 +++ b/sympy/integrals/integrals.py
-@@ -17,7 +17,8 @@
- from sympy.core.symbol import (Dummy, Symbol, Wild)
- from sympy.core.sympify import sympify
- from sympy.functions import Piecewise, sqrt, piecewise_fold, tan, cot, atan
--from sympy.functions.elementary.exponential import log
-+from sympy.functions.elementary.exponential import exp, log
-+from sympy.functions.elementary.trigonometric import cos, sin
- from sympy.functions.elementary.integers import floor
- from sympy.functions.elementary.complexes import Abs, sign
- from sympy.functions.elementary.miscellaneous import Min, Max
-@@ -37,6 +38,22 @@
+@@ -37,6 +37,29 @@
  if TYPE_CHECKING:
      from sympy.core.containers import Tuple
      SymbolLimits = Expr | tuple[Expr, Expr] | tuple[Expr, Expr, Expr]
 +
 +
-+def _is_damped_sinusoid(f, x):
-+    """Recognize exp(a*x)*sin(b*x) or exp(a*x)*cos(b*x) with a < 0."""
-+    factors = Mul.make_args(f.as_independent(x, as_Add=False)[1])
-+    if len(factors) != 2:
-+        return False
-+    e, trig = factors
-+    if trig.func == exp:
-+        e, trig = trig, e
-+    if e.func != exp or trig.func not in (sin, cos):
-+        return False
-+    rate = e.args[0].as_coefficient(x)
-+    freq = trig.args[0].as_coefficient(x)
-+    return (rate is not None and rate.is_negative and
-+            freq is not None and freq.is_real)
++def _damped_trig_integral(f, x):
++    """Recognize Laplace integrals without a sign restriction on frequency."""
++    from sympy.functions.elementary.exponential import exp
++    from sympy.functions.elementary.trigonometric import sin, cos
++    from sympy.integrals.laplace import _laplace_apply_simple_rules
++
++    if not f.is_Mul or len(f.args) != 2:
++        return None
++    decay, trig = f.args
++    if isinstance(trig, exp):
++        decay, trig = trig, decay
++    if not isinstance(decay, exp) or not isinstance(trig, (sin, cos)):
++        return None
++    rate = -decay.exp.coeff(x)
++    if rate.has(x) or decay.exp != -rate*x:
++        return None
++    result = _laplace_apply_simple_rules(trig, x, rate)
++    if result is not None:
++        value, plane, cond = result
++        if cond is S.true and (rate.as_real_imag()[0] - plane).is_positive:
++            return value
  
  
  def _add_atan_floor_terms(antideriv, x):
-@@ -855,7 +872,14 @@
+@@ -855,6 +878,12 @@
                          len(xab) == 3 and xab[1].is_extended_real and xab[2].is_extended_real
                          and not function.is_Poly and
                          (xab[1].has(oo, -oo) or xab[2].has(oo, -oo))):
--                    ret = try_meijerg(function, xab)
-+                    # The elementary primitive decays for either sign
-+                    # of the frequency, including zero. The G-function
-+                    # phase conditions need not capture the full range.
-+                    if (meijerg is None and xab[2] is S.Infinity and
-+                            xab[1].is_finite and _is_damped_sinusoid(function, xab[0])):
-+                        ret = None
-+                    else:
-+                        ret = try_meijerg(function, xab)
++                    if (meijerg is None and len(self.limits) == 1
++                            and xab[1] == 0 and xab[2] is oo):
++                        value = _damped_trig_integral(function, xab[0])
++                        if value is not None:
++                            function = (value, S.true) if conds == 'separate' else value
++                            continue
+                     ret = try_meijerg(function, xab)
                      if ret is not None:
                          function = ret
-                         continue
 diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
 --- a/sympy/integrals/tests/test_integrals.py
 +++ b/sympy/integrals/tests/test_integrals.py
@@ -66,9 +60,9 @@ diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/tes
      assert r == Piecewise((S.Half, Eq(y, I)), (1, True))
 +
 +
-+def test_damped_real_frequency():
-+    rate = Symbol('rate', positive=True)
-+    freq = Symbol('freq', real=True)
-+    for trig, numerator in [(cos, rate), (sin, freq)]:
-+        f = exp(-rate*x)*trig(freq*x)
-+        assert integrate(f, (x, 0, oo)) == numerator/(rate**2 + freq**2)
++def test_damped_trig_real_frequency():
++    a = Symbol('a', positive=True)
++    b = Symbol('b', real=True)
++    for trig, num in [(cos, a), (sin, b)]:
++        f = exp(-a*x)*trig(b*x)
++        assert integrate(f, (x, 0, oo)) == num/(a**2 + b**2)
