@@ -1,0 +1,35 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 28617,
+      "kind": "duplicate",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30900,
+      "kind": "duplicate",
+      "part": "E4-30, Z.diff(X) and Identity(2).diff(X)"
+    },
+    {
+      "issue": 30900,
+      "kind": "same-cause",
+      "part": "E4-30, the second derivative of Trace(X)"
+    },
+    {
+      "issue": 30902,
+      "kind": "duplicate",
+      "part": "item 30, first derivatives of Y, ZeroMatrix and Identity with respect to X"
+    },
+    {
+      "issue": 30902,
+      "kind": "same-cause",
+      "part": "item 30, both forms of the second derivative of Trace(A*X)"
+    },
+    {
+      "issue": 30902,
+      "kind": "same-cause",
+      "part": "item 5, X.diff(X, s) and ZeroMatrix(2, 2).diff(X, 2)"
+    }
+  ]
+}
