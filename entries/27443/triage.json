@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "For real x and imaginary y, ask(Q.real(...)) on I*x and x*y gave False at fcf787332a and correctly gives None on master, but ask(Q.imaginary(...)) still gives True for both. The Q.imaginary documentation excludes zero, consistent with ask(Q.real(y), Q.imaginary(y)) returning False. Setting x to 0 makes both products real and setting it to 1 makes both imaginary, so either predicate requires None for unrestricted real x and Q.imaginary must give False under Q.zero(x)."
+}
