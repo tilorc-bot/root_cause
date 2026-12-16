@@ -3,6 +3,9 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.parse
+import xml.etree.ElementTree as ET
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -147,6 +150,8 @@ def test_internal_links_resolve(site):
             if re.match(r"https://github\.com/(sympy/sympy/(issues/\d+|commit/[0-9a-f]{40})|tilorc-bot/root_cause)\Z",
                         link):
                 continue
+            if link.startswith("data:image/svg+xml,"):  # the favicon, inline
+                continue
             if re.match(r"https://raw\.githubusercontent\.com/tilorc-bot/root_cause/main/entries/\d+/fixes/"
                         r"[a-z0-9-]+\.diff\Z", link):
                 continue
@@ -269,6 +274,55 @@ def test_claim_and_same_fix_chips(tmp_path):
         "duplicate", "same-cause", "yes", "part")
 
 
+def test_link_marks(tmp_path):
+    """Slot 3 (duplicate) and slot 4 (related): outlined for Codex's judgement or a partial confirmation, filled
+    when a fix confirms a link, filled for a same fix that no analysis links."""
+    causes = {102: {"cause_in": "sympy", "same_cause_as": [{"issue": 120, "part": "p", "kind": "duplicate"},
+                                                           {"issue": 103, "part": "q"}]},
+              120: {"cause_in": "sympy", "same_cause_as": [{"issue": 102, "part": "r", "kind": "same-cause"}]},
+              109: {"cause_in": "mpmath", "same_cause_as": [{"issue": 99999, "part": "s", "kind": "duplicate"}]}}
+    log = [line("102/add 2 3"), line("102/mul 2 3"), line("103/add 0 0", "ok"), line("120/add 1 1"),
+           line("109/mul 0 3"),
+           line("109/mul 0 3", "ok", "120/add-sign.diff", "cross-check"),  # all of 109's failing tests
+           line("102/add 2 3", "ok", "120/add-sign.diff", "cross-check")]  # one of 102's two
+    c = Catalogue(small_catalogue(tmp_path, (102, 103, 109, 120), log, causes))
+    marks = {n: c.link_marks(n) for n in (102, 103, 109, 120, 99999)}
+    assert {n: (m["dup"], m["rel"]) for n, m in marks.items()} == {
+        102: ("judged", "judged"),     # a duplicate confirmed only in part stays outlined
+        103: (None, "judged"),         # named by 102
+        109: ("judged", "confirmed"),  # a same fix with 120 that no analysis links
+        120: ("judged", "confirmed"),
+        99999: ("judged", None),       # not analysed: the link that points at it
+    }
+    assert marks[102]["dup_tip"] == "Likely duplicate of issue 120 (Codex's judgement; a fix confirms it in part)"
+    assert marks[109]["rel_tip"] == "One fix covers this and issue 120 (measured; Codex did not link them)"
+    assert marks[103]["rel_tip"] == "Same or related root cause as issue 102 (Codex's judgement)"
+    assert marks[99999]["dup_tip"] == "Likely duplicate of issue 109 (Codex's judgement)"
+    assert marks[120]["rel_tip"] == ("Same or related root cause as 2 issues: issue 109 (one fix covers both; "
+                                     "measured, Codex did not link them); issue 102 (Codex's judgement; a fix "
+                                     "confirms it in part)")  # 120 calls 102 related, 102 calls 120 a duplicate
+    # A fix that makes all of 102's failing tests pass confirms the duplicate: filled, for both issues.
+    log.append(line("102/mul 2 3", "ok", "120/add-sign.diff", "cross-check"))
+    c = Catalogue(small_catalogue(tmp_path / "b", (102, 103, 109, 120), log, causes))
+    assert (c.link_marks(102)["dup"], c.link_marks(120)["dup"]) == ("confirmed", "confirmed")
+    assert c.link_marks(102)["dup_tip"] == "Likely duplicate of issue 120 (Codex's judgement; a fix confirms it)"
+    # The strongest link first, and a count.
+    found = [(130, "same-cause", "yes"), (103, "same-cause", "part"), (105, None, "yes"), (106, "same-cause", "no"),
+             (107, "same-cause", "no")]
+    assert c.link_tip(102, "rel", found) == (
+        "Same or related root cause as 5 issues: issue 130 (Codex's judgement; a fix confirms it); issue 103 "
+        "(Codex's judgement; a fix confirms it in part); issue 105 (one fix covers both; measured, Codex did not "
+        "link them); and 2 more")
+    # The marks on the issue page's heading of its links.
+    out = tmp_path / "site"
+    Site(c, out).build()
+    h2 = read(out, "102.html").split('<h2 id="duplicates">')[1].split("</h2>")[0]
+    assert h2.startswith('<svg class="icon dup confirmed"') and '<svg class="icon rel confirmed"' in h2
+    assert h2.endswith("Duplicates and related issues")
+    rows = data(out)
+    assert (rows[109]["rel"], rows[109]["rel_tip"]) == ("confirmed", marks[109]["rel_tip"])
+
+
 def test_what_codex_said_about_a_measured_link(tmp_path):
     """Codex also linked them, considered and ruled one out, mentioned it without linking, or said nothing."""
     reports = {109: "# 109\n\nThe cause.\n\n## What is wrong\n\nThe same function appears in issue 102.\n\n"
@@ -311,23 +365,37 @@ def test_the_list_without_javascript(site):
     numbers = [int(n) for n in re.findall(r'<tr><td><a href="https://github.com/sympy/sympy/issues/\d+">(\d+)</a>',
                                           html)]
     assert numbers == [99999, 120, 109, 108, 105, 103, 102]
-    assert ("Issue Title Reproduces Opened Labels State Assessment Duplicates and related Fix PRs Root cause"
+    assert ("Issue Title Reproduces Opened Labels State Assessment Duplicate Related Tests fixed PRs Root cause"
             in page)
-    assert "99999 zero case (not analysed yet) closed related root cause" in page
+    assert "99999 zero case (not analysed yet) closed yes 120" in page  # Duplicate: empty; Related: yes
     assert "102 add and mul give wrong results yes 2026-12-10 Wrong Result, core &lt;b&gt; open confirmed bug " \
-           "likely duplicate; same fix fix: 3 of 3 failing tests pass 2" in page
-    assert "109 analysis no longer confirmed bug related root cause no fix mul(0, 3) raises ValueError" in \
+           "confirmed confirmed 3 of 3 2" in page  # a duplicate and a related link, both with 120
+    assert "109 analysis no longer confirmed bug yes no fix mul(0, 3) raises ValueError" in \
         text(read(out, "index.html"))
     header = text(html.split("</header>")[0])
     assert "Unofficial. Written by an AI model and checked by scripts, not reviewed by a person." in header
     assert f"The catalogue's latest measurement: SymPy master {c2[:10]} , 2026-12-16." in text(html.split("<footer")[1])
     assert "claim:duplicate" in header and "samefix:yes" in header and "show:all" in header  # the search syntax
-    assert ("outlined Codex's judgement same fix measured by running the tests label a label on the SymPy issue"
-            in header)  # the legend
+    legend = html.split('<details class="legend"')[1].split("</details>")[0]
+    assert ("reproduces likely duplicate same or related root cause ( outlined: Codex's judgement, or a fix that "
+            "covers only part; filled: a fix covers the whole issue or a whole example) label a label on the SymPy "
+            "issue") in text(legend)
+    help_ = unescape(text(html.split('<div id="help"')[1].split("</div>")[0]))
+    assert ("marks outlined: Codex's judgement, or a fix that covers only part; filled: a fix covers the whole issue "
+            "or a whole example") in help_
+    assert "duplicate:yes|confirmed|no" in help_ and "related:yes|confirmed|no" in help_
+    summary = unescape(text(read(out, "shared-causes.html")))
+    assert ("same or related root cause; outlined: Codex's judgement, or a fix that covers only part; filled: a fix "
+            "covers the whole issue or a whole example.") in summary
+    assert [m.group(1) for m in re.finditer(r'<svg class="icon (dup|rel) (?:judged|confirmed)"', legend)] == [
+        "dup", "rel", "dup", "rel", "dup", "rel"]
+    assert legend.count(" judged\"") == 4 and legend.count(" confirmed\"") == 2
+    for chip in ('class="lbl claim"', 'class="lbl measured"'):
+        assert chip not in legend
 
 
 SUMMARY = ("Likely duplicates (Codex's judgement), pairs of issues 1 "
-           "Same or related root cause (Codex's judgement), pairs of issues 3 "
+           "Same or related root cause (Codex's judgement), pairs of issues 4 "  # 102 and 120: both kinds
            "Same fix (measured), pairs of issues 1 Same fix, in part (measured), pairs of issues 0 "
            "Issues listed in more than one report 1 Confirmed bugs whose report lists other issues 3 of 3 "
            "Issues those reports list 4 , of which 1 not analysed yet")
@@ -342,9 +410,10 @@ def test_summary_page(site):
     summary, duplicates, same_cause, same_fix, several = (text(part) for part in html.split("<h2")[1:])
     assert summary.startswith('id="summary">Summary') and SUMMARY in summary
     assert duplicates.startswith('id="duplicates">Likely duplicates Codex\'s judgement, not measured: the same bug')
-    # The pair 102 and 120 is under its stronger kind, each direction in its own words and part.
-    assert "102 and 120 Issue 102 related root cause Issue 120 add(1, 1) same fix" in duplicates
+    # The pair 102 and 120 is under each kind it was linked with, each direction in its own words and part.
     assert "102 and 120 Issue 120 likely duplicate Issue 102 add 2 3 same fix" in duplicates
+    assert "Issue 102 related root cause" not in duplicates
+    assert "102 and 120 Issue 102 related root cause Issue 120 add(1, 1) same fix" in same_cause
     assert same_cause.startswith('id="same-cause">Same or related root cause Codex\'s judgement, not measured')
     assert "102 and 109 Issue 102 related root cause Issue 109 mul with a zero argument" in same_cause
     assert "120 and 99999 Issue 120 related root cause Issue 99999 the same zero case" in same_cause
@@ -357,7 +426,7 @@ def test_summary_page(site):
     # Each section counts distinct pairs, as its rows do.
     for section, kind in ((duplicates, "duplicate"), (same_cause, "same-cause")):
         pairs = set(re.findall(r"(\d+) and (\d+) Issue", section))
-        assert len(pairs) == {"duplicate": 1, "same-cause": 3}[kind]
+        assert len(pairs) == {"duplicate": 1, "same-cause": 4}[kind]
     assert several.startswith('id="several">Issues listed in more than one report')
     assert "Issue 99999 , not analysed yet listed in the analysis of Issue 109 : the zero case" in several
 
@@ -526,10 +595,15 @@ def test_fetch_issues(tmp_path):
     answer = {"title": "t", "state": "OPEN", "createdAt": "2026-12-13T20:52:18Z", "comments": {"totalCount": 2},
               "labels": {"nodes": [{"name": "core", "color": "0000FF"}]},
               "closedByPullRequestsReferences": {"nodes": [{"number": 7, "state": "MERGED"}]}}
-    assert issue_data(answer) == {"title": "t", "state": "open", "created": "2026-12-13T20:52:18Z",
+    assert issue_data(answer) == {"type": "issue", "title": "t", "state": "open", "created": "2026-12-13T20:52:18Z",
                                   "labels": [{"name": "core", "color": "0000FF"}], "comments": 2,
                                   "prs": [{"number": 7, "state": "merged"}]}
     assert issue_data({"title": "pr", "state": "MERGED"})["state"] == "closed"
+    assert issue_data({"__typename": "PullRequest", "title": "pr"})["type"] == "pull"
+    # The numbers a reason cites are asked about too, but not those of another repository.
+    (root / "entries" / "101" / "triage.json").write_text(json.dumps({"verdict": "not-a-bug-report", "reason": (
+        "See #27949, PR 103 and [mpmath issue #43](https://github.com/mpmath/mpmath/issues/43), mpmath/mpmath#44.")}))
+    assert issues(root) == [101, 102, 103, 109, 120, 27949, 99999]
 
 
 def test_untrusted_text_in_the_embedded_data(tmp_path):
@@ -545,7 +619,7 @@ def test_untrusted_text_in_the_embedded_data(tmp_path):
     assert rows[120]["title"] == title and rows[102]["title"] == "a > b"
 
 
-def test_an_issue_named_twice_is_one_claim(tmp_path):
+def test_an_issue_named_twice_keeps_each_part_and_kind(tmp_path):
     causes = {120: {"cause_in": "sympy", "same_cause_as": [{"issue": 102, "part": "add 2 3"},
                                                            {"issue": 99999, "part": "x"},
                                                            {"issue": 102, "part": "add 0 0", "kind": "duplicate"}]}}
@@ -554,8 +628,19 @@ def test_an_issue_named_twice_is_one_claim(tmp_path):
     assert c.kinds[120, 102] == "duplicate"  # the stronger kind of the two
     assert c.summary()["links"] == 4
     Site(c, tmp_path / "site").build()
-    page = text(read(tmp_path / "site", "120.html"))
-    assert "Likely duplicate (Codex's judgement, not measured): issue 102 , add 2 3; add 0 0." in page
+    page = text(read(tmp_path / "site", "120.html")).split("Duplicates and related issues")[-1]
+    assert ("Same or related root cause (Codex's judgement, not measured): issue 102 , add 2 3. "
+            "Likely duplicate (Codex's judgement, not measured): issue 102 , add 0 0.") in page
+    # Both marks, for the same other issue; and both directions in the pane of the issue that is linked.
+    marks = c.link_marks(120)
+    assert (marks["dup"], marks["rel"]) == ("judged", "judged")
+    assert marks["rel_tip"] == ("Same or related root cause as 2 issues: issue 102 (Codex's judgement); issue 99999 "
+                                "(Codex's judgement)")
+    assert (c.link_marks(102)["dup"], c.link_marks(102)["rel"]) == ("judged", "judged")
+    assert data(tmp_path / "site")[102]["named_by"] == [[120, "add 2 3", "same-cause"], [120, "add 0 0", "duplicate"]]
+    assert c.claim_pairs("duplicate") == [(102, 120)]
+    assert (102, 120) in c.claim_pairs("same-cause") and (120, 99999) in c.claim_pairs("same-cause")
+    assert c.claim(120) == "duplicate"  # the stronger kind, for the claim: qualifier
 
 
 def test_report_images_and_inline_code():
@@ -734,3 +819,192 @@ def test_example_names_are_escaped_and_split_on_the_first_colon(tmp_path):
         assert "example &lt;br&gt;" in read(tmp_path / "site", name), name
     page = text(read(tmp_path / "site", "fix-102-add.html"))
     assert "Also makes 1 of 2 in example &lt;br&gt; of issue 120 pass (1 of its 4 failing tests)" in page
+
+
+def test_no_longer_reproduces_is_an_x(site):
+    _, out, _, _, _ = site
+    # 109's test passes on master now; 102's still fails.
+    page = read(out, "109.html")
+    h1 = page.split("<h1>")[1].split("</h1>")[0]
+    assert '<span class="gone-note"><svg class="icon gone"' in h1
+    assert h1.endswith("no longer reproduces on SymPy master</span>")
+    assert "<title>No longer reproduces on SymPy master</title>" in h1 and page.count('class="icon gone"') == 1
+    assert "gone" not in read(out, "102.html") and "nolonger" not in page
+    html = read(out, "index.html")
+    legend_html = html.split('<details class="legend"')[1].split("</details>")[0]
+    assert "reproduces on SymPy master no longer reproduces likely duplicate" in text(legend_html)
+    assert legend_html.count('<svg class="icon gone"') == 1 and "nolonger" not in html
+    help_ = unescape(text(html.split('<div id="help"')[1].split("</div>")[0]))
+    assert ("no longer reproduces (an X in place of the check): every test written for this issue now passes on SymPy "
+            "master; it failed when the issue was analysed, or on the version it was reported for.") in help_
+    assert ("columns on the right of each row: linked issues; tests fixed (4/4: Codex's fix makes 4 of the issue's "
+            "4 failing tests pass); linked pull requests; comments") in help_
+    table = text(html.split('<main class="page wrap nojs">')[1].split("</main>")[0])
+    assert "109 analysis no longer" in table and "102 analysis yes" in table
+    assert "Duplicate Related Tests fixed PRs" in table
+    style = (out / "style.css").read_text()
+    assert style.count("--mark-gone:") == 1 and ".mark.gone, .icon.gone { color: var(--mark-gone); }" in style
+    # The note beside the X wraps inside the pane's bar, and its colour is not the X's.
+    note = re.search(r"\.gone-note \{([^}]*)\}", style).group(1)
+    assert "nowrap" not in note
+    assert ".dbar .grow { min-width: 0; overflow-wrap: anywhere; }" in style
+    assert not re.search(r"\.gone(?!-note)[^{]*\{[^}]*color: var\(--muted\)", style)
+
+
+def test_the_favicon_is_an_inline_svg(site):
+    _, out, _, _, _ = site
+    for name in PAGES:
+        page = read(out, name)
+        links = re.findall(r'<link rel="icon" href="([^"]*)">', page)
+        assert len(links) == 1 and "favicon.ico" not in page, name
+        assert links[0].startswith("data:image/svg+xml,") and not set(links[0]) & set('"<> '), name
+        svg = ET.fromstring(urllib.parse.unquote(links[0].split(",", 1)[1]))
+        assert svg.tag == "{http://www.w3.org/2000/svg}svg" and svg.get("viewBox") == "0 0 16 16"
+        assert {child.get("stroke") for child in svg} == {"#0969da"}
+
+
+def test_citations_in_a_reason():
+    cite = build_site.citations
+    text_ = ("See #12, issue 34, Issue #35, issues 36, PR #56, PR 57, pull request 78, Pull Requests #79; "
+             "comment 90 and SymPy 1.14 are not citations, nor &#39; or #0, nor issue 7 (its own), "
+             "nor #" + "9" * 5000 + " or #101.")
+    assert [(n, kind) for n, kind, _, _ in cite(text_, 7, 100)] == [
+        (12, None), (34, "issue"), (35, "issue"), (36, "issue"), (56, "pull"), (57, "pull"), (78, "pull"),
+        (79, "pull")]
+    assert build_site.cited("#12 and pull request 12, #12", 7, 100) == [[12, "pull"]]
+    html = build_site.cite_html("<b> see PR #56 & #12 (issue 7)", 7, 100)
+    assert html == ('&lt;b&gt; see <a href="https://github.com/sympy/sympy/pull/56">PR #56</a> &amp; '
+                    '<a href="https://github.com/sympy/sympy/issues/12">#12</a> (issue 7)')
+    assert build_site.shorten("word " * 50, 160, "\u2026") == ("word " * 31).strip() + "\u2026"
+    assert len(build_site.shorten("word " * 50, 160, "\u2026")) <= 160
+
+
+def test_citations_of_other_repositories_and_known_types():
+    text_ = ("[mpmath issue #43](https://github.com/mpmath/mpmath/issues/43), mpmath/mpmath#44, see "
+             "https://github.com/mpmath/mpmath/issues/45#x, [PR #46](https://github.com/sympy/sympy/pull/46), "
+             "#47 and issue 48")
+    assert build_site.cited(text_, 7, 100) == [[46, "pull"], [47, None], [48, "issue"]]
+    # What the tracker data says a number is wins over the words; an unknown bare #N stays unknown.
+    assert build_site.cited(text_, 7, 100, {47: "pull", 48: "pull"}) == [[46, "pull"], [47, "pull"], [48, "pull"]]
+    html = build_site.cite_html(text_, 7, 100, {47: "pull"})
+    assert html.startswith("[mpmath issue #43](https://github.com/mpmath/mpmath/issues/43), mpmath/mpmath#44")
+    assert html.count("<a ") == 3 and "sympy/sympy/issues/43" not in html
+    assert '<a href="https://github.com/sympy/sympy/pull/47">#47</a>' in html
+
+
+def test_the_example_named_in_a_tooltip_is_of_the_issue_that_owns_it(tmp_path):
+    causes = {102: {"cause_in": "sympy", "same_cause_as": [{"issue": 120, "part": "p", "kind": "duplicate"}]}}
+    log = [line("102/example 1: a"), line("102/example 1: b"), line("102/example 2: c"), line("120/add 1 1"),
+           line("102/example 1: a", "ok", "120/add-sign.diff", "cross-check"),
+           line("102/example 1: b", "ok", "120/add-sign.diff", "cross-check")]
+    c = Catalogue(small_catalogue(tmp_path, (102, 120), log, causes))
+    assert c.link_marks(102)["dup"] == "confirmed"
+    assert c.link_marks(102)["dup_tip"] == ("Likely duplicate of issue 120, example 1 of this issue (Codex's "
+                                            "judgement; a fix confirms it)")
+    assert c.link_marks(120)["dup_tip"] == ("Likely duplicate of issue 102, example 1 of issue 102 (Codex's "
+                                            "judgement; a fix confirms it)")
+
+
+def test_a_row_without_tests_shows_its_reason_and_citations(tmp_path):
+    root = small_catalogue(tmp_path, issues_=(102, 106, 120))
+    reason = ("Works as documented: the result matches the docstring, which pull request 103 wrote after the "
+              "discussion in #102 and issue 120; issue 106 is this one, #123456789 is not known, and the rest of "
+              "this reason is long enough to be cut on the row.")
+    triage = {"verdict": "expected-behaviour", "reason": reason}
+    (root / "entries" / "106" / "triage.json").write_text(json.dumps(triage))
+    out = tmp_path / "site"
+    Site(Catalogue(root), out).build()
+    rows = data(out)
+    assert rows[106]["gist"] == ("Works as documented: the result matches the docstring, which pull request 103 "
+                                 "wrote after the discussion in #102 and issue 120; issue 106 is this one\u2026")
+    assert rows[106]["cites"] == [[103, "pull"], [102, None], [120, "issue"]]
+    assert rows[102]["gist"] == "" and rows[120]["gist"] == ""  # rows with tests are unchanged
+    page = read(out, "106.html")
+    assert ('which <a href="https://github.com/sympy/sympy/pull/103">pull request 103</a> wrote after the '
+            'discussion in <a href="https://github.com/sympy/sympy/issues/102">#102</a> and '
+            '<a href="https://github.com/sympy/sympy/issues/120">issue 120</a>; issue 106 is this one, #123456789 is '
+            "not known") in page
+    assert "cites:21634 issues whose assessment cites issue or pull request 21634" in text(read(out, "index.html"))
+
+
+def test_control_names():
+    name = build_site.control_name
+    assert name("control: split at the pole") == "split at the pole"
+    assert name("Control, split at the pole") == "split at the pole"
+    assert name("CONTROL split") == "split"
+    assert name("example 4: control, split at the pole") == "example 4: split at the pole"
+    assert name("example 4:Control: x") == "example 4: x"
+    for other in ("controller: x", "example 4: controller", "example 4: the control case", "split", "controls: x",
+                  "example 4: pole", "control"):
+        assert name(other) is None, other
+    assert build_site.example_of("control: x") is None
+    assert build_site.example_of("example 4: control, x") == "example 4"
+    assert build_site.example_of("control, x") is None and build_site.example_of("control, x: y") is None
+    assert build_site.example_of("control x: y") is None and build_site.control_name("control, x: y") == "x: y"
+    # A leading marker first: a control of no example, whatever follows.
+    assert build_site.control_name("control: control, reference") == "control, reference"
+    assert build_site.example_of("control: control, reference") is None
+
+
+def test_an_example_of_only_controls_is_no_complete_example(tmp_path):
+    """A fix that makes 102's failing control pass completes no example; with a real test of the example, it does."""
+    log = [line("102/example 1: control, zero"), line("102/example 2: add"), line("120/add 1 1"),
+           line("102/example 1: control, zero", "ok", "120/add-sign.diff", "cross-check")]
+    c = Catalogue(small_catalogue(tmp_path, (102, 120), log))
+    assert c.cover_detail(120, 102)["examples"] == [] and c.fix_level(120, 102) == "part"
+    log = [line("102/example 1: control, zero"), line("102/example 1: one"), line("102/example 2: add"),
+           line("120/add 1 1"), line("102/example 1: control, zero", "ok", "120/add-sign.diff", "cross-check"),
+           line("102/example 1: one", "ok", "120/add-sign.diff", "cross-check")]
+    c = Catalogue(small_catalogue(tmp_path / "b", (102, 120), log))
+    assert c.cover_detail(120, 102)["examples"] == [("example 1", 2)] and c.fix_level(120, 102) == "full"
+    # A control without an example ("control, x" or "control: x") joins no group.
+    log = [line("102/control: zero"), line("102/control, one"), line("102/example 2: add"), line("120/add 1 1"),
+           line("102/control: zero", "ok", "120/add-sign.diff", "cross-check"),
+           line("102/control, one", "ok", "120/add-sign.diff", "cross-check")]
+    c = Catalogue(small_catalogue(tmp_path / "c", (102, 120), log))
+    assert c.cover_detail(120, 102)["examples"] == [] and c.fix_level(120, 102) == "part"
+
+
+def the_tests_section(out, issue):
+    return read(out, f"{issue}.html").split('<h2 id="tests">Tests</h2>')[1].split("<h2")[0]
+
+
+def test_controls_and_passing_tests_in_the_tests_table(tmp_path):
+    note = ("Tests that fail show the bug. Tests that pass are usually controls that Codex added itself, nearby "
+            "inputs that work, to show where the problem stops; a passing test does not by itself mean the issue "
+            "was wrong.")
+    # Tests named with the convention: one of each kind of row.
+    log = [line("102/example 1: control, positive", "ok"), line("102/control: zero"),
+           line("102/example 1: negative", "ok"), line("102/example 2: big", "ok"), line("102/example 2: small"),
+           line("102/example 3: half"), line("102/example 3: half", "ok", job="rerun"),
+           line("102/example 4: tiny", "ok"), line("102/example 4: tiny", job="rerun")]
+    out = tmp_path / "site"
+    Site(Catalogue(small_catalogue(tmp_path, (102,), log)), out).build()
+    tests = the_tests_section(out, 102)
+    rows = {text(r).split(" passes")[0].split(" fails")[0]: text(r) for r in tests.split("<tr>")[2:]}
+    assert unescape(text(tests)).startswith(note)
+    assert ("3 things the issue reports as wrong worked when it was analysed: see the tests marked below and "
+            "Codex's reason.") in unescape(text(tests))
+    assert rows["example 1: positive"].startswith("example 1: positive passes control")
+    assert rows["zero"].startswith("zero fails : wrong result control")
+    assert '<td>zero</td><td><span class="bug">fails</span>' in tests and "control: zero" not in tests
+    assert rows["example 1: negative"].startswith("example 1: negative passes claimed in the issue, did not fail")
+    assert rows["example 2: big"].startswith("example 2: big passes claimed in the issue, did not fail")
+    assert rows["example 3: half"].startswith("example 3: half passes now")
+    # Passed at first, fails now: still counted, with the current failure.
+    assert rows["example 4: tiny"].startswith("example 4: tiny fails : wrong result did not fail when first analysed")
+    assert tests.count('<span class="ctag">control</span>') == 2
+    assert tests.count('<span class="ctag warn">claimed in the issue, did not fail</span>') == 2
+    # The tests fixed counts and the fixes are unaffected: they count failing tests only.
+    assert data(out)[102]["failing"] == 3
+    # Unmarked tests (every analysis so far): the note when one passes, and no tags.
+    log = [line("102/add 1 2", "ok"), line("102/add 2 2")]
+    out = tmp_path / "plain"
+    Site(Catalogue(small_catalogue(tmp_path / "p", (102,), log)), out).build()
+    tests = the_tests_section(out, 102)
+    assert unescape(text(tests)).startswith(note) and "ctag" not in tests and "things the issue" not in tests
+    assert "passes now" not in tests
+    log = [line("102/add 2 2")]
+    out = tmp_path / "failing"
+    Site(Catalogue(small_catalogue(tmp_path / "f", (102,), log)), out).build()
+    assert "Tests that fail show the bug" not in the_tests_section(out, 102)

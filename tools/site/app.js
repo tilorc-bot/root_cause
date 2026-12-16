@@ -35,6 +35,10 @@ const QUALIFIERS = {
   has: { label: "Has", values: ["pr"], test: (r) => r.prs > 0 },
   no: { label: "No", values: ["pr"], test: (r) => r.prs === 0 },
   links: { label: "Linked with", values: null, test: (r, v) => (r.linked || []).some(n => String(n) === v) },
+  // The marks left of the title: shown at all (yes), filled (confirmed), or absent (no).
+  duplicate: { label: "Duplicate mark", values: ["yes", "confirmed", "no"], test: (r, v) => markIs(r.dup, v) },
+  related: { label: "Related mark", values: ["yes", "confirmed", "no"], test: (r, v) => markIs(r.rel, v) },
+  cites: { label: "Cites", values: null, test: (r, v) => (r.cites || []).some(c => String(c[0]) === v) },
 };
 // Old qualifier names and values, still understood so that shared links keep working.
 const ALIASES = { verdict: "type", area: "module", symptom: "fails", status: "tests", names: "links", is: "show" };
@@ -48,12 +52,13 @@ const SORTS = {
   failing: ["Most failing tests", (a, b) => (b.failing || 0) - (a.failing || 0) || b.n - a.n],
 };
 const SORT_ALIASES = { newest: "opened", shared: "links", duplicates: "links", triaged: "analysed" };
+const markIs = (state, v) => (v === "yes" ? !!state : v === "no" ? !state : state === v);
 const TABS = [
   ["Open", "state:open"],
   ["Closed", "state:closed"],
-  ["Likely duplicates", "claim:duplicate"],
-  ["Same or related root cause", "claim:same-cause"],
-  ["Same fix", "samefix:yes,part"],
+  ["Likely duplicates", "duplicate:yes", ["dup", "judged"]],
+  ["Same or related root cause", "related:yes", ["rel", "judged"]],
+  ["Same fix", "samefix:yes", ["rel", "confirmed"]],
 ];
 // More preset views, in a menu of their own.
 const VIEWS = [
@@ -129,7 +134,7 @@ function serialize(st, spec) {
 
 function haystack(r) {
   return [r.n, r.title, r.reason, r.cause, ...(r.checknames || []), ...r.names.map(x => x[0]),
-    ...r.named_by.map(x => x[0]), ...(r.linked || [])].join("\n").toLowerCase();
+    ...r.named_by.map(x => x[0]), ...(r.linked || []), ...(r.cites || []).map(x => x[0])].join("\n").toLowerCase();
 }
 
 // Whether row r matches the parsed query; `skip` ignores one qualifier (for the counts in its menu).
@@ -225,18 +230,33 @@ const STATE_ICONS = {
 };
 // The mark of a label that SymPy's tracker carries (not ours).
 const TAG = '<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>';
-// Whether a confirmed bug still reproduces on SymPy master: a check, or a struck check when it no longer does.
+// A check when an issue's tests still fail on SymPy master; an X when they all pass there now.
 const REPRO_MARKS = {
   yes: '<svg class="mark repro" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Reproduces on SymPy master"><title>Reproduces on SymPy master</title><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  "no-longer": '<svg class="mark fixed" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="No longer reproduces on SymPy master"><title>No longer reproduces on SymPy master</title><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  "no-longer": '<svg class="mark gone" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="No longer reproduces on SymPy master"><title>No longer reproduces on SymPy master</title><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 };
+
+// The marks of links between issues (as in build_site.py): a duplicate (two overlapping squares) and a related
+// issue (two links of a chain); outlined for Codex's judgement, filled (on a solid square) when a fix confirms it.
+const LINK_GLYPHS = {
+  dup: '<path d="M4.5 11H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6.5A1.5 1.5 0 0 1 11 3v1.5"/><rect x="5" y="5" width="9.5" height="9.5" rx="1.5"/>',
+  rel: '<g transform="rotate(-45 8 8)"><rect x="0.6" y="5.6" width="8.6" height="4.8" rx="2.4"/><rect x="6.8" y="5.6" width="8.6" height="4.8" rx="2.4"/></g>',
+};
+function linkIcon(kind, state, tip) {
+  if (!state) return '<span class="mark"></span>';
+  const glyph = state === "judged" ? `<g fill="none" stroke="currentColor" stroke-width="1.5">${LINK_GLYPHS[kind]}</g>`
+    : `<rect width="16" height="16" rx="3.5" fill="currentColor"/><g class="inner" fill="none" stroke-width="2.2" transform="translate(2.4 2.4) scale(.7)">${LINK_GLYPHS[kind]}</g>`;
+  const label = tip ? ` role="img" aria-label="${escapeHTML(tip)}"><title>${escapeHTML(tip)}</title>` : ' aria-hidden="true">';
+  return `<svg class="mark ${kind} ${state === "judged" ? "judged" : "confirmed"}" viewBox="0 0 16 16" width="16" height="16"${label}${glyph}</svg>`;
+}
 
 // The issue to keep open in the detail pane: the selected one while it is in the list shown, else none.
 const keepSelected = (n, shown, key) => (n !== null && shown.some(r => (key ? key(r) : r.n) === n) ? n : null);
 
 // The top of the detail pane: no assessment here (the page below shows it once).
 function paneBarHTML(r) {
-  return `<div class="dbar"><span class="grow">Issue ${r.n}</span>${r.entry ? `<a class="btn" href="${r.n}.html">Open page</a>` : ""}
+  const gone = r.repro === "no-longer" ? ` <span class="gone-note">${REPRO_MARKS["no-longer"]} no longer reproduces on SymPy master</span>` : "";
+  return `<div class="dbar"><span class="grow">Issue ${r.n}${gone}</span>${r.entry ? `<a class="btn" href="${r.n}.html">Open page</a>` : ""}
     <button type="button" class="btn" data-close="1">Close <span class="kbd">Esc</span></button></div>`;
 }
 
@@ -250,22 +270,33 @@ function namedOnlyHTML(r, byN) {
     <ul class="links">${r.named_by.map(([a, part, kind]) => `<li><a href="${a}.html">Issue ${a}${title(a)}</a>'s analysis lists this issue ${kind === "duplicate" ? "as a likely duplicate" : "as having the same or related root cause"} (Codex's judgement, not measured): ${esc(part)}</li>`).join("")}</ul>`;
 }
 
+// "issue 123, 456 and pull request 21634 and #789", each number a link to SymPy's tracker, built from the numbers
+// only; a number not known to be an issue or a pull request is a neutral #N (GitHub redirects a pull request).
+function citesHTML(cites) {
+  const link = ([n, kind], text) => `<a href="https://github.com/sympy/sympy/${kind === "pull" ? "pull" : "issues"}/${Number(n)}">${text}</a>`;
+  const groups = [["issue", cites.filter(c => c[1] === "issue")], ["pull request", cites.filter(c => c[1] === "pull")],
+    ["", cites.filter(c => c[1] !== "issue" && c[1] !== "pull")]];
+  return groups.filter(([, list]) => list.length).map(([word, list]) =>
+    (word ? `${word} ` : "") + list.map(c => link(c, `${word ? "" : "#"}${Number(c[0])}`)).join(", ")).join(" and ");
+}
+
 // The HTML of one row of the list; `now` is a Date, `words` the search words to mark.
 function rowHTML(r, words, now, selected) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
   const chips = [];
-  if (r.claim) chips.push(`<span class="lbl claim" title="Codex's judgement, not measured">${esc(CLAIM_CHIPS[r.claim])}</span>`);
-  if (FIX_CHIPS[r.samefix]) chips.push(`<span class="lbl measured" title="Measured by running the tests">${esc(FIX_CHIPS[r.samefix])}</span>`);
   for (const [name, color] of r.labels) chips.push(`<span class="lbl tracker" style="${labelStyle(color)}" title="Label on the SymPy issue">${TAG}${esc(name)}</span>`);
   // Confirmed bugs and already-fixed issues carry a mark instead; other assessments a short chip.
   if (r.verdict && !r.repro && r.verdict !== "confirmed") chips.push(`<span class="lbl verdict">${esc(TYPE_TEXT[TYPE_OF[r.verdict]])}</span>`);
   const opened = r.created ? `<span title="${esc(r.created.slice(0, 10))}">opened ${esc(relativeDate(r.created, now))}</span>` : "";
   const meta = [`<a href="${issueUrl}">${highlight(String(r.n), words)}</a>`];
   if (opened) meta.push(opened);
+  // A row without tests says why the issue is worth reading, and what the reason cites.
+  if (r.gist) meta.push(`<span class="gist">${highlight(r.gist, words)}</span>`);
+  if (r.cites && r.cites.length) meta.push(`<span class="cites">cites ${citesHTML(r.cites)}</span>`);
   if (!r.entry) {
     meta.push("not analysed yet");
-    if (r.named_by.length) meta.push(`linked from ${highlight(r.named_by.map(x => x[0]).join(", "), words)}`);
+    if (r.named_by.length) meta.push(`linked from ${highlight([...new Set(r.named_by.map(x => x[0]))].join(", "), words)}`);
   } else {
     if (r.area.length) meta.push(esc(r.area.join(", ")));
     if (r.symptom.length) meta.push(esc(r.symptom.map(k => FAILS_TEXT[FAILS_OF[k]]).join(", ")));
@@ -273,13 +304,15 @@ function rowHTML(r, words, now, selected) {
   const [fn, fm] = r.fix_score || [];
   const cols = [
     [r.dups || "", "linked", `${r.dups} linked issue${r.dups === 1 ? "" : "s"}: linked by Codex or by a fix`, ""],
-    [r.fix_score ? `${fn}/${fm}` : "", "fix", r.fix_text, r.fix === "passes" ? " pass" : ""],
+    [r.fix_score ? `${fn}/${fm}` : "", "tests fixed",
+      `Codex's ${r.fixes > 1 ? "best fix" : "fix"} makes ${fn} of this issue's ${fm} failing tests pass`, r.fix === "passes" ? " pass" : ""],
     [r.prs || "", r.prs === 1 ? "PR" : "PRs", `${r.prs} linked pull request${r.prs === 1 ? "" : "s"}, ${r.prs_open} open`, ""],
     [r.comments || "", "comments", `${r.comments} comment${r.comments === 1 ? "" : "s"}`, ""],
   ].map(([value, label, tip, cls]) => value === "" ? `<span class="col empty" aria-hidden="true"></span>` :
     `<span class="col${cls}" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(String(value))}<small>${esc(label)}</small></span>`).join("");
   return `<li class="row${r.entry ? "" : " ghost"}${selected !== null && String(r.n) === String(selected) ? " sel" : ""}" data-n="${r.n}" data-key="${r.n}">` +
-    `<span class="marks">${STATE_ICONS[r.state] || STATE_ICONS.unknown}${REPRO_MARKS[r.repro] || '<span class="mark"></span>'}</span>` +
+    `<span class="marks">${STATE_ICONS[r.state] || STATE_ICONS.unknown}${REPRO_MARKS[r.repro] || '<span class="mark"></span>'}` +
+    `${linkIcon("dup", r.dup, r.dup_tip)}${linkIcon("rel", r.rel, r.rel_tip)}</span>` +
     `<div class="rmain"><div class="l1"><a class="row-title" href="${r.entry ? `${r.n}.html` : issueUrl}">` +
     `${titleHTML(r.title || `Issue ${r.n}`, words)}</a><span class="chips">${chips.join("")}</span><span class="cnum">${r.n}</span></div>` +
     `<div class="l2">${meta.join(sep)}</div></div><div class="rcols">${cols}</div></li>`;
@@ -301,7 +334,7 @@ const FIX_QUALIFIERS = {
   file: { label: "File", values: null, test: (r, v) => (r.paths || r.files).some(p => p.toLowerCase().startsWith(v)) },
   module: { label: "Module", values: null, test: (r, v) => r.modules.includes(v) },
   issue: { label: "Issue", values: null, test: (r, v) => String(r.n) === v },
-  passes: { label: "Own tests", values: ["all", "some", "none", "pending"], test: (r, v) => r.passes === v },
+  passes: { label: "Tests fixed", values: ["all", "some", "none", "pending"], test: (r, v) => r.passes === v },
   also: { label: "Makes tests of another issue pass", values: ["yes", "no"], test: (r, v) => r.also === yes(v) },
   touches: { label: "Touches", values: ["tests", "source-only"], test: (r, v) => r.tests_files === (v === "tests") },
   combined: { label: "Combined", values: ["yes", "no"], test: (r, v) => r.combined === yes(v) },
@@ -341,8 +374,8 @@ function fixRowHTML(r, words, now, selected) {
   const [own, failed] = r.tests || [];
   const cols = [
     [`+${r.added} −${r.removed}`, "lines", `${r.added} lines added, ${r.removed} removed`, ""],
-    [r.tests ? `${own}/${failed}` : r.passes === "pending" ? "…" : "", "own tests",
-      r.tests ? `makes ${own} of its issue's ${failed} failing tests pass` : "test results pending", r.passes === "all" ? " pass" : ""],
+    [r.tests ? `${own}/${failed}` : r.passes === "pending" ? "…" : "", "tests fixed",
+      r.tests ? `Codex's fix makes ${own} of its issue's ${failed} failing tests pass` : "test results pending", r.passes === "all" ? " pass" : ""],
     [r.others.length || "", "other issues", `makes failing tests of ${r.others.length} other issue${r.others.length === 1 ? "" : "s"} pass`, ""],
     [r.files.length, r.files.length === 1 ? "file" : "files", r.files.join(", "), ""],
   ].map(([value, label, tip, cls]) => value === "" ? '<span class="col empty" aria-hidden="true"></span>' :
@@ -357,7 +390,7 @@ if (typeof module !== "undefined") {
   module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, VIEWS, CLAIM_CHIPS, FIX_CHIPS, TYPE_OF, TYPE_TEXT, paneBarHTML,
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
-    fixRowHTML, textNote };
+    fixRowHTML, textNote, citesHTML, linkIcon };
 } else {
   document.documentElement.classList.add("js");
   document.addEventListener("DOMContentLoaded", () => {
@@ -473,7 +506,7 @@ function start(cfg) {
     shown = filterRows(ROWS, st, spec);
     const words = st.text.filter(t => !t.neg).map(t => t.s);
     const open = [...document.querySelectorAll("details.menu[open]")].map(d => d.dataset.key);
-    $("#tabs").innerHTML = cfg.tabs.map(([label, q]) => `<button type="button" class="tab" data-q="${esc(q)}" aria-pressed="${same(q, query, spec)}">${esc(label)}
+    $("#tabs").innerHTML = cfg.tabs.map(([label, q, icon]) => `<button type="button" class="tab" data-q="${esc(q)}" aria-pressed="${same(q, query, spec)}">${icon ? linkIcon(icon[0], icon[1], "") : ""}${esc(label)}
       <span class="counter">${filterRows(ROWS, q, spec).length}</span></button>`).join("");
     $("#fbtns").innerHTML = viewsHTML() + cfg.menus.map(k => menuHTML(k, st)).join("") + sortHTML(st) + viewHTML();
     for (const k of open) { const d = document.querySelector(`details.menu[data-key="${k}"]`); if (d) d.open = true; }
