@@ -1,114 +1,125 @@
-`Piecewise._intervals` treats a trigonometric inequality solved over one period as a complete description of a branch on the real line. In #18384 this drops the positive branch on the third quadrant, so SymPy integrates the negative of the requested function there.
+`Piecewise._intervals` treats a sign test solved over one period as valid everywhere. For both `sin(x)*cos(x) >= 0` and `sin(2*x) >= 0`, it keeps the first quadrant and loses the third. All five failures follow from using the negative branch of the absolute value throughout the third quadrant.
 
-## From the integrand to the wrong interval
+## From the integrand to the wrong branch
 
-All line numbers and experiments refer to SymPy master `3de2294ddce7`. Write `p = sin(x)*cos(x)` and `A = sin(x)**2/2`. For the finite real limits here, `Integral.doit` in `sympy/integrals/integrals.py` (794–813) rewrites the absolute value using `Abs._eval_rewrite_as_Piecewise` in `sympy/functions/elementary/complexes.py` (700–702).
+Line numbers refer to SymPy `3de2294ddc`. I use `x` for either integration variable and `t` for SymPy's internal dummy.
+
+With these nonnegative bounds, `Integral.doit` in `sympy/integrals/integrals.py` substitutes a positive dummy (749–761). It rewrites the absolute value using a real variable (794–806). The rule in `sympy/functions/elementary/complexes.py`, `Abs._eval_rewrite_as_Piecewise` (700–702), preserves the exact sign condition.
 
 ```python
 if arg.is_extended_real:
     return Piecewise((arg, arg >= 0), (-arg, True))
 ```
 
-For definite integrals, `Integral._eval_integral` in `integrals.py` (1183–1185) integrates each branch separately. Then `Integral.doit` (955) evaluates the resulting piecewise expression over the limits.
+For definite limits, `Integral.doit` calls `Integral._eval_integral` (807–813), which integrates each branch separately (1184–1185). Back in `doit`, line 955 evaluates the resulting pieces over the bounds.
 
 ```python
 if isinstance(f, Piecewise):
     return f.piecewise_integrate(x, **eval_kwargs)
-# ...
+```
+
+```python
 evalued_pw = piecewise_fold(Add(*piecewises))._eval_interval(x, a, b)
 ```
 
-I recorded function returns and frame locals with `sys.setprofile` while evaluating the definite integrals. The branchwise primitive was `Piecewise((A, p >= 0), (-A, True))`. Both formulas differentiate correctly on their respective open pieces. The problem appears when deciding where to use each formula.
+I recorded the actual inputs to `Piecewise._intervals` during the checks. They were of the form `Piecewise((F, condition), (-F, True))`. For the product, `F = sin(t)**2/2`. For the double-angle form, `F = -cos(2*t)/4`. Differentiating either gives `sin(t)*cos(t)`. The conditions were still the two trigonometric tests above.
 
-In `sympy/functions/elementary/piecewise.py`, `Piecewise._intervals` calls its local `_solve_relational` and substitutes the returned condition (664–670, 696–703).
+The loss occurs in `sympy/functions/elementary/piecewise.py`, `Piecewise._intervals`. Its nested `_solve_relational` takes the result of `_solve_inequality` as a successful reduction (668–690). The caller substitutes that result for the original relation (696–703). It has no integration bounds or period in this substitution.
 
 ```python
 rv = _solve_inequality(r, sym)
 # ...
-reps[r] = s
+return True, rv
+```
+
+```python
+    reps[r] = s
 # ...
 args = [i.xreplace(reps) for i in self.args]
 ```
 
-For both `p >= 0` and `sin(2*x) >= 0`, `_solve_inequality` in `sympy/solvers/inequalities.py` (896–901) reaches `rv = solve_univariate_inequality(ie, s)`. This uses the default real domain. The solver documents its one-period restriction at lines 482–484. In `solve_univariate_inequality` (554–555, 579–582) the trace showed `period = pi` for the **signed** expression.
+In `sympy/solvers/inequalities.py`, the nonpolynomial fallback in `_solve_inequality` (899–901) calls `rv = solve_univariate_inequality(ie, s)`. That solver documents a one-period restriction for trigonometric inequalities (482–484). It computes `period = periodicity(e, gen)` (555) and narrows its default real domain (579–582).
 
 ```python
-e = expr.lhs - expr.rhs
-period = periodicity(e, gen)
-# ...
 inf, sup = domain.inf, domain.sup
 if sup - inf is S.Infinity:
     domain = Interval(0, period, False, True).intersect(_domain)
     _domain = domain
 ```
 
-For a real symbol I got `(0 <= x) & (x <= pi/2)` from `_solve_inequality(p >= 0, x)`. At `5*pi/4` that is false although `p = 1/2`. In the actual definite calls with nonnegative endpoints, `Integral.doit` (749–761) uses a positive dummy. The lower bound simplifies away, so the recorded relation was just `x <= pi/2`. Either way the next positive interval is absent.
+I traced both calls at line 584. Each had period `pi` and domain `Interval.Ropen(0, pi)`. The resulting condition for the positive dummy was just `t <= pi/2`. Consequently `_intervals` returned success with `[(-oo, pi/2, F, 0), (-oo, oo, -F, 1)]`. With a plain real symbol I got `(0 <= x) & (x <= pi/2)` instead. In either case substituting `5*pi/4` gives false while the original test gives true. The dummy explains the missing lower bound but does not explain the missing repetition.
 
-`Piecewise._eval_interval` (595–629) gets the intervals without the integration limits. It clips them to the requested range, assigns the default to all still unassigned pieces and sums the changes in the selected primitives.
+## Evidence from the five checks
+
+In `Piecewise._eval_interval` (same file, 595–635), the first branch claims its intersection with the integration interval. The default takes all unclaimed parts, then each selected primitive contributes its endpoint difference.
 
 ```python
 ok, abei = self._intervals(x)
-# ...
-done = [(lo, hi, -1)]
 # ...
 if p[:2] == (-oo, oo):
     # all undone intervals will get this key
     for j, (a, b, i) in enumerate(done):
         if i == -1:
             done[j] = a, b, k
-    break  # nothing else to consider
 # ...
 k = abei[i][-2]._eval_interval(x, a, b)
 ```
 
-## Checks and isolation
+I traced the local list `done` just before summation at line 621. Here `+` means the branch with primitive `F`, and `−` means the one with `-F`.
 
-The trace for `[pi, 2*pi]` had `abei = [(-oo, pi/2, A, 0), (-oo, oo, -A, 1)]` and `done = [(pi, 2*pi, 1)]`. This single branch choice accounts for all five failures.
-
-| Check | Primitive used on the indicated range | Returned | Correct |
+| Failing check | Intervals actually used | Result | Correct |
 | --- | --- | --- | --- |
-| Integral.doit from pi to 2pi | `-A` throughout | 0 | 1 |
-| third quadrant | `-A` from pi to 3pi/2 | -1/2 | 1/2 |
-| inside third quadrant | `-A` from 7pi/6 to 4pi/3 | -1/4 | 1/4 |
-| from 0 to 2pi | `A` to pi/2, then `-A` all the way to 2pi | 1 | 2 |
-| double angle from pi to 2pi | `cos(2*x)/4` throughout | 0 | 1 |
+| Original integral, `pi to 2*pi` | − on the whole interval | 0 | 1 |
+| Original integral, `0 to 2*pi` | + to pi/2, then − all the way to 2*pi | 1 | 2 |
+| Double-angle form, `pi to 2*pi` | − on the whole interval | 0 | 1 |
+| Third quadrant | − on `[pi, 3*pi/2]` | −1/2 | 1/2 |
+| Third quadrant interior | − on `[7*pi/6, 4*pi/3]` | −1/4 | 1/4 |
 
-On the third quadrant `A` increases from 0 to 1/2, and on the shorter interval from 1/8 to 3/8. Even that shorter interval, with no zero or discontinuity inside it, gets the wrong sign. The first two quadrants are covered correctly, and the default happens to be right on the fourth. The signed control bypassed this branch selection.
+On the third quadrant `F` increases by 1/2 and on the fourth it decreases by 1/2. Using `-F` across both cancels the two areas. Even strictly inside the third quadrant the sign is wrong, so no endpoint jump is needed to produce the failure. Quadrants one, two and four select the right signs, which also explains the passing subintervals. The signed product bypassed this partition entirely.
 
-I also called `abs(p).rewrite(Piecewise).piecewise_integrate(x)._eval_interval(x, pi, 2*pi)` directly with real `x` and got 0. In a separate process I temporarily substituted `((0 <= x) & (x <= pi/2)) | ((pi <= x) & (x <= 3*pi/2))` for just the two inequality results above. This describes the relevant positive pieces through `2*pi`, ignoring isolated endpoints. The direct call gave 1 and the unchanged `repro.py` passed all ten checks. Neither the branch primitives nor the interval summation changed. I did not test general symbolic limits, complex contours or older releases.
+I isolated the effect in two experiments on the clean tree.
+
+* For each real-symbol integrand `f`, I formed `p = piecewise_fold(f.rewrite(Piecewise)).piecewise_integrate(x)`. Calling `p._eval_interval(x, pi, 2*pi)` gave 0. Keeping the two primitives and replacing only the first condition by `(x >= pi) & (x <= 3*pi/2)` for that interval gave 1 in both cases.
+* I ran the unmodified `repro.py` with an in-memory wrapper around `_solve_inequality`. For just the two sign tests I verified that its return was `t <= pi/2` and added `| ((t >= pi) & (t <= 3*pi/2))` to that result. All 11 checks passed, including the six controls. This experiment covers the reported range through `2*pi` only.
 
 ## Related issues
 
-I searched SymPy issue titles, bodies and comments for absolute values, signs, square roots of squares, trigonometric conditions, periodic integration, `Piecewise`, `_intervals` and references to matching issues. I counted a match when the same substitution in `_intervals` loses a required branch. Below, ranges denote calls to `integrate(f, (x, a, b))` or the corresponding `Integral.doit()`. I checked the solver results and branch selections as above, with a separate `_intervals` wrapper for #27050.
+I searched the local SymPy issue titles, bodies and comments for trigonometric expressions near `Abs`, square roots, sign tests and `Piecewise`, for periodicity with integration or inequality solving, for `_intervals` and `_eval_interval`, and for references to the matching issues. I reran the cases below on master, logging the inequality result and the intervals returned to the caller.
 
-### Later periods
+### Duplicates
 
-- **#29072** and **#23223** (comment 2351794126). I ran the absolute product on `[0, 2*pi]` with both a plain and a real symbol. Both gave 1 instead of 2, with just the split at `pi/2`.
-- **#15402**, **#17791** and **#23223**. For `Abs(sin(x))` starting at 0 the positive branch ended at `pi` and never recurred. Upper bounds `7*pi`, `3*pi` and `4*pi` gave 2, 2 and 4 instead of 14, 6 and 8. In #17791 both 4 and `4 + 2*pi` gave `3 + cos(4)`. The extra full turn adds 4, so the latter should be `7 + cos(4)`.
-- **#28400** and **#30319** (example 1). For `Abs(sin(n*x))` only the first positive lobe through `pi/n` survived. From 0 to `2*pi` I got 2 and 4/3 for frequencies 2 and 3 instead of 4 each. Frequency 3 to `3*pi` gave 2/3 instead of 6, and frequency 2 to `3*pi/2` gave 1 instead of 3. In #28400's `Abs(cos(2*x))` example to `2*pi`, the positive pieces stopped at `pi`, giving 2 instead of 4.
-- **#26068**. Integrating `sqrt(Abs(cos(2*x)))` produced a sum containing `Integral(sqrt(-cos(2*x)), (x, pi, 2*pi))`. Only the positive pieces in `[0, pi)` survived. On `[-10, 10]` the same negative branch covered both outer ranges. It gives imaginary values wherever the cosine is positive there.
-- **#31275 V83**. Calling `Piecewise((-cos(x), sin(x) >= 0), (cos(x), True))._intervals(x)` returned success with only `[0, pi]` and the default. Integrating this function from `2*pi` to `5*pi/2` gave 1 instead of -1. Integrating the corresponding 1/0 indicator from 0 to `4*pi` gave `pi` instead of `2*pi`.
-- **#10006** (comment 1843359121). For real `x`, `integrate(Abs(sin(x)), x)` uses `Piecewise._eval_integral` (line 451 calls the same `_intervals`). Its last branch is `cos(x) + 4` for all `x > pi`. I differentiated it at `5*pi/2` and got -1 instead of 1.
+These are definite integrals of absolute trigonometric functions, sometimes multiplied by another factor. Each loses the same positive branch outside the solver's first period. In the table, bounds refer to the integration variable and the numbers are symbolic results unless marked approximate.
 
-### Negative arguments
+| Issue | Experiment and evidence |
+| --- | --- |
+| #29072 | The same product with an unconstrained symbol on `[0, 2*pi]` gave 1 instead of 2. The trace again ended the positive branch at `pi/2`. |
+| #28400 | On `[0, 2*pi]`, absolute sine and cosine at frequency 2 each gave 2, and absolute sine at frequency 3 gave `4/3`, all instead of 4. The positive intervals stopped within the first `pi` or `2*pi/3` respectively. Absolute sine at frequency 2 through `3*pi/2` gave 1 instead of 3. |
+| #30319, example 1 | The frequency-2 case is identical to #28400. For `Abs(sin(3*x))` through `3*pi`, both default and `manual=True` gave `2/3` instead of 6. Both kept only `t <= pi/3`. |
+| #15402 | `Abs(sin(x))` from 0 to `7*pi` gave 2 instead of 14. Only `t <= pi` used the positive branch. |
+| #17791 | With that same sine partition, upper bounds 4 and `4 + 2*pi` both gave `3 + cos(4)`. The extra full turn contributes 4, so the second value should be `7 + cos(4)`. |
+| #23223 | `Abs(cos(x))` on `[-pi/2, pi/2]` gave 0 instead of 2. Its positive intervals started at 0 and `3*pi/2`, missing the negative half. Including `[-pi/2, 0]` in the sign test gave 2. Absolute sine from 0 through the first four multiples of `pi` gave 2, 4, 2, 4 with just `t <= pi`. The product in the final example is the full-turn check above. |
+| #21387 | `sin(x)*Abs(cos(x))` on `[-pi, pi]` gave 1. The same missing cosine interval broke odd symmetry. Restoring it in the sign test gave 0. |
+| #25052 and #27379 | `Abs(cos(x))` on `[-pi/2, 0]` gave −1 instead of 1, as did #27379's `sqrt(cos(x)**2)`. With a negative dummy the one-period cosine test reduced to false, leaving only `-sin(t)` as primitive. Including the missing interval gave 1 for the absolute value. |
+| #25066 | The negative dummy likewise gave false for cosine on `[-1, 0]` and sine on `[-2*pi, 0]`. I got `-sin(1)` and 0 instead of `sin(1)` and 4. The positive full turn of absolute sine gave 4. |
+| #27050 | I made the reported sine substitution and simplified, obtaining `sqrt(cos(u)**2)*cos(u)/(1 + sin(u)**2)`. Integration on `[-pi/2, pi/2]` gave 0 after simplification. The trace showed the same omission as #23223. Evaluating the captured positive branch alone over the bounds, where cosine is nonnegative, gave approximately 1.30129028456857, matching `pi*(sqrt(2) - 1)`. |
 
-For real `x` the solver gave only `[0, pi/2]` and `[3*pi/2, 2*pi)` for `cos(x) >= 0`. With wholly nonpositive endpoints the negative dummy from `Integral.doit` made that condition simplify to false.
+### Same cause, different reports
 
-- **#25052** and **#27379**. Both `Abs(cos(x))` and `sqrt(cos(x)**2)` on `[-pi/2, 0]` used only `-sin(x)` as primitive, giving -1 instead of 1.
-- **#25066**. The same default gave `-sin(1)` instead of `sin(1)` on `[-1, 0]`. For `Abs(sin(x))` on `[-2*pi, 0]` the sine condition also reduced to false, giving 0 instead of 4.
-- **#23223**. On `[-pi/2, pi/2]` the negative half cancelled the positive half, giving 0 instead of 2 for `Abs(cos(x))`. The indefinite result also differentiated to `-sqrt(2)/2` at `-pi/4`.
-- **#21387**. For `sin(t)*Abs(cos(t))` on `[-pi, pi]` the default covered all of `[-pi, 0]`, giving 1. The issue's explicit intervals gave 0, as required by oddness.
-- **#27050**. I repeated the substitution and simplification, obtaining `sqrt(cos(u)**2)*cos(u)/(1 + sin(u)**2)`. On `[-pi/2, pi/2]` the first branch started at 0 and the integral was 0. The integrand is even and positive inside. I checked by differentiation and endpoint limits that `sqrt(2)*atan(sqrt(2)*tan(u)) - u` gives a difference of `(sqrt(2)-1)*pi`. I did not investigate the runtime.
-- **#20755**. For `U = stats.Uniform('U', -1, 1)`, `stats.E` gave 0 for both `Abs(cos(U))` and `Abs(1/cos(U))`. The nested integration used the same incomplete cosine intervals when building the inner primitive. Extending the first cosine interval back to `-pi/2` in the temporary experiment gave `sin(1)` and approximately 1.22619 respectively, consistent with integrating the positive cosine and secant on `[0, 1]`.
+* **#20755, two expectations.** For `U = stats.Uniform('U', -1, 1)`, both `stats.E(Abs(cos(U)))` and `stats.E(Abs(1/cos(U)))` gave 0. Here the density adds an outer piecewise function. The inner `Piecewise._eval_integral` calls the same `_intervals` at line 451, losing the positive cosine branch on `[-1, 0)` before the outer limits are applied. Adding `[-pi/2, 0]` to the cosine condition alone gave approximately 0.841471 and 1.226191, matching `sin(1)` and `atanh(sin(1))`. This is a nested integration path and the issue also reports exceptions.
+* **#26068.** Integrating `sqrt(Abs(cos(2*x)))` on `[0, 2*pi]` left a sum of integrals. The positive cosine pieces ended at `pi`, so the last integral used `sqrt(-cos(2*x))` all the way from `pi` to `2*pi`. The sum evaluated to about `3.59 + 1.2*I`. Supplying the sign intervals for both periods in memory left only `[5*pi/4, 7*pi/4]` under the negative branch in the second period. I also reproduced the spurious default pieces on `[-10, 0]` and `[pi, 10]` in the comment. The symptom here is a complex value from an invalid split under a square root.
+* **#31275, V83.** This challenges a test of the general interval routine, including explicit piecewise functions with no absolute value. I ran `Piecewise((-cos(x), sin(x) >= 0), (cos(x), True))._intervals(x)` and got success with just `[0, pi]` for the first branch and the unrestricted default. Integrating that function on `[2*pi, 5*pi/2]` gave 1 instead of −1. Integrating the indicator of `sin(x) >= 0` on `[0, 4*pi]` gave `pi` instead of `2*pi`. Both miss the same translated interval.
 
-### Exclusions and scope
+### Candidates excluded
 
-- **#16046**. The linked exponential integral gave 0 via `-I*Ei(exp(I*x))` without a piecewise interval call. A comment repeats #18384's input but asks about an unevaluated result. I did not count that repost as a separate wrong-result report.
-- **#14052** concerned a replaced default. The default is intact here. Its `Abs(sin(x))` integral over `[0, 2*pi]` gave 4, also covering the example mentioned in **#6227**. **#23025** discusses numerical evaluation, and its symbolic example to 4 gave the correct `3 + cos(4)`.
-- **#15730** with its unassumed symbol and **#27234** with a symbolic phase left integrals unevaluated, as did the shifted cosine from **#23223**. **#14858** has an unresolved radial parameter and the sine stays nonnegative throughout its angular range. **#20449** spans one period of its condition. I stopped the floating-point example after 25 seconds without establishing a missing interval.
-- The tangent example in **#20872** and the tangent, secant and cosecant exceptions in **#20755** raised a comparison error involving `zoo`. I found no evidence that omitting repeated intervals caused those exceptions. Its `acot` example had no detected period. The squared sine in **#25052** and **#26566** concerns a separate sign problem without a periodic branch condition.
-- **#9721**, **#10033**, **#18346**, **#19997** and **#27573** concern inequality results themselves. **#31286 I3** intersects a restricted solution with an explicit domain inside the solver (lines 518–523), a path absent here. **#13207** and **#22935** concern period selection. Here the signed period is correct.
-- **#24127** concerns differentiation and limits, **#25656** has contradictory linear bounds, and **#15457** and **#21166** have a single nonperiodic breakpoint. **#26999** reports an unevaluated transform in generated code. None establishes loss of repeated integration intervals.
-- **#5677** and **#19738** concern unevaluated or slow indefinite square-root integrals. In **#18527** the unexpected absolute value appears in the output of manual integration. **#20370** concerns a parameter-dependent reciprocal with no absolute value or periodic sign test in the input. I found no evidence of this branch error in those reports.
+* **#2354 and #13749** also report zero over a full turn. I got `2*pi/sqrt(3)` for `1/(2 + cos(x))` on master without a piecewise partition. **#18527** concerns an absolute value introduced in a manual antiderivative. My run returned `atan(sin(x)/2)/2` with no such branch. **#23025** discusses numerical precision for the passing `[0, 4]` case of #17791.
+* **#16046**, linked from #18384. I got 0 for the full turn of `exp(exp(I*x))`, with primitive `-I*Ei(exp(I*x))` and no call to `Piecewise._intervals`. A later comment quotes the very input of #18384 but reports an unevaluated integral. I reproduced today's wrong zero for that input, with no evidence that the historical non-evaluation came from a bad interval partition.
+* **#14052** concerns the default expression itself being overwritten. I got the correct default `cos(x)` and 4 for absolute sine over `[0, 2*pi]`. **#25052's later sine-squared example** has no periodic sign condition and the discussion isolates a Meijer G sign issue in #25123. **#25949** likewise involves a hyperbolic integrand with no periodic sign test. **#31760** concerns a jump at a pole inside `erf`.
+* **#14858** with unrestricted radial bound and **#15730** with the absolute half-angle sum and unrestricted variable stayed unevaluated in my runs. **#30163** asks for a primitive of a radical with a symbolic coefficient. **#19738** reports a hang computing an indefinite integral of a radical. **#27234** and the symbolic phase case in **#23223** returned unsuccessful interval reductions and unevaluated integrals on master. None demonstrated the successful but incomplete partition here.
+* **#20449** uses a floating-point maximum over a single full period. My run with the evaluated coefficients timed out after 10 seconds, so I could not attribute the reported zero to lost periods. **#27283** raised `NoConvergence` before returning a partition.
+* **#20872's tangent example** and the tangent expectation in **#20755** raised a comparison error involving `zoo`. The tangent sign split is correct on `[-1, 1]`. I traced the expectation exception to substituting the pole `pi/2` into the condition in `Piecewise._eval_integral` at line 496. I found no evidence tying the secant or cosecant exceptions to lost periods. The inverse cotangent condition is nonperiodic.
+* **#18346, #19997 and #27573** concern `solveset` returning just one period. I verified this with `sin(x) > 0` and `sin(x) < cos(x)` over the reals. **#31286 I3** also loses periods, but the finite-domain call intersects a one-period answer with the requested set in `inequalities.py` 518–523. I got the empty set for positive sine on `[2*pi, 3*pi]` and negative cosine on `[-pi, 0]`. These callers share the documented solver restriction. The faulty substitution in `Piecewise._intervals` is absent from all four. **#9642, #9721 and #10033** concern direct solver results, including incorrect ranges or endpoints within a period. The current positive tangent and cosine sets match their first periods. **#20101 and #21858** raised `NotImplementedError` from converting periodic conditions to sets, explicitly declining that conversion.
+* **#21166** has an absolute value of the integration variable itself, with a single sign change. **#24127** concerns derivatives and limits at a piecewise boundary. **#31281 C1 and C1b** involve symbolic limits or parameter-dependent ordering of pieces, without periodic conditions.
 
-I did not search mpmath, discussions, external links or attachments, or exhaustively check transformations that introduce periodic conditions indirectly. I did not test every example in multi-part issues or trace unrelated search hits.
+### Scope
+
+I checked the listed examples on the supplied master, without bisecting history or testing releases. I did not test arbitrary symbolic frequencies, prove anything about all periodic inequalities, or investigate every other item of the multi-example reports. The search covered text in SymPy issues, including closed ones. I did not search mpmath, pull requests, discussions, external links or image attachments, or systematically enumerate integrands that become periodic sign tests only after transformations.
