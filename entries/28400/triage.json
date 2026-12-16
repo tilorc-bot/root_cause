@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrate gives 2, 2 and 4/3 for |sin(2x)|, |cos(2x)| and |sin(3x)| on [0, 2π], gives 1 for |sin(2x)| on [0, 3π/2], and times out after 10 seconds for symbolic integer k. For nonzero integer k, scaling the area under sine from 0 to π gives 2/|k| per period of either absolute value, hence 4 on [0, 2π] and 3 for the shorter example (at k = 0 the sine vanishes). The reported solver outputs are correct within one period, but _solve_inequality excludes x = 5π/4 where sin(2x) = 1."
+}
