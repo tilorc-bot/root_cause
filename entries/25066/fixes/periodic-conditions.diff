@@ -1,0 +1,170 @@
+Use the definite integration bounds for periodic Piecewise conditions
+
+Translate each trigonometric inequality's one-period solution to the
+periods meeting the integration interval before applying assumptions
+on the integration variable. Keep the branch primitives at their actual
+arguments, since only the condition may be periodic. Convert directly
+to DNF to avoid a potentially exponential intermediate expression.
+
+Leave the integral unevaluated if a repeating partition cannot be
+enumerated, including unbounded or indeterminate ranges and expansions
+of more than 100 periods per condition. This does not change the public
+inequality solvers or construct periodic indefinite integrals.
+
+diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+index 1e270d0972..00d9a5d9de 100644
+--- a/sympy/functions/elementary/piecewise.py
++++ b/sympy/functions/elementary/piecewise.py
+@@ -11,7 +11,7 @@
+ from sympy.core.sorting import ordered
+ from sympy.functions.elementary.miscellaneous import Max, Min
+ from sympy.logic.boolalg import (And, Boolean, distribute_and_over_or, Not,
+-    true, false, Or, ITE, simplify_logic, to_cnf, distribute_or_over_and)
++    true, false, Or, ITE, simplify_logic, to_dnf)
+ from sympy.utilities.iterables import uniq, sift, common_prefix
+ from sympy.utilities.misc import filldedent, func_name
+ 
+@@ -592,7 +592,7 @@ def handler(ipw):
+ 
+         # handle a Piecewise with lo <= hi and no x-independent relationals
+         # -----------------------------------------------------------------
+-        ok, abei = self._intervals(x)
++        ok, abei = self._intervals(x, bounds=(lo, hi))
+         if not ok:
+             from sympy.integrals.integrals import Integral
+             # not being able to do the interval of f(x) can
+@@ -634,7 +634,7 @@ def handler(ipw):
+                 upto = b
+         return sum
+ 
+-    def _intervals(self, sym, err_on_Eq=False):
++    def _intervals(self, sym, err_on_Eq=False, *, bounds=None):
+         r"""Return a bool and a message (when bool is False), else a
+         list of unique tuples, (a, b, e, i), where a and b
+         are the lower and upper bounds in which the expression e of
+@@ -647,11 +647,17 @@ def _intervals(self, sym, err_on_Eq=False):
+         routine should have removed such relationals before calling
+         this routine.
+ 
++        If bounds=(lo, hi) is given, the ranges need only describe the
++        conditions between lo and hi. This allows periodic trigonometric
++        conditions to be represented by finitely many intervals.
++
+         The evaluated conditions will be returned as ranges.
+         Discontinuous ranges will be returned separately with
+         identical expressions. The first condition that evaluates to
+         True will be returned as the last tuple with a, b = -oo, oo.
+         """
++        from sympy.calculus.util import periodicity
++        from sympy.functions.elementary.trigonometric import TrigonometricFunction
+         from sympy.solvers.inequalities import _solve_inequality
+ 
+         assert isinstance(self, Piecewise)
+@@ -665,7 +671,13 @@ def _solve_relational(r):
+             if sym not in r.free_symbols:
+                 return nonsymfail(r)
+             try:
+-                rv = _solve_inequality(r, sym)
++                period = None
++                if r.has(TrigonometricFunction):
++                    period = periodicity(r, sym)
++                if period:
++                    rv = _periodic_condition(r, sym, period, bounds)
++                else:
++                    rv = _solve_inequality(r, sym)
+             except NotImplementedError:
+                 return False, 'Unable to solve relational %s for %s.' % (r, sym)
+             if isinstance(rv, Relational):
+@@ -719,9 +731,9 @@ def _solve_relational(r):
+                     return False, 'encountered Eq condition: %s' % cond
+                 continue  # zero width interval
+ 
+-            cond = to_cnf(cond)
+-            if isinstance(cond, And):
+-                cond = distribute_or_over_and(cond)
++            # A periodic condition can already be a long union of
++            # intervals. Converting it to CNF first is exponential.
++            cond = to_dnf(cond)
+ 
+             if isinstance(cond, Or):
+                 expr_cond.extend(
+@@ -1177,6 +1189,36 @@ def piecewise_fold(expr: Basic | T, evaluate: bool | None = True) -> Basic | T:
+     return rv
+ 
+ 
++def _periodic_condition(cond, sym, period, bounds):
++    """Describe a periodic condition on the requested integration interval."""
++    from sympy.functions.elementary.integers import ceiling, floor
++    from sympy.sets.sets import imageset
++    from sympy.solvers.inequalities import solve_univariate_inequality
++
++    # The solver returns only the part in [0, period). Keep it as a set
++    # until after translation since sym may be a negative integration
++    # dummy, making the original condition on [0, period) always false.
++    solution = solve_univariate_inequality(cond, sym, relational=False)
++    if solution is S.Reals or solution is S.EmptySet:
++        return solution.as_relational(sym)
++    if bounds is None or period.is_positive is not True:
++        raise NotImplementedError
++    lo, hi = bounds
++    first, stop = floor(lo/period), ceiling(hi/period)
++    if not (first.is_Integer and stop.is_Integer):
++        raise NotImplementedError
++    # Clipping the explicit partition is quadratic in its size. Avoid
++    # constructing arbitrarily large unions for high frequencies.
++    if stop - first > 100:
++        raise NotImplementedError
++
++    shifts = (imageset(sym, sym + k*period, solution) for k in range(first, stop))
++    rv = Or(*(s.as_relational(sym) for s in shifts))
++    if isinstance(rv, Relational) and rv.rhs == sym:
++        return rv.reversed
++    return rv
++
++
+ def _clip(A, B, k):
+     """Return interval B as intervals that are covered by A (keyed
+     to k) and all other intervals of B not covered by A keyed to -1.
+diff --git a/sympy/functions/elementary/tests/test_piecewise.py b/sympy/functions/elementary/tests/test_piecewise.py
+index 9fb6264cb2..4159c98766 100644
+--- a/sympy/functions/elementary/tests/test_piecewise.py
++++ b/sympy/functions/elementary/tests/test_piecewise.py
+@@ -1194,8 +1194,11 @@ def test__intervals():
+         (1, True))._intervals(x) == (True, [(-oo, oo, 1, 1)])
+     assert Piecewise((1, Ne(x, I)), (0, True))._intervals(x) == (True,
+         [(-oo, oo, 1, 0)])
+-    assert Piecewise((-cos(x), sin(x) >= 0), (cos(x), True)
+-        )._intervals(x) == (True,
++    p = Piecewise((-cos(x), sin(x) >= 0), (cos(x), True))
++    assert not p._intervals(x)[0]  # infinitely many intervals
++    assert not p._intervals(x, bounds=(0, y))[0]
++    assert not p._intervals(x, bounds=(0, 10**6*pi))[0]
++    assert p._intervals(x, bounds=(0, 2*pi)) == (True,
+         [(0, pi, -cos(x), 0), (-oo, oo, cos(x), 1)])
+     # the following tests that duplicates are removed and that non-Eq
+     # generated zero-width intervals are removed
+@@ -1353,6 +1356,24 @@ def test_issue_14052():
+     assert integrate(abs(sin(x)), (x, 0, 2*pi)) == 4
+ 
+ 
++def test_periodic_piecewise_integrals():
++    # Issues 25066 and 23223
++    x = Symbol('x', real=True)
++    assert integrate(Abs(cos(x)), (x, -1, 0)) == sin(1)
++    assert integrate(Abs(sin(x)), (x, -2*pi, 0)) == 4
++    assert integrate(Abs(sin(x)), (x, 3*pi, 2*pi)) == -2
++    assert integrate(Abs(cos(x)), (x, -pi/2, pi/2)) == 2
++    assert integrate(Abs(sin(3*x)), (x, 0, 3*pi)) == 6
++
++    # Only the condition repeats. Evaluate the primitive at the
++    # actual endpoints of each piece.
++    p = Piecewise((x, sin(x) > 0), (0, True))
++    assert integrate(p, (x, -2*pi, 3*pi)) == 3*pi**2/2
++    assert integrate(p, x) == Integral(p, x)
++    q = Piecewise((1, sin(x) < 0), (0, True))
++    assert integrate(q, (x, -2*pi, 0)) == pi
++
++
+ def test_issue_14240():
+     assert piecewise_fold(
+         Piecewise((1, a), (2, b), (4, True)) +
