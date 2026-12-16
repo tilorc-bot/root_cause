@@ -1,4 +1,4 @@
 {
   "verdict": "confirmed",
-  "reason": "On master, ord0 == S.Zero is True but S.Zero == ord0 is False, and 0 == ord0 is True even though their hashes differ and {0, ord0} has two elements. Ordinal.convert(5) and OmegaPower(0, 5) both compare equal to 5 but compare unequal to each other. SymPy’s Best Practices describes structural equality as making objects interchangeable, which requires symmetry and transitivity, and Python requires equal hashable objects to have equal hashes."
+  "reason": "On master, ord0 == S.Zero is True while S.Zero == ord0 is False, and 0 == ord0 is True but 0 in {ord0} is False. I also found that ord0, Ordinal.convert(5) and OmegaPower(0, 5) each compare equal to the corresponding Python integer but have a different hash from it. Whichever types SymPy chooses to equate, structural equality is symmetric and Python requires equal hashable objects to have equal hashes, as discussed in #19915."
 }
