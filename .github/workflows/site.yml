@@ -7,8 +7,10 @@ name: site
 # titles and labels (fetched at build time) stay fresh on a quiet day.
 # Building and deploying are one job in one concurrency group, so that an
 # older build never deploys after a newer one.
-# The deploy step may fail (for example while Pages is not enabled) without
-# failing anything.
+# The uploaded artifact is not always listed at once, and the deploy action
+# gives up when it is not, so the job waits until the run's artifact list has
+# it, and tries the deployment a second time if the first try fails. If both
+# fail the job fails, so that a site that was not deployed is visible.
 on:
   push:
     branches: [main]
@@ -28,6 +30,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      actions: read
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -58,6 +61,24 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      - name: Wait until the artifact is listed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 30); do
+            n=$(curl -sf -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" \
+              | python3 -c "import json, sys; print(json.load(sys.stdin)['total_count'])" || echo 0)
+            if [ "$n" -ge 1 ]; then echo "listed after $i tries"; exit 0; fi
+            sleep 5
+          done
+          echo "the artifact was not listed after 150 seconds; trying the deployment anyway"
       - id: deploy
         continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Wait before a second try
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
