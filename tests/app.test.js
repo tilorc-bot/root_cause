@@ -305,6 +305,18 @@ test("the links of a not-analysed issue's pane, and the parts with their passage
   assert.ok(!html.includes('href="10.html">issue'));
 });
 
+test("a link to a row that the query hides reveals it first", () => {
+  const key = r => String(r.n);
+  // Shown already: the query stays.
+  assert.equal(app.revealQuery(ROWS, "state:open", "10", app.ISSUES, key), "state:open");
+  // A feature request (50) is hidden by default: show:all is added to the query when that suffices.
+  assert.equal(app.revealQuery(ROWS, "", "50", app.ISSUES, key), "show:all");
+  assert.equal(app.revealQuery(ROWS, "state:open", "50", app.ISSUES, key), "state:open show:all");
+  // Otherwise the query is cleared (show:all alone, which also shows the hidden kinds).
+  assert.equal(app.revealQuery(ROWS, "state:closed", "50", app.ISSUES, key), "show:all");
+  assert.equal(app.revealQuery(ROWS, "state:closed", "10", app.ISSUES, key), "show:all");
+});
+
 test("the pane and the help use the tracker's words", () => {
   const byN = new Map(ROWS.map(r => [r.n, r]));
   const pane = (app.paneBarHTML(ROWS[0]) + app.namedOnlyHTML(ROWS[9], byN)).replace(/<[^>]+>/g, " ").toLowerCase();
@@ -379,7 +391,9 @@ test("a fix row", () => {
   const html = app.fixRowHTML(FIXROWS[0], ["mul"], null, "31794/product-subs.diff");
   assert.match(html, /class="row fixrow sel" data-key="31794\/product-subs.diff"/);
   assert.match(html, /<a class="row-title" href="fix-31794-product-subs.html"><code>product-subs.diff<\/code> Match products before substituting<\/a>/);
-  const ref = '<a href="https://github.com/sympy/sympy/issues/31761">31761</a> <span class="analysis">(<a href="31761.html">analysis</a>)</span>';
+  // In a chip, the issue number links to the SymPy issue only (no analysis link: unreadable on the filled chip).
+  const ref = '<a href="https://github.com/sympy/sympy/issues/31761">31761</a>';
+  assert.doesNotMatch(html, /class="analysis"/);
   assert.ok(html.includes(`title="Measured by running the tests">makes tests of ${ref} pass</span>`));
   assert.ok(html.includes(`shares files with fixes for ${ref}</span>`));
   assert.match(html, /3 files in core, simplify/);

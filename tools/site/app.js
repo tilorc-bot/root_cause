@@ -250,6 +250,13 @@ function linkIcon(kind, state, tip) {
   return `<svg class="mark ${kind} ${state === "judged" ? "judged" : "confirmed"}" viewBox="0 0 16 16" width="16" height="16"${label}${glyph}</svg>`;
 }
 
+// The query under which the row with this key is shown: the query itself when it shows the row; else the query
+// with show:all, show:all alone, or no query, the first that shows it.
+function revealQuery(rows, query, key, spec, keyOf) {
+  const showing = q => filterRows(rows, q, spec).some(r => keyOf(r) === key);
+  return [query, `${query} show:all`.trim(), "show:all", ""].find(showing) ?? "";
+}
+
 // The issue to keep open in the detail pane: the selected one while it is in the list shown, else none.
 const keepSelected = (n, shown, key) => (n !== null && shown.some(r => (key ? key(r) : r.n) === n) ? n : null);
 
@@ -268,10 +275,11 @@ function issueRef(n, html, analysed) {
 }
 
 // The parts of a link (as in build_site.py): each part, then its quote (or "this part") linked to the passage on
-// GitHub; the URL was built from the number and the encoded quote.
+// GitHub. The part comes as HTML, escaped by build_site.py with its citations linked; the URL was built there from
+// the number and the encoded quote.
 function passagesHTML(items) {
   const esc = escapeHTML;
-  const html = items.map(([part, quote, url]) => esc(part) + (url && quote ? `, beginning <a href="${esc(url)}">"${esc(quote)}"</a>`
+  const html = items.map(([part, quote, url]) => part + (url && quote ? `, beginning <a href="${esc(url)}">"${esc(quote)}"</a>`
     : url ? ` (<a href="${esc(url)}">this part</a>)` : "")).join("; ");
   return html.endsWith(".") ? html : html + ".";
 }
@@ -282,7 +290,7 @@ function namedOnlyHTML(r, byN) {
   return `<h1>Issue ${r.n}${r.title ? ": " + esc(r.title) : ""}</h1>
     <p><a href="${issueUrl}">SymPy issue ${r.n}</a> on GitHub${r.state ? ` (${esc(r.state)})` : ""}. Not analysed yet.</p>
     <h2>Duplicates and related issues</h2>
-    <ul class="links">${r.named_by.map(([a, part, kind, items]) => `<li>The analysis of ${issueRef(a, `issue ${a}${title(a)}`, true)} lists this issue ${kind === "duplicate" ? "as a likely duplicate" : "as having the same or related root cause"} (Codex's judgement, not measured): ${passagesHTML(items || [[part, null, null]])}</li>`).join("")}</ul>`;
+    <ul class="links">${r.named_by.map(([a, part, kind, items]) => `<li>The analysis of ${issueRef(a, `issue ${a}${title(a)}`, true)} lists this issue ${kind === "duplicate" ? "as a likely duplicate" : "as having the same or related root cause"} (Codex's judgement, not measured): ${passagesHTML(items || [[escapeHTML(part), null, null]])}</li>`).join("")}</ul>`;
 }
 
 // "issue 123, 456 and pull request 21634 and #789", each number a link to SymPy's tracker, built from the numbers
@@ -382,8 +390,8 @@ const FIXES = { qualifiers: FIX_QUALIFIERS, aliases: {}, valueAliases: {}, sorts
 function fixRowHTML(r, words, now, selected) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const chips = [];
-  // The other issues have tests and fixes, so each has an analysis here.
-  const refs = ns => ns.map(n => issueRef(n, esc(String(n)), true)).join(", ");
+  // In a chip, an issue number links to the SymPy issue only; the fix's page has the links to the analyses.
+  const refs = ns => ns.map(n => issueRef(n, esc(String(n)), false)).join(", ");
   if (r.others.length) chips.push(`<span class="lbl measured" title="Measured by running the tests">makes tests of ${refs(r.others.map(o => o[0]))} pass</span>`);
   if (r.overlap.length) chips.push(`<span class="lbl verdict" title="A fix for another issue changes some of the same files">shares files with fixes for ${refs(r.overlap)}</span>`);
   if (r.combined) chips.push('<span class="lbl verdict" title="All of the issue\'s fixes together">combined</span>');
@@ -409,7 +417,8 @@ if (typeof module !== "undefined") {
   module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, VIEWS, CLAIM_CHIPS, FIX_CHIPS, TYPE_OF, TYPE_TEXT, paneBarHTML,
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
-    fixRowHTML, textNote, citesHTML, linkIcon, issueRef, passagesHTML };
+    fixRowHTML, textNote, citesHTML, linkIcon, issueRef, passagesHTML,
+    revealQuery };
 } else {
   document.documentElement.classList.add("js");
   document.addEventListener("DOMContentLoaded", () => {
@@ -598,7 +607,13 @@ function start(cfg) {
     const toRow = e.target.closest("#detail a[href]");
     const m = toRow && !toRow.closest(".dbar") && !e.metaKey && !e.ctrlKey && !e.shiftKey &&
       /^(\d+)\.html$/.exec(toRow.getAttribute("href"));
-    if (m && byKey.has(m[1]) && wide()) { e.preventDefault(); select(m[1], true); return; }
+    if (m && byKey.has(m[1]) && wide()) {
+      e.preventDefault();
+      const q = revealQuery(ROWS, query, m[1], spec, cfg.key);
+      if (q !== query) setQuery(q);
+      select(m[1], true);
+      return;
+    }
     if (e.target.closest("button, a, input, .row")) touched = true;
     const t = e.target.closest("[data-q]");
     if (t) setQuery(same(t.dataset.q, query, spec) ? "" : t.dataset.q);

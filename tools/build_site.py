@@ -380,12 +380,13 @@ def passage(issue, claim):
     return {"part": claim["part"], "quote": quote, "url": url}
 
 
-def passages_html(items, full_stop=True):
-    """The parts of a link, escaped, each followed by its quote (or "this part") linked to the passage; as a
-    sentence's end (with one full stop) unless `full_stop` is false."""
+def passages_html(items, full_stop=True, prose=e):
+    """The parts of a link, escaped (with `prose`, which may also link citations), each followed by its quote
+    (or "this part") linked to the passage; as a sentence's end (with one full stop) unless `full_stop` is
+    false."""
     out = []
     for p in items:
-        html = e(p["part"])
+        html = prose(p["part"])
         if p["url"] and p["quote"]:
             html += f', beginning <a href="{e(p["url"])}">"{e(p["quote"])}"</a>'
         elif p["url"]:
@@ -393,6 +394,31 @@ def passages_html(items, full_stop=True):
         out.append(html)
     html = "; ".join(out)
     return html if not full_stop or html.endswith(".") else html + "."
+
+
+def cite_escaped(text, own, largest, types=None):
+    """Escaped text with its citations linked to SymPy's tracker (the matched text is already escaped)."""
+    out, at = [], 0
+    for n, kind, start, end in citations(text, own, largest, types):
+        out += [text[at:start], f'<a href="{cite_url(n, kind)}">{text[start:end]}</a>']
+        at = end
+    return "".join(out) + text[at:]
+
+
+def cite_prose(html, own, largest, types=None):
+    """Escaped text, or rendered Markdown, with explicit citations (#N, issue N, PR #N, pull request N) linked
+    to SymPy's tracker; never inside a tag, a link, code (a code element, a block, or `backquoted` text), and
+    never another repository's reference. No link to an analysis here, to keep prose readable."""
+    out, inside = [], 0
+    for piece in re.split(r"(<[^>]*>|`[^`]*`)", html):
+        tag = re.match(r"<(/?)(\w+)", piece)
+        if tag and tag[2].lower() in ("a", "code", "pre"):
+            inside = max(0, inside + (-1 if tag[1] else 1))
+        if piece.startswith(("<", "`")) or inside:
+            out.append(piece)
+        else:
+            out.append(cite_escaped(piece, own, largest, types))
+    return "".join(out)
 
 
 def analysis_link(issue):
@@ -740,9 +766,10 @@ class Catalogue:
                "claim": self.claim(issue), "samefix": self.samefix(issue), "dups": len(self.linked(issue)),
                "repro": self.reproduces(issue),
                "names": [[b, part, self.statuses(issue, b)] for b, part in self.claims.get(issue, [])],
-               # Who links this issue: [a, parts, kind, [[part, quote, url to the passage], ...]].
+               # Who links this issue: [a, parts, kind, [[part as HTML (escaped, citations linked), quote,
+               # url to the passage], ...]].
                "named_by": [[a, part, kind,
-                             [[p["part"], p["quote"], p["url"]] for p in self.link_items(a, issue)[kind]]]
+                             [[self.prose(p["part"]), p["quote"], p["url"]] for p in self.link_items(a, issue)[kind]]]
                             for a, _ in self.named_by.get(issue, [])
                             for kind, part in self.link_kinds(a, issue).items()],
                "linked": sorted(self.linked(issue)), **self.link_marks(issue),
@@ -771,7 +798,13 @@ class Catalogue:
 
     def largest(self):
         """The largest issue number the catalogue knows: citations of larger numbers are not links."""
-        return max([*self.entries, *self.titles, *self.named_by, *self.tracker], default=0)
+        if not hasattr(self, "_largest"):
+            self._largest = max([*self.entries, *self.titles, *self.named_by, *self.tracker], default=0)
+        return self._largest
+
+    def prose(self, text, own=0):
+        """Model-written plain text, escaped, with its citations linked to SymPy's tracker."""
+        return cite_prose(e(text), own, self.largest(), self.types)
 
     def reproduces(self, issue):
         """From the latest results, for any issue with tests: "yes" when a test fails on SymPy master now,
@@ -1121,7 +1154,7 @@ class Site:
             target = self.c.target_checks(other)
             k, m = len(target & set(checks)), len(target)
             rows.append(((k != m or not m), fix, other, [
-                f'<a href="{fix_issue}.html#fix-{e(fix_name)}"><code>{e(fix)}</code></a>',
+                f'<a href="{e(fix_page_name(int(fix_issue), fix_name))}"><code>{e(fix)}</code></a>',
                 self.link(other, f"issue {other}"),
                 f'<span class="nowrap">{"all " if k == m and m else ""}{k} of {m}</span>',
                 e(", ".join(c.split("/", 1)[1] for c in checks)),
@@ -1195,7 +1228,8 @@ class Site:
                 f'{r["n"]}</a> on GitHub</p>\n')
         paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", description) if p.strip()]
         if paragraphs:
-            body += '<div class="fixdesc">' + "".join(f"<p>{e(p)}</p>\n" for p in paragraphs) + "</div>\n"
+            body += ('<div class="fixdesc">' + "".join(f"<p>{c.prose(p, r['n'])}</p>\n" for p in paragraphs)
+                     + "</div>\n")
         facts = []
         if r["commit"]:
             facts.append(f"Written for SymPy commit {commit_link(r['commit'])}.")
@@ -1337,6 +1371,9 @@ class Site:
              "was found after comparing (no)"),
             ("links:31287", "issues linked with issue 31287, by Codex or by a fix"),
             ("cites:21634", "issues whose assessment cites issue or pull request 21634"),
+            ("quoted part", "a linked issue's part may end with the first words of that passage in quotation marks; "
+             "the link opens the issue at that passage where the browser and GitHub allow it; otherwise search "
+             "the page for the quoted words"),
             ("columns", "on the right of each row: linked issues; tests fixed (4/4: Codex's fix makes 4 of the "
              "issue's 4 failing tests pass); linked pull requests; comments"),
             ("fix:passes|partial|nothing|none", "the issue's own fix makes every failing test pass, some, none of "
@@ -1382,10 +1419,10 @@ class Site:
         for a, b in c.claim_pairs(kind):
             for x, y in ((a, b), (b, a)):
                 if kind in c.link_kinds(x, y):
-                    rows.append([f"{a} and {b}", self.link(x, self.label(x)), e(CLAIM_CHIPS[kind]),
-                                 self.named_issue(y), passages_html(c.link_items(x, y)[kind], False),
+                    rows.append([self.link(x, self.label(x)), e(CLAIM_CHIPS[kind]),
+                                 self.named_issue(y), passages_html(c.link_items(x, y)[kind], False, c.prose),
                                  e(FIX_CHIPS.get(c.evidence(a, b), ""))])
-        return table(["Pair", "Codex's analysis of", "lists as", "issue", "Which part", "Same fix (measured)"],
+        return table(["Codex's analysis of", "lists as", "issue", "Which part", "Same fix (measured)"],
                      rows) if rows else "<p>None.</p>\n"
 
     def shared_causes(self):
@@ -1420,7 +1457,8 @@ class Site:
             where = "" if issue in c.entries else ", not analysed yet"
             body += f"<h3>{self.named_issue(issue)}{e(where)}</h3>\n<ul>\n" + "".join(
                 f"<li>listed in the analysis of {self.link(a, self.label(a))}: "
-                f"{passages_html([p for items in c.link_items(a, issue).values() for p in items], False)}</li>\n"
+                f"{passages_html([p for ps in c.link_items(a, issue).values() for p in ps], False, c.prose)}"
+                "</li>\n"
                 for a, _ in by) + "</ul>\n"
         body += "" if several else "<p>None.</p>\n"
         self.static_page("shared-causes.html", "Duplicates and related issues", body)
@@ -1428,33 +1466,32 @@ class Site:
     def model_said(self, a, b):
         """What Codex's analyses of issues a and b said about each other, for a measured link that neither
         made (a is the page's issue)."""
-        def where(issue, anchor, words):
-            return f'<a href="{issue}.html#{e(anchor or "report")}">{words}</a>'
+        def report(issue, anchor):  # the word "report" links to the passage of the report
+            return f'<a href="{issue}.html#{e(anchor or "report")}">report</a>'
 
+        link_b = self.link(b, f"issue {b}")
         own, anchor = self.c.model_view(a, b)
         if own == "ruled-out":
-            return (f"Codex did not link the two: {where(a, anchor, 'its report')} discusses issue {b} and rules it "
-                    "out.")
+            return f"Codex did not link the two: its {report(a, anchor)} discusses {link_b} and rules it out."
         if own == "mentions":
-            return (f"Codex did not link the two: {where(a, anchor, 'its report')} mentions issue {b} but does not "
+            return (f"Codex did not link the two: its {report(a, anchor)} mentions {link_b} but does not "
                     "list it as sharing a cause.")
         other, anchor = self.c.model_view(b, a) if b in self.c.entries else ("silent", None)
-        theirs = f"issue {b}'s report"
         if other == "ruled-out":
-            return (f"Codex did not link the two: this issue's report does not mention issue {b}, and "
-                    f"{where(b, anchor, theirs)} discusses this issue and rules it out.")
+            return (f"Codex did not link the two: this issue's report does not mention {link_b}, and the "
+                    f"{report(b, anchor)} on it discusses this issue and rules it out.")
         if other == "mentions":
-            return (f"Codex did not link the two: this issue's report does not mention issue {b}, and "
-                    f"{where(b, anchor, theirs)} mentions this issue but does not list it as "
-                    "sharing a cause.")
-        return f"Codex did not link the two: its report does not mention issue {b}."
+            return (f"Codex did not link the two: this issue's report does not mention {link_b}, and the "
+                    f"{report(b, anchor)} on it mentions this issue but does not list it as sharing a cause.")
+        return f"Codex did not link the two: its report does not mention {link_b}."
 
     def measured_sentence(self, issue, fix_issue, check_issue):
         detail = self.c.cover_detail(fix_issue, check_issue)
         if detail is None:
             return ""
-        whose = f"of issue {check_issue}" if fix_issue == issue else "of this issue"
-        subject = "this issue's fix" if fix_issue == issue else f"the fix for issue {fix_issue}"
+        whose = f"of {self.link(check_issue, f'issue {check_issue}')}" if fix_issue == issue else "of this issue"
+        subject = ("this issue's fix" if fix_issue == issue else
+                   f"the fix for {self.link(fix_issue, f'issue {fix_issue}')}")
         head = "Same fix (measured)" if detail["full"] or detail["examples"] else "Same fix, in part (measured)"
         return f"{head}: {subject} {self.cover_words(detail, whose)}."
 
@@ -1492,11 +1529,11 @@ class Site:
         measured = c.evidence(issue, other) != "no"
         for kind, items in c.link_items(issue, other).items():
             out.append(f"{e(CLAIM_TEXT[kind])} (Codex's judgement{'' if measured else ', not measured'}): "
-                       f"{self.link(other, f'issue {other}')}, {passages_html(items)}")
+                       f"{self.link(other, f'issue {other}')}, {passages_html(items, prose=c.prose)}")
         for kind, items in c.link_items(other, issue).items():
             what = "as a likely duplicate" if kind == "duplicate" else "as having the same or related root cause"
             out.append(f"The analysis of {self.link(other, f'issue {other}')} lists this issue {what} "
-                       f"(Codex's judgement): {passages_html(items)}")
+                       f"(Codex's judgement): {passages_html(items, prose=c.prose)}")
         measured = [self.measured_sentence(issue, issue, other), self.measured_sentence(issue, other, issue)]
         out += [m for m in measured if m]
         if any(measured) and (issue, other) not in c.kinds and (other, issue) not in c.kinds:
@@ -1600,7 +1637,8 @@ class Site:
         if entry["script"]:
             body += '<h2 id="tests">Tests</h2>\n' + (self.tests_table(issue) if checks else "<p>Results pending.</p>\n")
         if entry["report"] is not None:
-            body += f'<h2 id="report">Report</h2>\n<div class="report">\n{render_markdown(entry["report"])}\n</div>\n'
+            report = cite_prose(render_markdown(entry["report"]), issue, c.largest(), c.types)
+            body += f'<h2 id="report">Report</h2>\n<div class="report">\n{report}\n</div>\n'
         if entry["cause"] is not None:
             where = entry["cause"]["cause_in"]
             modules = c.areas(issue)
@@ -1613,7 +1651,7 @@ class Site:
             for name, text in entry["fixes"]:
                 full, r = f"{issue}/{name}", records[name]
                 body += (f'<div class="fixblock"><h3 id="fix-{e(name)}"><a href="{e(r["page"])}"><code>{e(name)}</code>'
-                         f'</a></h3>\n<p>{e(r["line"])}</p>\n<p class="muted">'
+                         f'</a></h3>\n<p>{c.prose(r["line"], issue)}</p>\n<p class="muted">'
                          f'{e(", ".join(r["files"]))} · {self.fix_summary(r)} · '
                          f'<a href="{e(r["page"])}">the patch, file by file</a></p>\n')
                 for other, _, _, _ in r["others"]:

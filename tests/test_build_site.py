@@ -352,8 +352,18 @@ def test_what_codex_said_about_a_measured_link(tmp_path):
     assert 'href="109.html#r-related-issues"' in read(tmp_path / "site", "109.html")
     assert 'href="109.html#r-what-is-wrong"' in read(tmp_path / "site", "109.html")
     page = text(read(tmp_path / "site", "102.html"))
-    assert ("Codex did not link the two: this issue's report does not mention issue 109, and issue 109's report "
+    assert ("Codex did not link the two: this issue's report does not mention issue 109 , and the report on it "
             "mentions this issue but does not list it as sharing a cause.") in page
+    # The other issue links to SymPy and to its analysis; the word "report" alone links to the passage.
+    html = read(tmp_path / "site", "102.html")
+    sympy = '<a href="https://github.com/sympy/sympy/issues/{}">issue {}</a>' + ANALYSIS
+    assert ("Same fix (measured): the fix for " + sympy.format(120, 120, 120) + " makes the failing test of this "
+            "issue pass.") in html
+    assert ("this issue's report does not mention " + sympy.format(109, 109, 109) + ', and the <a '
+            'href="109.html#r-what-is-wrong">report</a> on it mentions this issue') in html
+    html = read(tmp_path / "site", "109.html")
+    assert ('its <a href="109.html#r-related-issues">report</a> discusses ' + sympy.format(120, 120, 120)
+            + " and rules it out.") in html
     summary = text(read(tmp_path / "site", "shared-causes.html"))
     assert "Did Codex also link them?" in summary
     assert "120/add-sign.diff issue 109 all 1 of 1 mul 0 3" in summary and "considered and ruled out" in summary
@@ -415,21 +425,23 @@ def test_summary_page(site):
     assert summary.startswith('id="summary">Summary') and SUMMARY in summary
     assert duplicates.startswith('id="duplicates">Likely duplicates Codex\'s judgement, not measured: the same bug')
     # The pair 102 and 120 is under each kind it was linked with, each direction in its own words and part.
-    assert "102 and 120 Issue 120 likely duplicate Issue 102 add 2 3 same fix" in duplicates
+    assert "Issue 120 likely duplicate Issue 102 add 2 3 same fix" in duplicates
     assert "Issue 102 related root cause" not in duplicates
-    assert "102 and 120 Issue 102 related root cause Issue 120 add(1, 1) same fix" in same_cause
+    assert "Issue 102 related root cause Issue 120 add(1, 1) same fix" in same_cause
     assert same_cause.startswith('id="same-cause">Same or related root cause Codex\'s judgement, not measured')
-    assert "102 and 109 Issue 102 related root cause Issue 109 mul with a zero argument" in same_cause
-    assert "120 and 99999 Issue 120 related root cause Issue 99999 the same zero case" in same_cause
+    assert "Issue 102 related root cause Issue 109 mul with a zero argument" in same_cause
+    assert "Issue 120 related root cause Issue 99999 the same zero case" in same_cause
     assert same_fix.startswith('id="same-fix">Same fix Measured:')
     assert ("The counts show how many of the other issue's failing tests pass with this patch. The two issues may "
             "still have different causes.") in same_fix and "settles" not in same_fix
     for row in ["102/add.diff issue 120 all 1 of 1 add 1 1", "120/add-sign.diff issue 102 all 1 of 1 add 2 3"]:
         assert f"{row} {c1[:10]} yes" in same_fix
     assert "issue 109" not in same_fix  # 102's fixes cover none of 109's current failures
-    # Each section counts distinct pairs, as its rows do.
+    # Each section counts distinct pairs, as its rows do; no Pair column (both issues are linked in their own).
+    assert "Pair" not in duplicates and " and 120 " not in duplicates
     for section, kind in ((duplicates, "duplicate"), (same_cause, "same-cause")):
-        pairs = set(re.findall(r"(\d+) and (\d+) Issue", section))
+        found = re.findall(r"Issue (\d+)[^:]*? (?:likely duplicate|related root cause) Issue (\d+)", section)
+        pairs = {tuple(sorted(p)) for p in found}
         assert len(pairs) == {"duplicate": 1, "same-cause": 4}[kind]
     assert several.startswith('id="several">Issues listed in more than one report')
     assert "Issue 99999 , not analysed yet listed in the analysis of Issue 109 : the zero case" in several
@@ -1102,3 +1114,49 @@ def test_quotes_on_the_pages_that_show_parts(tmp_path):
                                       "zero%20%3Chere%3E"]]] in named
     # The issue number itself still links to the top of the issue.
     assert '<a href="https://github.com/sympy/sympy/issues/120">issue 120</a>' in read(out, "102.html")
+
+
+def test_citations_in_prose():
+    cite = build_site.cite_prose
+    html = ('<p>See #12 and PR 13, not <code>#14</code>, not <a href="https://x.org">issue 15</a>, nor '
+            "mpmath/mpmath#16, nor &#39;#17 in an entity&#39;.</p><pre><code>issue 18\n</code></pre>"
+            "<p>`issue 19` and issue 20 (its own: issue 7)</p>")
+    assert cite(html, 7, 100) == (
+        '<p>See <a href="https://github.com/sympy/sympy/issues/12">#12</a> and '
+        '<a href="https://github.com/sympy/sympy/pull/13">PR 13</a>, not <code>#14</code>, not '
+        '<a href="https://x.org">issue 15</a>, nor mpmath/mpmath#16, nor &#39;'
+        '<a href="https://github.com/sympy/sympy/issues/17">#17</a> in an entity&#39;.</p>'
+        "<pre><code>issue 18\n</code></pre>"
+        '<p>`issue 19` and <a href="https://github.com/sympy/sympy/issues/20">issue 20</a> (its own: issue 7)</p>')
+    assert "analysis" not in cite("<p>issue 12</p>", 7, 100)
+
+
+def test_prose_citations_on_the_pages(tmp_path):
+    claim = {"issue": 120, "part": "the case of #109", "kind": "duplicate"}
+    causes = {102: {"cause_in": "sympy", "same_cause_as": [claim]}}
+    reports = {102: "# 102\n\nThe cause, as in issue 109 and `#120`.\n"}
+    root = small_catalogue(tmp_path, (102, 109, 120), causes=causes, reports=reports)
+    fix = root / "entries" / "120" / "fixes" / "add-sign.diff"
+    fix.write_text(fix.read_text().replace("\n", " (see PR #110)\n", 1))
+    out = tmp_path / "site"
+    Site(Catalogue(root), out).build()
+    sympy = '<a href="https://github.com/sympy/sympy/{}/{}">{}</a>'
+    page = read(out, "102.html")
+    assert "The cause, as in " + sympy.format("issues", 109, "issue 109") + " and <code>#120</code>." in page
+    assert "the case of " + sympy.format("issues", 109, "#109") + "." in page  # a link's part
+    assert "(see " + sympy.format("pull", 110, "PR #110") + ")" in read(out, "fix-120-add-sign.html")
+    assert "(see " + sympy.format("pull", 110, "PR #110") + ")" in read(out, "120.html")  # the fix's first line
+    # The pane of a row: the part comes as HTML, escaped and with its citations linked.
+    assert data(out)[120]["named_by"][0][3] == [["the case of " + sympy.format("issues", 109, "#109"), None, None]]
+
+
+def test_the_measured_table_links_each_fix_to_its_page(site):
+    _, out, _, _, _ = site
+    for name in ("shared-causes.html", "102.html"):
+        html = read(out, name)
+        assert '<a href="fix-120-add-sign.html"><code>120/add-sign.diff</code></a>' in html, name
+        assert 'href="120.html#fix-' not in html, name
+    help_ = unescape(text(read(out, "index.html").split('<div id="help"')[1].split("</div>")[0]))
+    assert ("quoted part a linked issue's part may end with the first words of that passage in quotation marks; the "
+            "link opens the issue at that passage where the browser and GitHub allow it; otherwise search the page "
+            "for the quoted words") in help_
