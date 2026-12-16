@@ -1,0 +1,88 @@
+Keep a common Mellin contour when numerator gamma poles cancel
+
+After expanding a sum, a gamma pole may be interior to the strip of
+the sum but occur on different sides of the individual G contours.
+Use the reflection formula to move the relevant positive-slope gamma
+poles to the right of a common line near the lower edge. This covers
+known finite shifts, leaving undecidable symbolic orderings alone.
+
+diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
+index fd3eb4c914..2713ca573b 100644
+--- a/sympy/integrals/tests/test_meijerint.py
++++ b/sympy/integrals/tests/test_meijerint.py
+@@ -25,6 +25,16 @@
+ from sympy.abc import x, y, a, b, c, d, s, t, z
+ 
+ 
++def test_mellin_cancelling_poles():
++    # The recursive rewrite used to add 1/2 to sin(x)**2*cos(x).
++    f = sin(x)**2*cos(x)
++    terms, cond = _rewrite_single(f, x)
++    assert cond
++    rewritten = sum(c*x**k*hyperexpand(g) for c, k, g in terms)
++    assert simplify(rewritten.expand(trig=True) - f) == 0
++    assert meijerint_definite(sin(4*x)/sin(x), x, 0, pi/2) == (Rational(4, 3), True)
++
++
+ def test_rewrite_single():
+     def t(expr, c, m):
+         e = _rewrite_single(meijerg([a], [b], [c], [d], expr), x)
+diff --git a/sympy/integrals/tests/test_transforms.py b/sympy/integrals/tests/test_transforms.py
+index 60b086cf70..f47b75ba11 100644
+--- a/sympy/integrals/tests/test_transforms.py
++++ b/sympy/integrals/tests/test_transforms.py
+@@ -313,6 +313,18 @@ def test_expint():
+         s, u, (0, 1)).expand() == Ci(sqrt(u))
+ 
+ 
++def test_inverse_mellin_cancelling_poles():
++    # The residues at s=1 cancel. The two terms must be inverted on
++    # the same side of the pole (issue 31287, G2).
++    F = -2**s*gamma(s)*gamma(1-s)/2 - gamma(2-s)*gamma(s-1)
++    assert inverse_mellin_transform(F, s, x, (0, 2)) == 1/((x+1)*(x+2))
++
++    # Here the last term has poles at both 1 and 2 inside the strip.
++    F = ((S.Half - 2**(s-1))*gamma(s)*gamma(1-s)
++         + 3**(s-1)*gamma(s-2)*gamma(3-s)/2)
++    assert inverse_mellin_transform(F, s, x, (0, 3)) == 1/((x+1)*(x+2)*(x+3))
++
++
+ @slow
+ def test_inverse_mellin_transform():
+     from sympy.core.function import expand
+diff --git a/sympy/integrals/transforms.py b/sympy/integrals/transforms.py
+index 83d7a1b468..80609ee409 100644
+--- a/sympy/integrals/transforms.py
++++ b/sympy/integrals/transforms.py
+@@ -680,10 +680,29 @@ def linear_arg(arg):
+         elif isinstance(fact, gamma):
+             a, b = linear_arg(fact.args[0])
+             if is_numer:
+-                if (a > 0 and (left(-b/a, is_numer) == False)) or \
+-                   (a < 0 and (left(-b/a, is_numer) == True)):
++                pole = -b/a
++                side = left(pole, is_numer)
++                if (a > 0 and side == False) or (a < 0 and side == True):
+                     raise NotImplementedError(
+                         'Gammas partially over the strip.')
++                # In a sum, poles inside the strip can cancel between
++                # terms. Keep a common contour just to the right of a_,
++                # as in _rewrite_sin. A positive slope would otherwise
++                # place the contour to the right of *all* these poles.
++                if (side is None and a.is_positive and a_ is not None
++                        and a_.is_finite and b_ is not None
++                        and (re(pole) > a_) is S.true
++                        and (re(pole) < b_) is S.true):
++                    n = ceiling(-a*a_ - re(b))
++                    if not n.is_Integer:
++                        raise exception(fact)
++                    # For z = a*s + b use the reflection formula to put
++                    # the contour in -n < Re(z) < 1-n:
++                    # Gamma(z) = (-1)**n Gamma(z+n) Gamma(1-z-n)/Gamma(1-z)
++                    ufacs.append(S.NegativeOne**n)
++                    ugammas.extend([(a, b + n), (-a, 1 - b - n)])
++                    lgammas.append((-a, 1 - b))
++                    continue
+             ugammas += [(a, b)]
+         elif isinstance(fact, sin):
+             # We try to re-write all trigs as gammas. This is not in

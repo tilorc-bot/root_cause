@@ -1,16 +1,14 @@
-Correct periodic intervals, atan jumps and Meijer G integration
+Correct six integration examples from SymPy issue 30319
 
-Combine the five changes for #30319 with their regression tests.
-These cover bounded numerical periods, fixed polynomial poles inside
-atan, gamma cancellations exposed by gammasimp, even powers in singular
-algebraic substitutions, and logarithms in the expansion at infinity.
-Symbolic period counts, moving poles, general contour and branch
-selection and the unreachable Piecewise branch remain open.
-
-Co-authored-by: OpenAI Codex <noreply@openai.com>
+Reduce repeating two-branch primitives to one period, account for
+atan jumps at fixed polynomial poles, and align Mellin contours
+across cancelling gamma poles. Preserve even powers in algebraic G
+expansions and integrate rational powers times log(x) by parts.
+Symbolic periods, moving poles, general polar simplification and
+arbitrary Piecewise products remain out of scope.
 
 diff --git a/sympy/core/expr.py b/sympy/core/expr.py
-index 553645dd1c..4226a219b7 100644
+index 553645dd1c..f484e218a7 100644
 --- a/sympy/core/expr.py
 +++ b/sympy/core/expr.py
 @@ -999,6 +999,7 @@ def _eval_interval(self, x, a, b):
@@ -21,23 +19,25 @@ index 553645dd1c..4226a219b7 100644
          from sympy.series.limits import limit, Limit
          from sympy.sets.sets import Interval
          from sympy.solvers.solveset import solveset
-@@ -1049,6 +1050,14 @@ def _eval_endpoint(left):
+@@ -1049,6 +1050,16 @@ def _eval_endpoint(left):
              for logterm in self.atoms(log):
                  singularities = singularities | solveset(logterm.args[0], x,
                      domain=domain)
-+            # A pole of the argument can give atan a finite jump even
-+            # when the whole primitive has a constant denominator.
++            # A pole of the argument of atan can cause a finite jump
++            # without appearing in the denominator of the primitive.
++            # Use the limits of the whole expression below, since several
++            # terms may jump (or cancel) at the same point.
 +            for angle in self.atoms(atan):
-+                denom = angle.args[0].as_numer_denom()[1]
-+                if denom.free_symbols == {x} and denom.is_polynomial(x):
-+                    poles = solveset(denom, x, domain=domain)
++                den = angle.args[0].as_numer_denom()[1]
++                if den.free_symbols == {x} and den.is_polynomial(x):
++                    poles = solveset(den, x, domain=domain)
 +                    if poles.is_FiniteSet:
 +                        singularities = singularities | poles
              try:
                  for s in singularities:
                      if value is S.NaN:
 diff --git a/sympy/core/tests/test_expr.py b/sympy/core/tests/test_expr.py
-index 41be74857d..5620e2ad94 100644
+index 41be74857d..61520ad344 100644
 --- a/sympy/core/tests/test_expr.py
 +++ b/sympy/core/tests/test_expr.py
 @@ -23,7 +23,7 @@
@@ -49,164 +49,124 @@ index 41be74857d..5620e2ad94 100644
  from sympy.functions.special.delta_functions import (Heaviside,
      DiracDelta)
  from sympy.functions.special.error_functions import Si
-@@ -1899,6 +1899,24 @@ def test_eval_interval():
+@@ -1899,6 +1899,17 @@ def test_eval_interval():
      assert a._eval_interval(x, oo, -oo) == y
  
  
 +def test_eval_interval_atan_poles():
-+    p = x**3 - 4*x
-+    assert (-atan(cos(x)/p))._eval_interval(x, -oo, oo) == -3*pi
-+    angle = atan(1/x)
-+    assert angle._eval_interval(x, -S.One, S.One) == -pi/2
-+    assert angle._eval_interval(x, S.One, -S.One) == pi/2
-+    assert angle._eval_interval(x, S.Zero, S.One) == -pi/4
++    # A jump at each simple pole, with zero limits at both infinities.
++    F = -atan(cos(x)/(x**3 - 4*x))
++    assert F._eval_interval(x, -oo, oo) == -3*pi
++    assert F._eval_interval(x, oo, -oo) == 3*pi
++    # An even-order pole need not give a jump.
 +    assert atan(1/x**2)._eval_interval(x, -S.One, S.One) == 0
-+    assert (angle - atan(2/x))._eval_interval(x, -S.One, S.One) == pi/2 - 2*atan(2)
-+
-+
-+def test_integrate_atan_jump():
-+    f = atan((3*x - x**3)/(1 - 3*x**2))
-+    for opts in ({}, {'manual': True}):
-+        result = integrate(f, (x, 0, sqrt(3)), **opts)
-+        assert simplify(result - pi/sqrt(3) + 3*log(2)) == 0
++    # The coefficient of the jump must be evaluated at the pole.
++    assert (x*atan(1/(x-1)))._eval_interval(x, S.Zero, S(2)) == -pi/2
 +
 +
  def test_eval_interval_zoo():
      # Test that limit is used when zoo is returned
      assert Si(1/x)._eval_interval(x, S.Zero, S.One) == -pi/2 + Si(1)
 diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
-index 1e270d0972..0a30af42fa 100644
+index 1e270d0972..e061cfa8d3 100644
 --- a/sympy/functions/elementary/piecewise.py
 +++ b/sympy/functions/elementary/piecewise.py
-@@ -11,7 +11,7 @@
- from sympy.core.sorting import ordered
- from sympy.functions.elementary.miscellaneous import Max, Min
- from sympy.logic.boolalg import (And, Boolean, distribute_and_over_or, Not,
--    true, false, Or, ITE, simplify_logic, to_cnf, distribute_or_over_and)
-+    true, false, Or, ITE, simplify_logic, to_dnf)
- from sympy.utilities.iterables import uniq, sift, common_prefix
- from sympy.utilities.misc import filldedent, func_name
- 
-@@ -592,7 +592,7 @@ def handler(ipw):
+@@ -592,6 +592,43 @@ def handler(ipw):
  
          # handle a Piecewise with lo <= hi and no x-independent relationals
          # -----------------------------------------------------------------
--        ok, abei = self._intervals(x)
-+        ok, abei = self._intervals(x, bounds=(lo, hi))
++        # The inequality solver only returns the sign intervals in
++        # [0, period). If both primitives repeat with the condition,
++        # reduce the evaluation to at most three intervals in that range.
++        from sympy.functions.elementary.trigonometric import TrigonometricFunction
++        cond = self.args[0].cond
++        if (len(self.args) == 2 and self.args[1].cond is S.true
++                and isinstance(cond, Relational) and cond.has(TrigonometricFunction)
++                and lo.is_number and hi.is_number and lo.is_finite and hi.is_finite):
++            from sympy.calculus.util import periodicity
++            from sympy.functions.elementary.integers import floor
++            period = periodicity(cond, x)
++            if (period is not None and period.is_number and period.is_positive
++                    and (lo.is_negative or (hi - period).is_positive)):
++                first, last = floor(lo/period), floor(hi/period)
++                # The original variable can be negative, but the
++                # translated intervals are in the principal period.
++                t = Dummy('t', real=True)
++                pw = self.xreplace({x: t})
++                if (first.is_Integer and last.is_Integer and first <= last
++                        and pw.is_Piecewise and pw.subs(t, t + period) == pw):
++                    start, end = lo - first*period, hi - last*period
++                    if first == last:
++                        return pw._eval_interval_pieces(t, start, end)
++                    count = last - first
++                    value = S.Zero
++                    if start != 0:
++                        value += pw._eval_interval_pieces(t, start, period)
++                        count -= 1
++                    if count:
++                        value += count*pw._eval_interval_pieces(t, S.Zero, period)
++                    if end != 0:
++                        value += pw._eval_interval_pieces(t, S.Zero, end)
++                    return value
++        return self._eval_interval_pieces(x, lo, hi)
++
++    def _eval_interval_pieces(self, x, lo, hi):
++        """Sum branch differences over an ordered interval."""
+         ok, abei = self._intervals(x)
          if not ok:
              from sympy.integrals.integrals import Integral
-             # not being able to do the interval of f(x) can
-@@ -634,7 +634,7 @@ def handler(ipw):
-                 upto = b
-         return sum
- 
--    def _intervals(self, sym, err_on_Eq=False):
-+    def _intervals(self, sym, err_on_Eq=False, bounds=None):
-         r"""Return a bool and a message (when bool is False), else a
-         list of unique tuples, (a, b, e, i), where a and b
-         are the lower and upper bounds in which the expression e of
-@@ -647,12 +647,19 @@ def _intervals(self, sym, err_on_Eq=False):
-         routine should have removed such relationals before calling
-         this routine.
- 
-+        If supplied, ``bounds`` gives the integration limits for periodic
-+        conditions that cannot be represented by finitely many ranges
-+        on the whole real line.
-+
-         The evaluated conditions will be returned as ranges.
-         Discontinuous ranges will be returned separately with
-         identical expressions. The first condition that evaluates to
-         True will be returned as the last tuple with a, b = -oo, oo.
-         """
--        from sympy.solvers.inequalities import _solve_inequality
-+        from sympy.calculus.util import periodicity
-+        from sympy.sets.sets import Interval
-+        from sympy.solvers.inequalities import (_solve_inequality,
-+                                                solve_univariate_inequality)
- 
-         assert isinstance(self, Piecewise)
- 
-@@ -665,7 +672,17 @@ def _solve_relational(r):
-             if sym not in r.free_symbols:
-                 return nonsymfail(r)
-             try:
--                rv = _solve_inequality(r, sym)
-+                e = r.lhs - r.rhs
-+                if not e.is_polynomial(sym) and periodicity(e, sym):
-+                    # The unrestricted solver gives only a single period.
-+                    if (bounds is None or r.free_symbols != {sym} or
-+                            not all(v.is_number and v.is_finite for v in bounds)):
-+                        return False, 'Cannot enumerate periodic intervals for %s' % r
-+                    rv = solve_univariate_inequality(r, sym, domain=Interval(*bounds))
-+                    if isinstance(rv, Relational) and rv.rhs == sym:
-+                        rv = rv.reversed
-+                else:
-+                    rv = _solve_inequality(r, sym)
-             except NotImplementedError:
-                 return False, 'Unable to solve relational %s for %s.' % (r, sym)
-             if isinstance(rv, Relational):
-@@ -719,9 +736,8 @@ def _solve_relational(r):
-                     return False, 'encountered Eq condition: %s' % cond
-                 continue  # zero width interval
- 
--            cond = to_cnf(cond)
--            if isinstance(cond, And):
--                cond = distribute_or_over_and(cond)
-+            # A union of intervals is already in disjunctive normal form.
-+            cond = to_dnf(cond)
- 
-             if isinstance(cond, Or):
-                 expr_cond.extend(
 diff --git a/sympy/functions/elementary/tests/test_piecewise.py b/sympy/functions/elementary/tests/test_piecewise.py
-index 9fb6264cb2..8c579b6aa1 100644
+index 9fb6264cb2..8e0f3d4132 100644
 --- a/sympy/functions/elementary/tests/test_piecewise.py
 +++ b/sympy/functions/elementary/tests/test_piecewise.py
-@@ -1186,6 +1186,16 @@ def test_issue_4313():
-         True))
+@@ -727,6 +727,17 @@ def test_doit():
+     assert p1.doit() == p1
  
  
-+def test_periodic_piecewise_integral():
-+    assert integrate(Abs(sin(3*x)), (x, 0, 3*pi)) == 6
-+    assert integrate(Abs(sin(2*x)), (x, 2*pi, 0), manual=True) == -4
++def test_piecewise_interval_periodic():
++    # The positive and negative branches each repeat every two lobes.
++    assert integrate(Abs(sin(2*x)), (x, 0, 2*pi)) == 4
++    assert integrate(Abs(sin(3*x)), (x, 0, 3*pi), manual=True) == 6
++    assert integrate(Abs(sin(x)), (x, 0, 1001*pi)) == 2002
++    assert integrate(Abs(sin(x)), (x, -pi/2, 5*pi/2)) == 6
 +    assert integrate(Abs(cos(x)), (x, -pi/2, 0)) == 1
-+    f = Piecewise((x, sin(x) >= 0), (0, True))
-+    assert integrate(f, (x, -2*pi, 3*pi)) == 3*pi**2/2
-+    k = Symbol('k', positive=True)
-+    assert integrate(Abs(sin(k*x)), (x, 0, pi)).has(Integral)
++    assert integrate(Abs(cos(x)), (x, pi/2, -pi/2)) == -2
++    assert integrate(Abs(sin(x)*cos(x)), (x, pi, 2*pi)) == 1
 +
 +
- def test__intervals():
-     assert Piecewise((x + 2, Eq(x, 3)))._intervals(x) == (True, [])
-     assert Piecewise(
-@@ -1194,9 +1204,9 @@ def test__intervals():
-         (1, True))._intervals(x) == (True, [(-oo, oo, 1, 1)])
-     assert Piecewise((1, Ne(x, I)), (0, True))._intervals(x) == (True,
-         [(-oo, oo, 1, 0)])
--    assert Piecewise((-cos(x), sin(x) >= 0), (cos(x), True)
--        )._intervals(x) == (True,
--        [(0, pi, -cos(x), 0), (-oo, oo, cos(x), 1)])
-+    periodic = Piecewise((-cos(x), sin(x) >= 0), (cos(x), True))
-+    assert periodic._intervals(x)[0] is False
-+    assert periodic._eval_interval(x, S.Zero, 4*pi) == 8
-     # the following tests that duplicates are removed and that non-Eq
-     # generated zero-width intervals are removed
-     assert Piecewise((1, Abs(x**(-2)) > 1), (0, True)
+ def test_piecewise_interval():
+     p1 = Piecewise((x, Interval(0, 1).contains(x)), (0, True))
+     assert p1.subs(x, -0.5) == 0
+diff --git a/sympy/integrals/integrals.py b/sympy/integrals/integrals.py
+index c8e6356a30..471920856a 100644
+--- a/sympy/integrals/integrals.py
++++ b/sympy/integrals/integrals.py
+@@ -1278,6 +1278,20 @@ def _eval_integral(self, f, x, meijerg=None, risch=None, manual=None,
+                     parts.append(coeff * h / M[a])
+                     continue
+ 
++            # Integrate x**p*log(x) by parts. Keeping log(x) intact
++            # avoids the branch change in -log(1/x) for negative x.
++            if (g.is_Mul and not (manual or meijerg or risch or heurisch)
++                    and log(x) in g.args):
++                base, power = (g/log(x)).as_base_exp()
++                if base == x and power.is_Rational:
++                    k = power + 1
++                    if k == 0:
++                        h = log(x)**2/2
++                    else:
++                        h = x**k*(log(x) - 1/k)/k
++                    parts.append(coeff*h)
++                    continue
++
+             #        poly(x)
+             # g(x) = -------
+             #        poly(x)
 diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
-index 09955ea0b0..eca2b72a0d 100644
+index 09955ea0b0..06720527b0 100644
 --- a/sympy/integrals/meijerint.py
 +++ b/sympy/integrals/meijerint.py
-@@ -1715,9 +1715,7 @@ def _meijerint_indefinite_1(f, x):
-         #   (or a similar expression with 1 and 0 exchanged ... pick the one
-         #    which yields a well-defined function)
-         # [R, section 5]
--        # (Note that this dummy will immediately go away again, so we
--        #  can safely pass S.One for ``expr``.)
--        t = _dummy('t', 'meijerint-indefinite', S.One)
-+        t = _dummy('t', 'meijerint-indefinite', f)
- 
-         def tr(p):
-             return [a + rho for a in p]
-@@ -1733,11 +1731,16 @@ def tr(p):
+@@ -1733,11 +1733,20 @@ def tr(p):
              place = 0  # Assume we can expand at zero
          else:
              place = None
@@ -215,81 +175,86 @@ index 09955ea0b0..eca2b72a0d 100644
 -        # now substitute back
 -        # Note: we really do want the powers of x to combine.
 -        res += powdenest(fac_*r, polar=True)
-+        # Away from an expansion at zero, an even power in an
-+        # algebraic integrand must stay on its principal sheet. Keep
-+        # it as a single variable through both polar denestings so
-+        # that sqrt(x**2) does not become x for negative x.
-+        keep_power = (place is None and b.is_even and not x.is_positive
-+                      and f.is_algebraic_expr(x))
-+        arg = t if keep_power else x**b
-+        r = hyperexpand(r.subs(t, a*arg), place=place)
-+        term = powdenest(fac_*r, polar=True)
-+        res += term.subs(t, x**b) if keep_power else term
++        # When expansion in the reciprocal is allowed, preserve the
++        # principal value of an even power inside an algebraic function.
++        # Otherwise polar denesting (also inside hyperexpand) can replace
++        # sqrt(x**(-2)) by 1/x. Only mask the power if it accounts for
++        # all the x-dependence apart from the monomial prefactor.
++        if (place is None and b.is_even and not x.is_positive
++                and f.is_algebraic_expr(x)
++                and not (f/po).xreplace({x**b: t}).has(x)):
++            u = _dummy('u', 'meijerint-power', f)
++            r = hyperexpand(r.subs(t, a*u))
++            res += powdenest(fac_*r, polar=True).subs(u, x**b)
++        else:
++            r = hyperexpand(r.subs(t, a*x**b), place=place)
++            res += powdenest(fac_*r, polar=True)
  
      def _clean(res):
          """This multiplies out superfluous powers of x we created, and chops off
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+index 0e73766cce..b0ac0649b0 100644
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -1414,6 +1414,15 @@ def test_powers():
+     assert integrate(2**x + 3**x, x) == 2**x/log(2) + 3**x/log(3)
+ 
+ 
++def test_power_times_log():
++    for p in (Rational(1, 4), -S.Half, Rational(-5, 3), -1):
++        integrand = 3*x**p*log(x)
++        F = integrate(integrand, x)
++        assert not F.has(Piecewise, Integral)
++        assert simplify(F.diff(x) - integrand) == 0
++        assert simplify((F.diff(x) - integrand).subs(x, -16)) == 0
++
++
+ def test_manual_option():
+     raises(ValueError, lambda: integrate(1/x, x, manual=True, meijerg=True))
+     # an example of a function that manual integration cannot handle
 diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
-index fd3eb4c914..eeb284cfb3 100644
+index fd3eb4c914..b5871d9976 100644
 --- a/sympy/integrals/tests/test_meijerint.py
 +++ b/sympy/integrals/tests/test_meijerint.py
-@@ -88,6 +88,12 @@ def t(fac, arg):
-     t(3*x**S('3/2'), 4*x**S('7/3'))
+@@ -25,6 +25,16 @@
+ from sympy.abc import x, y, a, b, c, d, s, t, z
  
  
-+def test_meijerint_common_contour():
-+    f = sin(4*x)/sin(x)
-+    assert meijerint_definite(f, x, 0, pi/2) == (Rational(4, 3), True)
-+    assert meijerint_definite(f, x, 0, pi/4) == (4*sqrt(2)/3, True)
++def test_mellin_cancelling_poles():
++    # The recursive rewrite used to add 1/2 to sin(x)**2*cos(x).
++    f = sin(x)**2*cos(x)
++    terms, cond = _rewrite_single(f, x)
++    assert cond
++    rewritten = sum(c*x**k*hyperexpand(g) for c, k, g in terms)
++    assert simplify(rewritten.expand(trig=True) - f) == 0
++    assert meijerint_definite(sin(4*x)/sin(x), x, 0, pi/2) == (Rational(4, 3), True)
 +
 +
- def test_meijerint_definite():
-     v, b = meijerint_definite(x, x, 0, 0)
-     assert v.is_zero and b is True
-@@ -655,7 +661,7 @@ def test_messy():
- 
-     # where should the logs be simplified?
-     assert laplace_transform(Chi(x), x, s, simplify=True) == (
--        (log(s**(-2)) - log(1 - 1/s**2))/(2*s), -oo, s**2 > 1)
-+        (-log(s**2) - log(1 - 1/s**2))/(2*s), -oo, s**2 > 1)
- 
-     # TODO maybe simplify the inequalities? when the simplification
-     # allows for generators instead of symbols this will work
-@@ -675,8 +681,9 @@ def test_messy():
-     assert integrate(E1(x)*besselj(1, x), (x, 0, oo), meijerg=True) == \
+ def test_rewrite_single():
+     def t(expr, c, m):
+         e = _rewrite_single(meijerg([a], [b], [c], [d], expr), x)
+@@ -676,7 +686,8 @@ def test_messy():
          log(S.Half + sqrt(2)/2)
  
-+    u = 1/sqrt(x**2)
      assert integrate(1/x/sqrt(1 - x**2), x, meijerg=True) == \
 -        Piecewise((-acosh(1/x), abs(x**(-2)) > 1), (I*asin(1/x), True))
-+        Piecewise((-acosh(u), abs(x**(-2)) > 1), (I*asin(u), True))
++        Piecewise((-acosh(1/sqrt(x**2)), abs(x**(-2)) > 1),
++                  (I*asin(1/sqrt(x**2)), True))
  
  
  def test_issue_6122():
-@@ -684,6 +691,14 @@ def test_issue_6122():
-         -I*sqrt(pi)*exp(I*pi/4)
- 
- 
-+def test_log_outer_branch():
-+    f = x**Rational(1, 4)*log(x)
-+    F = meijerint_indefinite(f, x)
-+    assert not F.has(Integral)
-+    for point in (-2, -S.Half, S.Half, 2):
-+        assert simplify((F.diff(x) - f).subs(x, point)) == 0
-+
-+
- def test_issue_6252():
-     expr = 1/x/(a + b*x)**Rational(1, 3)
-     anti = integrate(expr, x, meijerg=True)
-@@ -779,6 +794,15 @@ def test_indefinite_1_bug():
+@@ -779,6 +790,17 @@ def test_indefinite_1_bug():
      assert integrate((b + t)**(-a), t, meijerg=True) == -b*(1 + t/b)**(1 - a)/(a*b**a - b**a)
  
  
-+def test_even_power_substitution():
++def test_algebraic_even_power_branches():
++    # Check both real rays. In the last case the outside power of x
++    # must keep its sign even though the radical depends on x**(-2).
 +    for f in (1/(x*sqrt(x**2 - 2)), sqrt(x**2 - 1)/x,
-+              x**2*sqrt(1 - 1/x**2)):
++              sqrt(x**2 - 9)/x, x**2*sqrt(1 - 1/x**2)):
 +        F = meijerint_indefinite(f, x)
-+        assert not F.has(Integral)
-+        for point in (-3, 3):
++        assert F is not None and not F.has(Integral)
++        for point in (-4, 4):
 +            assert simplify((F.diff(x) - f).subs(x, point)) == 0
 +
 +
@@ -297,127 +262,61 @@ index fd3eb4c914..eeb284cfb3 100644
      integrand = 1/(x**3*sqrt(1 + x**4))
      antiderivative = -sqrt(1 + x**4)/(2*x**2)
 diff --git a/sympy/integrals/tests/test_transforms.py b/sympy/integrals/tests/test_transforms.py
-index 60b086cf70..34f53be735 100644
+index 60b086cf70..f47b75ba11 100644
 --- a/sympy/integrals/tests/test_transforms.py
 +++ b/sympy/integrals/tests/test_transforms.py
-@@ -313,6 +313,13 @@ def test_expint():
+@@ -313,6 +313,18 @@ def test_expint():
          s, u, (0, 1)).expand() == Ci(sqrt(u))
  
  
 +def test_inverse_mellin_cancelling_poles():
-+    t = Symbol('t', positive=True)
-+    F = -2**(s - 1)*gamma(s)*gamma(1 - s) - gamma(2 - s)*gamma(s - 1)
-+    result = inverse_mellin_transform(F, s, t, (0, 2))
-+    assert (result - 1/((1 + t)*(2 + t))).cancel() == 0
++    # The residues at s=1 cancel. The two terms must be inverted on
++    # the same side of the pole (issue 31287, G2).
++    F = -2**s*gamma(s)*gamma(1-s)/2 - gamma(2-s)*gamma(s-1)
++    assert inverse_mellin_transform(F, s, x, (0, 2)) == 1/((x+1)*(x+2))
++
++    # Here the last term has poles at both 1 and 2 inside the strip.
++    F = ((S.Half - 2**(s-1))*gamma(s)*gamma(1-s)
++         + 3**(s-1)*gamma(s-2)*gamma(3-s)/2)
++    assert inverse_mellin_transform(F, s, x, (0, 3)) == 1/((x+1)*(x+2)*(x+3))
 +
 +
  @slow
  def test_inverse_mellin_transform():
      from sympy.core.function import expand
 diff --git a/sympy/integrals/transforms.py b/sympy/integrals/transforms.py
-index 83d7a1b468..29be903e71 100644
+index 83d7a1b468..80609ee409 100644
 --- a/sympy/integrals/transforms.py
 +++ b/sympy/integrals/transforms.py
-@@ -766,6 +766,12 @@ def _inverse_mellin_transform(F, s, x_, strip, as_meijerg=False):
-     # of the Meijer G function as a fairly general inverse mellin transform.
-     F = F.rewrite(gamma)
-     for g in [factor(F), expand_mul(F), expand(F)]:
-+        if g.is_Add and g.has(gamma):
-+            # A pole inside the strip can cancel between summands.
-+            # Apply the gamma identities before splitting so that the
-+            # summands use the same representation of the common pole.
-+            from sympy.simplify.gammasimp import gammasimp
-+            g = expand_mul(gammasimp(g))
-         if g.is_Add:
-             # do all terms separately
-             ress = [_inverse_mellin_transform(G, s, x, strip, as_meijerg,
-diff --git a/sympy/simplify/hyperexpand.py b/sympy/simplify/hyperexpand.py
-index 4fcd77a0c6..e7572cb28f 100644
---- a/sympy/simplify/hyperexpand.py
-+++ b/sympy/simplify/hyperexpand.py
-@@ -2377,6 +2377,11 @@ def tr(l):
-                                t, 1/z0)
- 
-     slater1 = powdenest(slater1.subs(z, z0), polar=True)
-+    # A repeated pole contributes log(t) through the residue of t**s.
-+    # Inversion negates the argument on the logarithm surface. Taking
-+    # the principal log after inversion loses 2*pi*I on the negative axis.
-+    if slater2.has(log(t)) and not z0.is_positive:
-+        slater2 = slater2.xreplace({log(t): -log(z0)})
-     slater2 = powdenest(slater2.subs(t, 1/z0), polar=True)
-     if not isinstance(cond2, bool):
-         cond2 = cond2.subs(t, 1/z)
-diff --git a/sympy/simplify/tests/test_hyperexpand.py b/sympy/simplify/tests/test_hyperexpand.py
-index d7a4abe7ae..7f959c3db6 100644
---- a/sympy/simplify/tests/test_hyperexpand.py
-+++ b/sympy/simplify/tests/test_hyperexpand.py
-@@ -570,9 +570,11 @@ def t(m, a, b):
-     assert t(meijerg([], [3, 1], [-1, 0], [], z),
-              z**2/12 - z/2 + log(z)/2 + Rational(1, 4) + 1/(6*z), 0)
-     assert t(meijerg([], [1, 1, 1, 1], [0, 0, 0, 0], [], z), -log(z)**3/6, 0)
--    assert t(meijerg([1, 1], [], [], [0, 0], z), 0, -log(1/z))
-+    g = meijerg([1, 1], [], [], [0, 0], z)
-+    assert t(g, 0, log(z))
-+    assert hyperexpand(g).subs(z, -2) == log(2) + I*pi
-     assert t(meijerg([1, 1], [2, 2], [1, 1], [0, 0], z),
--             -z*log(z) + 2*z, -log(1/z) + 2)
-+             -z*log(z) + 2*z, log(z) + 2)
-     assert t(meijerg([S.Half], [1, 1], [0, 0], [Rational(3, 2)], z), log(z)/2 - 1, 0)
- 
-     def u(an, ap, bm, bq):
-diff --git a/sympy/solvers/inequalities.py b/sympy/solvers/inequalities.py
-index 490b17ee0c..6eea5892b7 100644
---- a/sympy/solvers/inequalities.py
-+++ b/sympy/solvers/inequalities.py
-@@ -480,8 +480,9 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
-     relation.
- 
-     Currently, we cannot solve all the inequalities due to limitations in
--    :func:`sympy.solvers.solveset.solvify`. Also, the solution returned for trigonometric inequalities
--    are restricted in its periodic interval.
-+    :func:`sympy.solvers.solveset.solvify`. On the real line the solution
-+    for a periodic inequality is restricted to one period. A bounded
-+    numerical interval can cover multiple periods.
- 
-     See Also
-     ========
-@@ -515,14 +516,17 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
-         Inequalities in the complex domain are
-         not supported. Try the real domain by
-         setting domain=S.Reals'''))
--    elif domain is not S.Reals:
--        rv = solve_univariate_inequality(
--        expr, gen, relational=False, continuous=continuous).intersection(domain)
--        if relational:
--            rv = rv.as_relational(gen)
--        return rv
--    else:
--        pass  # continue with attempt to solve in Real domain
-+    if domain is not S.Reals:
-+        # Intersecting a single period with the requested interval
-+        # would discard all translates outside the first period.
-+        bounded_periodic = (
-+            isinstance(domain, Interval) and domain.measure.is_finite
-+            and not domain.free_symbols and isinstance(expr, Relational)
-+            and expr.free_symbols == {gen} and periodicity(expr.lhs - expr.rhs, gen))
-+        if not bounded_periodic:
-+            rv = solve_univariate_inequality(
-+                expr, gen, relational=False, continuous=continuous).intersection(domain)
-+            return rv.as_relational(gen) if relational else rv
- 
-     # This keeps the function independent of the assumptions about `gen`.
-     # `solveset` makes sure this function is called only when the domain is
-diff --git a/sympy/solvers/tests/test_inequalities.py b/sympy/solvers/tests/test_inequalities.py
-index 1ab0146bf0..1a7e393260 100644
---- a/sympy/solvers/tests/test_inequalities.py
-+++ b/sympy/solvers/tests/test_inequalities.py
-@@ -339,7 +339,8 @@ def test_solve_univariate_inequality():
- 
- 
- def test_trig_inequalities():
--    # all the inequalities are solved in a periodic interval.
-+    assert isolve(sin(x) > 0, x, relational=False, domain=Interval(-2*pi, 2*pi)) == \
-+        Union(Interval.open(-2*pi, -pi), Interval.open(0, pi))
-     assert isolve(sin(x) < S.Half, x, relational=False) == \
-         Union(Interval(0, pi/6, False, True), Interval.open(pi*Rational(5, 6), 2*pi))
-     assert isolve(sin(x) > S.Half, x, relational=False) == \
+@@ -680,10 +680,29 @@ def linear_arg(arg):
+         elif isinstance(fact, gamma):
+             a, b = linear_arg(fact.args[0])
+             if is_numer:
+-                if (a > 0 and (left(-b/a, is_numer) == False)) or \
+-                   (a < 0 and (left(-b/a, is_numer) == True)):
++                pole = -b/a
++                side = left(pole, is_numer)
++                if (a > 0 and side == False) or (a < 0 and side == True):
+                     raise NotImplementedError(
+                         'Gammas partially over the strip.')
++                # In a sum, poles inside the strip can cancel between
++                # terms. Keep a common contour just to the right of a_,
++                # as in _rewrite_sin. A positive slope would otherwise
++                # place the contour to the right of *all* these poles.
++                if (side is None and a.is_positive and a_ is not None
++                        and a_.is_finite and b_ is not None
++                        and (re(pole) > a_) is S.true
++                        and (re(pole) < b_) is S.true):
++                    n = ceiling(-a*a_ - re(b))
++                    if not n.is_Integer:
++                        raise exception(fact)
++                    # For z = a*s + b use the reflection formula to put
++                    # the contour in -n < Re(z) < 1-n:
++                    # Gamma(z) = (-1)**n Gamma(z+n) Gamma(1-z-n)/Gamma(1-z)
++                    ufacs.append(S.NegativeOne**n)
++                    ugammas.extend([(a, b + n), (-a, 1 - b - n)])
++                    lgammas.append((-a, 1 - b))
++                    continue
+             ugammas += [(a, b)]
+         elif isinstance(fact, sin):
+             # We try to re-write all trigs as gammas. This is not in
