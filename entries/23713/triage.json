@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, factor(expr, m_e) on the posted string exceeded 100 seconds with sympy.core.random.seed(43) and finished in 0.46 seconds on retry with seed 0. The fast result expands back to the input, whose denominator is (2*s_14 - s_44)**2 * (m_e**2 + s_33 + 2*s_35)**4 by the binomial theorem. This reproduces the intermittent stall with a single expression, consistent with the timing reports in #20456."
+}
