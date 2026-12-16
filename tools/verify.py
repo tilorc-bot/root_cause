@@ -4,8 +4,9 @@
     python verify.py ENTRY_DIR --sympy PATH --run RUN_ID [--commit SHA] [--date YYYY-MM-DD]
                      [--job check|rerun|cross-check] [--format 1|2|3] [--timeout SECONDS] [--out FILE]
 
-1. lint.py at the final stage, in entry format --format (default 2; give
-   the format of the entry's run line), with --sympy when PATH is a git
+1. lint.py at the final stage, in entry format --format (give the format of
+   the entry's run line; default: the environment variable ENTRY_FORMAT when
+   it is set, otherwise the newest, 3), with --sympy when PATH is a git
    checkout;
 2. when there is a repro.py, run it on the clean tree: it must run within
    the contract (status "ran");
@@ -32,7 +33,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lint import FORMATS, lint  # noqa: E402
+from lint import format_option, lint  # noqa: E402
 from run_checks import DEFAULT_TIMEOUT, run_checks  # noqa: E402
 from tables import JOBS, lines_to_append  # noqa: E402
 
@@ -123,8 +124,7 @@ def main(argv=None):
     parser.add_argument("--commit", metavar="SHA", help="the SymPy commit of PATH (default: git rev-parse HEAD)")
     parser.add_argument("--date", metavar="YYYY-MM-DD", help="date for the lines (default: today, UTC)")
     parser.add_argument("--job", choices=JOBS, default="check", help="job for the lines (default: check)")
-    parser.add_argument("--format", type=int, choices=FORMATS, default=2, dest="entry_format",
-                        help="entry format version, from the run line of the entry (default: 2)")
+    format_option(parser)
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, metavar="SECONDS",
                         help=f"hard timeout for each run of the script (default {DEFAULT_TIMEOUT})")
     parser.add_argument("--out", metavar="FILE", help="write the lines here instead of stdout")

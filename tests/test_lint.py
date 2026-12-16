@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import sys
 import pytest
 from conftest import FIXTURES, TOOLS
 
-from lint import diff_problems
+from lint import default_format, diff_problems
 from lint import lint as lint_entry
 
 
@@ -269,7 +270,7 @@ def test_lint_works_alone(entry, tmp_path):
     alone = tmp_path / "alone"
     alone.mkdir()
     shutil.copy(TOOLS / "lint.py", alone)
-    run = subprocess.run([sys.executable, "-I", str(alone / "lint.py"), str(entry("130"))],
+    run = subprocess.run([sys.executable, "-I", str(alone / "lint.py"), str(entry("130")), "--format", "2"],
                          capture_output=True, text=True, cwd=alone)
     assert (run.returncode, run.stdout, run.stderr) == (0, "", "")
 
@@ -322,15 +323,47 @@ def test_format_1_item_with_kind_fails(entry):
     one(lint(e), "exactly the keys issue, part (entry format 1)")
 
 
+def run_lint(*args, entry_format=None):
+    """lint.py on the command line, with ENTRY_FORMAT set to entry_format (removed when None)."""
+    env = {k: v for k, v in os.environ.items() if k != "ENTRY_FORMAT"}
+    if entry_format is not None:
+        env["ENTRY_FORMAT"] = entry_format
+    return subprocess.run([sys.executable, str(TOOLS / "lint.py"), *map(str, args)], capture_output=True, text=True,
+                          env=env)
+
+
 def test_format_command_line(entry):
     e = entry("102")
-    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e)], capture_output=True, text=True)
+    run = run_lint(e, entry_format="2")
     assert run.returncode == 1 and KEYS_2 in run.stdout
-    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "4"], capture_output=True,
-                         text=True)
-    assert run.returncode == 2
-    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(entry("130"))], capture_output=True, text=True)
+    assert run_lint(e, "--format", "4").returncode == 2
+    run = run_lint(entry("130"), entry_format="2")
     assert (run.returncode, run.stdout) == (0, "")
+
+
+def test_default_format():
+    assert default_format({}) == 3
+    assert [default_format({"ENTRY_FORMAT": v}) for v in ("1", "2", "3")] == [1, 2, 3]
+    for bad in ("4", "0", "", "two", "2.0"):
+        with pytest.raises(ValueError, match="ENTRY_FORMAT must be one of 1, 2, 3"):
+            default_format({"ENTRY_FORMAT": bad})
+
+
+def test_format_default_from_the_environment():
+    """Without --format: ENTRY_FORMAT when set, otherwise the newest format; --format always wins."""
+    r = run_lint(FIXTURES / "140")  # format 3 entry, no variable: the newest format
+    assert (r.returncode, r.stdout) == (0, "")
+    r = run_lint(FIXTURES / "130")  # format 2 entry
+    assert r.returncode == 1 and "keys must be exactly candidates, and optionally cause_in" in r.stdout
+    assert run_lint(FIXTURES / "130", entry_format="2").returncode == 0
+    r = run_lint(FIXTURES / "140", entry_format="2")
+    assert r.returncode == 1 and "keys must be exactly cause_in, same_cause_as" in r.stdout
+    assert (run_lint(FIXTURES / "140", "--format", "3", entry_format="2").returncode,
+            run_lint(FIXTURES / "130", "--format", "2", entry_format="3").returncode) == (0, 0)
+    for bad in ("4", "x", ""):
+        r = run_lint(FIXTURES / "140", entry_format=bad)
+        assert r.returncode == 2 and "ENTRY_FORMAT must be one of 1, 2, 3" in r.stderr
+    assert "otherwise 3; now 2" in " ".join(run_lint("--help", entry_format="2").stdout.split())
 
 
 GOOD_ITEM = {"issue": 5, "kind": "duplicate", "part": "the srepr section's Piecewise example"}
@@ -497,10 +530,8 @@ def test_format_3_cause_in_is_optional(entry):
 
 
 def test_format_3_command_line(entry):
-    def run(*args):
-        return subprocess.run([sys.executable, str(TOOLS / "lint.py"), *map(str, args)], capture_output=True,
-                              text=True)
-    assert (run(FIXTURES / "140", "--format", "3").returncode, run(FIXTURES / "140", "--format", "3").stdout) == (0, "")
-    r = run(FIXTURES / "140")  # the default stays format 2
+    r = run_lint(FIXTURES / "140", "--format", "3")
+    assert (r.returncode, r.stdout) == (0, "")
+    r = run_lint(FIXTURES / "140", "--format", "2")
     assert r.returncode == 1 and "keys must be exactly cause_in, same_cause_as" in r.stdout
-    assert run(FIXTURES / "140", "--format", "4").returncode == 2
+    assert run_lint(FIXTURES / "140", "--format", "4").returncode == 2

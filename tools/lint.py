@@ -14,7 +14,8 @@ Stages, for the checks run after each step of a triage:
   fix     also fixes/ (confirmed only)
   final   the published entry (the default; the same rules as fix)
 
-Entry formats (--format, default 2): they differ only in cause.json. In
+Entry formats (--format; default: the environment variable ENTRY_FORMAT when
+it is set, otherwise the newest, 3): they differ only in cause.json. In
 format 3 it is {"candidates": [...]} with an optional "cause_in" (absent
 means the cause is in SymPy); each candidate has exactly "issue" (a positive
 integer, not this entry's own, each issue at most once) and "why" (one line
@@ -34,6 +35,7 @@ copied alone into another directory.
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -353,13 +355,34 @@ def path_problems(n, raw, prefix):
     return []
 
 
+def default_format(environ=None):
+    """The default of --format: the environment variable ENTRY_FORMAT when it is set (one of FORMATS),
+    otherwise the newest format. ValueError for any other value."""
+    value = (os.environ if environ is None else environ).get("ENTRY_FORMAT")
+    if value is None:
+        return FORMATS[-1]
+    if value.strip() not in {str(f) for f in FORMATS}:
+        raise ValueError(f"ENTRY_FORMAT must be one of {', '.join(map(str, FORMATS))}, not {value!r}")
+    return int(value)
+
+
+def format_option(parser):
+    """Add --format to parser, with default_format() as its default (a parser error when ENTRY_FORMAT is invalid)."""
+    try:
+        default = default_format()
+    except ValueError as e:
+        parser.error(str(e))
+    parser.add_argument("--format", type=int, choices=FORMATS, default=default, dest="entry_format",
+                        help="entry format version, from the run line of the entry (default: ENTRY_FORMAT "
+                             f"from the environment when set, otherwise {FORMATS[-1]}; now {default})")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("entry_dir", metavar="ENTRY_DIR", help="the entry folder, named by issue number")
     parser.add_argument("--stage", choices=STAGES, default="final",
                         help="which step's files to require (default: final)")
-    parser.add_argument("--format", type=int, choices=FORMATS, default=2, dest="entry_format",
-                        help="entry format version, from the run line of the entry (default: 2)")
+    format_option(parser)
     parser.add_argument("--sympy", metavar="PATH",
                         help="a SymPy checkout: also check that each fix applies to it (it is not changed)")
     args = parser.parse_args(argv)
