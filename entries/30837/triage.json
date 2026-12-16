@@ -1,4 +1,4 @@
 {
   "verdict": "confirmed",
-  "reason": "On master, substituting p=0 and q=-1 into the symbolic solutions of x**3 + p*x + q gives [0, 0, 0] from Matrix(solve(...)) and {0} from solveset. The documented simultaneous=True gives [nan, nan, nan] and {nan}, while the report's spelling simultaneously=True gives the default zeros. The cubic still has three distinct roots since x**3 - 1 = (x - 1)(x**2 + x + 1), and both solvers return 1 and (-1 ± I*sqrt(3))/2 when substitution comes first."
+  "reason": "On master, substituting p=0 and q=-1 into the symbolic solutions of x**3 + p*x + q for real p and q gives three zeros from solve and {0} from solveset. The documented simultaneous=True gives three nan values and {nan} respectively, while the report's spelling simultaneously=True gives the ordinary zeros. Both solvers correctly find the three distinct cube roots of unity when given x**3 - 1 = (x - 1)(x**2 + x + 1) directly, and maintainers treated the analogous failure after substitution in a quartic as a bug in #17563."
 }

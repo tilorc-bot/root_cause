@@ -1,51 +1,41 @@
-"""Specialize the complex roots of a monic cubic, in either order."""
+"""Specialize symbolic cubic solutions and compare unordered roots."""
 import signal
 from itertools import permutations
 
-from sympy import FiniteSet, I, Matrix, S, cos, pi, solve, solveset, sqrt, symbols
+from sympy import I, Matrix, cos, pi, roots, solve, solveset, sqrt, symbols
 
 
-class CheckTimeout(BaseException):
-    pass
+def timeout(signum, frame):
+    raise TimeoutError
 
 
-def timed_out(signum, frame):
-    raise CheckTimeout
-
-
-signal.signal(signal.SIGALRM, timed_out)
-failed = False
-
-
-def same_roots(result, expected):
-    # All expected roots are distinct. Avoid depending on solver order or
-    # the choice of radicals and trigonometric identities.
-    if len(result) != len(expected):
-        return False
-    actual = [z.expand(complex=True) for z in result]
-    if set(actual) == set(expected):
-        return True
-    if any(z.is_finite is False or z.has(S.NaN) for z in actual):
+def same_roots(actual, expected):
+    # The roots in each example are well separated. Allow equivalent
+    # radicals and trigonometric forms, and require a one-to-one match.
+    if len(actual) != len(expected):
         return False
     return any(
-        all(abs(complex((z - w).evalf(30))) < 1e-24
-            for z, w in zip(actual, order))
+        all(a == b or abs(complex((a - b).evalf(30))) < 1e-20
+            for a, b in zip(actual, order))
         for order in permutations(expected)
     )
 
 
+failed = False
+
+
 def check(name, compute, expected):
     global failed
-    signal.alarm(3)
+    signal.alarm(2)
     try:
-        result = compute()
-        if same_roots(result, expected):
+        actual = tuple(compute())
+        if same_roots(actual, expected):
             print(f"OK [{name}]")
             return
         kind = "wrong-result"
-        detail = f"gave {result}, expected {expected}"
-    except CheckTimeout:
-        kind, detail = "timeout", "exceeded 3 seconds"
+        detail = f"gave {actual}, expected {expected} in any order"
+    except TimeoutError:
+        kind, detail = "timeout", "exceeded 2 seconds"
     except Exception as exc:
         kind, detail = "exception", f"{type(exc).__name__}: {exc}"
     finally:
@@ -57,67 +47,74 @@ def check(name, compute, expected):
     print(f"BUG [{name}] {kind}: {detail}")
 
 
+signal.signal(signal.SIGALRM, timeout)
 x = symbols("x")
 p, q = symbols("p q", real=True)
 cubic = x**3 + p*x + q
 params = {p: 0, q: -1}
 
-
-def solve_matrix(poly):
-    return Matrix(solve(poly, x))
-
-
-def solve_set(poly):
-    return solveset(poly, x)
+# x**3 - 1 = (x - 1)*(x**2 + x + 1).
+unity = (1, (-1 - sqrt(3)*I)/2, (-1 + sqrt(3)*I)/2)
 
 
-def cube_roots(r):
-    # x**3 - r**3 = (x - r)*(x**2 + r*x + r**2)
-    return FiniteSet(r, r*(-1 + I*sqrt(3))/2, r*(-1 - I*sqrt(3))/2)
+def solve_matrix(expr):
+    return Matrix(solve(expr, x))
 
 
-unity = cube_roots(1)
-for name, solver in [("solve", solve_matrix), ("solveset", solve_set)]:
-    check(f"{name} then subs p=0 q=-1",
+for name, solver in [("solve", solve_matrix), ("solveset", lambda f: solveset(f, x))]:
+    check(f"x**3 - 1: {name} then subs",
           lambda: solver(cubic).subs(params), unity)
-    check(f"{name} then simultaneous subs p=0 q=-1",
+    check(f"x**3 - 1: {name} then simultaneous=True",
           lambda: solver(cubic).subs(params, simultaneous=True), unity)
-    check(f"subs p=0 q=-1 then {name}",
+    check(f"x**3 - 1: {name} then subs with q first",
+          lambda: solver(cubic).subs([(q, -1), (p, 0)]), unity)
+    check(f"x**3 - 1: subs before {name}",
           lambda: solver(cubic.subs(params)), unity)
-    check(f"{name} then subs p=0 q=1",
-          lambda: solver(cubic).subs({p: 0, q: 1}), cube_roots(-1))
 
-check("solve then subs q=-1 before p=0",
-      lambda: solve_matrix(cubic).subs([(q, -1), (p, 0)]), unity)
-check("solve then subs p=0 q=-8",
-      lambda: solve_matrix(cubic).subs({p: 0, q: -8}), cube_roots(2))
-check("solve then simultaneous subs p=0 q=1",
-      lambda: solve_matrix(cubic).subs({p: 0, q: 1}, simultaneous=True),
-      cube_roots(-1))
+# The issue also spells the keyword with a trailing 'ly'.
+check("x**3 - 1: solve then simultaneously=True as written",
+      lambda: solve_matrix(cubic).subs(params, simultaneously=True), unity)
+check("x**3 - 1: roots then subs",
+      lambda: Matrix(roots(cubic, x, multiple=True)).subs(params), unity)
+check("x**3 - 1: set p before solve and q afterwards",
+      lambda: solve_matrix(cubic.subs(p, 0)).subs(q, -1), unity)
+check("x**3 - 1: set q before solve and p afterwards",
+      lambda: solve_matrix(cubic.subs(q, -1)).subs(p, 0), unity)
 
-# x**3 + 6*x - 7 = (x - 1)*(x**2 + x + 7)
-check("solve then subs p=6 q=-7",
-      lambda: solve_matrix(cubic).subs({p: 6, q: -7}),
-      FiniteSet(1, (-1 + 3*I*sqrt(3))/2, (-1 - 3*I*sqrt(3))/2))
+# Scaling all cube roots of unity by t gives the roots of x**3 - t**3.
+for t in (2, -1):
+    values = {p: 0, q: -t**3}
+    expected = tuple(t*r for r in unity)
+    check(f"p=0, q={-t**3}: solve then subs",
+          lambda: solve_matrix(cubic).subs(values), expected)
+    check(f"p=0, q={-t**3}: solve then simultaneous subs",
+          lambda: solve_matrix(cubic).subs(values, simultaneous=True), expected)
 
-# The triple root of x**3 contributes a single element to the set.
-check("solveset then subs p=q=0",
-      lambda: solve_set(cubic).subs({p: 0, q: 0}), FiniteSet(0))
-check("solveset then simultaneous subs p=q=0",
-      lambda: solve_set(cubic).subs({p: 0, q: 0}, simultaneous=True), FiniteSet(0))
+# At the triple root use a set so multiplicity is immaterial.
+check("x**3: solveset then subs",
+      lambda: solveset(cubic, x).subs({p: 0, q: 0}), (0,))
+check("x**3: solveset then simultaneous subs",
+      lambda: solveset(cubic, x).subs({p: 0, q: 0}, simultaneous=True), (0,))
 
-a, b = symbols("a b")
-generic = x**3 + a*x + b
-check("solve unrestricted symbols then subs a=0 b=-1",
-      lambda: solve_matrix(generic).subs({a: 0, b: -1}), unity)
-check("solve unrestricted symbols then subs a=0 b=-I",
-      lambda: solve_matrix(generic).subs({a: 0, b: -I}), cube_roots(-I))
-check("solve unrestricted symbols then subs a=0 b=I",
-      lambda: solve_matrix(generic).subs({a: 0, b: I}), cube_roots(I))
+# x**3 - 2*x - 1 = (x + 1)*(x**2 - x - 1).
+check("p=-2, q=-1: solve then subs",
+      lambda: solve_matrix(cubic).subs({p: -2, q: -1}),
+      (-1, (1 + sqrt(5))/2, (1 - sqrt(5))/2))
 
-# For x = 2*cos(t), x**3 - 3*x = 2*cos(3*t).
-check("solve then complex expansion at p=-3 q=1",
-      lambda: solve_matrix(cubic).subs({p: -3, q: 1}).expand(complex=True),
-      FiniteSet(*(2*cos(2*k*pi/9) for k in (1, 2, 4))))
+u, v = symbols("u v")
+general = x**3 + u*x + v
+check("complex parameters: solve then subs for x**3 - I",
+      lambda: solve_matrix(general).subs({u: 0, v: -I}),
+      tuple(-I*r for r in unity))
+check("complex parameters: solve then subs for x**3 + I",
+      lambda: solve_matrix(general).subs({u: 0, v: I}),
+      tuple(I*r for r in unity))
+
+# With x = 2*cos(theta), x**3 - 3*x = 2*cos(3*theta).
+trig = tuple(2*cos(k*pi/9) for k in (2, 4, 8))
+check("x**3 - 3*x + 1: solve then expand complex",
+      lambda: solve_matrix(x**3 - 3*x + 1).expand(complex=True), trig)
+check("x**3 - 3*x + 1: solve then subs and expand complex",
+      lambda: solve_matrix(cubic).subs({p: -3, q: 1}).expand(complex=True), trig)
 
 raise SystemExit(int(failed))

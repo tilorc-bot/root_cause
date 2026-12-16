@@ -1,0 +1,83 @@
+Keep symbolic cubic roots valid when the depressed linear term vanishes
+
+Cardano's quotient can become 0/0 after coefficient substitution. Retain
+the shifted cube roots of -q in a Piecewise branch for p = 0 whenever
+the denominator could vanish. This covers #30837 and #31289 R9.
+
+The zero test can remain symbolic for complicated coefficients. This
+does not handle a vanishing leading coefficient or change the numerical
+stability of the generic formula near the singularity.
+
+diff --git a/sympy/polys/polyroots.py b/sympy/polys/polyroots.py
+index ed5f119546..a9d9a50490 100644
+--- a/sympy/polys/polyroots.py
++++ b/sympy/polys/polyroots.py
+@@ -18,8 +18,8 @@
+ from sympy.core.sorting import ordered
+ from sympy.core.symbol import Dummy, Symbol, symbols
+ from sympy.core.sympify import sympify
+-from sympy.functions import exp, im, cos, acos, Piecewise
+-from sympy.functions.elementary.miscellaneous import root, sqrt
++from sympy.functions import exp, im, re, cos, acos, Piecewise
++from sympy.functions.elementary.miscellaneous import real_root, root, sqrt
+ from sympy.ntheory import divisors, isprime, nextprime
+ from sympy.polys.domains import EX
+ from sympy.polys.polyerrors import (PolynomialError, GeneratorsNeeded,
+@@ -177,7 +177,25 @@ def roots_cubic(f, trig=False):
+         D0 = b**2 - 3*c  # b**2 - 3*a*c
+         D1 = 2*b**3 - 9*b*c + 27*d  # 2*b**3 - 9*a*b*c + 27*a**2*d
+         C = root((D1 + sqrt(D1**2 - 4*D0**3))/2, 3)
+-        return [-(b + uk*C + D0/C/uk)/3 for uk in [u1, u2, u3]]  # -(b + uk*C + D0/C/uk)/3/a
++        unity = (u1, u2, u3)
++        soln = [-(b + uk*C + D0/C/uk)/3 for uk in unity]
++
++        # C = 0 implies D0 = -3*p = 0. For p = 0 and positive q
++        # we have C**3 = 27*q, so the division is safe in that case.
++        if p.is_zero is False or q.is_positive:
++            return soln
++
++        # Keep the solution of u**3 = -q for substitutions that make
++        # p zero. Splitting complex rational functions helps Eq resolve
++        # numeric substitutions (#8438). Avoid splitting radicals since
++        # that can introduce atan2(0, 0) at the very point being tested.
++        if p.is_real or p.is_Symbol or not p.is_rational_function():
++            p_zero = Eq(p, 0)
++        else:
++            p_zero = Eq(re(p), 0) & Eq(im(p), 0)
++        u = real_root(-q, 3) if q.is_real else root(-q, 3)
++        return [Piecewise((uk*u - aon3, p_zero), (r, True))
++                for uk, r in zip(unity, soln)]
+ 
+     u2 = u1*(Rational(-1, 2) + coeff)
+     u3 = u1*(Rational(-1, 2) - coeff)
+diff --git a/sympy/polys/tests/test_polyroots.py b/sympy/polys/tests/test_polyroots.py
+index e40666b015..813895ad88 100644
+--- a/sympy/polys/tests/test_polyroots.py
++++ b/sympy/polys/tests/test_polyroots.py
+@@ -189,6 +189,26 @@ def test_roots_cubic():
+         }
+ 
+ 
++def test_issue_30837():
++    p, q = symbols('p q', real=True)
++    sol = roots(x**3 + p*x + q, x, multiple=True)
++    unity = {1, -S.Half + sqrt(3)*I/2, -S.Half - sqrt(3)*I/2}
++    for simultaneous in (False, True):
++        assert {r.subs({p: 0, q: -1}, simultaneous=simultaneous)
++                for r in sol} == unity
++    assert {r.subs(q, -1).subs(p, 0) for r in sol} == unity
++    assert [r.subs({p: 0, q: 0}, simultaneous=True) for r in sol] == [0]*3
++
++    sol = roots(x**3 + sqrt(y)*x + q, x, multiple=True)
++    assert {r.subs({y: 0, q: -1}, simultaneous=True) for r in sol} == unity
++
++    # The depressed linear coefficient also vanishes for (x - 1 - I)**3 - I.
++    sol = roots(x**3 + a*x**2 + b*x + c, x, multiple=True)
++    shifted = {r.subs({a: -3 - 3*I, b: 6*I, c: 2 - 3*I}) for r in sol}
++    assert len(shifted) == 3
++    assert all(((r - 1 - I)**3 - I).expand() == 0 for r in shifted)
++
++
+ def test_roots_quartic():
+     assert roots_quartic(Poly(x**4, x)) == [0, 0, 0, 0]
+     assert roots_quartic(Poly(x**4 + x**3, x)) in [
