@@ -187,8 +187,8 @@ def test_entry_is_linted_in_its_run_format(pr):
     _, add_entry, run_check, _ = pr
     add_entry([], source="102", entry_format=2)  # a format 1 entry (no kind) with a format 2 run
     failures, _ = run_check()
-    assert failures == [f"entries/102/: lint: cause.json: same_cause_as[{i}]: must be an object with exactly the keys "
-                        "issue, kind, part (entry format 2)" for i in (0, 1)]
+    assert failures == [f"entries/102/: lint: cause.json: same_cause_as[{i}]: must be an object with the keys "
+                        "issue, kind, part, and optionally quote, comment (entry format 2)" for i in (0, 1)]
 
 
 def test_format_1_run_with_kind_fails(pr):
@@ -207,5 +207,5 @@ def test_new_run_for_an_unchanged_entry_is_verified(pr, sympy_git):
         f.write(json.dumps(new_run) + "\n")
     commit_all(root, "a format 2 run for 102, with the entry unchanged")
     failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
-    assert failures == [f"entries/102/: lint: cause.json: same_cause_as[{i}]: must be an object with exactly the keys "
-                        "issue, kind, part (entry format 2)" for i in (0, 1)]
+    assert failures == [f"entries/102/: lint: cause.json: same_cause_as[{i}]: must be an object with the keys "
+                        "issue, kind, part, and optionally quote, comment (entry format 2)" for i in (0, 1)]

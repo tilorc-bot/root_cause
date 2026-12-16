@@ -16,9 +16,11 @@ Stages, for the checks run after each step of a triage:
 
 Entry formats (--format, default 2): they differ only in the items of
 same_cause_as in cause.json. Format 1 items have exactly "issue" and "part";
-format 2 items have exactly "issue", "kind" and "part", where kind is
-"duplicate" (the same bug reported again) or "same-cause" (the same code
-goes wrong for the same reason, but what is reported differs).
+format 2 items have "issue", "kind" and "part", where kind is "duplicate"
+(the same bug reported again) or "same-cause" (the same code goes wrong for
+the same reason, but what is reported differs), and may also have "quote"
+(the first words of the part, copied from the issue: one line of at most
+200 characters) and "comment" (the id of the issue comment the part is in).
 
 This file is self-contained (standard library only) so that it can be
 copied alone into another directory.
@@ -44,6 +46,8 @@ VERDICTS = (
 STAGES = ("triage", "cause", "fix", "final")
 FORMATS = (1, 2)
 SAME_CAUSE_KEYS = {1: ("issue", "part"), 2: ("issue", "kind", "part")}
+SAME_CAUSE_OPTIONAL = {1: (), 2: ("quote", "comment")}  # optional keys, added to format 2 on 2026-12-16
+QUOTE_MAX = 200
 SAME_CAUSE_KINDS = ("duplicate", "same-cause")
 ENTRY_FILES = ("triage.json", "repro.py", "report.md", "cause.json", "fixes")
 FIX_NAME = re.compile(r"[a-z0-9][a-z0-9-]*\.diff\Z")
@@ -191,14 +195,23 @@ def load_object(path, keys, problems):
 def same_cause_problems(value, issue, entry_format=2):
     if not isinstance(value, list):
         return ["cause.json: same_cause_as must be a list"]
-    keys = SAME_CAUSE_KEYS[entry_format]
+    keys, optional = SAME_CAUSE_KEYS[entry_format], SAME_CAUSE_OPTIONAL[entry_format]
+    if optional:
+        expected = f"the keys {', '.join(keys)}, and optionally {', '.join(optional)}"
+    else:
+        expected = f"exactly the keys {', '.join(keys)}"
     problems = []
     for i, item in enumerate(value):
         where = f"cause.json: same_cause_as[{i}]"
-        if not isinstance(item, dict) or set(item) != set(keys):
-            problems.append(f"{where}: must be an object with exactly the keys {', '.join(keys)} "
-                            f"(entry format {entry_format})")
+        if not isinstance(item, dict) or not set(keys) <= set(item) <= set(keys + optional):
+            problems.append(f"{where}: must be an object with {expected} (entry format {entry_format})")
             continue
+        if "quote" in item:
+            quote = item["quote"]
+            if not nonempty_str(quote) or len(quote) > QUOTE_MAX or quote.splitlines() != [quote]:
+                problems.append(f"{where}: quote must be one line of 1 to {QUOTE_MAX} characters")
+        if "comment" in item and (type(item["comment"]) is not int or item["comment"] <= 0):
+            problems.append(f"{where}: comment must be a positive integer (a comment id)")
         if entry_format >= 2 and item["kind"] not in SAME_CAUSE_KINDS:
             problems.append(f"{where}: kind must be one of {', '.join(SAME_CAUSE_KINDS)}")
         other = item["issue"]
