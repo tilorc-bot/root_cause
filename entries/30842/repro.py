@@ -1,115 +1,116 @@
-"""Check log-linear integrals on intervals where the integrand is real."""
+"""Check the antiderivatives and definite integrals in SymPy issue 30842."""
 
 import signal
-from functools import cache
+from functools import lru_cache
 from time import monotonic
 
 import mpmath as mp
-from sympy import (Integral, diff, hyperexpand, integrate, log, meijerg,
-                   polylog, symbols)
+from sympy import (Integral, diff, hyperexpand, integrate, log,
+                   meijerg, polylog, symbols, unpolarify)
 
-
-class CheckTimeout(BaseException):
-    pass
-
-
-def alarm(signum, frame):
-    raise CheckTimeout
-
-
-signal.signal(signal.SIGALRM, alarm)
-deadline = monotonic() + 52
+x = symbols("x")
+g = log(x)/(x + 2)
+mp.mp.dps = 35
 failed = False
+deadline = monotonic() + 53
+
+
+def timeout(signum, frame):
+    raise TimeoutError
+
+
+signal.signal(signal.SIGALRM, timeout)
 
 
 def check(name, compute, expected=0):
     global failed
-    seconds = min(7, deadline - monotonic())
     try:
+        seconds = min(8, deadline - monotonic())
         if seconds <= 0:
-            raise CheckTimeout
+            raise TimeoutError
         signal.setitimer(signal.ITIMER_REAL, seconds)
         value = compute()
-        if isinstance(expected, Integral):
-            # Risch can return the NonElementaryIntegral subclass.
-            ok = isinstance(value, Integral) and value.args == expected.args
+        if isinstance(expected, Integral) and isinstance(value, Integral):
+            # Risch may return the NonElementaryIntegral subclass.
+            ok = value.args == expected.args
         else:
-            value = value.evalf(18)
+            # Also accept a closed form if it differentiates correctly.
+            if isinstance(expected, Integral):
+                value = residual(value, expected.function)
+                expected = 0
+            value = value.evalf(20)
             ok = abs(complex(value) - complex(expected)) < 1e-12
         if ok:
             print(f"OK [{name}]")
             return
-        detail = f"wrong-result: gave {value}, expected {expected}"
-    except CheckTimeout:
-        detail = "timeout: exceeded time budget"
+        problem = f"wrong-result: gave {value}, expected {expected}"
+    except TimeoutError:
+        problem = "timeout: exceeded the check or script time limit"
     except Exception as exc:
-        detail = f"exception: {type(exc).__name__}: {exc}"
+        problem = f"exception: {type(exc).__name__}: {exc}"
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
     failed = True
-    print(f"BUG [{name}] {' '.join(detail.split())[:500]}")
+    print(f"BUG [{name}] {' '.join(problem.split())[:500]}")
 
 
-x = symbols("x")
-g = log(x)/(x + 2)
+@lru_cache(None)
+def primitive(f):
+    return integrate(f, x)
 
 
-@cache
-def primitive():
-    return integrate(g, x)
-
-
-def residual(f, point, var=x, **options):
-    F = integrate(f, var, **options)
-    # The quadratic case can pass formally as an unevaluated integral.
+def residual(F, f, point=2, var=x):
     return (diff(F, var) - f).subs(var, point)
 
 
-for a in (1, 2, 5):
-    check(f"derivative residual at x={a}",
-          lambda: (diff(primitive(), x) - g).subs(x, a))
+def linear_case(name, f, numeric_f, points=(2,)):
+    for point in points:
+        check(f"{name}: derivative error at x={point}",
+              lambda point=point: residual(primitive(f), f, point))
+    reference = mp.quad(numeric_f, [1, 3])
+    check(f"{name}: integral from 1 to 3",
+          lambda: integrate(f, (x, 1, 3)), reference)
+    return reference
 
-# Test the values of F independently of symbolic differentiation.
-with mp.workdps(40):
-    area = mp.quad(lambda t: mp.log(t)/(t + 2), [1, 3])
-check("definite integral from 1 to 3", lambda: integrate(g, (x, 1, 3)), area)
-check("F(3) - F(1)", lambda: primitive().subs(x, 3) - primitive().subs(x, 1), area)
 
-reference = log(x)*log(1 + x/2) + polylog(2, -x/2)
-check("alternative primitive derivative at x=2",
-      lambda: (diff(reference, x) - g).subs(x, 2))
+main = "log(x) over (x+2)"
+reference = linear_case(main, g, lambda t: mp.log(t)/(t + 2), (1, 2, 5))
+# Compare values of F directly, independently of symbolic differentiation.
+check(f"{main}: F(3) minus F(1)",
+      lambda: primitive(g).subs(x, 3) - primitive(g).subs(x, 1), reference)
+y = symbols("y", positive=True)
+gy = log(y)/(y + 2)
+check(f"{main}: positive symbol at 2",
+      lambda: residual(integrate(gy, y), gy, var=y))
+check(f"{main}: meijerg=True at 2",
+      lambda: residual(integrate(g, x, meijerg=True), g))
+check(f"{main}: risch=True unevaluated or correct at 2",
+      lambda: integrate(g, x, risch=True), Integral(g, x))
+check(f"{main}: heurisch=True unevaluated or correct at 2",
+      lambda: integrate(g, x, heurisch=True), Integral(g, x))
 
-for label, shift, slope, offset in [
-    ("denominator x+1", 0, 1, 1),
-    ("denominator x+3", 0, 1, 3),
-    ("denominator 2*x+1", 0, 2, 1),
-    ("numerator log(x+1)", 1, 1, 2),
-    ("denominator 3*x+2", 0, 3, 2),
-    ("numerator log(x+2)", 2, 1, 2),
-    ("numerator log(x+3)", 3, 1, 2),
-]:
-    f = log(x + shift)/(slope*x + offset)
-    check(f"{label} derivative residual at x=2", lambda: residual(f, 2))
-    with mp.workdps(40):
-        area = mp.quad(lambda t: mp.log(t + shift)/(slope*t + offset), [1, 3])
-    check(f"{label} integral from 1 to 3", lambda: integrate(f, (x, 1, 3)), area)
+# The proposed primitive has its dilogarithm argument on the negative real axis.
+check(f"{main}: reference derivative error at 2",
+      lambda: residual(log(x)*log(1 + x/2) + polylog(2, -x/2), g))
 
-check("quadratic denominator x**2+2 derivative residual at x=2",
-      lambda: residual(log(x)/(x**2 + 2), 2))
+linear_case("log(x) over (x+1)", log(x)/(x + 1), lambda t: mp.log(t)/(t + 1))
+linear_case("log(x) over (x+3)", log(x)/(x + 3), lambda t: mp.log(t)/(t + 3))
+linear_case("log(x) over (2x+1)", log(x)/(2*x + 1), lambda t: mp.log(t)/(2*t + 1))
+linear_case("log(x+1) over (x+2)", log(x + 1)/(x + 2), lambda t: mp.log(t + 1)/(t + 2))
+quadratic = log(x)/(x**2 + 2)
+check("log(x) over (x^2+2): unevaluated or correct at 2",
+      lambda: primitive(quadratic), Integral(quadratic, x))
 
-p = symbols("p", positive=True)
-check("positive symbol derivative residual at p=2",
-      lambda: residual(log(p)/(p + 2), 2, p))
-check("meijerg=True derivative residual at x=2",
-      lambda: residual(g, 2, meijerg=True))
+# Vary both coefficients, then try coincident shifts and reversed shifts.
+linear_case("log(x) over (3x+4)", log(x)/(3*x + 4), lambda t: mp.log(t)/(3*t + 4))
+linear_case("log(x) over x", log(x)/x, lambda t: mp.log(t)/t)
+linear_case("log(x+2) over (x+1)", log(x + 2)/(x + 1), lambda t: mp.log(t + 2)/(t + 1))
 
-for method in ("risch", "heurisch"):
-    check(f"{method}=True leaves original integral unevaluated",
-          lambda: integrate(g, x, **{method: True}), Integral(g, x))
-
-# A polar factor alone is harmless if expansion preserves the value.
+# A polar factor alone need not change the value of the quoted G function.
 G = meijerg([1, 1], [], [1], [0, 0], x/2 + 1)
-check("hyperexpand Meijer G value change at x=2",
+check("Meijer G: hyperexpand at x=2",
       lambda: (hyperexpand(G) - G).subs(x, 2))
+check("Meijer G: unpolarify after hyperexpand at x=2",
+      lambda: (unpolarify(hyperexpand(G)) - G).subs(x, 2))
 
 raise SystemExit(int(failed))
