@@ -82,10 +82,33 @@ FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + urllib.parse.quote(
 TAG_ICON = ('<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 '
             '8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
             '<circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>')
+# The marks of links between issues: a duplicate (two overlapping squares) and a related issue (two links of a
+# chain). Outlined: Codex's judgement; filled (the glyph on a solid square): a fix confirms it. The same drawings
+# are in app.js.
+LINK_GLYPHS = {
+    "dup": '<path d="M4.5 11H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6.5A1.5 1.5 0 0 1 11 3v1.5"/>'
+           '<rect x="5" y="5" width="9.5" height="9.5" rx="1.5"/>',
+    "rel": '<g transform="rotate(-45 8 8)"><rect x="0.6" y="5.6" width="8.6" height="4.8" rx="2.4"/>'
+           '<rect x="6.8" y="5.6" width="8.6" height="4.8" rx="2.4"/></g>',
+}
+
+
+def link_icon(kind, state, tip, cls="icon"):
+    """The mark of a duplicate ("dup") or related ("rel") link, outlined ("judged") or filled ("confirmed")."""
+    glyph = (f'<g fill="none" stroke="currentColor" stroke-width="1.5">{LINK_GLYPHS[kind]}</g>' if state == "judged"
+             else '<rect width="16" height="16" rx="3.5" fill="currentColor"/><g class="inner" fill="none" '
+                  f'stroke-width="2.2" transform="translate(2.4 2.4) scale(.7)">{LINK_GLYPHS[kind]}</g>')
+    label = f'role="img" aria-label="{escape(tip)}"><title>{escape(tip)}</title>' if tip else 'aria-hidden="true">'
+    return f'<svg class="{cls} {kind} {state}" viewBox="0 0 16 16" width="16" height="16" {label}{glyph}</svg>'
+
+
 LEGEND = (f'{ICONS["open"]} open {ICONS["closed"]} closed {ICONS["yes"]} reproduces on SymPy master '
-          f'{ICONS["no-longer"]} no longer reproduces <span class="lbl claim">outlined</span> Codex\'s judgement '
-          '<span class="lbl measured">same fix</span> measured by running the tests '
+          f'{ICONS["no-longer"]} no longer reproduces '
+          f'{link_icon("dup", "judged", "")} likely duplicate {link_icon("rel", "judged", "")} same or related '
+          "root cause (outlined: Codex's judgement) "
+          f'{link_icon("dup", "confirmed", "")}{link_icon("rel", "confirmed", "")} confirmed by a fix '
           f'<span class="lbl tracker">{TAG_ICON}label</span> a label on the SymPy issue')
+MARK_TEXT = {"confirmed": "confirmed", "judged": "yes", None: ""}  # the columns without JavaScript
 CLAIM_TEXT = {"duplicate": "Likely duplicate", "same-cause": "Same or related root cause"}
 VERDICT_TEXT = {"confirmed": "confirmed bug", "already-fixed": "already fixed",
                 "cannot-reproduce": "could not reproduce", "user-error": "usage error",
@@ -647,7 +670,7 @@ class Catalogue:
                "repro": self.reproduces(issue),
                "names": [[b, part, self.statuses(issue, b)] for b, part in self.claims.get(issue, [])],
                "named_by": [[a, part, self.kinds[a, issue]] for a, part in self.named_by.get(issue, [])],
-               "linked": sorted(self.linked(issue)),
+               "linked": sorted(self.linked(issue)), **self.link_marks(issue),
                "shares": self.shares(issue), "shared_text": self.shared_text(issue)}
         if issue not in self.entries:
             return dict(row, entry=False, verdict=None, reason="", cause="", area=[], symptom=[], failing=None,
@@ -726,6 +749,10 @@ class Catalogue:
                 example = example_of(check.split("/", 1)[1])
                 if example:
                     groups.setdefault(example, set()).add(check)
+            # A failing control is counted with its example, but an example whose failing tests are all
+            # controls is no example of the bug.
+            groups = {ex: tests for ex, tests in groups.items()
+                      if any(control_name(t.split("/", 1)[1]) is None for t in tests)}
 
         lines = {}
         for line in self.shared_effects(fix_issue, check_issue):
@@ -843,6 +870,50 @@ class Catalogue:
     def compared(self, issue):
         """Whether the issue's analysis has been tried against the other issues (listed in state.json)."""
         return issue in self.current and self.current[issue] in set(self.state["cross_checked_runs"])
+
+    def link_marks(self, issue):
+        """The row's two link marks: {"dup", "dup_tip", "rel", "rel_tip"}. A state is "confirmed" when a fix
+        confirms a link of that kind (the same fix, in full or for a complete example), "judged" when there are
+        only Codex's judgements (or links confirmed in part), None without links of that kind. Related links
+        include a same fix with an issue that no analysis links."""
+        links = {"dup": [], "rel": []}
+        for other in self.linked(issue):
+            kind, evidence = self.claim_kind(issue, other), self.evidence(issue, other)
+            if kind == "duplicate":
+                links["dup"].append((other, kind, evidence))
+            elif kind == "same-cause" or evidence != "no":
+                links["rel"].append((other, kind, evidence))
+        out = {}
+        for key, found in links.items():
+            found.sort(key=lambda x: ({"yes": 0, "part": 1, "no": 2}[x[2]], x[1] is None, x[0]))
+            out[key] = None if not found else "confirmed" if found[0][2] == "yes" else "judged"
+            out[key + "_tip"] = self.link_tip(issue, key, found)
+        return out
+
+    def link_tip(self, issue, key, found):
+        """The tooltip of a link mark: the strongest link first, and how many there are."""
+        if not found:
+            return ""
+        phrases = []
+        for other, kind, evidence in found:
+            example = ""
+            if evidence == "yes":
+                details = [d for d in (self.cover_detail(other, issue), self.cover_detail(issue, other)) if d]
+                if not any(d["full"] for d in details):
+                    example = next((f", {d['examples'][0][0]}" for d in details if d["examples"]), "")
+            if kind is None and len(found) == 1:
+                return (f"One fix covers this and issue {other}{example}" if evidence == "yes" else
+                        f"A fix covers part of this and issue {other}") + " (measured; Codex did not link them)"
+            how = ("one fix covers both; measured, Codex did not link them" if kind is None and evidence == "yes"
+                   else "a fix covers both in part; measured, Codex did not link them" if kind is None
+                   else "Codex's judgement" + {"yes": "; a fix confirms it", "part": "; a fix confirms it in part",
+                                               "no": ""}[evidence])
+            phrases.append(f"issue {other}{example} ({how})")
+        head = "Likely duplicate of" if key == "dup" else "Same or related root cause as"
+        if len(found) == 1:
+            return f"{head} {phrases[0]}"
+        more = f"; and {len(found) - 3} more" if len(found) > 3 else ""
+        return f"{head} {len(found)} issues: " + "; ".join(phrases[:3]) + more
 
     def linked(self, issue):
         """The issues linked with this one: named by it, naming it, or measured either way."""
@@ -1163,9 +1234,9 @@ class Site:
             ("-type:usage-error", "a leading - excludes"),
             ("type:confirmed-bug|already-fixed|could-not-reproduce|usage-error|works-as-intended|needs-decision|"
              "feature-request|question", "Codex's assessment of the report (question: not a bug report)"),
-            ("claim:duplicate|same-cause|none", "Codex's judgement (outlined chips): a likely duplicate of another "
+            ("claim:duplicate|same-cause|none", "Codex's judgement (outlined marks): a likely duplicate of another "
              "issue; the same or related root cause as another issue; neither"),
-            ("samefix:yes|part|no", "measured (filled chips): a fix for one issue makes all of another issue's "
+            ("samefix:yes|part|no", "measured (filled marks): a fix for one issue makes all of another issue's "
              "failing tests pass, or all failing tests of one of its examples (yes); some of them (part); or none "
              "was found after comparing (no)"),
             ("links:31287", "issues linked with issue 31287, by Codex or by a fix"),
@@ -1198,16 +1269,16 @@ class Site:
         for r in rows:
             title = (f'<a href="{r["n"]}.html">{e(r["title"] or "analysis")}</a>' if r["entry"]
                      else f'<span class="muted">{e(r["title"])} (not analysed yet)</span>')
-            chips = [CLAIM_CHIPS[r["claim"]]] if r["claim"] else []
-            chips += [FIX_CHIPS[r["samefix"]]] if r["samefix"] in FIX_CHIPS else []
             out.append([f'<a href="{e(issue_url(r["n"]))}">{r["n"]}</a>', title,
                         {"yes": "yes", "no-longer": "no longer"}.get(r["repro"], ""),
                         day(r["created"][:10]) if r["created"] else "", e(", ".join(name for name, _ in r["labels"])),
-                        e(r["state"] or ""), e(VERDICT_TEXT.get(r["verdict"], "")), e("; ".join(chips)),
+                        e(r["state"] or ""), e(VERDICT_TEXT.get(r["verdict"], "")),
+                        MARK_TEXT[r["dup"]], MARK_TEXT[r["rel"]],
                         f"{s[0]} of {s[1]}" if (s := r["fix_score"]) else e(r["fix_text"].removeprefix("fix: ")),
                         r["prs"] or "", e(r["cause"])])
         return table(["Issue", "Title", "Reproduces", "Opened", "Labels", "State", "Assessment",
-                      "Duplicates and related", "Tests fixed", "PRs", "Root cause"], out, num=(9,))
+                      "Duplicate", "Related", "Tests fixed", "PRs",
+                      "Root cause"], out, num=(10,))
 
     def claim_rows(self, kind):
         """The pairs whose stronger link has this kind: one row per direction Codex linked, in that direction's
@@ -1223,8 +1294,9 @@ class Site:
 
     def shared_causes(self):
         c = self.c
-        body = (f"<p>{SOURCE} Outlined chips on the list (likely duplicate, related root cause) are Codex's "
-                "judgements; filled chips (same fix, same fix (in part)) are measured. Judgements are not chained "
+        body = (f"<p>{SOURCE} On the list, outlined marks ({link_icon('dup', 'judged', '')} "
+                f"likely duplicate, {link_icon('rel', 'judged', '')} same or related "
+                "root cause) are Codex's judgements; filled marks are confirmed by a fix. Judgements are not chained "
                 "into groups, since some issues report several unrelated bugs.</p>\n")
         body += '<h2 id="summary">Summary</h2>\n' + self.summary_table()
         body += ('<h2 id="duplicates">Likely duplicates</h2>\n<p>Codex\'s judgement, not measured: the same bug '
@@ -1339,7 +1411,9 @@ class Site:
 
     def shared_section(self, issue):
         c = self.c
-        body = '<h2 id="duplicates">Duplicates and related issues</h2>\n'
+        marks = c.link_marks(issue)
+        icons = "".join(link_icon(k, marks[k], marks[k + "_tip"]) + " " for k in ("dup", "rel") if marks[k])
+        body = f'<h2 id="duplicates">{icons}Duplicates and related issues</h2>\n'
         listed = [b for b, _ in c.claims.get(issue, [])]
         others = listed + sorted(c.linked(issue) - set(listed))
         if others:

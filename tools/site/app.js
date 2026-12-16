@@ -52,9 +52,9 @@ const SORT_ALIASES = { newest: "opened", shared: "links", duplicates: "links", t
 const TABS = [
   ["Open", "state:open"],
   ["Closed", "state:closed"],
-  ["Likely duplicates", "claim:duplicate"],
-  ["Same or related root cause", "claim:same-cause"],
-  ["Same fix", "samefix:yes,part"],
+  ["Likely duplicates", "claim:duplicate", ["dup", "judged"]],
+  ["Same or related root cause", "claim:same-cause", ["rel", "judged"]],
+  ["Same fix", "samefix:yes,part", ["rel", "confirmed"]],
 ];
 // More preset views, in a menu of their own.
 const VIEWS = [
@@ -232,6 +232,20 @@ const REPRO_MARKS = {
   "no-longer": '<svg class="mark gone" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="No longer reproduces on SymPy master"><title>No longer reproduces on SymPy master</title><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 };
 
+// The marks of links between issues (as in build_site.py): a duplicate (two overlapping squares) and a related
+// issue (two links of a chain); outlined for Codex's judgement, filled (on a solid square) when a fix confirms it.
+const LINK_GLYPHS = {
+  dup: '<path d="M4.5 11H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6.5A1.5 1.5 0 0 1 11 3v1.5"/><rect x="5" y="5" width="9.5" height="9.5" rx="1.5"/>',
+  rel: '<g transform="rotate(-45 8 8)"><rect x="0.6" y="5.6" width="8.6" height="4.8" rx="2.4"/><rect x="6.8" y="5.6" width="8.6" height="4.8" rx="2.4"/></g>',
+};
+function linkIcon(kind, state, tip) {
+  if (!state) return '<span class="mark"></span>';
+  const glyph = state === "judged" ? `<g fill="none" stroke="currentColor" stroke-width="1.5">${LINK_GLYPHS[kind]}</g>`
+    : `<rect width="16" height="16" rx="3.5" fill="currentColor"/><g class="inner" fill="none" stroke-width="2.2" transform="translate(2.4 2.4) scale(.7)">${LINK_GLYPHS[kind]}</g>`;
+  const label = tip ? ` role="img" aria-label="${escapeHTML(tip)}"><title>${escapeHTML(tip)}</title>` : ' aria-hidden="true">';
+  return `<svg class="mark ${kind} ${state === "judged" ? "judged" : "confirmed"}" viewBox="0 0 16 16" width="16" height="16"${label}${glyph}</svg>`;
+}
+
 // The issue to keep open in the detail pane: the selected one while it is in the list shown, else none.
 const keepSelected = (n, shown, key) => (n !== null && shown.some(r => (key ? key(r) : r.n) === n) ? n : null);
 
@@ -265,8 +279,6 @@ function rowHTML(r, words, now, selected) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
   const chips = [];
-  if (r.claim) chips.push(`<span class="lbl claim" title="Codex's judgement, not measured">${esc(CLAIM_CHIPS[r.claim])}</span>`);
-  if (FIX_CHIPS[r.samefix]) chips.push(`<span class="lbl measured" title="Measured by running the tests">${esc(FIX_CHIPS[r.samefix])}</span>`);
   for (const [name, color] of r.labels) chips.push(`<span class="lbl tracker" style="${labelStyle(color)}" title="Label on the SymPy issue">${TAG}${esc(name)}</span>`);
   // Confirmed bugs and already-fixed issues carry a mark instead; other assessments a short chip.
   if (r.verdict && !r.repro && r.verdict !== "confirmed") chips.push(`<span class="lbl verdict">${esc(TYPE_TEXT[TYPE_OF[r.verdict]])}</span>`);
@@ -293,7 +305,8 @@ function rowHTML(r, words, now, selected) {
   ].map(([value, label, tip, cls]) => value === "" ? `<span class="col empty" aria-hidden="true"></span>` :
     `<span class="col${cls}" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(String(value))}<small>${esc(label)}</small></span>`).join("");
   return `<li class="row${r.entry ? "" : " ghost"}${selected !== null && String(r.n) === String(selected) ? " sel" : ""}" data-n="${r.n}" data-key="${r.n}">` +
-    `<span class="marks">${STATE_ICONS[r.state] || STATE_ICONS.unknown}${REPRO_MARKS[r.repro] || '<span class="mark"></span>'}</span>` +
+    `<span class="marks">${STATE_ICONS[r.state] || STATE_ICONS.unknown}${REPRO_MARKS[r.repro] || '<span class="mark"></span>'}` +
+    `${linkIcon("dup", r.dup, r.dup_tip)}${linkIcon("rel", r.rel, r.rel_tip)}</span>` +
     `<div class="rmain"><div class="l1"><a class="row-title" href="${r.entry ? `${r.n}.html` : issueUrl}">` +
     `${titleHTML(r.title || `Issue ${r.n}`, words)}</a><span class="chips">${chips.join("")}</span><span class="cnum">${r.n}</span></div>` +
     `<div class="l2">${meta.join(sep)}</div></div><div class="rcols">${cols}</div></li>`;
@@ -371,7 +384,7 @@ if (typeof module !== "undefined") {
   module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, VIEWS, CLAIM_CHIPS, FIX_CHIPS, TYPE_OF, TYPE_TEXT, paneBarHTML,
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
-    fixRowHTML, textNote, citesHTML };
+    fixRowHTML, textNote, citesHTML, linkIcon };
 } else {
   document.documentElement.classList.add("js");
   document.addEventListener("DOMContentLoaded", () => {
@@ -487,7 +500,7 @@ function start(cfg) {
     shown = filterRows(ROWS, st, spec);
     const words = st.text.filter(t => !t.neg).map(t => t.s);
     const open = [...document.querySelectorAll("details.menu[open]")].map(d => d.dataset.key);
-    $("#tabs").innerHTML = cfg.tabs.map(([label, q]) => `<button type="button" class="tab" data-q="${esc(q)}" aria-pressed="${same(q, query, spec)}">${esc(label)}
+    $("#tabs").innerHTML = cfg.tabs.map(([label, q, icon]) => `<button type="button" class="tab" data-q="${esc(q)}" aria-pressed="${same(q, query, spec)}">${icon ? linkIcon(icon[0], icon[1], "") : ""}${esc(label)}
       <span class="counter">${filterRows(ROWS, q, spec).length}</span></button>`).join("");
     $("#fbtns").innerHTML = viewsHTML() + cfg.menus.map(k => menuHTML(k, st)).join("") + sortHTML(st) + viewHTML();
     for (const k of open) { const d = document.querySelector(`details.menu[data-key="${k}"]`); if (d) d.open = true; }

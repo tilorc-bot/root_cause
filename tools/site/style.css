@@ -6,6 +6,7 @@
   --ok: #1a7f37; --bug: #d1242f; --ok-bg: #dafbe1; --bug-bg: #ffebe9; --warn-bg: #fff8c5; --warn: #9a6700;
   --done: #8250df; --done-bg: #fbefff; --neutral-bg: #818b981f;
   --mark-gone: var(--ink); /* the X of "no longer reproduces" */
+  --mark-link: var(--done); /* the duplicate and related marks */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -102,7 +103,9 @@ details.menu.on > summary { color: var(--ink); }
 .row:hover { background: var(--hover); }
 .row.sel { background: var(--sel); }
 .row.sel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent-em); }
-.marks { display: flex; gap: 2px; padding-top: 3px; }
+.marks { display: flex; gap: 2px; padding-top: 2px; }
+/* Every slot of the strip left of the title is 18 px, so that the link marks read at a glance. */
+.marks > svg, .marks > .mark { width: 18px; height: 18px; flex: none; }
 .sticon.open { color: var(--ok); }
 .sticon.closed, .icon.closed { color: var(--done); }
 .sticon.unknown { color: var(--faint); }
@@ -110,6 +113,10 @@ details.menu.on > summary { color: var(--ink); }
 .mark { width: 16px; height: 16px; flex: none; }
 .mark.repro, .icon.repro { color: var(--ink); }
 .mark.gone, .icon.gone { color: var(--mark-gone); }
+.dup, .rel { color: var(--mark-link); }
+.dup .inner, .rel .inner { stroke: var(--bg); }
+.tab .dup, .tab .rel { vertical-align: -3px; margin-right: 5px; }
+h2 .dup, h2 .rel { vertical-align: -2px; margin-right: 2px; }
 h1 .gone, .dbar .gone { font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; margin-left: 6px; }
 h1 .gone svg, .dbar .gone svg { vertical-align: -3px; }
 #detail h1 .gone { display: none; } /* the pane's bar says it already */
@@ -134,7 +141,7 @@ h1 .gone svg, .dbar .gone svg { vertical-align: -3px; }
   flex: 0 1 auto; margin-right: 0; }
 #list.compact .chips { flex: 0 1 auto; overflow: hidden; min-width: 0; }
 #list.compact .cnum { display: inline; flex: none; }
-#list.compact .marks { padding-top: 2px; }
+#list.compact .marks { padding-top: 1px; }
 #list.compact .rcols { grid-template-columns: repeat(4, 64px); }
 #list.compact .col small { display: inline; font-size: 10px; margin-left: 3px; }
 .views { display: inline-flex; margin-left: 4px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
