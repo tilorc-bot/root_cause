@@ -1,0 +1,208 @@
+Solve polynomial systems in independent exponentials
+
+Reduce commensurate positive integer powers of each exponential to one
+polynomial generator. For each isolated solution, discard zero coordinates
+and take the Cartesian product of the independent logarithm branches.
+This gives the full complex solutions for #17594 and #19814.
+
+Limit the reduction to exact rational coefficients and positive integer
+bases or exp. Leave other inputs to the existing solvers, including the
+handling of conditional unions in substitution.
+
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+index 01ac6836e4..3328fc84ff 100644
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -3217,9 +3217,8 @@ def _branch_as_conditionset(branch, symbols, intersections, complements, conditi
+ def substitution(system, symbols, result=[{}], known_symbols=[],
+                  exclude=[], all_symbols=None):
+     r"""
+-    Solves the `system` using substitution method. It is used in
+-    :func:`~.nonlinsolve`. This will be called from :func:`~.nonlinsolve` when any
+-    equation(s) is non polynomial equation.
++    Solve a system by substitution. :func:`~.nonlinsolve` uses this
++    method for equations left over after polynomial solving.
+ 
+     Parameters
+     ==========
+@@ -3909,6 +3908,70 @@ def _handle_poly(polys, symbols):
+     return poly_sol, poly_eqs
+ 
+ 
++def _solve_exponential_system(system, symbols):
++    """Solve a polynomial system in independent exponentials, if possible.
++
++    Each symbol must occur only through positive integral powers of
++    exp(rate*symbol). Return None if the reduction is not applicable or
++    the polynomial system cannot be solved completely.
++    """
++    # Expand logarithms of positive integer bases only. This gives
++    # comparable rates without applying logarithm identities to unknowns.
++    powers = {s: {} for s in symbols}
++    for term in Tuple(*system).atoms(Pow, exp):
++        base, exponent = term.as_base_exp()
++        multiple, symbol = exponent.as_coeff_Mul()
++        if symbol not in powers or not (multiple.is_Integer and multiple > 0):
++            continue
++        if base is S.Exp1 or (base.is_Integer and base > 1):
++            powers[symbol][term] = multiple*expand_log(log(base))
++
++    # For example, 4**x and 8**x become u**2 and u**3 with u = 2**x.
++    generators = [Dummy() for _ in symbols]
++    replacements = {}
++    rates = []
++    for symbol, gen in zip(symbols, generators):
++        if not powers[symbol]:
++            return None
++        rate = gcd(list(powers[symbol].values()))
++        rates.append(rate)
++        for term, exponent in powers[symbol].items():
++            degree = exponent/rate
++            if not degree.is_Integer:
++                return None
++            replacements[term] = gen**degree
++
++    polys = []
++    for eq in system:
++        p = eq.xreplace(replacements).as_poly(*generators)
++        # In particular, reject residual dependence on the original
++        # symbols and parameter values that could change the dimension.
++        if p is None or not (p.domain.is_ZZ or p.domain.is_QQ):
++            return None
++        polys.append(p)
++
++    try:
++        roots = solve_poly_system(polys, *generators, strict=True)
++    except (NotImplementedError, UnsolvableFactorError):
++        return None
++
++    # Exponentials never vanish. Each nonzero root has its own independent
++    # logarithm branches, so each polynomial solution gives a product set.
++    branches = []
++    for root in roots or []:
++        if any(value.is_zero for value in root):
++            continue
++        if any(value.is_zero is None for value in root):
++            return None
++        factors = []
++        for value, rate in zip(root, rates):
++            n = Dummy('n', integer=True)
++            offset = expand_log(log(value))/rate
++            factors.append(imageset(n, offset + 2*n*pi*I/rate, S.Integers))
++        branches.append(ProductSet(*factors))
++    return Union(*branches)
++
++
+ def nonlinsolve(system, *symbols):
+     r"""
+     Solve system of $N$ nonlinear equations with $M$ variables, which means both
+@@ -3933,7 +3996,8 @@ def nonlinsolve(system, *symbols):
+     the `system` has a solution. Results are typically returned as a
+     :class:`~.FiniteSet` of ordered tuples. Unresolved denominator restrictions
+     may require a :class:`~.ConditionSet`, and multiple set-valued branches
+-    may form a :class:`~.Union`.
++    may form a :class:`~.Union`. Independent periodic solutions of
++    exponential systems can be represented by :class:`~.ProductSet`.
+ 
+     A :class:`~.FiniteSet` is unordered, but the values in each solution tuple
+     follow the order of the parameter `symbols`.
+@@ -3985,9 +4049,20 @@ def nonlinsolve(system, *symbols):
+     >>> nonlinsolve([(x+y)**2 - 4, x + y - 2], [x, y])
+     {(2 - y, y)}
+ 
+-    2. If some of the equations are non-polynomial then `nonlinsolve`
+-    will call the ``substitution`` function and return real and complex solutions,
+-    if present.
++    2. Some exponential systems can be solved as polynomial systems. For
++    example, substituting $u = 2^x$ and $v = 2^y$ below gives the pairs
++    $(1, 2)$ and $(2, 1)$ for $(u, v)$. Each coordinate of $(x, y)$ can
++    then be shifted independently by integer multiples of $2\pi i/\log(2)$.
++
++    >>> from sympy import I, log, pi
++    >>> x, y = symbols('x y')
++    >>> sol = nonlinsolve([2**x + 2**y - 3, 4**x + 4**y - 5], x, y)
++    >>> sol.contains((0, 1))
++    True
++    >>> sol.contains((2*pi*I/log(2), 1))
++    True
++
++    Other non-polynomial systems are passed to ``substitution``.
+ 
+     >>> from sympy import exp, sin
+     >>> nonlinsolve([exp(x) - sin(y), y**2 - 4], [x, y])
+@@ -4039,16 +4114,11 @@ def nonlinsolve(system, *symbols):
+     terms of minimum variables. Here the important thing is how we
+     are substituting the known values and in which equations.
+ 
+-    2. Real and complex solutions: nonlinsolve returns both real
+-    and complex solution. If all the equations in the system are polynomial
+-    then using :func:`~.solve_poly_system` both real and complex solution is returned.
+-    If all the equations in the system are not polynomial equation then goes to
+-    ``substitution`` method with this polynomial and non polynomial equation(s),
+-    to solve for unsolved variables. Here to solve for particular variable
+-    solveset_real and solveset_complex is used. For both real and complex
+-    solution ``_solve_using_known_values`` is used inside ``substitution``
+-    (``substitution`` will be called when any non-polynomial equation is present).
+-    If a solution is valid its general solution is added to the final result.
++    2. Real and complex solutions are obtained with
++    :func:`~.solve_poly_system` for polynomial systems and for exponential
++    systems that reduce to polynomials with finitely many solutions.
++    For remaining equations, ``substitution`` calls both ``solveset_real``
++    and ``solveset_complex``.
+ 
+     3. :class:`~.Complement` and :class:`~.Intersection` will be added:
+     nonlinsolve maintains dict for complements and intersections. If solveset
+@@ -4088,6 +4158,12 @@ def nonlinsolve(system, *symbols):
+     polys, polys_expr, nonpolys, denominators, unrad_changed = \
+         _separate_poly_nonpoly(system, symbols)
+ 
++    if (not polys and not denominators and not unrad_changed
++            and len(nonpolys) >= len(symbols)):
++        solutions = _solve_exponential_system(nonpolys, symbols)
++        if solutions is not None:
++            return solutions
++
+     poly_eqs = []
+     poly_sol = [{}]
+ 
+diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
+index 248eb3daee..01dd71534b 100644
+--- a/sympy/solvers/tests/test_solveset.py
++++ b/sympy/solvers/tests/test_solveset.py
+@@ -3752,9 +3752,34 @@ def test_issue_23318():
+     assert_close_ss(solveset(eq, z), {0, 177985.038765679})
+ 
+ 
++def test_issue_17594():
++    sol = nonlinsolve([2**x + 2**y - 3, 4**x + 4**y - 5], x, y)
++    period = 2*pi*I/log(2)
++    assert isinstance(sol, Union)
++    assert all(isinstance(branch, ProductSet) for branch in sol.args)
++    assert sol.contains((0, 1)) is S.true
++    assert sol.contains((1, 0)) is S.true
++    assert sol.contains((period, 1 - 2*period)) is S.true
++    assert sol.contains((log(Rational(5, 2))/log(2), -1)) is S.false
++
++    # Different rates and reversed symbol order.
++    sol = nonlinsolve([3**x + exp(y) - 4, 9**x + exp(2*y) - 10], y, x)
++    assert sol.contains((2*pi*I, 1 + 2*pi*I/log(3))) is S.true
++    assert sol.contains((1, 0)) is S.false
++
++    # Negative roots are possible for complex exponents.
++    sol = nonlinsolve([2**x + 1, 3**y - 1], x, y)
++    assert sol.contains((period/2, 0)) is S.true
++    assert sol.contains((0, 0)) is S.false
++
++    # The polynomial system has a zero coordinate in every solution.
++    assert nonlinsolve([2**x + 2**y - 1, 4**x + 4**y - 1], x, y) is S.EmptySet
++
++
+ def test_issue_19814():
+-    assert nonlinsolve([ 2**m - 2**(2*n), 4*2**m - 2**(4*n)], m, n
+-                      ) == FiniteSet((log(2**(2*n))/log(2), S.Complexes))
++    sol = nonlinsolve([2**m - 2**(2*n), 4*2**m - 2**(4*n)], m, n)
++    assert sol.contains((2, 1)) is S.true
++    assert sol.contains((0, 0)) is S.false
+ 
+ 
+ def test_issue_22058():

@@ -1,0 +1,200 @@
+Preserve conditional union members in nonlinsolve substitution
+
+A ConditionSet nested in a Union cannot be replaced by its entire base
+set. Return the constrained system when the branch representation cannot
+express the union. Retain initial assignments, excluded denominators and
+any original radical equations when doing so.
+
+This gives exact implicit results for #17594 and #19814. It does not
+compute explicit logarithm branches or change how standalone solveset
+inverts powers.
+
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+index 01ac6836e4..f2ed7ded92 100644
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -3148,15 +3148,6 @@ def linsolve(system, *symbols):
+ ##############################################################################
+ 
+ 
+-def _return_conditionset(eqs, symbols, exclude=()):
+-    # return conditionset
+-    eqs = (Eq(lhs, 0) for lhs in eqs)
+-    condition_set = ConditionSet(
+-        Tuple(*symbols), And(*eqs, *(Ne(d, 0) for d in exclude)),
+-        S.Complexes**len(symbols))
+-    return condition_set
+-
+-
+ def _process_exclusions_for_branch(branch, exclude, symbols):
+     """Return branch-local complements and conditions, or None if invalid."""
+     complements = {}
+@@ -3241,20 +3232,10 @@ def substitution(system, symbols, result=[{}], known_symbols=[],
+     Returns
+     =======
+ 
+-    A FiniteSet of ordered tuple of values of `all_symbols` for which the
+-    `system` has solution. Order of values in the tuple is same as symbols
+-    present in the parameter `all_symbols`. If parameter `all_symbols` is None
+-    then same as symbols present in the parameter `symbols`.
+-
+-    Please note that general FiniteSet is unordered, the solution returned
+-    here is not simply a FiniteSet of solutions, rather it is a FiniteSet of
+-    ordered tuple, i.e. the first & only argument to FiniteSet is a tuple of
+-    solutions, which is ordered, & hence the returned solution is ordered.
+-
+-    Also note that solution could also have been returned as an ordered tuple,
+-    FiniteSet is just a wrapper `{}` around the tuple. It has no other
+-    significance except for the fact it is just used to maintain a consistent
+-    output format throughout the solveset.
++    A set of solutions, usually a :class:`~.FiniteSet` of tuples. The
++    coordinates of each tuple follow the order of ``all_symbols``, which
++    defaults to ``symbols``. Unresolved conditions may give a
++    :class:`~.ConditionSet` or a union of conditional solution sets.
+ 
+     Raises
+     ======
+@@ -3321,16 +3302,10 @@ def substitution(system, symbols, result=[{}], known_symbols=[],
+     if all_symbols is None:
+         all_symbols = symbols
+ 
+-    old_result = result
+     # storing complements and intersection for particular symbol
+     complements = {}
+     intersections = {}
+ 
+-    # when total_solveset_call equals total_conditionset
+-    # it means that solveset failed to solve all eqs.
+-    total_conditionset = -1
+-    total_solveset_call = -1
+-
+     def _unsolved_syms(eq, sort=False):
+         """Returns the unsolved symbol present
+         in the equation `eq`.
+@@ -3388,10 +3363,6 @@ def _extract_main_soln(sym, sol, soln_imageset):
+         # if there is union, then need to check
+         # Complement, Intersection, Imageset.
+         # Order should not be changed.
+-        if isinstance(sol, ConditionSet):
+-            # extracts any solution in ConditionSet
+-            sol = sol.base_set
+-
+         if isinstance(sol, Complement):
+             # extract solution and complement
+             complements[sym] = sol.args[1]
+@@ -3520,6 +3491,7 @@ def _solve_using_known_values(result, solver):
+         """Solves the system using already known solution
+         (result contains the dict <symbol: value>).
+         solver is :func:`~.solveset_complex` or :func:`~.solveset_real`.
++        Return None if a conditional branch cannot be represented.
+         """
+         # stores imageset <expr: imageset(Lambda(n, expr), base)>.
+         soln_imageset = {}
+@@ -3622,8 +3594,11 @@ def _solve_using_known_values(result, solver):
+                             sym, soln, soln_imageset)
+ 
+                     for sol in soln:
+-                        # sol is not a `Union` since we checked it
+-                        # before this loop
++                        if isinstance(sol, ConditionSet):
++                            # Replacing a conditional member of a Union by
++                            # its base set would lose the restriction. Other
++                            # members need not satisfy the same condition.
++                            return None
+                         sol, soln_imageset = _extract_main_soln(
+                             sym, sol, soln_imageset)
+                         sol = set(sol).pop()  # XXX what if there are more solutions?
+@@ -3665,19 +3640,28 @@ def _solve_using_known_values(result, solver):
+                 result = newresult
+         return result, total_solvest_call, total_conditionst
+ 
+-    new_result_real, solve_call1, cnd_call1 = _solve_using_known_values(
+-        old_result, solveset_real)
+-    new_result_complex, solve_call2, cnd_call2 = _solve_using_known_values(
+-        old_result, solveset_complex)
+-
+-    # If total_solveset_call is equal to total_conditionset
+-    # then solveset failed to solve all of the equations.
+-    # In this case we return a ConditionSet here.
+-    total_conditionset += (cnd_call1 + cnd_call2)
+-    total_solveset_call += (solve_call1 + solve_call2)
+-
+-    if total_conditionset == total_solveset_call and total_solveset_call != -1:
+-        return _return_conditionset(eqs_in_better_order, all_symbols, exclude)
++    def _unresolved_system(initial):
++        # Keep any initial assignments (e.g. from the polynomial subsystem)
++        # as well as the equations and excluded denominators.
++        conditions = [Eq(eq, 0) for eq in system] + [Ne(d, 0) for d in exclude]
++        return Union(*(_branch_as_conditionset(branch, all_symbols, {}, {}, conditions)
++                       for branch in initial))
++
++    solutions = []
++    calls = unresolved = 0
++    for solver in (solveset_real, solveset_complex):
++        # The solver can mutate its input while processing ImageSets.
++        outcome = _solve_using_known_values([r.copy() for r in result], solver)
++        if outcome is None:
++            return _unresolved_system(result)
++        branches, count, conditional = outcome
++        solutions.append(branches)
++        calls += count
++        unresolved += conditional
++
++    if calls and calls == unresolved:
++        return _unresolved_system(result)
++    new_result_real, new_result_complex = solutions
+ 
+     # don't keep duplicate solutions
+     filtered_complex = []
+@@ -4128,6 +4112,11 @@ def nonlinsolve(system, *symbols):
+         subs_res = substitution(remaining, symbols, result=poly_sol, exclude=denominators)
+ 
+         if not isinstance(subs_res, FiniteSet):
++            if unrad_changed and subs_res.has(ConditionSet):
++                # Radical elimination can introduce extraneous roots even
++                # when the remaining solutions are given implicitly.
++                return ConditionSet(Tuple(*symbols),
++                    And(*(Eq(eq, 0) for eq in unrad_changed)), subs_res)
+             return subs_res
+ 
+         # check solutions produced by substitution. Currently, checking is done for
+diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
+index 248eb3daee..63660f22ae 100644
+--- a/sympy/solvers/tests/test_solveset.py
++++ b/sympy/solvers/tests/test_solveset.py
+@@ -3753,8 +3753,33 @@ def test_issue_23318():
+ 
+ 
+ def test_issue_19814():
+-    assert nonlinsolve([ 2**m - 2**(2*n), 4*2**m - 2**(4*n)], m, n
+-                      ) == FiniteSet((log(2**(2*n))/log(2), S.Complexes))
++    sol = nonlinsolve([2**m - 2**(2*n), 4*2**m - 2**(4*n)], m, n)
++    assert sol.contains((2, 1)) is S.true
++    assert sol.contains((0, 0)) is S.false
++
++
++def test_substitution_conditional_union():
++    # Issue 17594. Retain both equations, including the complex branches.
++    system = [2**x + 2**y - 3, 4**x + 4**y - 5]
++    sol = substitution(system, [x, y])
++    assert sol.contains((log(Rational(5, 2))/log(2), -1)) is S.false
++    assert simplify(sol.contains((2*pi*I/log(2), 1))) is S.true
++
++    # The real roots 1 and 3 are already in the union returned by
++    # solveset_complex. Its conditions still restrict the second coordinate.
++    system = [x + y - 4, 2**x + 2**y - 10]
++    sol = nonlinsolve(system, x, y)
++    assert sol.contains((1, 3)) is S.true
++    assert sol.contains((3, 1)) is S.true
++    assert sol.contains((2, 2)) is S.false
++
++    sol = substitution(system, [x, y], [{z: S.One}], [z], [y - 1], [x, y, z])
++    assert sol.contains((1, 3, 1)) is S.true
++    assert sol.contains((1, 3, 0)) is S.false
++    assert sol.contains((3, 1, 1)) is S.false
++
++    sol = nonlinsolve(system + [sqrt(z) + 1], x, y, z)
++    assert sol.contains((1, 3, 1)) is S.false
+ 
+ 
+ def test_issue_22058():
