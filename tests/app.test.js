@@ -226,10 +226,13 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
   // Every count has its slot, empty or not, so that positions do not shift; the number sits outside the title.
   assert.equal((html.match(/class="col/g) || []).length, 4);
   assert.match(html, /<span class="col empty" aria-hidden="true"><\/span>/);
-  assert.match(html, /<\/a><span class="chips">.*<\/span><span class="cnum">10<\/span>/);
+  // The issue's number first on the title line: one click to GitHub, not on the second line any more.
+  assert.match(html, /<div class="l1"><a class="inum" href="https:\/\/github.com\/sympy\/sympy\/issues\/10" aria-label="open issue 10 on GitHub" title="Open issue 10 on GitHub">#10<svg class="ext"[^>]*aria-hidden="true">[^]*?<\/svg><\/a><a class="row-title" href="10.html">/);
+  assert.doesNotMatch(html.split('<div class="l2">')[1], /issues\/10"/);
   assert.match(html, /2<small>PRs<\/small>/);
   assert.match(html, /5<small>comments<\/small>/);
-  assert.match(html, /<span class="cnum">10<\/span>/);  // the number shown inline in the compact view
+  assert.ok(app.numHTML(77, ["77"]).startsWith('<a class="inum" href="https://github.com/sympy/sympy/issues/77" aria-label="open issue 77 on GitHub"'));
+  assert.ok(app.numHTML(77, ["77"]).includes("#<mark>77</mark>"));
   // "Compared, none found" is no chip at all.
   assert.doesNotMatch(app.rowHTML(ROWS[7], [], now, null), /lbl measured/);
   const fixed = app.rowHTML(ROWS[2], [], now, null);
@@ -243,7 +246,7 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
   assert.doesNotMatch(app.rowHTML(ROWS[0], [], now, null), /gone/);
   // A row without tests: the start of the reason and what it cites, on the second line; escaped, links from numbers.
   const why = app.rowHTML(ROWS[3], ["list"], now, null);
-  assert.match(why, /<div class="l2"><a href="https:\/\/github.com\/sympy\/sympy\/issues\/40">40<\/a><span class="sep">·<\/span><span class="gist">passes a <mark>list<\/mark> &lt;b&gt;where…<\/span><span class="sep">·<\/span><span class="cites">cites issue <a href="https:\/\/github.com\/sympy\/sympy\/issues\/456">456<\/a> and pull request <a href="https:\/\/github.com\/sympy\/sympy\/pull\/21634">21634<\/a> and <a href="https:\/\/github.com\/sympy\/sympy\/issues\/123">#123<\/a><\/span><\/div>/);
+  assert.match(why, /<div class="l2"><span class="gist">passes a <mark>list<\/mark> &lt;b&gt;where…<\/span><span class="sep">·<\/span><span class="cites">cites issue <a href="https:\/\/github.com\/sympy\/sympy\/issues\/456">456<\/a> and pull request <a href="https:\/\/github.com\/sympy\/sympy\/pull\/21634">21634<\/a> and <a href="https:\/\/github.com\/sympy\/sympy\/issues\/123">#123<\/a><\/span><\/div>/);
   assert.equal(app.citesHTML([[5, "pull"]]), 'pull request <a href="https://github.com/sympy/sympy/pull/5">5</a>');
   assert.equal(app.citesHTML([["1\"><b>", "issue"]]), 'issue <a href="https://github.com/sympy/sympy/issues/NaN">NaN</a>');
   // A number not known to be an issue or a pull request: a neutral #N.
@@ -405,6 +408,9 @@ test("a fix row", () => {
   const html = app.fixRowHTML(FIXROWS[0], ["mul"], null, "31794/product-subs.diff");
   assert.match(html, /class="row fixrow sel" data-key="31794\/product-subs.diff"/);
   assert.match(html, /<a class="row-title" href="fix-31794-product-subs.html"><code>product-subs.diff<\/code> Match products before substituting<\/a>/);
+  // The fix's issue number first on the title line, linked to GitHub; not on the second line.
+  assert.match(html, /<div class="l1"><a class="inum" href="https:\/\/github.com\/sympy\/sympy\/issues\/31794" aria-label="open issue 31794 on GitHub"/);
+  assert.doesNotMatch(html.split('<div class="l2">')[1], /issues\/31794"/);
   // In a chip, the issue number links to the SymPy issue only (no analysis link: unreadable on the filled chip).
   const ref = '<a href="https://github.com/sympy/sympy/issues/31761">31761</a>';
   assert.doesNotMatch(html, /class="analysis"/);
@@ -456,17 +462,16 @@ test("the list opens on the likely duplicates", () => {
   assert.deepEqual(app.filterRows(ext, "duplicate:whole").map(key), [6]);
   assert.deepEqual(app.filterRows(ext, "duplicate:part").map(key), [7]);
   assert.deepEqual(app.filterRows(ext, "duplicate:unknown").map(key), [7]);
-  assert.deepEqual(app.filterRows(ext, "duplicate:no").map(key), [8, 7]);
+  ext.push(row(9, { rel: "judged", dup_extents: ["contradicted"] }));
+  assert.deepEqual(app.filterRows(ext, "duplicate:contradicted").map(key), [9]);
+  assert.deepEqual(app.filterRows(ext, "duplicate:no").map(key), [9, 8, 7]);
 });
 
 test("a row's second line in the duplicates view states its link", () => {
   const now = new Date("2026-12-15T12:00:00Z");
-  // The statement comes built by build_site.py (direction, part as prose, links); the list joins them.
-  const r = row(31760, { dup: "judged", dup_whole: [[30319, "out", "likely duplicate of <a>issue 30319</a>, example 4"],
-    [31700, "in", "the analysis of <a>issue 31700</a> lists this issue as a likely duplicate"]] });
-  const line = app.dupLineHTML(r.dup_whole);
-  assert.equal(line, "likely duplicate of <a>issue 30319</a>, example 4; the analysis of <a>issue 31700</a> lists this issue as a likely duplicate");
-  assert.ok(app.rowHTML(r, [], now, null, { dupView: true }).includes(`<span class="dupline">${line}</span>`));
+  // The line comes built by build_site.py (several analyses combined); the list shows it in the duplicates view.
+  const r = row(31760, { dup: "judged", dup_line: "the analyses of issues <a>1</a>, <a>2</a> list this issue as a likely duplicate" });
+  assert.ok(app.rowHTML(r, [], now, null, { dupView: true }).includes(`<span class="dupline">${r.dup_line}</span>`));
   assert.ok(!app.rowHTML(r, [], now, null).includes("dupline"));
 });
 

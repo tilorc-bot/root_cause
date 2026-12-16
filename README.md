@@ -283,6 +283,9 @@ on its About page.
   listed issue may report several unrelated bugs.
 - **About**: what the site is and how the analyses are made.
 
+The rules a change to the site must keep (words, marks, links, safety,
+tests) are in [tools/site/CONVENTIONS.md](tools/site/CONVENTIONS.md).
+
 Tests named after their example (`example 4: pole inside erf`) are grouped
 per example, and a fix that makes all failing tests of one example of another
 issue pass counts as a same fix for that example.

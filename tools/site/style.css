@@ -132,7 +132,8 @@ h2 .dup, h2 .rel { vertical-align: -2px; margin-right: 2px; }
 .analysis { font-size: 0.85em; color: var(--muted); }
 .leftout { margin-left: 12px; color: var(--muted); font-size: 13px; }
 .lbl a { color: inherit; }
-.cnum { display: none; color: var(--muted); font-size: 12px; margin-left: 2px; }
+.inum { color: var(--accent); font-size: 13px; font-weight: 400; margin-right: 6px; white-space: nowrap; }
+.inum .ext { margin-left: 2px; vertical-align: -1px; }
 .rcols { display: grid; grid-template-columns: repeat(4, 46px); gap: 0 4px; padding-top: 2px; }
 .chips { display: inline; }
 .col { text-align: right; color: var(--muted); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -144,7 +145,7 @@ h2 .dup, h2 .rel { vertical-align: -2px; margin-right: 2px; }
 #list.compact .row-title { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; min-width: 0;
   flex: 0 1 auto; margin-right: 0; }
 #list.compact .chips { flex: 0 1 auto; overflow: hidden; min-width: 0; }
-#list.compact .cnum { display: inline; flex: none; }
+#list.compact .inum { flex: none; }
 #list.compact .marks { padding-top: 1px; }
 #list.compact .rcols { grid-template-columns: repeat(4, 64px); }
 #list.compact .col small { display: inline; font-size: 10px; margin-left: 3px; }

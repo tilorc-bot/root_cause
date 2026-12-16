@@ -439,7 +439,10 @@ def test_summary_page(site):
     page = text(html)
     assert "some of the listed issues are analysed by Codex, OpenAI's coding agent" in page
     assert "a script ran the tests" in page
-    summary, closable, duplicates, same_cause, same_fix, several = (text(part) for part in html.split("<h2")[1:])
+    summary, closable, duplicates, contradicted, same_cause, same_fix, several = (
+        text(part) for part in html.split("<h2")[1:])
+    assert contradicted.startswith('id="contradicted">Duplicate claims contradicted by the tests') and "None." in \
+        contradicted
     assert summary.startswith('id="summary">Summary') and SUMMARY in summary
     assert closable.startswith('id="closable">Issues that could be closed as duplicates')
     assert "None: no duplicate link covers a whole issue yet." in closable
@@ -1313,3 +1316,71 @@ def test_fetch_issues_records_when(tmp_path, monkeypatch):
     monkeypatch.setattr(fetch_issues, "fetch", lambda numbers, token: {})
     fetch_issues.main([str(tmp_path / "empty.json"), "--root", str(root)])
     assert json.loads((tmp_path / "empty.json").read_text()) == {}
+
+
+def test_the_second_line_combines_the_analyses_that_name_a_row(tmp_path):
+    whole = {"kind": "duplicate", "part": "the whole issue"}
+    causes = {n: {"cause_in": "sympy", "same_cause_as": [dict(whole, issue=99999)]} for n in (102, 109, 120, 130)}
+    root = small_catalogue(tmp_path, (102, 109, 120, 130), causes=causes, entry_format=2)
+    tracker = {"109": {"title": "t", "state": "closed"}}
+    c = Catalogue(root, tracker)
+    num = '<a href="https://github.com/sympy/sympy/issues/{0}">{0}</a>'
+    # Four analyses: all numbers, no links to the analyses (the pane has them).
+    assert c.duplicate_rows(99999)["dup_line"] == (
+        "the analyses of issues " + num.format(102) + ", " + num.format(109) + " (closed), " + num.format(120)
+        + " and " + num.format(130) + " list this issue as a likely duplicate")
+    # More than four: four numbers, then how many more.
+    line = c.duplicate_line([(n, "in", {"own_part": None}) for n in (1, 2, 3, 4, 5, 6)])
+    assert line == ("the analyses of issues " + ", ".join(num.format(n) for n in (1, 2, 3, 4)) + " and 2 more list "
+                    "this issue as a likely duplicate")
+    # One: the singular form; outgoing: "likely duplicate of issue N, part", or of several issues.
+    p = {"part": "item 3", "quote": None, "url": None, "own_part": "the whole issue"}
+    assert c.duplicate_line([(102, "in", p)]) == (
+        "the analysis of issue " + num.format(102) + " lists this issue as a likely duplicate")
+    assert c.duplicate_line([(102, "out", p)]) == "likely duplicate of issue " + num.format(102) + ", item 3"
+    assert c.duplicate_line([(102, "out", p), (109, "out", p), (120, "out", p)]) == (
+        "likely duplicate of issues " + num.format(102) + ", " + num.format(109) + " (closed) and " + num.format(120))
+    assert "analysis</a>" not in c.duplicate_rows(99999)["dup_line"]
+    # The page without JavaScript: the issue number is the first column of both tables.
+    out = tmp_path / "site"
+    Site(c, out).build()
+    for name in ("index.html", "fixes.html"):
+        static = read(out, name).split('<main class="page wrap nojs">')[1]
+        heads = re.findall(r"<thead><tr><th[^>]*>([^<]*)</th>", static)
+        assert heads and set(heads) == {"Issue"}, name
+
+
+def test_duplicate_links_that_the_tests_contradict(tmp_path):
+    dup = {"kind": "duplicate"}
+    causes = {102: {"cause_in": "sympy", "same_cause_as": [dict(dup, issue=109, part="x", own_part="the whole issue")]},
+              120: {"cause_in": "sympy", "same_cause_as": [dict(dup, issue=102, part="the whole issue")]},
+              130: {"cause_in": "sympy", "same_cause_as": [dict(dup, issue=102, part="y", own_part="the whole issue")]}}
+    # 102 and 120 fail on master; every test of 109 passes; 130 has no results.
+    log = [line("102/add 2 3"), line("109/mul 0 3", "ok"), line("120/add 1 1")]
+    root = small_catalogue(tmp_path, (102, 109, 120, 130), log, causes, entry_format=2)
+    c = Catalogue(root, {"120": {"title": "t", "state": "closed"}, "109": {"title": "u", "state": "closed"}})
+    assert c.contradicted(102, 109) and c.contradicted(109, 102)
+    assert not c.contradicted(102, 120)  # closed, but its test still fails: no contradiction
+    assert not c.contradicted(102, 130)  # no tests: nothing is known
+    out = tmp_path / "site"
+    Site(c, out).build()
+    rows = data(out)
+    # A contradicted link never gives the duplicate mark; it counts as related.
+    assert (rows[109]["dup"], rows[109]["rel"], rows[109]["dup_extents"]) == (None, "judged", ["contradicted"])
+    assert (rows[102]["dup"], rows[102]["rel"]) == ("judged", "judged")  # 120's link (closed, still failing) holds
+    assert "contradicted" in rows[102]["dup_extents"] and [w[0] for w in rows[102]["dup_whole"]] == [120]
+    assert (rows[130]["dup"], rows[130]["dup_extents"]) == ("judged", ["whole"])
+    ref = '<a href="https://github.com/sympy/sympy/issues/{0}">issue {0}</a>'
+    assert ("Codex judged this a duplicate of " + ref.format(109) + " (closed)" + ANALYSIS.format(109) + ", x, but "
+            "every test written for issue 109 passes on SymPy master, so the two are not the same bug as it stands; "
+            "they may share a cause.") in read(out, "102.html")
+    assert ("The analysis of " + ref.format(102) + ANALYSIS.format(102) + " lists this issue as a likely duplicate, "
+            "but every test written for this issue passes on SymPy master while issue 102 still fails; they may "
+            "share a cause.") in read(out, "109.html")
+    assert ("The analysis of " + ref.format(120) + " (closed)" + ANALYSIS.format(120) + " lists this issue as a "
+            "likely duplicate (Codex's judgement).") in read(out, "102.html")
+    summary = text(read(out, "shared-causes.html"))
+    section = summary.split("Duplicate claims contradicted by the tests")[1].split("Same or related root cause")[0]
+    assert "Issue 102 Issue 109: u (closed) x issue 109 issue 102" in section and "Issue 120" not in section
+    assert "Issue 102 the whole issue Issue 109: u (closed) x neither (contradicted by the tests)" in summary
+    assert "duplicate:whole|part|unknown|contradicted" in unescape(text(read(out, "index.html")))

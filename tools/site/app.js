@@ -37,9 +37,10 @@ const QUALIFIERS = {
   links: { label: "Linked with", values: null, test: (r, v) => (r.linked || []).some(n => String(n) === v) },
   // The marks left of the title: shown at all (yes), filled (confirmed), or absent (no).
   // The duplicate mark means the issue could be closed as a duplicate (a link covers all of it); "part" and
-  // "unknown" are duplicate links that cover a part of it or do not say how much (they count as related).
-  duplicate: { label: "Duplicate mark", values: ["yes", "confirmed", "whole", "part", "unknown", "no"],
-    test: (r, v) => (v === "whole" ? !!r.dup : v === "part" || v === "unknown" ? (r.dup_extents || []).includes(v) : markIs(r.dup, v)) },
+  // "unknown" are duplicate links that cover a part of it or do not say how much, "contradicted" one that the tests
+  // contradict (they all count as related).
+  duplicate: { label: "Duplicate mark", values: ["yes", "confirmed", "whole", "part", "unknown", "contradicted", "no"],
+    test: (r, v) => (v === "whole" ? !!r.dup : ["part", "unknown", "contradicted"].includes(v) ? (r.dup_extents || []).includes(v) : markIs(r.dup, v)) },
   // Rows whose whole-issue duplicate links are all matches against reports that list many separate defects
   // (long_reports.txt in the repository).
   longreport: { label: "Long reports", values: ["yes", "no"], test: (r, v) => !!r.dup_long === (v === "yes") },
@@ -60,8 +61,9 @@ const SORTS = {
 };
 const SORT_ALIASES = { newest: "opened", shared: "links", duplicates: "links", triaged: "analysed" };
 const markIs = (state, v) => (v === "yes" ? !!state : v === "no" ? !state : state === v);
-// The list opens on the likely duplicates (issues that could be closed as one), without those of items in long
-// reports, confirmed first; "All issues" is an explicit query, so that links to it keep working.
+// The list opens on the likely duplicates (issues that could be closed as one), without matches against reports
+// that list many separate defects, confirmed first; "All issues" is an explicit query, so that links to it keep
+// working.
 const DUPLICATES = "duplicate:yes longreport:no sort:confirmed";
 const ALL_ISSUES = "show:issues";
 const NO_DUPLICATES = "No duplicate link covers a whole issue yet, so all issues are shown.";
@@ -344,13 +346,13 @@ function citesHTML(cites) {
     (word ? `${word} ` : "") + list.map(c => link(c, `${word ? "" : "#"}${Number(c[0])}`)).join(", ")).join(" and ");
 }
 
-// The HTML of one row of the list; `now` is a Date, `words` the search words to mark.
-// The whole-issue duplicate links of a row, for its second line in the duplicates view: [n, direction, HTML], the
-// HTML built (and escaped) by build_site.py, as on the pages.
-function dupLineHTML(links) {
-  return links.map(link => link[2]).join("; ");
+// The issue's number at the start of the title line: one click to the issue on GitHub.
+const EXT = '<svg class="ext" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function numHTML(n, words) {
+  return `<a class="inum" href="https://github.com/sympy/sympy/issues/${Number(n)}" aria-label="open issue ${Number(n)} on GitHub" title="Open issue ${Number(n)} on GitHub">#${highlight(String(n), words)}${EXT}</a>`;
 }
 
+// The HTML of one row of the list; `now` is a Date, `words` the search words to mark.
 function rowHTML(r, words, now, selected, opts = {}) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
@@ -359,9 +361,9 @@ function rowHTML(r, words, now, selected, opts = {}) {
   // Confirmed bugs and already-fixed issues carry a mark instead; other assessments a short chip.
   if (r.verdict && !r.repro && r.verdict !== "confirmed") chips.push(`<span class="lbl verdict">${esc(TYPE_TEXT[TYPE_OF[r.verdict]])}</span>`);
   const opened = r.created ? `<span title="${esc(r.created.slice(0, 10))}">opened ${esc(relativeDate(r.created, now))}</span>` : "";
-  const meta = [`<a href="${issueUrl}">${highlight(String(r.n), words)}</a>`];
+  const meta = [];
   if (opened) meta.push(opened);
-  if (opts.dupView && r.dup_whole && r.dup_whole.length) meta.push(`<span class="dupline">${dupLineHTML(r.dup_whole)}</span>`);
+  if (opts.dupView && r.dup_line) meta.push(`<span class="dupline">${r.dup_line}</span>`);
   // A row without tests says why the issue is worth reading, and what the reason cites.
   if (r.gist) meta.push(`<span class="gist">${highlight(r.gist, words)}</span>`);
   if (r.gist && r.cites && r.cites.length) meta.push(`<span class="cites">cites ${citesHTML(r.cites)}</span>`);
@@ -384,8 +386,8 @@ function rowHTML(r, words, now, selected, opts = {}) {
   return `<li class="row${r.entry ? "" : " ghost"}${selected !== null && String(r.n) === String(selected) ? " sel" : ""}" data-n="${r.n}" data-key="${r.n}">` +
     `<span class="marks">${STATE_ICONS[r.state] || STATE_ICONS.unknown}${REPRO_MARKS[r.repro] || '<span class="mark"></span>'}` +
     `${linkIcon("dup", r.dup, r.dup_tip)}${linkIcon("rel", r.rel, r.rel_tip)}</span>` +
-    `<div class="rmain"><div class="l1"><a class="row-title" href="${r.entry ? `${r.n}.html` : issueUrl}">` +
-    `${titleHTML(r.title || `Issue ${r.n}`, words)}</a><span class="chips">${chips.join("")}</span><span class="cnum">${r.n}</span></div>` +
+    `<div class="rmain"><div class="l1">${numHTML(r.n, words)}<a class="row-title" href="${r.entry ? `${r.n}.html` : issueUrl}">` +
+    `${titleHTML(r.title || `Issue ${r.n}`, words)}</a><span class="chips">${chips.join("")}</span></div>` +
     `<div class="l2">${meta.join(sep)}</div></div><div class="rcols">${cols}</div></li>`;
 }
 
@@ -441,8 +443,7 @@ function fixRowHTML(r, words, now, selected) {
   if (r.others.length) chips.push(`<span class="lbl measured" title="Measured by running the tests">makes tests of ${refs(r.others.map(o => o[0]))} pass</span>`);
   if (r.overlap.length) chips.push(`<span class="lbl verdict" title="A fix for another issue changes some of the same files">shares files with fixes for ${refs(r.overlap)}</span>`);
   if (r.combined) chips.push('<span class="lbl verdict" title="All of the issue\'s fixes together">combined</span>');
-  const meta = [`<a href="https://github.com/sympy/sympy/issues/${r.n}">${highlight(String(r.n), words)}</a>`,
-    titleHTML(r.title || `Issue ${r.n}`, words)];
+  const meta = [titleHTML(r.title || `Issue ${r.n}`, words)];
   meta.push(highlight(r.files.length > 2 ? `${r.files.length} files in ${r.modules.join(", ")}` : r.files.join(", "), words));
   const [own, failed] = r.tests || [];
   const cols = [
@@ -454,8 +455,8 @@ function fixRowHTML(r, words, now, selected) {
   ].map(([value, label, tip, cls]) => value === "" ? '<span class="col empty" aria-hidden="true"></span>' :
     `<span class="col${cls}" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(String(value))}<small>${esc(label)}</small></span>`).join("");
   return `<li class="row fixrow${r.id === selected ? " sel" : ""}" data-key="${esc(r.id)}"><span class="marks"></span>` +
-    `<div class="rmain"><div class="l1"><a class="row-title" href="${esc(r.page)}"><code>${highlight(r.name, words)}</code> ` +
-    `${highlight(r.line, words)}</a><span class="chips">${chips.join("")}</span><span class="cnum">${r.n}</span></div>` +
+    `<div class="rmain"><div class="l1">${numHTML(r.n, words)}<a class="row-title" href="${esc(r.page)}"><code>${highlight(r.name, words)}</code> ` +
+    `${highlight(r.line, words)}</a><span class="chips">${chips.join("")}</span></div>` +
     `<div class="l2">${meta.join(sep)}</div></div><div class="rcols">${cols}</div></li>`;
 }
 
@@ -464,7 +465,7 @@ if (typeof module !== "undefined") {
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
     fixRowHTML, textNote, citesHTML, linkIcon, issueRef, passagesHTML,
-    revealQuery, homeQuery, dupLineHTML, DUPLICATES, ALL_ISSUES, fragmentQuery, hiddenExtra };
+    revealQuery, homeQuery, numHTML, DUPLICATES, ALL_ISSUES, fragmentQuery, hiddenExtra };
 } else {
   document.documentElement.classList.add("js");
   document.addEventListener("DOMContentLoaded", () => {
