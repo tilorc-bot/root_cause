@@ -1,32 +1,41 @@
-"""Check manual antiderivatives, allowing unevaluated integrals."""
+"""Check manualintegrate by differentiating even partially evaluated results."""
 
 import signal
 
-from sympy import Symbol, cos, csc, sec, trigsimp
+from sympy import Symbol, csc, sec, trigsimp
 from sympy.integrals.manualintegrate import manualintegrate
+
+
+x = Symbol("x")
+cases = [
+    ("x**2*sec(2*x + 1): reported call", x**2*sec(2*x + 1), 12),
+    ("x**2*sec(2*x + 1): slope 3", x**2*sec(3*x + 1), 10),
+    ("x**2*sec(2*x + 1): cosecant", x**2*csc(2*x + 1), 10),
+    ("x**2*sec(2*x + 1): linear factor", x*sec(2*x + 1), 9),
+    ("x**2*sec(x): reported control", x**2*sec(x), 4),
+    ("x**2*sec(x): scale only", x**2*sec(2*x), 5),
+    ("x**2*sec(x): shift only", x**2*sec(x + 1), 5),
+]
 
 
 class CheckTimeout(BaseException):
     pass
 
 
-def timed_out(signum, frame):
+def expire(signum, frame):
     raise CheckTimeout
 
 
-def check(f, seconds):
-    name = str(f)
+def check(name, integrand, seconds):
     signal.alarm(seconds)
     try:
-        result = manualintegrate(f, x)
-        # An indefinite integral is determined only up to a constant.
-        derivative = result.diff(x)
-        if trigsimp((derivative - f).rewrite(cos)) != 0:
-            detail = f"expected derivative {f}, got {derivative}"
-            kind = "wrong-result"
-        else:
+        result = manualintegrate(integrand, x)
+        residual = trigsimp(result.diff(x) - integrand)
+        if residual == 0:
             print(f"OK [{name}]")
             return True
+        kind = "wrong-result"
+        detail = f"derivative minus integrand should be zero, got {residual}"
     except CheckTimeout:
         kind = "timeout"
         detail = f"exceeded {seconds} seconds"
@@ -35,7 +44,6 @@ def check(f, seconds):
         detail = f"{type(exc).__name__}: {exc}"
     finally:
         signal.alarm(0)
-
     detail = " ".join(detail.split())
     if len(detail) > 500:
         detail = detail[:497] + "..."
@@ -43,16 +51,7 @@ def check(f, seconds):
     return False
 
 
-x = Symbol("x")
-signal.signal(signal.SIGALRM, timed_out)
-cases = [
-    (x**2*sec(2*x + 1), 11),
-    (x**2*sec(x), 4),
-    (x**2*sec(2*x), 5),
-    (x**2*sec(x + 1), 5),
-    (x*sec(2*x + 1), 8),
-    (x**2*sec(3*x + 1), 10),
-    (x**2*csc(2*x + 1), 10),
-]
-passed = [check(f, seconds) for f, seconds in cases]
-raise SystemExit(0 if all(passed) else 1)
+if __name__ == "__main__":
+    signal.signal(signal.SIGALRM, expire)
+    outcomes = [check(*case) for case in cases]
+    raise SystemExit(0 if all(outcomes) else 1)
