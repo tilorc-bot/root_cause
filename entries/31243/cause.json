@@ -2,12 +2,9 @@
   "cause_in": "sympy",
   "same_cause_as": [
     {
-      "issue": 16110,
-      "part": "The eight tuples labelled as the corrected result for x**2 + y**2 + 3*x - 5 with permute=True"
-    },
-    {
       "issue": 31275,
-      "part": "V235, the four invalid sign variants in the expected result of test_diophantine"
+      "kind": "duplicate",
+      "part": "V235, the test_diophantine assertion for x**2 + y**2 + 3*x - 5 with permute=True"
     }
   ]
 }
