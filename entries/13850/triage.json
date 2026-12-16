@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master with positive x, integrating log(x)/(1+x) from 0 to 1 gives -pi**2/12 + 2*I*pi*log(2), whereas integrating the geometric series gives the real sum -sum((-1)**(n-1)/n**2, n>=1) = -pi**2/12. The returned antiderivative has derivative I*pi at x = 1 instead of 0, and expand_func now correctly exposes the extra 2*I*pi/(1+x) since Li_1(1+x) = -log(-x). For the Meijer G example at 3*exp_polar(-I*pi), hyperexpand and direct evalf give imaginary part +pi*log(3), whereas continuing -Li_2(-z) along the lower semicircle gives -pi*log(3) by dilogarithm inversion."
+}

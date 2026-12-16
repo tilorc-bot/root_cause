@@ -1,0 +1,35 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 15749,
+      "kind": "duplicate",
+      "part": "The integral of log(x)/(x**2 - 1) over [0, 1] after partial fractions",
+      "comment": 453302068,
+      "quote": "By the way, `Integral(expand(log(x)*apart(1/((x - 1)*(x + 1)))), (x, 0, 1)).doit()`",
+      "own_part": "The definite integral over [0, 1]"
+    },
+    {
+      "issue": 30842,
+      "kind": "duplicate",
+      "part": "The log(x)/(x+1) and log(x+1)/(x+2) examples",
+      "quote": "**Scope:** `log(x)/(x+1)`",
+      "own_part": "The wrong antiderivative of log(x)/(1+x)"
+    },
+    {
+      "issue": 30842,
+      "kind": "same-cause",
+      "part": "The dilogarithm contribution to the errors for log(x)/(x+2), log(x)/(x+3) and log(x)/(2*x+1)",
+      "quote": "`integrate(log(x)/(x+2), x)` returns a closed form whose derivative is not the integrand.",
+      "own_part": "The definite integral and antiderivative from the Meijer G expansion"
+    },
+    {
+      "issue": 30484,
+      "kind": "same-cause",
+      "part": "The precision-dependent sign of the real part when evaluating the two polar Meijer G terms",
+      "comment": 5890809739,
+      "quote": "The sign flips with precision:",
+      "own_part": "not reported in this issue: direct evalf of the Meijer G function at angle -pi"
+    }
+  ]
+}

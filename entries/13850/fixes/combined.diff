@@ -1,0 +1,264 @@
+Keep the branch of polar Meijer G functions in expansion and evalf
+
+Use a dilogarithm representative with inversion for the 3F2 in
+#13850. Preserve the angle of negative arguments and the relative
+constants of piecewise polylogarithmic primitives. Use the reciprocal
+series for numerical evaluation of polar roots outside the unit disk
+when p = q and delta is positive. This does not address other polylog
+orders or the separate scaling error in #30842.
+
+diff --git a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
+index 2157558d4a..430a14f2c1 100644
+--- a/sympy/functions/special/hyper.py
++++ b/sympy/functions/special/hyper.py
+@@ -24,6 +24,7 @@
+ from sympy.functions.elementary.exponential import exp_polar
+ from sympy.functions.elementary.integers import ceiling
+ from sympy.functions.elementary.piecewise import Piecewise
++from sympy.functions.special.zeta_functions import polylog
+ from sympy.logic.boolalg import (And, Or)
+ from sympy import ordered
+ 
+@@ -729,7 +730,16 @@ def _eval_evalf(self, prec):
+             return
+ 
+         with local_workprec(prec) as ctx:
+-            v = ctx.meijerg(ap, bq, z, r)
++            # For p = q the hypergeometric series about zero has a cut
++            # outside the unit disk. Its argument uses z**(1/r), which
++            # loses the winding stored in the root. In the reciprocal
++            # series the argument is inside the disk and the powers of
++            # z in the prefactors retain the branch (issue 13850).
++            series = None
++            if (n != 1 and len(self.ap) == len(self.bq) and
++                    self.delta > 0 and abs(z) > 1):
++                series = 2
++            v = ctx.meijerg(ap, bq, z, r, series=series)
+             v_expr = Expr._from_mpmath(v, prec)
+ 
+         return v_expr
+@@ -945,6 +955,29 @@ def _expr_big_minus(cls, x, n):
+         return log(1 + x) + 2*n*pi*I
+ 
+ 
++class HyperRep_dilog(HyperRep):
++    """Represent z*hyper([1, 1, 1], [2, 2], z) == Li_2(z)."""
++
++    @classmethod
++    def _expr_small(cls, x):
++        return polylog(2, x)
++
++    @classmethod
++    def _expr_small_minus(cls, x):
++        return polylog(2, -x)
++
++    # Outside the unit disk use Li_2(z) + Li_2(1/z) =
++    # -pi**2/6 - log(-z)**2/2. Continue log(-z) from arg(z) = pi,
++    # keeping the winding number even when z is on the cut.
++    @classmethod
++    def _expr_big(cls, x, n):
++        return -polylog(2, 1/x) - pi**2/6 - (log(x) + (2*n - 1)*pi*I)**2/2
++
++    @classmethod
++    def _expr_big_minus(cls, x, n):
++        return -polylog(2, -1/x) - pi**2/6 - (log(x) + 2*n*pi*I)**2/2
++
++
+ class HyperRep_atanh(HyperRep):
+     """ Represent hyper([1/2, 1], [3/2], z) == atanh(sqrt(z))/sqrt(z). """
+     @classmethod
+diff --git a/sympy/functions/special/tests/test_hyper.py b/sympy/functions/special/tests/test_hyper.py
+index 0a1761385a..0b1c1e668c 100644
+--- a/sympy/functions/special/tests/test_hyper.py
++++ b/sympy/functions/special/tests/test_hyper.py
+@@ -248,7 +248,7 @@ def test_hyperrep():
+     from sympy.functions.special.hyper import (HyperRep, HyperRep_atanh,
+         HyperRep_power1, HyperRep_power2, HyperRep_log1, HyperRep_asin1,
+         HyperRep_asin2, HyperRep_sqrts1, HyperRep_sqrts2, HyperRep_log2,
+-        HyperRep_cosasin, HyperRep_sinasin)
++        HyperRep_cosasin, HyperRep_sinasin, HyperRep_dilog)
+     # First test the base class works.
+     from sympy.functions.elementary.exponential import exp_polar
+     from sympy.functions.elementary.piecewise import Piecewise
+@@ -323,6 +323,7 @@ def dosubs(func, a, b):
+     assert t(HyperRep_power1(a, z), hyper([-a], [], z), z)
+     assert t(HyperRep_power2(a, z), hyper([a, a - S.Half], [2*a], z), z)
+     assert t(HyperRep_log1(z), -z*hyper([1, 1], [2], z), z)
++    assert t(HyperRep_dilog(z), z*hyper([1, 1, 1], [2, 2], z), z)
+     assert t(HyperRep_asin1(z), hyper([S.Half, S.Half], [Rational(3, 2)], z), z)
+     assert t(HyperRep_asin2(z), hyper([1, 1], [Rational(3, 2)], z), z)
+     assert t(HyperRep_sqrts1(a, z), hyper([-a, S.Half - a], [S.Half], z), z)
+@@ -333,6 +334,24 @@ def dosubs(func, a, b):
+     assert t(HyperRep_sinasin(a, z), 2*a*z*hyper([1 - a, 1 + a], [Rational(3, 2)], z), z)
+ 
+ 
++def test_meijerg_evalf_polar():
++    from sympy.functions.elementary.exponential import exp_polar
++
++    # G(z) = -Li_2(-z). At radius 2 the two half-turns approach
++    # opposite sides of the cut (issue 13850).
++    for sign in (-1, 1):
++        phase = exp_polar(sign*I*pi)
++        g = meijerg([1, 1, 1], [], [1], [0, 0], 2*phase)
++        expected = -pi**2/4 + sign*I*pi*log(2)
++        assert abs(g.evalf(30) - expected.evalf(30)) < 1e-25
++
++    # G(z) = log(1 + z) winds once at radius 2 and not at radius 1/2.
++    turn = exp_polar(2*I*pi)
++    for radius, expected in [(2, log(3) + 2*I*pi), (S.Half, log(3*S.Half))]:
++        g = meijerg([1, 1], [], [1], [0], radius*turn)
++        assert abs(g.evalf(30) - expected.evalf(30)) < 1e-25
++
++
+ @slow
+ def test_meijerg_eval():
+     from sympy.functions.elementary.exponential import exp_polar
+diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
+index 09955ea0b0..fc38d76a82 100644
+--- a/sympy/integrals/meijerint.py
++++ b/sympy/integrals/meijerint.py
+@@ -64,6 +64,7 @@
+ from sympy.functions.special.gamma_functions import gamma
+ from sympy.functions.special.hyper import hyper, meijerg
+ from sympy.functions.special.singularity_functions import SingularityFunction
++from sympy.functions.special.zeta_functions import polylog
+ from .integrals import Integral
+ from sympy.logic.boolalg import And, Or, BooleanAtom, Not, BooleanFunction
+ from sympy.polys import cancel, factor
+@@ -1739,7 +1740,7 @@ def tr(p):
+         # Note: we really do want the powers of x to combine.
+         res += powdenest(fac_*r, polar=True)
+ 
+-    def _clean(res):
++    def _clean(res, drop_constant=True):
+         """This multiplies out superfluous powers of x we created, and chops off
+         constants:
+ 
+@@ -1763,13 +1764,19 @@ def _clean(res):
+         1
+         """
+         res = expand_mul(cancel(res), deep=False)
++        if not drop_constant:
++            return res
+         return Add._from_args(res.as_coeff_add(x)[1])
+ 
+     res = piecewise_fold(res, evaluate=None)
+     if res.is_Piecewise:
++        # The dilogarithm inversion formula has different constants
++        # inside and outside the unit disk. Dropping them separately
++        # introduces a jump in the primitive at the boundary.
++        drop_constant = not res.has(polylog)
+         newargs = []
+         for e, c in res.args:
+-            e = _my_unpolarify(_clean(e))
++            e = _my_unpolarify(_clean(e, drop_constant=drop_constant))
+             newargs += [(e, c)]
+         res = Piecewise(*newargs, evaluate=False)
+     else:
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+index 0e73766cce..5590aadbfe 100644
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -382,6 +382,22 @@ def test_log_polylog():
+     assert integrate(log(x)*(1 - x)**(-1), (x, 0, 1)) == -pi**2/6
+ 
+ 
++def test_issue_13850():
++    from sympy.core.function import expand_func
++    from sympy.functions.special.zeta_functions import polylog
++
++    t = Symbol('t', positive=True)
++    f = log(t)/(1 + t)
++    assert integrate(f, (t, 0, 1)) == -pi**2/12
++    F = integrate(f, t)
++    assert not F.has(Integral)
++    assert simplify(expand_func(F.diff(t))) == f
++
++    # The two branches must use the same integration constant.
++    F = integrate(log(1 - t)/t, t)
++    assert F.subs(t, 2) - F.subs(t, S.Half) == polylog(2, S.Half) - polylog(2, 2)
++
++
+ def test_issue_3740():
+     f = 4*log(x) - 2*log(x)**2
+     fid = diff(integrate(f, x), x)
+diff --git a/sympy/simplify/hyperexpand.py b/sympy/simplify/hyperexpand.py
+index 4fcd77a0c6..d3690d4751 100644
+--- a/sympy/simplify/hyperexpand.py
++++ b/sympy/simplify/hyperexpand.py
+@@ -75,7 +75,7 @@
+ from sympy.functions.special.hyper import (hyper, HyperRep_atanh,
+         HyperRep_power1, HyperRep_power2, HyperRep_log1, HyperRep_asin1,
+         HyperRep_asin2, HyperRep_sqrts1, HyperRep_sqrts2, HyperRep_log2,
+-        HyperRep_cosasin, HyperRep_sinasin, meijerg)
++        HyperRep_cosasin, HyperRep_sinasin, HyperRep_dilog, meijerg)
+ from sympy.matrices import Matrix, eye, zeros
+ from sympy.polys import apart, poly, Poly
+ from sympy.series import residue
+@@ -167,6 +167,10 @@ def addb(ap, bq, B, C, M):
+                  [Rational(-1, 2), S.Half]]))
+ 
+     # 3F2
++    addb([1, 1, 1], [2, 2],
++         Matrix([HyperRep_dilog(z), HyperRep_log1(z), 1]),
++         Matrix([[1/z, 0, 0]]),
++         Matrix([[0, -1, 0], [0, 0, z/(z - 1)], [0, 0, 0]]))
+     addb([Rational(-1, 2), 1, 1], [S.Half, 2],
+          Matrix([z*HyperRep_atanh(z), HyperRep_log1(z), 1]),
+          Matrix([[Rational(-2, 3), -S.One/(3*z), Rational(2, 3)]]),
+@@ -2365,8 +2369,14 @@ def do_slater(an, bm, ap, bq, z, zfinal):
+ 
+         return res, cond
+ 
++    # Lift a negative argument before multiplying by a phase or taking
++    # its reciprocal. In particular arg(1/z0) must be -pi, not pi.
++    zpolar = z0
++    if not z0.is_polar and z0.is_negative:
++        zpolar = -z0*exp_polar(I*pi)
++
+     t = Dummy('t')
+-    slater1, cond1 = do_slater(func.an, func.bm, func.ap, func.bq, z, z0)
++    slater1, cond1 = do_slater(func.an, func.bm, func.ap, func.bq, z, zpolar)
+ 
+     def tr(l):
+         return [1 - x for x in l]
+@@ -2374,10 +2384,10 @@ def tr(l):
+     for op in ops:
+         op._poly = Poly(op._poly.subs({z: 1/t, _x: -_x}), _x)
+     slater2, cond2 = do_slater(tr(func.bm), tr(func.an), tr(func.bq), tr(func.ap),
+-                               t, 1/z0)
++                               t, 1/zpolar)
+ 
+-    slater1 = powdenest(slater1.subs(z, z0), polar=True)
+-    slater2 = powdenest(slater2.subs(t, 1/z0), polar=True)
++    slater1 = powdenest(slater1.subs(z, zpolar), polar=True)
++    slater2 = powdenest(slater2.subs(t, 1/zpolar), polar=True)
+     if not isinstance(cond2, bool):
+         cond2 = cond2.subs(t, 1/z)
+ 
+diff --git a/sympy/simplify/tests/test_hyperexpand.py b/sympy/simplify/tests/test_hyperexpand.py
+index d7a4abe7ae..533a2e306f 100644
+--- a/sympy/simplify/tests/test_hyperexpand.py
++++ b/sympy/simplify/tests/test_hyperexpand.py
+@@ -426,6 +426,21 @@ def test_meijerg_expand():
+     assert hyperexpand(f, place=0) == sqrt(pi)*z/sqrt(z**2 + 1)
+ 
+ 
++def test_meijerg_expand_dilog():
++    # Issue 13850: G(z) = -Li_2(-z) continued from the positive axis.
++    g = meijerg([1, 1, 1], [], [1], [0, 0], z)
++    expanded = hyperexpand(g)
++    for sign in (-1, 1):
++        phase = exp_polar(sign*I*pi)
++        expected = -pi**2/4 + sign*I*pi*log(2)
++        assert (hyperexpand(g.subs(z, 2*phase)) - expected).expand() == 0
++        assert abs(expanded.subs(z, 2*phase).evalf() - expected.evalf()) < 1e-12
++        assert expanded.subs(z, phase) == -pi**2/6
++        assert expanded.subs(z, phase/2) == log(2)**2/2 - pi**2/12
++    # Ordinary negative arguments have angle +pi.
++    assert (hyperexpand(g.subs(z, -2)) + pi**2/4 - I*pi*log(2)).expand() == 0
++
++
+ def test_meijerg_expand_at_one_without_continuity():
+     for parameter in [S.Half, S.One]:
+         expr = meijerg([], [parameter], [0], [], 1)
