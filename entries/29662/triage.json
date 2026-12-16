@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, Ordinal.convert(5) == 5 and OmegaPower(0, 5) == 5 both return True, but each object's hash differs from hash(5). Python's hash() documentation requires equal objects to have equal hashes, regardless of the choice of equality semantics discussed in SymPy #31086."
+}
