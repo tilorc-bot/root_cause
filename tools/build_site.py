@@ -41,6 +41,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from diffs import changed_lines, is_test_file, modules, parse_diff, paths, render_files, split_fix  # noqa: E402
 from tables import KINDS, ROOT, current_runs, read_jsonl, read_state  # noqa: E402
 
 ISSUE_URL = "https://github.com/sympy/sympy/issues/{}"
@@ -95,7 +96,6 @@ SOURCE = ("Where these come from: some of the listed issues are analysed by Code
 OLD_PAGES = {
     "closable.html": ("Probably closable", "tests:passing type:confirmed-bug,already-fixed"),
     "now-passing.html": ("Now passing on master", "tests:passing type:confirmed-bug,already-fixed"),
-    "fixes.html": ("Bugs with a fix", "fix:passes"),
     "issues.html": ("All issues", "show:all"),
     "cross-fixes.html": ("Fixes that fix other issues", None),
 }
@@ -197,6 +197,45 @@ def mentions(text, issue):
     return bool(re.search(rf"(#|\bissues?\s+|/issues/){issue}\b", text, re.IGNORECASE))
 
 
+def example_of(name):
+    """The example a test belongs to: the part of its name before the first colon ("example 4: pole inside erf"
+    and "example 4:pole" belong to "example 4"); None for a name without one."""
+    return (name.split(":", 1)[0].strip() or None) if ":" in name else None
+
+
+def natural(text):
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", text)]
+
+
+def examples_text(examples):
+    """"example 4" or "examples 3 and 4"."""
+    names = [name for name, _ in examples]
+    if len(names) == 1:
+        return names[0]
+    words = [n.split(" ", 1)[1] if n.startswith("example ") else n for n in names]
+    head = "examples " if all(n.startswith("example ") for n in names) else ""
+    return head + ", ".join(words[:-1]) + " and " + words[-1] if head else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def title_html(title):
+    """A title as HTML: escaped, with `backtick spans` as code."""
+    return "".join(f"<code>{e(piece[1:-1])}</code>" if i % 2 else e(piece)
+                   for i, piece in enumerate(re.split(r"(`[^`]+`)", title)))
+
+
+def json_for_html(data):
+    """JSON to embed in a script element: characters the HTML parser would act on are written as escapes."""
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
+
+def fix_page_name(issue, name):
+    return f"fix-{issue}-{name[:-5] if name.endswith('.diff') else name}.html"
+
+
+RAW_URL = "https://raw.githubusercontent.com/tilorc-bot/root_cause/main/entries/{}/fixes/{}"
+
+
 def fix_description(text):
     """The text of a fix before its first `diff --git` line."""
     lines = text.split("\n")
@@ -252,19 +291,10 @@ def one_line_cause(report):
     return text[:-1] + "." if text.endswith(":") else text
 
 
-def fix_areas(diff):
-    """The SymPy subpackages a fix changes, from its paths ("sympy" for a file directly in sympy/);
-    files in tests/ folders and outside sympy/ (such as doc/) are ignored."""
-    areas = set()
-    for line in diff.split("\n"):
-        m = re.match(r"(?:--- a/|\+\+\+ b/)(\S+)", line)
-        if not m:
-            continue
-        parts = m.group(1).split("/")
-        if parts[0] != "sympy" or "tests" in parts[:-1]:
-            continue
-        areas.add(parts[1] if len(parts) > 2 else "sympy")
-    return areas
+def fix_areas(text):
+    """The SymPy subpackages a fix changes, from the paths of its parsed files ("sympy" for a file directly in
+    sympy/); files in tests/ folders and outside sympy/ (such as doc/) are ignored."""
+    return modules(parse_diff(split_fix(text)[1]))
 
 
 def duration(seconds):
@@ -585,24 +615,104 @@ class Catalogue:
 
     def fix_level(self, fix_issue, check_issue):
         """What the best fix of one issue does to the other issue's currently failing tests: "full" when it
-        makes all of them pass, "part" when some, else None (also when it makes none of them pass)."""
-        cover = self.fix_cover(fix_issue, check_issue)
-        if cover is None:
+        makes all of them pass, or all failing tests of at least one of the other issue's examples; "part" when
+        it makes some pass; else None (also when it makes none of them pass)."""
+        detail = self.cover_detail(fix_issue, check_issue)
+        if detail is None:
             return None
-        k, m, _ = cover
-        return "full" if m and k == m else "part"
+        return "full" if detail["full"] or detail["examples"] else "part"
 
     def fix_cover(self, fix_issue, check_issue):
-        """(k, m, fix): the fix of one issue that makes the most of the other issue's m currently failing tests
-        pass makes k of them pass (k > 0); None when no fix of the one makes any of them pass."""
+        """(k, m, fix): the best fix of one issue makes k of the other issue's m currently failing tests pass
+        (k > 0); None when no fix of the one makes any of them pass."""
+        detail = self.cover_detail(fix_issue, check_issue)
+        return None if detail is None else (detail["k"], detail["m"], detail["fix"])
+
+    def has_examples(self, issue):
+        return any(example_of(check.split("/", 1)[1]) for check in self.checks(issue))
+
+    def cover_detail(self, fix_issue, check_issue, fix=None):
+        """What the best fix of one issue (or the given fix) does to the other issue's currently failing tests:
+        {"k", "m", "fix", "full", "examples"}, where examples are the other issue's examples whose failing tests
+        it all makes pass, each (name, number of failing tests). The best fix completes most; None when no fix
+        of the one makes any of them pass."""
         made = {}
         for line in self.shared_effects(fix_issue, check_issue):
-            made.setdefault(line["with_fix"], set()).add(line["check"])
+            if fix is None or line["with_fix"] == fix:
+                made.setdefault(line["with_fix"], set()).add(line["check"])
         if not made:
             return None
         target = self.target_checks(check_issue)
-        k, fix = max((len(target & checks), name) for name, checks in made.items())
-        return k, len(target), fix
+        groups = {}
+        if self.has_examples(check_issue):
+            for check in target:
+                example = example_of(check.split("/", 1)[1])
+                if example:
+                    groups.setdefault(example, set()).add(check)
+
+        lines = {}
+        for line in self.shared_effects(fix_issue, check_issue):
+            lines.setdefault(line["with_fix"], []).append(line)
+
+        def detail(name, checks):
+            examples = sorted(((ex, len(tests)) for ex, tests in groups.items() if tests <= checks),
+                              key=lambda item: natural(item[0]))
+            partial = sorted(((ex, len(tests & checks), len(tests)) for ex, tests in groups.items()
+                              if 0 < len(tests & checks) < len(tests)), key=lambda item: natural(item[0]))
+            k = len(target & checks)
+            last = max(lines[name], key=lambda m: (m["date"], m["commit"]))
+            return {"k": k, "m": len(target), "fix": name, "full": bool(target) and k == len(target),
+                    "examples": examples, "partial": partial, "measured": (last["commit"], last["date"]),
+                    "passing": sorted((c.split("/", 1)[1] for c in target & checks), key=natural)}
+
+        return max((detail(name, checks) for name, checks in made.items()),
+                   key=lambda d: (d["full"], len(d["examples"]), d["k"], d["fix"]))
+
+    def fix_records(self):
+        """One record per fix of every issue: what it changes and what it makes pass."""
+        records = []
+        for issue, entry in self.entries.items():
+            run = self.run(issue)
+            failed = {check for check, lines in self.checks(issue).items() if lines[0]["result"] == "bug"}
+            for name, text in entry["fixes"]:
+                full = f"{issue}/{name}"
+                description, diff = split_fix(text)
+                files = parse_diff(diff)
+                own = [m for m in self.fix_effects if m["with_fix"] == full and m["check"] in failed]
+                passing = {m["check"] for m in own if m["result"] == "ok"}
+                measured = max(own, key=lambda m: (m["date"], m["commit"])) if own else None
+                pending = not self.checks(issue)
+                passes = (None if pending or not failed else "all" if passing >= failed
+                          else "some" if passing else "none")
+                others = []
+                for other in sorted({int(m["check"].split("/")[0]) for m in self.shared_effects(fix_issue=issue)
+                                     if m["with_fix"] == full}):
+                    d = self.cover_detail(issue, other, full)
+                    others.append([other, d["k"], d["m"], [ex for ex, _ in d["examples"]]])
+                breaks = [m["check"] for m in self.fix_effects if m["with_fix"] == full and self.effect(m) == "fail"]
+                records.append({
+                    "id": full, "n": issue, "name": name, "page": fix_page_name(issue, name),
+                    "title": self.titles.get(issue, ""), "line": description.split("\n", 1)[0].strip(),
+                    "description": description, "files": [f["path"] for f in files], "paths": paths(files),
+                    "statuses": [f["status"] for f in files], "modules": sorted(modules(files)),
+                    "search": description + "\n" + changed_lines(files),
+                    "added": sum(f["added"] for f in files), "removed": sum(f["removed"] for f in files),
+                    "tests": None if passes is None else [len(passing), len(failed)],
+                    "still": sorted(c.split("/", 1)[1] for c in failed - passing) if passes else [],
+                    "passing": sorted((c.split("/", 1)[1] for c in passing), key=natural),
+                    "measured": [measured["commit"], measured["date"]] if measured and passes else None,
+                    "passes": passes or "pending", "others": others, "also": bool(others), "breaks": breaks,
+                    "combined": name == "combined.diff", "several": len(entry["fixes"]),
+                    "tests_files": any(is_test_file(path) for path in paths(files)),
+                    "commit": run["sympy_commit"] if run else None, "date": run["date"] if run else None,
+                    "overlap": []})
+        by_path = {}
+        for r in records:
+            for path in r["paths"]:
+                by_path.setdefault(path, set()).add(r["n"])
+        for r in records:
+            r["overlap"] = sorted({n for path in r["paths"] for n in by_path[path]} - {r["n"]})
+        return records
 
     def model_view(self, a, b):
         """What Codex's analysis of issue a said about issue b: ("names", part) when it lists b; ("ruled-out",
@@ -723,6 +833,7 @@ class Catalogue:
 class Site:
     def __init__(self, catalogue, out):
         self.c, self.out = catalogue, Path(out)
+        self.fixes = catalogue.fix_records()
 
     def title(self, issue):
         return self.c.titles.get(issue)
@@ -782,24 +893,168 @@ class Site:
         if not self.c.log:
             return "No measurements yet."
         last = self.c.log[-1]
-        return f"Measured on SymPy master {commit_link(last['commit'])}, {e(last['date'])}."
+        return (f"The catalogue's latest measurement: SymPy master {commit_link(last['commit'])}, "
+                f"{e(last['date'])}.")
 
     def page(self, name, title, header, body, main_class="page wrap"):
         html = (f'<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                 f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
                 f'<title>{e(title)}</title>\n<link rel="stylesheet" href="style.css">\n'
-                + ('<script src="app.js"></script>\n' if name == "index.html" else "")
+                + ('<script src="app.js"></script>\n' if name in ("index.html", "fixes.html") else "")
                 + f'</head>\n<body>\n{header}{body}'
                 f'<footer class="wrap">{self.measured_on()} Unofficial. Written by an AI model and checked by '
                 f'scripts; not reviewed by a person. Not part of the SymPy project. '
                 f'<a href="{REPO_URL}">Repository</a>.</footer>\n</body>\n</html>\n')
         (self.out / name).write_text(html, encoding="utf-8")
 
+    def nav(self):
+        return ('<div class="links"><a href="index.html">Issues</a><a href="fixes.html">Fixes</a>'
+                '<a href="shared-causes.html">Duplicates and related issues</a><a href="about.html">About</a>'
+                f'<a href="{REPO_URL}">Repository</a></div>')
+
+    def list_header(self, what, placeholder, help_rows, legend):
+        """The header of a searchable list: title, note, search box and the syntax help behind "?"."""
+        return (
+            f'<header class="top wrap">\n<div class="title-row"><h1>{e(what)}</h1>'
+            '<span class="note">Unofficial. Written by an AI model and checked by scripts, not reviewed by a '
+            f'person.</span>{self.nav()}</div>\n'
+            '<div class="qrow jsonly"><input id="q" type="search" autocomplete="off" spellcheck="false" '
+            f'placeholder="{e(placeholder)}" aria-label="Search"><button type="button" class="btn" id="helpbtn" '
+            'aria-expanded="false" aria-controls="help" title="Search syntax">?</button></div>\n'
+            '<div id="help" class="jsonly" hidden><dl>'
+            + "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in help_rows)
+            + (f"</dl><p class=muted>{legend}</p>" if legend else "</dl>")
+            + f"<p class=muted>{e(SOURCE)}</p><p class=muted>Keys: <span class=kbd>/</span> search, "
+            "<span class=kbd>j</span> <span class=kbd>k</span> next and previous, <span class=kbd>Esc</span> "
+            "close.</p></div>\n</header>\n")
+
+    @staticmethod
+    def list_app(label, legend, data_id, data):
+        """The list's frame, filled in by app.js, and its rows as JSON."""
+        return ('<main class="app wrap no-detail jsonly">\n'
+                f'<section class="box" aria-label="{e(label)}"><div class="lhead"><div class="tabs" id="tabs"></div>'
+                '<div class="fbtns" id="fbtns"></div></div>\n'
+                + (f'<details class="legend" id="legend" open><summary>Legend</summary>{legend}</details>\n'
+                   if legend else "")
+                + '<div class="resbar"><span id="count"></span><span id="hiddenwrap"></span>'
+                '<span id="warn" role="status"></span>'
+                '<button type="button" class="linkbtn" id="reset" data-reset="1" hidden>Clear the search</button>'
+                '</div>\n<ul id="list"></ul></section>\n'
+                '<aside class="box" id="detail" aria-label="Details" hidden></aside>\n</main>\n'), \
+            f'<script id="{data_id}" type="application/json">{json_for_html(data)}</script>\n'
+
+    def fix_page(self, r):
+        c = self.c
+        description, diff = split_fix(dict(c.entries[r["n"]]["fixes"])[r["name"]])
+        files = parse_diff(diff)
+        title = self.title(r["n"])
+        body = (f'<h1>Fix for issue {r["n"]}{": " + title_html(title) if title else ""}</h1>\n'
+                f'<p><code>{e(r["name"])}</code> · written by Codex, not reviewed by a person · '
+                f'<a href="{r["n"]}.html">the issue\'s page</a> · <a href="{e(issue_url(r["n"]))}">SymPy issue '
+                f'{r["n"]}</a> on GitHub</p>\n')
+        paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", description) if p.strip()]
+        if paragraphs:
+            body += '<div class="fixdesc">' + "".join(f"<p>{e(p)}</p>\n" for p in paragraphs) + "</div>\n"
+        facts = []
+        if r["commit"]:
+            facts.append(f"Written for SymPy commit {commit_link(r['commit'])}.")
+        if r["tests"]:
+            n, m = r["tests"]
+            fact = (f"Makes {'the failing test' if m == 1 else f'all {m} failing tests'} of issue {r['n']} pass"
+                    if n == m else f"Makes {n} of the {m} failing tests of issue {r['n']} pass" if n else
+                    f"Makes none of the {m} failing tests of issue {r['n']} pass")
+            if r["measured"]:
+                fact += f" (measured on SymPy {commit_link(r['measured'][0])}, {e(r['measured'][1])})"
+            fact += "."
+            if r["passing"]:
+                fact += f" Tests it makes pass: {self.test_names(r['passing'])}."
+            if r["still"] and n:
+                fact += f" Still failing with it: {self.test_names(r['still'])}."
+            facts.append(fact)
+        elif r["passes"] == "pending":
+            facts.append(f"Test results for issue {r['n']}: pending.")
+        for other, _, _, _ in r["others"]:
+            detail = c.cover_detail(r["n"], other, r["id"])
+            facts.append(f"Also {self.cover_words(detail, 'of ' + self.link(other, f'issue {other}'))} "
+                         f"(measured on SymPy {commit_link(detail['measured'][0])}, {e(detail['measured'][1])}). "
+                         f"Those tests: {self.test_names(detail['passing'])}.")
+        for effect, verb in (("fail", "Makes these tests fail (they pass without it)"),
+                             ("changed", "These tests fail differently with this fix")):
+            lines = [m for m in c.fix_effects if m["with_fix"] == r["id"] and c.effect(m) == effect]
+            if lines:
+                facts.append(f"{verb}: " + ", ".join(
+                    e(m["check"].split("/", 1)[1]) if m["check"].startswith(f"{r['n']}/") else
+                    self.link(int(m["check"].split("/")[0]), f'issue {m["check"].split("/")[0]}: '
+                              f'{m["check"].split("/", 1)[1]}') for m in lines) + ".")
+        if r["several"] > 1:
+            combined = next((x for x in self.fixes if x["n"] == r["n"] and x["combined"]), None)
+            if r["combined"]:
+                facts.append(f"One of {r['several']} fixes for issue {r['n']}: this one is all of them together.")
+            elif combined:
+                facts.append(f"One of {r['several']} fixes for issue {r['n']}; "
+                             f'<a href="{e(combined["page"])}">combined.diff</a> is all of them together.')
+            else:
+                facts.append(f"One of {r['several']} fixes for issue {r['n']}.")
+        if r["overlap"]:
+            facts.append("Shares files with fixes for issue" + ("s " if len(r["overlap"]) > 1 else " ") + ", ".join(
+                self.link(o, str(o)) for o in r["overlap"]) + ".")
+        body += '<h2 id="facts">What it does</h2>\n<ul>\n' + "".join(f"<li>{f}</li>\n" for f in facts) + "</ul>\n"
+        raw = RAW_URL.format(r["n"], r["name"])
+        # One command: the patch is applied only if the checkout worked.
+        command = (f"git checkout {r['commit']} && " if r["commit"] else "") + f"curl -L {raw} | git apply"
+        body += ('<h2 id="use">How to use it</h2>\n'
+                 f'<p>The patch as a file: <a href="{e(raw)}">{e(r["name"])}</a>. To apply it to a SymPy checkout'
+                 + (f" at commit {commit_link(r['commit'])}" if r["commit"] else "") + ":</p>\n"
+                 + '<pre class="cmd"><code>' + e(command) + "</code></pre>\n")
+        body += (f'<h2 id="files">Files changed</h2>\n<p>{len(files)} file{"s" if len(files) != 1 else ""}, '
+                 f'<span class="dadd">+{r["added"]}</span> <span class="ddel">−{r["removed"]}</span></p>\n'
+                 + render_files(files))
+        self.page(r["page"], f"Fix for issue {r['n']}: {r['name']} - SymPy issue catalogue", self.small_header(),
+                  f'<main class="page wrap fixpage">\n{body}</main>\n')
+
+    def fixes_list(self):
+        help_rows = [
+            ("words", "the description, file paths, the patch's added and removed lines, issue number and title"),
+            ("-word", "leave out fixes that contain the word"),
+            ("file:sympy/core/mul.py", "a file the fix changes (the start of its path)"),
+            ("module:core", "the SymPy module the fix changes"),
+            ("issue:31794", "the fixes for one issue"),
+            ("passes:all|some|none", "how many of its own issue's failing tests it makes pass"),
+            ("also:yes|no", "it makes some failing tests of another issue pass, or none"),
+            ("touches:tests|source-only", "it changes test files, or only source files"),
+            ("combined:yes|no", "the fix that is all of an issue's fixes together, or not"),
+            ("overlap:yes|no", "it shares files with a fix for another issue, or not"),
+            ("sort:newest|smallest|largest|tests|others", "the order of the list (newest issue first)"),
+        ]
+        records = self.fixes
+        header = self.list_header("SymPy issue catalogue: fixes", "Search fixes, for example mul.py, subs or also:yes",
+                                  help_rows, "")
+        # The rows without the long texts: those are fetched for searching (fixes-diffs.json).
+        light = [{k: v for k, v in r.items() if k not in ("description", "search")} for r in records]
+        app, script = self.list_app("Fixes", "", "fixdata", light)
+
+        def tests(r):
+            if r["tests"]:
+                return f'{r["tests"][0]} of {r["tests"][1]}'
+            return "pending" if r["passes"] == "pending" else ""
+
+        rows = [[f'<a href="{e(issue_url(r["n"]))}">{r["n"]}</a>',
+                 f'<a href="{e(r["page"])}"><code>{e(r["name"])}</code></a>', e(r["line"]),
+                 e(", ".join(r["modules"])),
+                 f'<span class="dadd">+{r["added"]}</span> <span class="ddel">−{r["removed"]}</span>', e(tests(r)),
+                 ", ".join(self.link(o, str(o)) for o, *_ in r["others"])]
+                for r in sorted(records, key=lambda r: (-r["n"], r["name"]))]
+        static = ('<main class="page wrap nojs">\n<p>Every fix, newest issue first. Searching and filtering need '
+                  "JavaScript.</p>\n"
+                  + table(["Issue", "Fix", "What it does", "Modules", "Size", "Own failing tests that pass",
+                           "Also fixes tests of"], rows) + "</main>\n")
+        self.page("fixes.html", "Fixes - SymPy issue catalogue", header, app + static + script)
+        diffs = {r["id"]: r["search"] for r in records}
+        (self.out / "fixes-diffs.json").write_text(json.dumps(diffs, ensure_ascii=False), encoding="utf-8")
+
     def small_header(self):
         return (f'<header class="top wrap"><div class="title-row"><a class="home" href="index.html">SymPy issue '
-                f'catalogue</a><div class="links"><a href="shared-causes.html">Duplicates and related issues</a>'
-                f'<a href="about.html">About</a>'
-                f'<a href="{REPO_URL}">Repository</a></div></div></header>\n')
+                f'catalogue</a>{self.nav()}</div></header>\n')
 
     def static_page(self, name, title, body):
         self.page(name, f"{title} - SymPy issue catalogue", self.small_header(),
@@ -810,6 +1065,9 @@ class Site:
         for asset in ("style.css", "app.js"):
             shutil.copy(ASSETS / asset, self.out / asset)
         self.index()
+        self.fixes_list()
+        for r in self.fixes:
+            self.fix_page(r)
         self.shared_causes()
         self.about()
         for issue in self.c.entries:
@@ -821,9 +1079,6 @@ class Site:
 
     def index(self):
         rows = self.c.records()
-        # Characters the HTML parser would act on inside the script element are written as JSON escapes.
-        data = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
-        data = data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
         help_rows = [
             ("words", "issue number, title, Codex's reasoning and root cause, test names, numbers of linked issues"),
             ("-word", "leave out issues that contain the word"),
@@ -834,7 +1089,8 @@ class Site:
             ("claim:duplicate|same-cause|none", "Codex's judgement (outlined chips): a likely duplicate of another "
              "issue; the same or related root cause as another issue; neither"),
             ("samefix:yes|part|no", "measured (filled chips): a fix for one issue makes all of another issue's "
-             "failing tests pass, some of them, or none"),
+             "failing tests pass, or all failing tests of one of its examples (yes); some of them (part); or none "
+             "was found after comparing (no)"),
             ("links:31287", "issues linked with issue 31287, by Codex or by a fix"),
             ("fix:passes|partial|nothing|none", "the issue's own fix makes every failing test pass, some, none of "
              "them; or there is no fix"),
@@ -847,36 +1103,14 @@ class Site:
             ("show:all", "also show feature requests and questions"),
             ("sort:opened|comments|analysed|links|failing", "the order of the list (opened: newest first)"),
         ]
-        header = (
-            f'<header class="top wrap">\n<div class="title-row"><h1>SymPy issue catalogue</h1>'
-            '<span class="note">Unofficial. Written by an AI model and checked by scripts, not reviewed by a '
-            f'person.</span><div class="links"><a href="shared-causes.html">Duplicates and related issues</a>'
-            f'<a href="about.html">About</a>'
-            f'<a href="{REPO_URL}">Repository</a></div></div>\n'
-            '<div class="qrow jsonly"><input id="q" type="search" autocomplete="off" spellcheck="false" '
-            'placeholder="Search issues, for example 31287, integrate or label:&quot;Wrong Result&quot;" '
-            'aria-label="Search issues"><button type="button" class="btn" id="helpbtn" aria-expanded="false" '
-            'aria-controls="help" title="Search syntax">?</button></div>\n'
-            '<div id="help" class="jsonly" hidden><dl>'
-            + "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in help_rows)
-            + f"</dl><p class=muted>{LEGEND}</p><p class=muted>{e(SOURCE)}</p><p class=muted>Keys: "
-            "<span class=kbd>/</span> search, "
-            "<span class=kbd>j</span> "
-            "<span class=kbd>k</span> next and previous, <span class=kbd>Esc</span> close.</p></div>\n</header>\n")
-        app = ('<main class="app wrap no-detail jsonly">\n'
-               '<section class="box" aria-label="Issues"><div class="lhead"><div class="tabs" id="tabs"></div>'
-               '<div class="fbtns" id="fbtns"></div></div>\n'
-               f'<details class="legend" id="legend" open><summary>Legend</summary>{LEGEND}</details>\n'
-               '<div class="resbar"><span id="count"></span><span id="hiddenwrap"></span>'
-               '<span id="warn" role="status"></span>'
-               '<button type="button" class="linkbtn" id="reset" data-reset="1" hidden>Clear the search</button>'
-               '</div>\n<ul id="list"></ul></section>\n'
-               '<aside class="box" id="detail" aria-label="Details" hidden></aside>\n</main>\n')
+        header = self.list_header("SymPy issue catalogue",
+                                  'Search issues, for example 31287, integrate or label:"Wrong Result"', help_rows,
+                                  LEGEND)
+        app, script = self.list_app("Issues", LEGEND, "data", rows)
         default = [r for r in rows if r["verdict"] not in HIDDEN]
         static = ('<main class="page wrap nojs">\n<p>Issues newest first, without feature requests and questions '
                   f"({len(rows) - len(default)} more). Searching and filtering need JavaScript.</p>\n"
                   + self.static_table(default) + "</main>\n")
-        script = f'<script id="data" type="application/json">{data}</script>\n'
         self.page("index.html", "SymPy issue catalogue", header, app + static + script)
 
     def static_table(self, rows):
@@ -966,16 +1200,41 @@ class Site:
         return f"Codex did not link the two: its report does not mention issue {b}."
 
     def measured_sentence(self, issue, fix_issue, check_issue):
-        cover = self.c.fix_cover(fix_issue, check_issue)
-        if cover is None:
+        detail = self.c.cover_detail(fix_issue, check_issue)
+        if detail is None:
             return ""
-        k, m, _ = cover
-        head = "Same fix (measured)" if m and k == m else "Same fix, in part (measured)"
-        tests = ("the failing test" if m == 1 else f"all {m} failing tests") if m and k == m else \
-            f"{k} of the {m} failing tests"
-        if fix_issue == issue:
-            return f"{head}: this issue's fix makes {tests} of issue {check_issue} pass."
-        return f"{head}: the fix for issue {fix_issue} makes {tests} of this issue pass."
+        whose = f"of issue {check_issue}" if fix_issue == issue else "of this issue"
+        subject = "this issue's fix" if fix_issue == issue else f"the fix for issue {fix_issue}"
+        head = "Same fix (measured)" if detail["full"] or detail["examples"] else "Same fix, in part (measured)"
+        return f"{head}: {subject} {self.cover_words(detail, whose)}."
+
+    @staticmethod
+    def test_names(names):
+        """Test names, escaped, grouped by example where they have one: "example 1: a, b; example 2: c"."""
+        groups = {}
+        for name in names:
+            example = example_of(name)
+            groups.setdefault(example, []).append(name.split(":", 1)[1].strip() if example else name)
+        return "; ".join((f"{e(ex)}: " if ex else "") + ", ".join(e(n) for n in items)
+                         for ex, items in sorted(groups.items(), key=lambda kv: natural(kv[0] or "")))
+
+    @staticmethod
+    def cover_words(d, whose):
+        """"makes all 8 failing tests of issue N pass", per example when that is clearer."""
+        k, m, examples, partial = d["k"], d["m"], d["examples"], d.get("partial", [])
+        if d["full"]:
+            return f"makes {'the failing test' if m == 1 else f'all {m} failing tests'} {whose} pass"
+        if examples or partial:
+            parts = []
+            if len(examples) == 1:
+                n = examples[0][1]
+                parts.append(f"{'the failing test' if n == 1 else f'all {n} failing tests'} of {e(examples[0][0])}")
+            elif examples:
+                parts.append(f"all failing tests of {e(examples_text(examples))}")
+            parts += [f"{done} of {n} in {e(ex)}" for ex, done, n in partial]
+            what = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + ", and " + parts[-1]
+            return f"makes {what} {whose} pass ({k} of its {m} failing tests)"
+        return f"makes {k} of the {m} failing tests {whose} pass"
 
     def link_sentences(self, issue, other):
         """Plain sentences on one link: Codex's judgement either way, then what was measured."""
@@ -1015,6 +1274,42 @@ class Site:
                      + self.measured_rows(measured) + "</div>\n")
         return body
 
+    def tests_table(self, issue):
+        """The issue's tests and their latest results; grouped per example when the test names have one."""
+        checks = self.c.checks(issue)
+
+        def row(name, lines):
+            return (f"<tr><td>{e(name.split('/', 1)[1])}</td><td>{outcome(lines[-1])}</td>"
+                    f"<td>{e(lines[-1].get('detail', ''))}</td><td>{commit_link(lines[-1]['commit'])}</td>"
+                    f"<td>{day(lines[-1]['date'])}</td></tr>\n")
+
+        head = ("<thead><tr><th>Test</th><th>On SymPy master</th><th>Detail</th><th>Since commit</th><th>Date</th>"
+                "</tr></thead>\n")
+        if not self.c.has_examples(issue):
+            body = "".join(row(name, lines) for name, lines in checks.items())
+        else:
+            groups = {}
+            for name, lines in checks.items():
+                groups.setdefault(example_of(name.split("/", 1)[1]) or "other tests", []).append((name, lines))
+            body = ""
+            for example in sorted(groups, key=lambda x: (x == "other tests", natural(x))):
+                tests = groups[example]
+                failing = sum(lines[-1]["result"] == "bug" for _, lines in tests)
+                body += (f'<tr class="group"><th colspan="5">{e(example)}: {failing} of {len(tests)} '
+                         f"{'test fails' if len(tests) == 1 else 'tests fail'}</th></tr>\n")
+                body += "".join(row(name, lines) for name, lines in tests)
+        return f'<div class="table"><table>\n{head}<tbody>\n{body}</tbody></table></div>\n'
+
+    def fix_summary(self, r):
+        """A fix in a few words: files, size and what it makes pass of its own issue's tests."""
+        parts = [f'{len(r["files"])} file{"s" if len(r["files"]) != 1 else ""}',
+                 f'<span class="dadd">+{r["added"]}</span> <span class="ddel">−{r["removed"]}</span>']
+        if r["tests"]:
+            parts.append(f'{r["tests"][0]} of {r["tests"][1]} failing tests pass')
+        elif r["passes"] == "pending":
+            parts.append("test results pending")
+        return " · ".join(parts)
+
     def entry(self, issue):
         c = self.c
         entry, run = c.entries[issue], c.run(issue)
@@ -1028,11 +1323,7 @@ class Site:
                  f'judged: {e(entry["triage"]["reason"])}</p>\n')
         checks = c.checks(issue)
         if entry["script"]:
-            body += '<h2 id="tests">Tests</h2>\n'
-            rows = [[e(name.split("/", 1)[1]), outcome(lines[-1]), e(lines[-1].get("detail", "")),
-                     commit_link(lines[-1]["commit"]), day(lines[-1]["date"])] for name, lines in checks.items()]
-            body += (table(["Test", "On SymPy master", "Detail", "Since commit", "Date"], rows) if rows else
-                     "<p>Results pending.</p>\n")
+            body += '<h2 id="tests">Tests</h2>\n' + (self.tests_table(issue) if checks else "<p>Results pending.</p>\n")
         if entry["report"] is not None:
             body += f'<h2 id="report">Report</h2>\n<div class="report">\n{render_markdown(entry["report"])}\n</div>\n'
         if entry["cause"] is not None:
@@ -1043,27 +1334,20 @@ class Site:
                      + (f" (module: {e(', '.join(modules))})" if modules else "") + ".</p>\n")
         if entry["fixes"]:
             body += '<h2 id="fixes">Fixes</h2>\n'
+            records = {r["name"]: r for r in self.fixes if r["n"] == issue}
             for name, text in entry["fixes"]:
-                full = f"{issue}/{name}"
-                body += f'<h3 id="fix-{e(name)}"><code>{e(name)}</code></h3>\n'
-                description = fix_description(text)
-                body += f'<p class="description">{e(description)}</p>\n' if description else ""
-                for effect, verb in (("pass", "Makes these tests pass"),
-                                     ("fail", "Makes these tests fail (they pass without it)"),
-                                     ("changed", "These tests fail differently with this fix")):
-                    lines = [m for m in c.fix_effects if m["with_fix"] == full and c.effect(m) == effect
-                             and (m["check"].startswith(f"{issue}/") or effect != "pass"
-                                  or m in c.shared_effects(fix_issue=issue))]
-                    if lines:
-                        items = ", ".join(
-                            e(m["check"].split("/", 1)[1]) if m["check"].startswith(f"{issue}/") else
-                            self.link(int(m["check"].split("/")[0]), f'issue {m["check"].split("/")[0]}: '
-                                      f'{m["check"].split("/", 1)[1]}') for m in lines)
-                        body += f"<p>{verb}: {items}.</p>\n"
-                    elif effect == "pass":
-                        body += ("<p>Makes no test pass.</p>\n" if checks else
-                                 "<p>Which tests it makes pass: results pending.</p>\n")
-                body += f"<details><summary>The patch</summary>\n<pre><code>{e(text)}</code></pre>\n</details>\n"
+                full, r = f"{issue}/{name}", records[name]
+                body += (f'<div class="fixblock"><h3 id="fix-{e(name)}"><a href="{e(r["page"])}"><code>{e(name)}</code>'
+                         f'</a></h3>\n<p>{e(r["line"])}</p>\n<p class="muted">'
+                         f'{e(", ".join(r["files"]))} · {self.fix_summary(r)} · '
+                         f'<a href="{e(r["page"])}">the patch, file by file</a></p>\n')
+                for other, _, _, _ in r["others"]:
+                    whose = "of " + self.link(other, f"issue {other}")
+                    body += f"<p>Also {self.cover_words(c.cover_detail(issue, other, full), whose)}.</p>\n"
+                if r["breaks"]:
+                    body += (f'<p>Makes {len(r["breaks"])} test{"s" if len(r["breaks"]) != 1 else ""} fail that pass '
+                             f'without it (<a href="{e(r["page"])}#facts">which</a>).</p>\n')
+                body += "</div>\n"
         prefix = f"{issue}/"
         log = [m for m in c.log if m["check"].startswith(prefix)]
         if log:

@@ -236,6 +236,16 @@ on its About page.
   `status:`, `names:`, `is:all`) still work. The query is kept in the
   address. Selecting a row shows the issue beside the list. Without
   JavaScript it is a plain table.
+- **The fixes list** (`fixes.html`), built like the issues list: every fix,
+  with its first line, files, size, how many of its own issue's failing
+  tests it makes pass, and a filled chip when it also makes another issue's
+  failing tests pass. Search covers the description and the patch's added
+  and removed lines (fetched from `fixes-diffs.json`); qualifiers `file:`,
+  `module:`, `issue:`, `passes:`, `also:`, `touches:`, `combined:`,
+  `overlap:` and `sort:`.
+- **One page per fix** (`fix-<issue>-<name>.html`): its description, what
+  it does to its own issue's tests and to other issues', how to apply it,
+  and the patch file by file with line numbers.
 - **One page per issue**: its duplicates and related issues, one plain
   sentence each (what Codex judged, what was measured, and whether Codex
   discussed and ruled out a link that a fix confirms); the assessment,
@@ -246,6 +256,10 @@ on its About page.
   in more than one analysis. Links are never chained into groups, since a
   listed issue may report several unrelated bugs.
 - **About**: what the site is and how the analyses are made.
+
+Tests named after their example (`example 4: pole inside erf`) are grouped
+per example, and a fix that makes all failing tests of one example of another
+issue pass counts as a same fix for that example.
 
 The one-line cause is the start of the report's first paragraph; the module
 is the SymPy subpackages the entry's fixes change (not counting tests). The

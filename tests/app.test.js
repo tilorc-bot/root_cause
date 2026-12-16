@@ -248,3 +248,89 @@ test("the pane and the help use the tracker's words", () => {
     }
   }
 });
+
+function fix(id, fields) {
+  const [n, name] = id.split("/");
+  return Object.assign({ id, n: Number(n), name, page: `fix-${n}-${name.replace(/\.diff$/, "")}.html`, title: `title ${n}`,
+    line: "", files: [], modules: [], added: 1, removed: 1, tests: [1, 1], passes: "all", still: [], others: [],
+    also: false, breaks: [], combined: false, several: 1, tests_files: false, overlap: [] }, fields);
+}
+
+const FIXROWS = [
+  fix("31794/product-subs.diff", { line: "Match products before substituting", files: ["sympy/core/mul.py",
+    "sympy/simplify/radsimp.py", "sympy/core/tests/test_subs.py"], modules: ["core", "simplify"], added: 93,
+    removed: 30, tests: [18, 18], others: [[31761, 8, 8, []]], also: true, tests_files: true, overlap: [31761] }),
+  fix("31761/nested-powers.diff", { files: ["sympy/core/mul.py"], modules: ["core"], added: 39, removed: 35,
+    tests: [8, 8], overlap: [31794] }),
+  fix("31760/combined.diff", { files: ["sympy/core/expr.py", "sympy/integrals/integrals.py"], modules: ["core", "integrals"],
+    added: 175, removed: 12, tests: [33, 33], combined: true, several: 4, others: [[30319, 4, 15, ["example 3"]]], also: true }),
+  fix("31760/sine-rewrite.diff", { files: ["sympy/integrals/meijerint.py"], modules: ["integrals"], added: 15, removed: 2,
+    tests: [1, 33], passes: "some", several: 4 }),
+  fix("31700/pending.diff", { files: ["sympy/sets/sets.py"], modules: ["sets"], tests: null, passes: "pending",
+    text: "the description mentions frobnicate\n    return frobnicate(x)" }),
+];
+const fs = q => app.filterRows(FIXROWS, q, app.FIXES).map(r => r.id);
+
+test("the fixes list: each qualifier, newest issue first", () => {
+  assert.deepEqual(fs(""), ["31794/product-subs.diff", "31761/nested-powers.diff", "31760/combined.diff",
+    "31760/sine-rewrite.diff", "31700/pending.diff"]);
+  assert.deepEqual(fs("file:sympy/core/mul.py"), ["31794/product-subs.diff", "31761/nested-powers.diff"]);
+  assert.deepEqual(fs("file:sympy/integrals"), ["31760/combined.diff", "31760/sine-rewrite.diff"]);
+  assert.deepEqual(fs("module:simplify"), ["31794/product-subs.diff"]);
+  assert.deepEqual(fs("issue:31760"), ["31760/combined.diff", "31760/sine-rewrite.diff"]);
+  assert.deepEqual(fs("passes:some"), ["31760/sine-rewrite.diff"]);
+  assert.deepEqual(fs("passes:pending"), ["31700/pending.diff"]);
+  assert.deepEqual(fs("also:yes"), ["31794/product-subs.diff", "31760/combined.diff"]);
+  assert.deepEqual(fs("also:no").length, 3);
+  assert.deepEqual(fs("touches:tests"), ["31794/product-subs.diff"]);
+  assert.deepEqual(fs("touches:source-only").length, 4);
+  assert.deepEqual(fs("combined:yes"), ["31760/combined.diff"]);
+  assert.deepEqual(fs("combined:no").length, 4);
+  assert.deepEqual(fs("overlap:yes"), ["31794/product-subs.diff", "31761/nested-powers.diff"]);
+  assert.deepEqual(fs("-issue:31760 -overlap:yes"), ["31700/pending.diff"]);
+  assert.deepEqual(fs("frobnicate"), ["31700/pending.diff"]);  // the fetched description and patch lines
+  assert.deepEqual(fs("substituting"), ["31794/product-subs.diff"]);
+  assert.deepEqual(app.parseQuery("file:x bogus:1 passes:most", app.FIXES).warnings, ['Unknown value "most" for passes:']);
+});
+
+test("the fixes list: sorts and tabs", () => {
+  assert.deepEqual(fs("sort:smallest").slice(0, 2), ["31700/pending.diff", "31760/sine-rewrite.diff"]);
+  assert.deepEqual(fs("sort:largest")[0], "31760/combined.diff");
+  assert.deepEqual(fs("sort:tests").slice(0, 3), ["31794/product-subs.diff", "31761/nested-powers.diff", "31760/combined.diff"]);
+  assert.deepEqual(fs("sort:others").slice(0, 2), ["31794/product-subs.diff", "31760/combined.diff"]);
+  assert.deepEqual(app.FIX_TABS.map(([label, q]) => [label, app.filterRows(FIXROWS, q, app.FIXES).length]),
+    [["All", 5], ["Makes all tests pass", 3], ["Makes tests of another issue pass", 2],
+      ["Shares files with another issue's fix", 2]]);
+  assert.equal(app.toggle("", "module", "core", app.FIXES), "module:core");
+  assert.equal(app.serialize(app.parseQuery("sort:newest", app.FIXES), app.FIXES), "");
+});
+
+test("a fix row", () => {
+  const html = app.fixRowHTML(FIXROWS[0], ["mul"], null, "31794/product-subs.diff");
+  assert.match(html, /class="row fixrow sel" data-key="31794\/product-subs.diff"/);
+  assert.match(html, /<a class="row-title" href="fix-31794-product-subs.html"><code>product-subs.diff<\/code> Match products before substituting<\/a>/);
+  assert.match(html, /<span class="lbl measured"[^>]*>makes tests of 31761 pass<\/span>/);
+  assert.match(html, /shares files with fixes for 31761/);
+  assert.match(html, /3 files in core, simplify/);
+  assert.match(html, /\+93 −30<small>lines<\/small>/);
+  assert.match(html, /<span class="col pass"[^>]*>18\/18<small>own tests<\/small>/);
+  const pending = app.fixRowHTML(FIXROWS[4], [], null, null);
+  assert.match(pending, /…<small>own tests<\/small>/);
+  assert.match(pending, /sympy\/sets\/sets.py/);
+  const hostile = app.fixRowHTML(fix("1/x.diff", { line: "<script>x</script>", files: ['a/<img src=x>.py'] }), [], null, null);
+  assert.doesNotMatch(hostile, /<script>|<img/);
+});
+
+test("a renamed file counts under both paths", () => {
+  const rows = [fix("31750/moved.diff", { files: ["sympy/polys/new.py"], paths: ["sympy/polys/new.py", "sympy/polys/old.py"] }),
+    fix("31740/other.diff", { files: ["sympy/core/x.py"] })];
+  assert.deepEqual(app.filterRows(rows, "file:sympy/polys/old", app.FIXES).map(r => r.id), ["31750/moved.diff"]);
+  assert.deepEqual(app.filterRows(rows, "file:sympy/polys/new", app.FIXES).map(r => r.id), ["31750/moved.diff"]);
+  assert.deepEqual(app.filterRows(rows, "old.py", app.FIXES).map(r => r.id), ["31750/moved.diff"]);
+});
+
+test("while the long texts load, or if they fail, text search says what it covers", () => {
+  assert.match(app.textNote("loading"), /names, first lines and file paths only until the full text has loaded/);
+  assert.match(app.textNote("failed"), /could not be loaded/);
+  assert.equal(app.textNote("loaded"), "");
+});
