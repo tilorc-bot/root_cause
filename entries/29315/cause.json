@@ -1,17 +1,19 @@
 {
   "cause_in": "sympy",
   "same_cause_as": [
-    {"issue": 17566, "part": "the spurious free y in the August 2021 comments"},
-    {"issue": 17594, "part": "the result for the two exponential equations on master"},
-    {"issue": 19814, "part": "the question about the solution of the m, n system, as evaluated on master"},
-    {"issue": 21957, "part": "the logarithmic system in the opening post"},
-    {"issue": 22413, "part": "the incorrect parametric solutions discussed after the exception was avoided"},
-    {"issue": 27191, "part": "the Complexes value that causes the conjugation error in the 4 by 4 system"},
-    {"issue": 28851, "part": "loss of the complex solution conditions for re(x) and im(x)"},
-    {"issue": 29007, "part": "the unrestricted line returned for the floor system"},
-    {"issue": 29026, "part": "the unrestricted line returned for the floor system"},
-    {"issue": 30849, "part": "the whole issue"},
-    {"issue": 31017, "part": "W9, the free x in the nonlinsolve result"},
-    {"issue": 31275, "part": "V275, V276 and V277, the incorrect nonlinsolve results asserted in the tests"}
+    {"issue": 17594, "kind": "duplicate", "part": "the two exponential equations as solved on master"},
+    {"issue": 30849, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 31275, "kind": "duplicate", "part": "V277, the unrestricted Complexes coordinate in test_issue_19814"},
+    {"issue": 27191, "kind": "same-cause", "part": "the Complexes error in the unitary matrix system"},
+    {"issue": 17566, "kind": "same-cause", "part": "the incorrect free y in the comments after the recursion error was gone"},
+    {"issue": 21957, "kind": "same-cause", "part": "the logarithmic system in the issue body"},
+    {"issue": 22051, "kind": "same-cause", "part": "the comment with y*(exp(x)+1) and x+exp(x)"},
+    {"issue": 22413, "kind": "same-cause", "part": "the invalid parametric solutions discussed after the UnboundLocalError"},
+    {"issue": 28659, "kind": "same-cause", "part": "the incorrect parametric solution discussed after the GeneratorsNeeded error"},
+    {"issue": 28851, "kind": "same-cause", "part": "the empty result for re(x) and im(x) with a single unknown"},
+    {"issue": 29007, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 29026, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 31017, "kind": "same-cause", "part": "W9, nonlinsolve leaving x free in the quintic system"},
+    {"issue": 31275, "kind": "same-cause", "part": "V275 and V276, the free parameters in test_issue_17566_actual and test_issue_22413"}
   ]
 }
