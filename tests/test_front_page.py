@@ -90,8 +90,12 @@ def test_the_sections_and_the_count(tmp_path):
     assert ids(section(html, "duplicates")) == ["s1", "s2", "s8"]
     assert ids(section(html, "fixed")) == ["s4"] and ids(section(html, "not-a-bug")) == ["s5"]
     assert ids(section(html, "another-look")) == ["s3"] and ids(section(html, "unchecked")) == ["s7"]
-    assert ids(section(html, "not-agreed")) == ["s6", "k8-7070", "k8-7072"]
-    assert "could not be fetched" not in section(html, "duplicates")
+    # 7070, kept open by the second model, is the issue it chose to keep: not a disagreement.
+    assert ids(section(html, "not-agreed")) == ["s6", "k8-7072"]
+    # 7001 has no state in the tracker data: it counts as open, and the page says so.
+    assert ('<p class="before">The state of <a href="https://github.com/sympy/sympy/issues/7001">#7001</a> could not '
+            "be fetched for this build, so it is counted as open and may already be closed.</p>") in html
+    assert "The issues' states could not be fetched" not in html
 
 
 def test_a_group_and_its_details(tmp_path):
@@ -143,21 +147,81 @@ def test_live_states(tmp_path):
     assert "keep" in eight and "#7070 title 7070" in eight and "#7071 title 7071" in eight and "7072 title" not in eight
     assert ("Proposed by model-a on 2026-12-16 , first to close #7070 , #7071 and #7072 as duplicates of #7073 ."
             in eight and "agrees in part" in eight and "Kept open #7070 : why 7070 #7072 : why 7072" in eight)
-    assert ("#7070 title 7070 Suggested closing as a duplicate of #7073 . Not agreed: why 7070"
-            in text(item(html, "k8-7070")))
+    assert "The first model had suggested keeping #7073 instead." in eight and 'id="k8-7070"' not in html
+    assert ("#7072 title 7072 Suggested closing as a duplicate of #7073 . Not agreed: why 7072"
+            in text(item(html, "k8-7072")))
     # A disputed record: one line with the reason for the disagreement (its summary), and the details.
     six = text(item(html, "s6"))
     assert "#7050 title 7050 Suggested closing as fixed. Not agreed: summary 6" in six and "does not agree" in six
     # Not checked yet.
-    assert "#7061 title 7061" in section(html, "unchecked") and "Not yet checked by a second model." in item(html, "s7")
-    # Closed since: any record's issue that is closed now, with the tracker's reason.
-    closed = text(section(html, "closed")).split("now closed on the tracker. ")[1]
+    seven = text(item(html, "s7"))
+    assert "#7061 title 7061" in section(html, "unchecked") and "Not yet checked by a second model." in seven
+    # Its card says what it suggests, and the evidence is the first model's alone.
+    assert "Suggested closing as a duplicate of #7060 ." in seven
+    assert "The scripts and logs the first model wrote: suggestions/2026-12-16 in the repository." in seven
+    assert "The first model had suggested keeping" not in seven
+    # Now closed on the tracker: any record's issue that is closed now, with the tracker's reason. Whether it was
+    # closed before or after it was suggested is not known.
+    assert '<h2 id="closed">Now closed on the tracker</h2>' in html and "since they were suggested" not in html
+    intro, closed = text(section(html, "closed")).split("some hours old. ")
+    assert intro.endswith("Issues named in the suggestions above that are closed on the tracker now. Some may have "
+                          "been closed before they were suggested: the first model works from a copy of the tracker "
+                          "that can be ")
     assert closed == (
         "#7012 title 7012 : closed as a duplicate on 2026-12-17 . Suggested as a duplicate of #7010 (both models "
         "agreed). #7081 title 7081 : closed as a duplicate on 2026-12-16 . Suggested as a duplicate of #7080 (not "
         "yet checked by a second model). #7090 title 7090 : closed. Suggested as fixed (both models agreed).")
     assert build_site.ICONS["closed"] in section(html, "closed")
     assert "7090" not in section(html, "fixed") and "7081" not in section(html, "unchecked")
+
+
+def test_an_issue_in_several_records_is_closed(tmp_path):
+    # An unchecked duplicate, an agreed closure as fixed and a disputed one all name 7100, which is closed: one row
+    # gives each distinct suggestion, in file order, whatever comes first.
+    records = [record(1, "duplicate", [7100], status="unchecked", keep=7101), record(2, "fixed", [7100]),
+               record(3, "fixed", [7100], status="disputed", keep_open=[7100]), record(4, "fixed", [7100, 7102],
+                                                                                       status="unchecked")]
+    data = {"fetched": "2026-12-17T10:00:00Z", "7100": {"title": "t", "state": "closed", "reason": "completed",
+                                                        "closed": "2026-12-17T08:00:00Z"},
+            "7101": {"title": "u", "state": "open"}, "7102": {"title": "v", "state": "open"}}
+    html = read(build(tmp_path, data, records), "index.html")
+    closed = section(html, "closed")
+    assert closed.count("<li>") == 1
+    assert text(closed).endswith(
+        "#7100 t : closed as completed on 2026-12-17 . Suggested as a duplicate of #7101 (not yet checked by a "
+        "second model); suggested as fixed (both models agreed); suggested as fixed (the second model did not "
+        "agree); suggested as fixed (not yet checked by a second model).")
+    # The unchecked record with 7102 still open; its action is said.
+    assert "Suggested closing as fixed." in text(item(html, "s4")) and "Already closed: #7100" in text(item(html, "s4"))
+
+
+def test_a_record_naming_a_pull_request_is_left_out(tmp_path, capsys):
+    records = [record(1, "fixed", [7200]), record(2, "duplicate", [7210], keep=7211), record(3, "fixed", [7220]),
+               record(4, "fixed", [7230], status="disputed", keep_open=[7230])]
+    data = {"fetched": "2026-12-17T10:00:00Z", "7200": {"title": "a pull request", "state": "open", "type": "pull"},
+            "7211": {"title": "a closed pull request", "state": "closed", "type": "pull"}}
+    data |= {str(n): {"title": f"title {n}", "state": "open", "type": "issue"} for n in (7210, 7220, 7230)}
+    out = build(tmp_path, data, records)
+    html = read(out, "index.html")
+    assert '<p class="count"><b>1 issue</b> in <b>1 suggestion</b>.</p>' in html
+    for n in (7200, 7210, 7211):
+        assert f"#{n}" not in html, n
+    assert "#7220" in section(html, "fixed") and "#7230" in section(html, "not-agreed")
+    root = tmp_path / "cat"
+    assert Catalogue(root, data).suggestion_problems == [
+        "suggestions.jsonl: record 1 left out: close names pull request 7200",
+        "suggestions.jsonl: record 2 left out: keep names pull request 7211"]
+    titles = tmp_path / "titles.json"
+    titles.write_text(json.dumps(data))
+    assert build_site.main(["--root", str(root), "--out", str(tmp_path / "site2"), "--titles", str(titles)]) == 0
+    assert capsys.readouterr().err.splitlines() == Catalogue(root, data).suggestion_problems
+
+
+def test_several_issues_without_a_state(tmp_path):
+    data = {"fetched": "2026-12-17T10:00:00Z", "7300": {"title": "t", "state": "open"}}
+    html = read(build(tmp_path, data, [record(1, "duplicate", [7300, 7301], keep=7302)]), "index.html")
+    assert ("The states of #7301 and #7302 could not be fetched for this build, so they are counted as open and may "
+            "already be closed.") in text(html)
 
 
 def test_without_tracker_data(tmp_path):

@@ -26,14 +26,21 @@ means no suggestions yet and passes. Each line is one JSON object (a record):
 
 An agreed record has the verdict "agree" or "agree-in-part", a disputed one
 "disagree", and no issue the second model kept open is in an agreed record's
-`close`. Among agreed records an issue is in at most one `close` list. Dates
-are YYYY-MM-DD. No other keys are allowed. Prints the problems; exit status 1
-when there are any.
+`close`. The issues in `keep_open` are among those the first model suggested
+closing (`found.suggested.close`). Where the verdict is "agree-in-part",
+`close` and `keep_open` together are exactly those issues, and `keep` may
+differ from the one first suggested; otherwise `close` and `keep` are what
+the first model suggested (`found.suggested.keep` defaults to `keep`, and is
+only for a duplicate). Among agreed records an issue is in at most one `close`
+list, and the issue to keep of one is in no `close` list of another. Dates are
+calendar dates, YYYY-MM-DD; texts contain no unpaired surrogate. No other keys
+are allowed. Prints the problems; exit status 1 when there are any.
 """
 
 import argparse
 import datetime
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -44,6 +51,8 @@ VERDICTS = ("agree", "agree-in-part", "disagree")
 KEYS = {"id", "action", "close", "keep", "status", "summary", "before_closing", "found", "checked"}
 FOUND_KEYS = {"by", "date", "suggested", "reason", "evidence", "doubts"}
 CHECKED_KEYS = {"by", "date", "verdict", "note", "keep_open", "already_known"}
+# A surrogate left in a decoded string (JSON accepts the escape "\ud800" alone); it cannot be written as UTF-8.
+SURROGATE = re.compile("[\ud800-\udfff]")
 
 
 def number(value):
@@ -56,17 +65,30 @@ def text(value, empty=False):
 
 
 def date(value):
+    """A calendar date, YYYY-MM-DD (not a week date such as 2026-W01-1, which Python 3.11 also reads)."""
     if not isinstance(value, str) or len(value) != 10:
         return False
     try:
-        datetime.date.fromisoformat(value)
+        return datetime.date.fromisoformat(value).isoformat() == value
     except ValueError:
         return False
-    return True
 
 
 def issue_list(value):
     return isinstance(value, list) and bool(value) and all(map(number, value)) and len(set(value)) == len(value)
+
+
+def strings(value):
+    """Every string in a decoded JSON value, keys included."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from strings(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield key
+            yield from strings(item)
 
 
 def exact_keys(obj, required, optional, where):
@@ -80,6 +102,8 @@ def record_problems(r):
     if not isinstance(r, dict):
         return ["not a JSON object"]
     out = exact_keys(r, KEYS - {"keep", "before_closing", "checked"}, {"keep", "before_closing", "checked"}, "")
+    if any(SURROGATE.search(s) for s in strings(r)):
+        out.append("a text contains an unpaired surrogate (an escape \\ud800 to \\udfff), which is not valid UTF-8")
     if "id" in r and not number(r["id"]):
         out.append("id must be a positive integer")
     if "action" in r and r["action"] not in ACTIONS:
@@ -101,7 +125,8 @@ def record_problems(r):
         out.append("summary must be a non-empty string")
     if "before_closing" in r and not text(r["before_closing"]):
         out.append("before_closing must be a non-empty string")
-    out += found_problems(r.get("found"))
+    if "found" in r:
+        out += found_problems(r["found"])
     if r.get("status") == "unchecked":
         if "checked" in r:
             out.append("an unchecked record has no checked")
@@ -110,12 +135,10 @@ def record_problems(r):
             out.append(f"status {r['status']} needs checked")
     else:
         out += checked_problems(r["checked"], r)
-    return out
+    return out + proposal_problems(r)
 
 
 def found_problems(found):
-    if found is None:
-        return []  # reported as a missing key
     if not isinstance(found, dict):
         return ["found must be an object"]
     out = exact_keys(found, FOUND_KEYS, set(), "found: ")
@@ -169,17 +192,49 @@ def checked_problems(checked, r):
             out.append('checked: keep_open must be a list of {"issue": <positive integer>, "why": <text>}')
         elif len({k["issue"] for k in items}) != len(items):
             out.append("checked: keep_open names an issue twice")
-        elif r.get("status") == "agreed" and isinstance(r.get("close"), list):
+        elif r.get("status") == "agreed" and issue_list(r.get("close")):
             both = sorted({k["issue"] for k in items} & set(r["close"]))
             if both:
                 out.append(f"an agreed record closes an issue the second model kept open: {both}")
     return out
 
 
+def proposal_problems(r):
+    """How `close`, `keep` and `keep_open` follow from what the first model suggested; checked only when those
+    fields are well formed (their own problems are reported elsewhere)."""
+    found = r.get("found") if isinstance(r.get("found"), dict) else {}
+    suggested = found.get("suggested") if isinstance(found.get("suggested"), dict) else {}
+    checked = r.get("checked") if isinstance(r.get("checked"), dict) else {}
+    keep_open = checked.get("keep_open", [])
+    if not (issue_list(r.get("close")) and issue_list(suggested.get("close")) and isinstance(keep_open, list)
+            and all(isinstance(k, dict) and number(k.get("issue")) for k in keep_open)):
+        return []
+    out = []
+    if "keep" in suggested and r.get("action") != "duplicate":
+        out.append("found: suggested: keep is only for a duplicate")
+    first, close, kept = set(suggested["close"]), set(r["close"]), {k["issue"] for k in keep_open}
+    if kept - first:
+        out.append(f"checked: keep_open names issues the first model did not suggest closing: {sorted(kept - first)}")
+    if checked.get("verdict") == "agree-in-part":
+        if close - first:
+            out.append(f"close names issues the first model did not suggest closing: {sorted(close - first)}")
+        if first - close - kept:
+            out.append("agreed in part, but these issues the first model suggested closing are neither in close "
+                       f"nor in keep_open: {sorted(first - close - kept)}")
+        return out
+    if close != first:
+        out.append(f"close must be what the first model suggested, {sorted(first)}, unless the verdict is "
+                   "agree-in-part")
+    if suggested.get("keep", r.get("keep")) != r.get("keep"):
+        out.append(f"keep must be the issue the first model suggested keeping, {suggested['keep']}, unless the "
+                   "verdict is agree-in-part")
+    return out
+
+
 def check_lines(lines):
     """(records, problems): the records of the lines that parse and have no problem of their own, and every
     problem as (line number, message), the rules across records included."""
-    records, problems, ids, closed_by = [], [], {}, {}
+    records, problems, ids, closed_by, kept_by = [], [], {}, {}, {}
     for n, line in enumerate(lines, 1):
         if not line.strip():
             problems.append((n, "empty line"))
@@ -198,12 +253,19 @@ def check_lines(lines):
             continue
         ids[r["id"]] = n
         if r["status"] == "agreed":
-            twice = [(i, closed_by[i]) for i in r["close"] if i in closed_by]
-            for issue, other in twice:
-                problems.append((n, f"issue {issue} is also in the close list of agreed record {other}"))
-            if twice:
+            clash = [f"issue {i} is also in the close list of agreed record {closed_by[i]}"
+                     for i in r["close"] if i in closed_by]
+            clash += [f"issue {i} is the issue to keep of agreed record {kept_by[i]}"
+                      for i in r["close"] if i in kept_by]
+            if r.get("keep") in closed_by:
+                clash.append(f"the issue to keep, {r['keep']}, is in the close list of agreed record "
+                             f"{closed_by[r['keep']]}")
+            problems += [(n, p) for p in clash]
+            if clash:
                 continue
             closed_by.update({i: r["id"] for i in r["close"]})
+            if "keep" in r:
+                kept_by[r["keep"]] = r["id"]
         records.append(r)
     return records, problems
 
@@ -221,9 +283,10 @@ def named_issues(r):
     found = r.get("found") if isinstance(r.get("found"), dict) else {}
     suggested = found.get("suggested") if isinstance(found.get("suggested"), dict) else {}
     checked = r.get("checked") if isinstance(r.get("checked"), dict) else {}
+    keep_open = checked.get("keep_open") if isinstance(checked.get("keep_open"), list) else []
     out = set()
     for value in (r.get("close"), [r.get("keep")], suggested.get("close"), [suggested.get("keep")],
-                  [k.get("issue") for k in checked.get("keep_open") or [] if isinstance(k, dict)]):
+                  [k.get("issue") for k in keep_open if isinstance(k, dict)]):
         out |= {n for n in (value if isinstance(value, list) else []) if number(n)}
     return out
 

@@ -116,10 +116,15 @@ clicks them; the pages themselves load nothing from elsewhere (see Safety).
   - A test file (`touches:tests`) is a file in a `tests` folder or named
     `test_*`.
 - `tools/check_suggestions.py [FILE]` checks `suggestions.jsonl` (each
-  line, ids unique, an issue in at most one `close` list among agreed
-  records, `keep` not in `close`); CI runs it. `build_site.py` reads the
-  file with its `load`, which leaves out a record with a problem of its own,
-  so the site still builds.
+  line, ids unique, `keep` not in `close`, `close`, `keep` and `keep_open`
+  consistent with what the first model suggested, an issue in at most one
+  `close` list among agreed records and never in one while it is the `keep`
+  of another, calendar dates, no unpaired surrogates in the texts); CI runs
+  it. `build_site.py` reads the file with its `load`, which leaves out a
+  record with a problem of its own, so the site still builds. It also leaves
+  out a record that names a pull request where it means an issue (in
+  `close`, `keep`, `found.suggested` or `keep_open`), which only the tracker
+  data can tell, and prints which record and field to stderr.
 - `suggestions/<date>/`: the scripts and logs the two models wrote. They are
   published as evidence and linked from the front page; nothing here runs
   them (`pytest.ini` limits pytest to `tests/`).
@@ -232,7 +237,9 @@ time from:
 
 `Catalogue.front` sorts the records by the issues' states now. An issue
 counts as closed only when the tracker data says so (without the data,
-every issue counts as open, and the page says so).
+every issue counts as open, and the page says so; when the data lacks some
+of the issues the records name, the page names them and says they are
+counted as open).
 
 - **Duplicates**, **No longer goes wrong**, **Not a bug** (by `action`), in
   this order: the agreed records with at least one issue of `close` still
@@ -245,22 +252,30 @@ every issue counts as open, and the page says so).
   or unchecked, whose `keep` issue is closed. Its other issues are not
   suggested against it.
 - **Not yet checked by a second model** (only when there is one): unchecked
-  records with an open issue in `close`.
+  records with an open issue in `close`. Their cards say what is suggested
+  ("Suggested closing as fixed.").
 - **Suggested by the first model, not agreed by the second**: each disputed
   record with an open issue in `close`, with its summary as the reason; and
   each open issue of `keep_open` in an agreed record (agreed in part), with
-  its `why`.
-- **Closed since they were suggested**: every issue in a record's `close` or
-  `found.suggested.close` that is closed now, once, with the tracker's reason
-  and date ("closed as a duplicate on 2026-12-16") and what was suggested for
-  it.
+  its `why`, except the record's `keep`: that is the issue the second model
+  chose to keep instead, not a disagreement.
+- **Now closed on the tracker**: every issue in a record's `close` or
+  `found.suggested.close` that is closed now, in one row, with the tracker's
+  reason and date ("closed as a duplicate on 2026-12-16") and each distinct
+  suggestion made for it (action, issue to keep and whether the second model
+  agreed), in file order. It does not say that an issue was closed after it
+  was suggested: the first model reads a copy of the tracker that can be
+  hours old, so some were closed before.
 
 Each suggestion shows the issue to keep (duplicates) and those to close,
-the summary, the note before closing (set apart), and a collapsed `<details>`
+where the second model chose a different issue to keep "The first model had
+suggested keeping #N instead.", the summary, the note before closing (set
+apart), and a collapsed `<details>`
 with the first model's reason, evidence and doubts (and what it first
 suggested, when that differs), the second model's note, the issues it kept
 open, both models with their dates, a link to `suggestions/<date>/` on
-GitHub, and links to the analyses of the issues that have one.
+GitHub (the scripts and logs "the first model wrote" when there is no
+check), and links to the analyses of the issues that have one.
 
 ### Results
 
@@ -670,7 +685,8 @@ column of the matches table), the quote is not shown.
   with `json_for_html`, which escapes `<`, `>` and `&`.
 - The only script on the front page is `REDIRECT`, a fixed string; the
   evidence folders under `suggestions/` are linked by their date, which
-  `check_suggestions.py` requires to be `YYYY-MM-DD`.
+  `check_suggestions.py` requires to be a calendar date `YYYY-MM-DD` (not a
+  week date such as `2026-W01-1`).
 - The pages request nothing but the site's own files: no fonts, images or
   icons from elsewhere. The icons are the inline SVGs in `build_site.py`
   and `app.js`. The favicon is an inline `data:` SVG.
@@ -856,9 +872,10 @@ dark themes must work. The widths that change the layout:
 - `tests/test_front_page.py` builds the front page from a fixture
   `suggestions.jsonl` with every case: an agreed duplicate group, a group
   partly closed upstream, a group whose issue to keep is closed, fixed,
-  not a bug, disputed, unchecked, agreed in part with `keep_open`, issues
-  closed since, missing tracker data, and hostile text in a summary and a
-  title. It also checks the redirect, that `issues.html` is the list, and
+  not a bug, disputed, unchecked, agreed in part with `keep_open` and a
+  different issue to keep, issues now closed (one named by several
+  records), a record that names a pull request, missing and partly missing
+  tracker data, and hostile text in a summary and a title. It also checks the redirect, that `issues.html` is the list, and
   that no link expecting the list goes to `index.html`.
 - `tests/test_check_suggestions.py` covers each rule of the validator, and
   checks the repository's `suggestions.jsonl`.
