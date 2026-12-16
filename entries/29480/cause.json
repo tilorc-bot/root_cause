@@ -1,0 +1,25 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 27443,
+      "kind": "duplicate",
+      "part": "The Q.imaginary(x*y) query in the first member comment"
+    },
+    {
+      "issue": 31017,
+      "kind": "duplicate",
+      "part": "W11, Q.imaginary of a real factor times an imaginary factor"
+    },
+    {
+      "issue": 31275,
+      "kind": "duplicate",
+      "part": "V22 and V23 on imaginary products and V25 on integer products"
+    },
+    {
+      "issue": 31275,
+      "kind": "same-cause",
+      "part": "V26 and the intended Q.nonzero query in V27, powers of 5 with a possibly zero exponent"
+    }
+  ]
+}
