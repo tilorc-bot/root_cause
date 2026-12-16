@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, sqrt(a.T*a).diff(X) and (a.T*a).diff(X) both return unevaluated derivatives for a 3×1 column a and an independent 3×3 matrix X. The sole entry in each expression depends only on a, so all nine partial derivatives with respect to X are zero, giving a zero array of shape (3, 3, 1, 1) or a 3×3 zero matrix after dropping the singleton axes. Differentiating each entry directly gives that zero matrix, consistent with the collaborator’s guidance on independent matrix symbols in #26288."
+}
