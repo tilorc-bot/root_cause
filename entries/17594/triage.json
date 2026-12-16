@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, nonlinsolve([2**x + 2**y - 3, 4**x + 4**y - 5], [x, y]) returns {(log(3 - 2**y)/log(2), Complexes)} without the earlier AttributeError. Testing the free parameter as in #17566 shows that y = -1 gives 4**x + 4**y = (5/2)**2 + (1/2)**2 = 13/2 instead of 5. The powers 2**x and 2**y have sum 3 and product (3**2 - 5)/2 = 2, so they are 1 and 2 in either order, giving the real pairs (0, 1) and (1, 0) found by solve and complex solutions such as (2*pi*I/log(2), 1) missed by nonlinsolve."
+}
