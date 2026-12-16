@@ -1,4 +1,4 @@
 {
   "verdict": "confirmed",
-  "reason": "On master, Identity(3)[-1, 2] and Identity(3)[-1] give 0 while Identity(3)[-1, -1] correctly gives 1. Counting from the end as in the explicit matrix, all three select (2, 2), and the same comparison shows wrong entries for the reported FunctionMatrix, slice and product. For a 2 by 2 matrix symbol W, W[-1, 0] and W[1, 0] denote the same scalar, yet they compare unequal, their difference fails to cancel and W[-1, 0].diff(W[1, 0]) gives 0 instead of 1."
+  "reason": "On master, Identity(3)[-1, 2] and Identity(3)[-1] give 0, although both select the last diagonal entry and Identity(3)[-1, -1] correctly gives 1. Counting from the end as in the explicit matrices, I expected 2 for the function, Xs[4, 5] for the slice corner and row 2 of A in the product, but got -1, Xs[1, 2] and row -1 respectively. In a two-row matrix W, W[-1, 0] and W[1, 0] denote the same variable, yet they compare unequal, their difference fails to simplify to 0 and differentiating the first with respect to the second gives 0 instead of 1."
 }
