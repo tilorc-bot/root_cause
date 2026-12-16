@@ -1,91 +1,66 @@
-"""Check expectations against moments derived from the log-logistic density."""
-
 import signal
-from time import monotonic
+import sys
 
-from sympy import S, log, oo, pi, simplify, sqrt
+from sympy import Symbol, log, oo, pi, simplify, sqrt
 from sympy.stats import E, LogLogistic, density, variance
-from sympy.stats.crv import SingleContinuousDistribution
 
 
 class CheckTimeout(BaseException):
     pass
 
 
-def timed_out(signum, frame):
+def alarm_handler(signum, frame):
     raise CheckTimeout
 
 
-signal.signal(signal.SIGALRM, timed_out)
-deadline = monotonic() + 54
-failed = False
-
-
-def check(name, compute, expected, limit=4):
-    global failed
-    seconds = min(limit, deadline - monotonic())
+def check(name, compute, expected):
+    signal.alarm(4)
     try:
-        if seconds <= 0:
-            raise CheckTimeout
-        signal.setitimer(signal.ITIMER_REAL, seconds)
-        actual = compute()
-        if expected is oo:
-            # LogLogistic uses NaN for a nonexistent mean. Either convention
-            # for divergence rules out a spurious finite moment.
-            correct = actual in (oo, S.NaN)
-        else:
-            correct = simplify(actual - expected) == 0
-        if correct:
+        value = compute()
+        if value == expected or simplify(value - expected) == 0:
             print(f"OK [{name}]")
-            return
-        kind = "wrong-result"
-        detail = f"gave {actual}, expected {expected}"
+            return True
+        detail = f"wrong-result: gave {value}, expected {expected}"
     except CheckTimeout:
-        kind = "timeout"
-        detail = f"exceeded {max(seconds, 0):.1f} seconds"
+        detail = "timeout: exceeded 4 seconds"
     except Exception as exc:
-        kind = "exception"
-        detail = f"{type(exc).__name__}: {exc}"
+        detail = f"exception: {type(exc).__name__}: {exc}"
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-    failed = True
-    detail = " ".join(detail.split())
-    if len(detail) > 500:
-        detail = detail[:497] + "..."
-    print(f"BUG [{name}] {kind}: {detail}")
+        signal.alarm(0)
+    print(f"BUG [{name}] {' '.join(detail.split())[:500]}")
+    return False
 
 
-# For scale a and shape b, t = (x/a)**b has density 1/(1+t)**2.
-# Thus E(X**k) = a**k * B(1+k/b, 1-k/b) for |k| < b.
+signal.signal(signal.SIGALRM, alarm_handler)
 X = LogLogistic("X", 1, 3)
-mean = 2*sqrt(3)*pi/9
-second = 4*sqrt(3)*pi/9
-var = second - mean**2
-check("E(X)", lambda: E(X), mean)
-check("E(X**2)", lambda: E(X**2), second)
-check("E(log(X))", lambda: E(log(X)), 0)
-check("E(2*X)", lambda: E(2*X), 2*mean)
-check("variance(X)", lambda: variance(X), var, limit=12)
-
-x = X.symbol
-check("E(X + 1)", lambda: E(X + 1), mean + 1)
-check("distribution expectation of x + 1",
-      lambda: density(X).expectation(x + 1, x), mean + 1)
-check("E(X**3) at the divergence threshold", lambda: E(X**3), oo)
 Y = LogLogistic("Y", 2, 4)
-check("E(Y**3) with scale 2 and shape 4", lambda: E(Y**3), 6*sqrt(2)*pi)
+Z = LogLogistic("Z", 1, 1)
+x = Symbol("x", positive=True)
 
-# log(Z/2) has a symmetric distribution even though Z has no finite mean.
-Z = LogLogistic("Z", 2, 1)
-check("E(log(Z)) with scale 2 and shape 1", lambda: E(log(Z)), log(2))
+# For scale a and shape b, t = (x/a)**b gives probability dt/(1+t)**2.
+# For 0 < k < b the kth moment is a**k * (pi*k/b) / sin(pi*k/b).
+# For k >= b the tail integral diverges. Symmetry under t -> 1/t
+# gives E(log(t)) = 0, so the expected log is log(a) for all b > 0.
+mean_x = 2*sqrt(3)*pi/9
+second_x = 4*sqrt(3)*pi/9
+mean_y = pi/sqrt(2)
+second_y = 2*pi
 
-# Exercise the generic integrations mentioned in the issue without changing
-# the distribution class. The centered integral can be very slow.
-def generic(expr):
-    return SingleContinuousDistribution.expectation(density(X), expr, x)
-
-
-check("generic second moment", lambda: generic(x**2), second)
-check("generic variance", lambda: generic((x - mean)**2), var, limit=53)
-
-raise SystemExit(int(failed))
+results = [
+    check("moments: E(X)", lambda: E(X), mean_x),
+    check("moments: E(X**2)", lambda: E(X**2), second_x),
+    check("moments: E(Y**2) at scale 2 and shape 4", lambda: E(Y**2), second_y),
+    check("moments: E(X**3) at the shape", lambda: E(X**3), oo),
+    check("moments: E(X**4) above the shape", lambda: E(X**4), oo),
+    check("logarithm: E(log(X))", lambda: E(log(X)), 0),
+    check("logarithm: E(log(Y)) at scale 2", lambda: E(log(Y)), log(2)),
+    check("logarithm: E(log(Z)) at shape 1", lambda: E(log(Z)), 0),
+    check("linearity: E(2*X)", lambda: E(2*X), 2*mean_x),
+    check("linearity: E(X + 1)", lambda: E(X + 1), mean_x + 1),
+    check("linearity: distribution expectation of x + 1",
+          lambda: density(X).expectation(x + 1, x), mean_x + 1),
+    check("variance: variance(X)", lambda: variance(X), second_x - mean_x**2),
+    check("variance: variance(Y) at scale 2 and shape 4",
+          lambda: variance(Y), second_y - mean_y**2),
+]
+sys.exit(0 if all(results) else 1)
