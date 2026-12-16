@@ -3,6 +3,7 @@
   "same_cause_as": [
     {
       "issue": 30900,
+      "kind": "duplicate",
       "part": "E1-2 and E3-11, negative element indices in matrix expressions"
     }
   ]
