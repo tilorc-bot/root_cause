@@ -467,6 +467,19 @@ def analysis_link(issue):
     return f' <span class="analysis">(<a href="{issue}.html">analysis</a>)</span>'
 
 
+# The external-link glyph after a row's own number; the same drawing is in app.js (EXT).
+EXT_ICON = ('<svg class="ext" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 '
+            '2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" fill="none" '
+            'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def num_html(issue):
+    """A row's own number, #N with the external-link glyph, linking to the SymPy issue (numHTML in app.js)."""
+    n = int(issue)
+    return (f'<a class="inum" href="{e(issue_url(n))}" aria-label="open issue {n} on GitHub" '
+            f'title="Open issue {n} on GitHub">#{n}{EXT_ICON}</a>')
+
+
 def cite_html(text, own, largest, types=None, analysed=()):
     """The text, escaped, with each citation a link to SymPy's tracker built from the parsed number, and the
     link to the analysis of a cited issue that has one."""
@@ -1054,8 +1067,8 @@ class Catalogue:
                 links["dup"].append((other, "duplicate", evidence))
             partial = extents - {"whole"}
             if "same-cause" in kinds or partial or (not kinds and evidence != "no"):
-                label = ("same-cause" if "same-cause" in kinds else
-                         next((x for x in ("part", "in-part", "side", "unknown") if x in partial), None))
+                order = ("contradicted", "part", "in-part", "side", "unknown")
+                label = "same-cause" if "same-cause" in kinds else next((x for x in order if x in partial), None)
                 links["rel"].append((other, label, evidence))
         out = {}
         for key, found in links.items():
@@ -1112,20 +1125,75 @@ class Catalogue:
         direction "out" (this issue's analysis names the other) or "in", and extent as own_extent or
         incoming_extent give it."""
         out = [(own_extent(p["own_part"]), "out", p) for p in self.link_items(issue, other).get("duplicate", [])]
-        return out + [(incoming_extent(p["part"]), "in", p) for p in self.link_items(other, issue).get("duplicate", [])]
+        out += [(incoming_extent(p["part"]), "in", p) for p in self.link_items(other, issue).get("duplicate", [])]
+        if self.contradicted(issue, other):
+            return [("contradicted", direction, p) for _, direction, p in out]
+        return out
+
+    def contradicted(self, a, b):
+        """Whether a duplicate link between two analysed issues is contradicted by their tests: one has a test that
+        fails on SymPy master now and every test of the other passes, so they are not the same bug as it stands.
+        An issue without tests says nothing, and a closed issue whose tests still fail is no contradiction."""
+        return {self.reproduces(a), self.reproduces(b)} == {"yes", "no-longer"}
+
+    def contradiction(self, issue, other):
+        """The clause that says why a duplicate link between the two issues does not hold, from this issue's side."""
+        if self.reproduces(other) == "no-longer":
+            return (f", but every test written for issue {other} passes on SymPy master, so the two are not the "
+                    "same bug as it stands; they may share a cause.")
+        return (f", but every test written for this issue passes on SymPy master while issue {other} still fails; "
+                "they may share a cause.")
+
+    def contradicted_pairs(self):
+        """Every pair (a, b), a < b, linked as duplicates and contradicted by the tests."""
+        return [p for p in self.claim_pairs("duplicate") if self.contradicted(*p)]
 
     def duplicate_rows(self, issue):
         """For a row: the extents of its duplicate links ("whole", "part", "unknown") for the duplicate: qualifier,
         the whole-issue links for the row's second line in the duplicates view ([n, direction, HTML]), and whether
         those links are all with reports that list many separate defects."""
-        extents, whole = set(), []
+        extents, whole, passages = set(), [], []
         for other in sorted(self.linked(issue)):
             for extent, direction, p in self.duplicates(issue, other):
                 extents.add({"in-part": "part", "side": "part"}.get(extent, extent))
                 if extent == "whole":
                     whole.append([other, direction, self.whole_link_html(other, direction, p)])
+                    passages.append((other, direction, p))
         long = bool(whole) and all(self.long_report(w[0]) for w in whole)
-        return {"dup_extents": sorted(extents), "dup_whole": whole, "dup_long": long}
+        return {"dup_extents": sorted(extents), "dup_whole": whole, "dup_long": long,
+                "dup_line": self.duplicate_line(passages)}
+
+    def duplicate_line(self, passages):
+        """The row's second line in the duplicates view: its whole-issue links, those of several analyses combined
+        ("the analyses of issues A, B, C, D and 2 more list this issue as a likely duplicate"), each number a link
+        to the SymPy issue (the pane has the links to the analyses)."""
+        def number(n):
+            return (f'<a href="{e(issue_url(n))}">{n}</a>' + (" (closed)" if self.states.get(n) == "closed" else ""))
+
+        def numbers(ns):
+            shown = [number(n) for n in ns[:4]]
+            if len(ns) > 4:
+                return ", ".join(shown) + f" and {len(ns) - 4} more"
+            return shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1]
+
+        # Several parts of one issue count once; a part is named only when it is the only one (the pane has all).
+        outs = sorted({n for n, d, _ in passages if d == "out"})
+        ins = sorted({n for n, d, _ in passages if d == "in"})
+        parts = []
+        if len(outs) == 1:
+            there = {passages_html([p], False, self.prose) for _, d, p in passages if d == "out"}
+            parts.append(f"likely duplicate of issue {number(outs[0])}"
+                         + (f", {there.pop()}" if len(there) == 1 else ""))
+        elif outs:
+            parts.append(f"likely duplicate of issues {numbers(outs)}")
+        if len(ins) == 1:
+            source = {self.source_part(ins[0], p["own_part"]) for _, d, p in passages if d == "in"}
+            part = source.pop() if len(source) == 1 else None
+            parts.append(f"the analysis of issue {number(ins[0])} lists this issue as a likely duplicate"
+                         + (f" of one part of it: {part}" if part else ""))
+        elif ins:
+            parts.append(f"the analyses of issues {numbers(ins)} list this issue as a likely duplicate")
+        return "; ".join(parts)
 
     def long_report(self, issue):
         """A report that lists many separate defects (long_reports.txt)."""
@@ -1150,6 +1218,7 @@ class Catalogue:
                         f"A fix covers part of this and issue {other}") + " (measured; Codex did not link them)"
             how = ("one fix covers both; measured, Codex did not link them" if kind is None and evidence == "yes"
                    else "a fix covers both in part; measured, Codex did not link them" if kind is None
+                   else self.contradicted_tip(issue, other) if kind == "contradicted"
                    else PARTIAL_TIP.get(kind, "") + "Codex's judgement"
                    + {"yes": "; a fix confirms it", "part": "; a fix confirms it in part", "no": ""}[evidence])
             phrases.append(f"issue {other}{example} ({how})")
@@ -1158,6 +1227,24 @@ class Catalogue:
             return f"{head} {phrases[0]}"
         more = f"; and {len(found) - 3} more" if len(found) > 3 else ""
         return f"{head} {len(found)} issues: " + "; ".join(phrases[:3]) + more
+
+    def contradicted_tip(self, issue, other):
+        """A duplicate link that the tests contradict, for a mark's tooltip: what the tests say, then, as a separate
+        matter, a fix measured to work across the two (which does not confirm the judgement)."""
+        if self.reproduces(issue) == "no-longer":
+            sides = f"every test of this issue passes on SymPy master while at least one test of issue {other} fails"
+        else:
+            sides = f"at least one test of this issue fails on SymPy master while every test of issue {other} passes"
+        fixes = []
+        for fixer, target, subject, whose in ((issue, other, "this issue's fix", f"issue {other}"),
+                                              (other, issue, f"the fix for issue {other}", "this issue")):
+            d = self.cover_detail(fixer, target)
+            if d:
+                which = ("all failing tests of" if d["full"] else "all failing tests of an example of"
+                         if d["examples"] else "some failing tests of")
+                fixes.append((not d["full"], not d["examples"], f"{subject} makes {which} {whose} pass"))
+        tip = f"Codex judged a duplicate, but {sides}"
+        return tip + (f"; separately, measured: {min(fixes)[2]}" if fixes else "")
 
     def linked(self, issue):
         """The issues linked with this one: named by it, naming it, or measured either way."""
@@ -1421,7 +1508,8 @@ class Site:
             ("file:sympy/core/mul.py", "a file the fix changes (the start of its path)"),
             ("module:core", "the SymPy module the fix changes"),
             ("issue:31794", "the fixes for one issue"),
-            ("passes:all|some|none", "how many of its own issue's failing tests it makes pass"),
+            ("passes:all|some|none|pending", "how many of its own issue's failing tests it makes pass; pending: "
+             "no test results yet, or no failing test to measure it on"),
             ("also:yes|no", "it makes some failing tests of another issue pass, or none"),
             ("touches:tests|source-only", "it changes test files, or only source files"),
             ("combined:yes|no", "the fix that is all of an issue's fixes together, or not"),
@@ -1440,7 +1528,7 @@ class Site:
                 return f'{r["tests"][0]} of {r["tests"][1]}'
             return "pending" if r["passes"] == "pending" else ""
 
-        rows = [[f'<a href="{e(issue_url(r["n"]))}">{r["n"]}</a>',
+        rows = [[num_html(r["n"]),
                  f'<a href="{e(r["page"])}"><code>{e(r["name"])}</code></a>', e(r["line"]),
                  e(", ".join(r["modules"])),
                  f'<span class="dadd">+{r["added"]}</span> <span class="ddel">−{r["removed"]}</span>', e(tests(r)),
@@ -1490,8 +1578,10 @@ class Site:
              "feature-request|question", "Codex's assessment of the report (question: not a bug report)"),
             ("duplicate:yes|confirmed|no", "the duplicate mark: shown (yes), filled (confirmed), or absent (no); "
              "the mark means the issue could be closed as a duplicate: a duplicate link covers the whole issue"),
-            ("duplicate:whole|part|unknown", "the issue has a duplicate link that covers all of it (whole), a part "
-             "of it (part), or does not say how much (unknown); part and unknown count for the related mark"),
+            ("duplicate:whole|part|unknown|contradicted", "the issue has a duplicate link that covers all of it "
+             "(whole), a part of it (part), or does not say how much (unknown); or one that the tests contradict "
+             "(every test of one issue passes on SymPy master, a test of the other fails); all but whole count for "
+             "the related mark"),
             ("longreport:yes|no", "the issue's whole-issue duplicate links are all matches against reports that "
              "list many separate defects (listed in long_reports.txt); the default view leaves those out"),
             ("related:yes|confirmed|no", "the related mark: shown (yes), filled (confirmed), or absent (no)"),
@@ -1501,6 +1591,10 @@ class Site:
             ("samefix:yes|part|no", "measured: a fix for one issue makes all of another issue's "
              "failing tests pass, or all failing tests of one of its examples (yes); some of them (part); or none "
              "was found after comparing (no)"),
+            ("shares:measured|both|names|named-by|named|none", "how the issue is linked: a fix of it or of another "
+             "issue makes a failing test of the other pass (measured); its analysis lists an issue whose analysis "
+             "lists it back (both); its analysis lists other issues (names); another analysis lists it (named-by); "
+             "either of the two (named); no link (none)"),
             ("links:31287", "issues linked with issue 31287, by Codex or by a fix"),
             ("cites:21634", "issues whose assessment cites issue or pull request 21634"),
             ("quoted part", "a linked issue's part may end with the first words of that passage in quotation marks; "
@@ -1547,12 +1641,13 @@ class Site:
         self.page("index.html", "SymPy issue catalogue", header, app + static + script)
 
     def static_table(self, rows, links=False):
-        """The list as a table; with `links`, a column saying each row's whole-issue duplicate links."""
+        """The list as a table; with `links`, a column saying each row's whole-issue duplicate links, as the row's
+        second line in the duplicates view says them."""
         out = []
         for r in rows:
             title = (f'<a href="{r["n"]}.html">{e(r["title"] or "analysis")}</a>' if r["entry"]
                      else f'<span class="muted">{e(r["title"])} (not analysed yet)</span>')
-            out.append([f'<a href="{e(issue_url(r["n"]))}">{r["n"]}</a>', title,
+            out.append([num_html(r["n"]), title,
                         {"yes": "yes", "no-longer": "no longer"}.get(r["repro"], ""),
                         day(r["created"][:10]) if r["created"] else "", e(", ".join(name for name, _ in r["labels"])),
                         e(r["state"] or ""), e(VERDICT_TEXT.get(r["verdict"], "")),
@@ -1560,7 +1655,7 @@ class Site:
                         f"{s[0]} of {s[1]}" if (s := r["fix_score"]) else e(r["fix_text"].removeprefix("fix: ")),
                         r["prs"] or "", e(r["cause"])])
             if links:
-                out[-1].insert(2, "; ".join(html for _, _, html in r["dup_whole"]))
+                out[-1].insert(2, r["dup_line"])
         return table(["Issue", "Title", *(["Duplicate link"] if links else []), "Reproduces", "Opened", "Labels",
                       "State", "Assessment", "Duplicate", "Related", "Tests fixed", "PRs",
                       "Root cause"], out, num=(11 if links else 10,))
@@ -1572,6 +1667,19 @@ class Site:
             rows.append([self.named_issue(issue), links])
         return (table(["Issue", "Its duplicate links"], rows) if rows else
                 "<p>None: no duplicate link covers a whole issue yet.</p>\n")
+
+    def contradicted_rows(self):
+        c, rows = self.c, []
+        for a, b in c.contradicted_pairs():
+            passing, failing = (a, b) if c.reproduces(a) == "no-longer" else (b, a)
+            for x, y in ((a, b), (b, a)):
+                for p in c.link_items(x, y).get("duplicate", []):
+                    # The claim as written: the whole of issue y is a duplicate, or a part of it matches.
+                    claim = "a likely duplicate" if incoming_extent(p["part"]) == "whole" else "matching part"
+                    rows.append([self.link(x, self.label(x)), self.named_issue(y), claim,
+                                 passages_html([p], False, c.prose), f"issue {passing}", f"issue {failing}"])
+        return (table(["Codex's analysis of", "lists", "as", "which part", "every test passes on SymPy master",
+                       "a test still fails"], rows) if rows else "<p>None.</p>\n")
 
     def match_rows(self):
         """Every duplicate-kind link, one row per part, with how much of each issue it covers, and which issue (if
@@ -1586,9 +1694,10 @@ class Site:
                     theirs = ("the whole issue" if incoming_extent(p["part"]) == "whole"
                               else passages_html([p], False, c.prose))
                     closable = [n for n, whole in ((x, own == "whole"), (y, incoming_extent(p["part"]) == "whole"))
-                                if whole]
+                                if whole and not c.contradicted(x, y)]
                     rows.append([self.link(x, self.label(x)), mine, self.named_issue(y), theirs,
-                                 ", ".join(f"issue {n}" for n in closable) or "neither",
+                                 ", ".join(f"issue {n}" for n in closable) or
+                                 ("neither (contradicted by the tests)" if c.contradicted(x, y) else "neither"),
                                  e(FIX_CHIPS.get(c.evidence(a, b), ""))])
         return table(["Codex's analysis of", "its part", "lists as matching", "that issue's part",
                       "Could be closed as a duplicate", "Same fix (measured)"], rows) if rows else "<p>None.</p>\n"
@@ -1618,6 +1727,10 @@ class Site:
         body += ('<h2 id="duplicates">Matches between parts of two issues (Codex\'s judgement)</h2>\n<p>Codex\'s '
                  "judgement, not measured: a part of one issue is the same bug as a part of the other. Only a match "
                  "that covers a whole issue makes that issue a likely duplicate.</p>\n" + self.match_rows())
+        body += ('<h2 id="contradicted">Duplicate claims contradicted by the tests</h2>\n<p>Codex judged the two '
+                 "issues duplicates, but every test written for one passes on SymPy master while a test of the other "
+                 "still fails, so they are not the same bug as it stands; they may share a cause. These links count "
+                 "as related, not as duplicates.</p>\n" + self.contradicted_rows())
         body += ('<h2 id="same-cause">Same or related root cause</h2>\n<p>Codex\'s judgement, not measured: the '
                  "same code, or closely related code, fails for the same or a related reason, in a different report. "
                  "A report often lists one example or item of a "
@@ -1712,15 +1825,22 @@ class Site:
         c, out = self.c, []
         measured = c.evidence(issue, other) != "no"
         ref = self.link(other, f"issue {other}", closed=True)
+        # A duplicate link that the tests contradict keeps its sentence (direction, parts, extent), followed by
+        # what the tests say.
+        contrast = c.contradiction(issue, other) if c.contradicted(issue, other) else None
+
+        def duplicate(text):
+            return text.removesuffix(".") + contrast if contrast else text
+
         for kind, items in c.link_items(issue, other).items():
             if kind == "duplicate":
-                out += [self.duplicate_sentence(ref, p, measured) for p in items]
+                out += [duplicate(self.duplicate_sentence(ref, p, measured)) for p in items]
             else:
                 out.append(f"{e(CLAIM_TEXT[kind])} (Codex's judgement{'' if measured else ', not measured'}): "
                            f"{ref}, {passages_html(items, prose=c.prose)}")
         for kind, items in c.link_items(other, issue).items():
             if kind == "duplicate":
-                out += [c.incoming_sentence(other, p) for p in items]
+                out += [duplicate(c.incoming_sentence(other, p)) for p in items]
             else:
                 out.append(f"The analysis of {ref} lists this issue as having the same or related root cause "
                            f"(Codex's judgement): {passages_html(items, prose=c.prose)}")
@@ -1731,7 +1851,8 @@ class Site:
         return " ".join(out)
 
     def duplicate_sentence(self, ref, p, measured):
-        """A duplicate link written by this issue's analysis, by how much of this issue it covers."""
+        """A duplicate link written by this issue's analysis, by how much of this issue it covers; one sentence,
+        ending with a full stop."""
         prose, extent = self.c.prose, own_extent(p["own_part"])
         there = passages_html([p], False, prose)
         if extent == "whole":
