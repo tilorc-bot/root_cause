@@ -1,8 +1,30 @@
 {
   "cause_in": "sympy",
   "same_cause_as": [
-    {"issue": 20370, "part": "the missed jump at pi in the logarithmic primitive for symbolic a, checked at a = 1/2"},
-    {"issue": 29900, "part": "the sin(x**3) antiderivative for negative x"},
-    {"issue": 30319, "part": "examples 3 and 4"}
+    {
+      "issue": 30319,
+      "kind": "duplicate",
+      "part": "example 4, the integral of atan((3*x - x**3)/(1 - 3*x**2))"
+    },
+    {
+      "issue": 30319,
+      "kind": "same-cause",
+      "part": "example 3, the integral over the real line with three jumps in the arctangent primitive"
+    },
+    {
+      "issue": 20370,
+      "kind": "same-cause",
+      "part": "the full-period integral of 1/(1 + a*cos(x)) for 0 < a < 1"
+    },
+    {
+      "issue": 23613,
+      "kind": "same-cause",
+      "part": "the full-period integral of 1/(C + cos(x)) for C > 1"
+    },
+    {
+      "issue": 26283,
+      "kind": "same-cause",
+      "part": "the full-period integral of cos(t)/(2*pi*(A - cos(t))) for A > 1"
+    }
   ]
 }
