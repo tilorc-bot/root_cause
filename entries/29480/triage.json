@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "With Q.zero(n) on master, ask correctly returns True for both Q.real(n*pi) and Q.real(n*I), so the reported failure for Q.real(n*I) no longer reproduces. It incorrectly returns False for Q.integer(n*pi) and True for Q.imaginary(n*I). Both products equal zero, which is a real integer and is explicitly excluded by the Q.imaginary documentation, as confirmed by ask(Q.imaginary(0)) returning False."
+}
