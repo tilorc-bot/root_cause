@@ -147,6 +147,8 @@ def test_internal_links_resolve(site):
             if re.match(r"https://github\.com/(sympy/sympy/(issues/\d+|commit/[0-9a-f]{40})|tilorc-bot/root_cause)\Z",
                         link):
                 continue
+            if link.startswith("data:image/svg+xml,"):  # the favicon, inline
+                continue
             if re.match(r"https://raw\.githubusercontent\.com/tilorc-bot/root_cause/main/entries/\d+/fixes/"
                         r"[a-z0-9-]+\.diff\Z", link):
                 continue
@@ -734,3 +736,24 @@ def test_example_names_are_escaped_and_split_on_the_first_colon(tmp_path):
         assert "example &lt;br&gt;" in read(tmp_path / "site", name), name
     page = text(read(tmp_path / "site", "fix-102-add.html"))
     assert "Also makes 1 of 2 in example &lt;br&gt; of issue 120 pass (1 of its 4 failing tests)" in page
+
+
+def test_no_longer_reproduces_is_a_chip_and_the_favicon_is_inline(site):
+    _, out, _, _, _ = site
+    # 109's test passes on master now; 102's still fails.
+    assert ('<p><span class="lbl nolonger" title="Every test written for this issue now passes on SymPy master">'
+            "no longer reproduces</span> <a") in read(out, "109.html")
+    assert "nolonger" not in read(out, "102.html")
+    html = read(out, "index.html")
+    legend = text(html.split('<details class="legend"')[1].split("</details>")[0])
+    assert "reproduces on SymPy master no longer reproduces its tests pass now outlined" in legend
+    assert '<span class="lbl nolonger"' in html.split('<details class="legend"')[1].split("</details>")[0]
+    help_ = text(html.split('<div id="help"')[1].split("</div>")[0])
+    assert ("no longer reproduces (green outlined chip): every test written for this issue now passes on SymPy "
+            "master; it failed when the issue was analysed, or on the version it was reported for.") in help_
+    table = text(html.split('<main class="page wrap nojs">')[1].split("</main>")[0])
+    assert "109 analysis no longer" in table and "102 analysis yes" in table
+    for name in PAGES:
+        page = read(out, name)
+        assert page.count('<link rel="icon" href="data:image/svg+xml,%3Csvg') == 1, name
+        assert "favicon.ico" not in page and "%220969da" not in page and "%230969da" in page

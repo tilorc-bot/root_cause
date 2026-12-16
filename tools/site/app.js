@@ -225,18 +225,19 @@ const STATE_ICONS = {
 };
 // The mark of a label that SymPy's tracker carries (not ours).
 const TAG = '<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>';
-// Whether a confirmed bug still reproduces on SymPy master: a check, or a struck check when it no longer does.
+// A check when an issue's tests still fail on SymPy master; when they all pass now, a chip says so instead.
 const REPRO_MARKS = {
   yes: '<svg class="mark repro" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Reproduces on SymPy master"><title>Reproduces on SymPy master</title><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  "no-longer": '<svg class="mark fixed" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="No longer reproduces on SymPy master"><title>No longer reproduces on SymPy master</title><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
 };
 
 // The issue to keep open in the detail pane: the selected one while it is in the list shown, else none.
 const keepSelected = (n, shown, key) => (n !== null && shown.some(r => (key ? key(r) : r.n) === n) ? n : null);
 
 // The top of the detail pane: no assessment here (the page below shows it once).
+const NO_LONGER = '<span class="lbl nolonger" title="Every test written for this issue now passes on SymPy master">no longer reproduces</span>';
+
 function paneBarHTML(r) {
-  return `<div class="dbar"><span class="grow">Issue ${r.n}</span>${r.entry ? `<a class="btn" href="${r.n}.html">Open page</a>` : ""}
+  return `<div class="dbar"><span class="grow">Issue ${r.n}${r.repro === "no-longer" ? " " + NO_LONGER : ""}</span>${r.entry ? `<a class="btn" href="${r.n}.html">Open page</a>` : ""}
     <button type="button" class="btn" data-close="1">Close <span class="kbd">Esc</span></button></div>`;
 }
 
@@ -254,7 +255,7 @@ function namedOnlyHTML(r, byN) {
 function rowHTML(r, words, now, selected) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
-  const chips = [];
+  const chips = r.repro === "no-longer" ? [NO_LONGER] : [];
   if (r.claim) chips.push(`<span class="lbl claim" title="Codex's judgement, not measured">${esc(CLAIM_CHIPS[r.claim])}</span>`);
   if (FIX_CHIPS[r.samefix]) chips.push(`<span class="lbl measured" title="Measured by running the tests">${esc(FIX_CHIPS[r.samefix])}</span>`);
   for (const [name, color] of r.labels) chips.push(`<span class="lbl tracker" style="${labelStyle(color)}" title="Label on the SymPy issue">${TAG}${esc(name)}</span>`);

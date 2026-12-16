@@ -34,6 +34,7 @@ else shown as plain text.
 
 import argparse
 import json
+import urllib.parse
 import re
 import shutil
 import sys
@@ -65,16 +66,20 @@ ICONS = {
     "yes": '<svg class="icon repro" viewBox="0 0 16 16" width="16" height="16" role="img" '
            'aria-label="Reproduces on SymPy master"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" '
            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    "no-longer": '<svg class="icon fixed" viewBox="0 0 16 16" width="16" height="16" role="img" '
-                 'aria-label="No longer reproduces on SymPy master"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" '
-                 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-                 '<path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
 }
+NO_LONGER = ('<span class="lbl nolonger" title="Every test written for this issue now passes on SymPy master">'
+             "no longer reproduces</span>")
+NO_LONGER_HELP = ("no longer reproduces (green outlined chip): every test written for this issue now passes on SymPy "
+                  "master; it failed when the issue was analysed, or on the version it was reported for.")
+FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + urllib.parse.quote(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3" '
+    'fill="none" stroke="#0969da" stroke-width="1.6"/><path d="M4.5 8.5l2.4 2.4L11.5 5.6" fill="none" '
+    'stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>', safe=" =:/\"") + '">')
 TAG_ICON = ('<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 '
             '8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
             '<circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>')
 LEGEND = (f'{ICONS["open"]} open {ICONS["closed"]} closed {ICONS["yes"]} reproduces on SymPy master '
-          f'{ICONS["no-longer"]} no longer reproduces <span class="lbl claim">outlined</span> Codex\'s judgement '
+          f'{NO_LONGER} its tests pass now <span class="lbl claim">outlined</span> Codex\'s judgement '
           '<span class="lbl measured">same fix</span> measured by running the tests '
           f'<span class="lbl tracker">{TAG_ICON}label</span> a label on the SymPy issue')
 CLAIM_TEXT = {"duplicate": "Likely duplicate", "same-cause": "Same or related root cause"}
@@ -899,7 +904,7 @@ class Site:
     def page(self, name, title, header, body, main_class="page wrap"):
         html = (f'<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                 f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-                f'<title>{e(title)}</title>\n<link rel="stylesheet" href="style.css">\n'
+                f'<title>{e(title)}</title>\n{FAVICON}\n<link rel="stylesheet" href="style.css">\n'
                 + ('<script src="app.js"></script>\n' if name in ("index.html", "fixes.html") else "")
                 + f'</head>\n<body>\n{header}{body}'
                 f'<footer class="wrap">{self.measured_on()} Unofficial. Written by an AI model and checked by '
@@ -923,7 +928,7 @@ class Site:
             'aria-expanded="false" aria-controls="help" title="Search syntax">?</button></div>\n'
             '<div id="help" class="jsonly" hidden><dl>'
             + "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in help_rows)
-            + (f"</dl><p class=muted>{legend}</p>" if legend else "</dl>")
+            + (f"</dl><p class=muted>{legend}</p><p class=muted>{e(NO_LONGER_HELP)}</p>" if legend else "</dl>")
             + f"<p class=muted>{e(SOURCE)}</p><p class=muted>Keys: <span class=kbd>/</span> search, "
             "<span class=kbd>j</span> <span class=kbd>k</span> next and previous, <span class=kbd>Esc</span> "
             "close.</p></div>\n</header>\n")
@@ -1315,7 +1320,8 @@ class Site:
         entry, run = c.entries[issue], c.run(issue)
         state = c.states.get(issue)
         verdict = entry["triage"]["verdict"]
-        body = (f'<h1>{e(self.label(issue))}</h1>\n<p><a href="{e(issue_url(issue))}">SymPy issue {issue}</a> on '
+        mark = f"{NO_LONGER} " if c.reproduces(issue) == "no-longer" else ""
+        body = (f'<h1>{e(self.label(issue))}</h1>\n<p>{mark}<a href="{e(issue_url(issue))}">SymPy issue {issue}</a> on '
                 f'GitHub{f" ({e(state)})" if state else ""}. Assessment: '
                 f'<span class="label">{e(VERDICT_TEXT[verdict])}</span></p>\n')
         body += self.shared_section(issue)

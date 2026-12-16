@@ -195,7 +195,12 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
   // "Compared, none found" is no chip at all.
   assert.doesNotMatch(app.rowHTML(ROWS[7], [], now, null), /lbl measured/);
   const fixed = app.rowHTML(ROWS[2], [], now, null);
-  assert.match(fixed, /No longer reproduces on SymPy master/);
+  // No longer reproducing is a chip, first on the title line; the mark slot stays empty.
+  assert.match(fixed, /<span class="chips"><span class="lbl nolonger"[^>]*>no longer reproduces<\/span>/);
+  assert.match(fixed, /<span class="marks"><svg class="sticon open"[^]*?<\/svg><span class="mark"><\/span><\/span>/);
+  assert.match(app.paneBarHTML(ROWS[2]), /Issue 30 <span class="lbl nolonger"[^>]*>no longer reproduces<\/span>/);
+  assert.doesNotMatch(app.paneBarHTML(ROWS[0]), /nolonger/);
+  assert.doesNotMatch(app.rowHTML(ROWS[0], [], now, null), /nolonger/);
   assert.doesNotMatch(fixed, /class="lbl verdict"/);
   assert.match(app.rowHTML(ROWS[3], [], now, null), /<span class="lbl verdict">usage error<\/span>/);
   const ghost = app.rowHTML(ROWS[9], [], now, null);
