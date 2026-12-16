@@ -289,12 +289,12 @@ def test_empty_same_cause_as_is_valid_in_both_formats(entry):
 def test_format_1_entry_fails_as_format_2():
     assert lint(FIXTURES / "102") == []
     problems = lint_entry(FIXTURES / "102")
-    assert problems == [f"cause.json: same_cause_as[{i}]: must be an object with exactly the keys issue, kind, part "
-                        "(entry format 2)" for i in (0, 1)]
+    assert problems == [f"cause.json: same_cause_as[{i}]: must be an object with the keys issue, kind, part, "
+                        "and optionally quote, comment (entry format 2)" for i in (0, 1)]
 
 
 @pytest.mark.parametrize("item, text", [
-    ({"issue": 5, "part": "p"}, "exactly the keys issue, kind, part (entry format 2)"),
+    ({"issue": 5, "part": "p"}, "the keys issue, kind, part, and optionally quote, comment (entry format 2)"),
     ({"issue": 5, "kind": "related", "part": "p"}, "kind must be one of duplicate, same-cause"),
     ({"issue": 5, "kind": "", "part": "p"}, "kind must be one of duplicate, same-cause"),
     ({"issue": 5, "kind": None, "part": "p"}, "kind must be one of duplicate, same-cause"),
@@ -324,9 +324,65 @@ def test_format_1_item_with_kind_fails(entry):
 def test_format_command_line(entry):
     e = entry("102")
     run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e)], capture_output=True, text=True)
-    assert run.returncode == 1 and "issue, kind, part (entry format 2)" in run.stdout
+    assert run.returncode == 1 and "issue, kind, part, and optionally quote, comment (entry format 2)" in run.stdout
     run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "3"], capture_output=True,
                          text=True)
     assert run.returncode == 2
     run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(entry("130"))], capture_output=True, text=True)
     assert (run.returncode, run.stdout) == (0, "")
+
+
+GOOD_ITEM = {"issue": 5, "kind": "duplicate", "part": "the srepr section's Piecewise example"}
+
+
+@pytest.mark.parametrize("extra", [
+    {},
+    {"quote": "srepr(Piecewise((AccumBounds(0, 1), x > 0)))"},
+    {"comment": 1234567890},
+    {"quote": "q" * 200, "comment": 1},
+    {"quote": "  leading spaces and ünïcode, kept as copied"},
+])
+def test_optional_quote_and_comment(entry, extra):
+    e = entry("130")
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, **extra)]})
+    assert lint_entry(e) == []
+
+
+@pytest.mark.parametrize("extra, text", [
+    ({"quote": ""}, "quote must be one line of 1 to 200 characters"),
+    ({"quote": "   "}, "quote must be one line of 1 to 200 characters"),
+    ({"quote": "q" * 201}, "quote must be one line of 1 to 200 characters"),
+    ({"quote": "first line\nsecond line"}, "quote must be one line of 1 to 200 characters"),
+    ({"quote": "ends with a newline\n"}, "quote must be one line of 1 to 200 characters"),
+    ({"quote": "a\r\nb"}, "quote must be one line of 1 to 200 characters"),
+    ({"quote": "a b"}, "quote must be one line of 1 to 200 characters"),
+    ({"quote": 5}, "quote must be one line of 1 to 200 characters"),
+    ({"quote": None}, "quote must be one line of 1 to 200 characters"),
+    ({"quote": ["a"]}, "quote must be one line of 1 to 200 characters"),
+    ({"comment": 0}, "comment must be a positive integer"),
+    ({"comment": -3}, "comment must be a positive integer"),
+    ({"comment": "123"}, "comment must be a positive integer"),
+    ({"comment": 1.0}, "comment must be a positive integer"),
+    ({"comment": True}, "comment must be a positive integer"),
+    ({"comment": None}, "comment must be a positive integer"),
+    ({"url": "https://example.invalid"}, "the keys issue, kind, part, and optionally quote, comment (entry format 2)"),
+    ({"quote": "q", "line": 170}, "the keys issue, kind, part, and optionally quote, comment (entry format 2)"),
+])
+def test_bad_quote_and_comment(entry, extra, text):
+    e = entry("130")
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, **extra)]})
+    one(lint_entry(e), text)
+
+
+def test_optional_keys_need_the_required_ones(entry):
+    e = entry("130")
+    item = {"issue": 5, "part": "p", "quote": "q", "comment": 1}  # no kind
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [item]})
+    one(lint_entry(e), "the keys issue, kind, part, and optionally quote, comment (entry format 2)")
+
+
+@pytest.mark.parametrize("extra", [{"quote": "q"}, {"comment": 1}, {"quote": "q", "comment": 1}])
+def test_format_1_with_quote_or_comment_fails(entry, extra):
+    e = entry("102")
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict({"issue": 5, "part": "p"}, **extra)]})
+    one(lint(e), "must be an object with exactly the keys issue, part (entry format 1)")

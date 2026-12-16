@@ -155,7 +155,8 @@ def test_format_2(entry, sympy_git):
     assert problems == [f"lint: cause.json: same_cause_as[{i}]: must be an object with exactly the keys issue, part "
                         "(entry format 1)" for i in (0, 1)]
     problems = verify_entry(entry("102"), sympy_git, RUN, log=quiet)[0]
-    assert len(problems) == 2 and all("issue, kind, part (entry format 2)" in p for p in problems)
+    expected = "issue, kind, part, and optionally quote, comment (entry format 2)"
+    assert len(problems) == 2 and all(expected in p for p in problems)
 
 
 def test_format_command_line(entry, sympy_git):
@@ -167,5 +168,5 @@ def test_format_command_line(entry, sympy_git):
     assert run("130").returncode == 0
     assert run("130", "--format", "2").returncode == 0
     r = run("102")
-    assert r.returncode == 1 and "issue, kind, part (entry format 2)" in r.stdout
+    assert r.returncode == 1 and "issue, kind, part, and optionally quote, comment (entry format 2)" in r.stdout
     assert run("102", "--format", "1").returncode == 0

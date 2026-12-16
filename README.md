@@ -48,10 +48,17 @@ opinion, not a measurement. `kind` is one of:
   reported differs: another symptom, another kind of input, or a wider or
   narrower problem.
 
+An item may also have two optional keys, added to format 2 on 16 December
+2026 so that a reader can find the part in a long issue: `quote`, the first
+words of the part copied from the issue (one line, at most 200 characters),
+and `comment`, the id of the issue comment the part is in. No other keys are
+allowed. Format 2 entries published before that date have neither, and stay
+valid.
+
 Entries are never edited, so both formats stay valid. Format 1 (every entry
 published before format 2) is the same except that the items of
-`same_cause_as` have no `kind`: exactly `issue` and `part`. An entry's format
-is the `format` of the run that wrote it.
+`same_cause_as` have no `kind`, `quote` or `comment`: exactly `issue` and
+`part`. An entry's format is the `format` of the run that wrote it.
 
 A fix is a patch that `git apply` accepts, optionally beginning with a
 description. It changes text files inside the SymPy tree only. Its name is
