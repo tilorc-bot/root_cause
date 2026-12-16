@@ -94,6 +94,8 @@ def read(out, name):
 
 
 def text(html):
+    """The words of some HTML, without the small links to an analysis after an issue (tested on their own)."""
+    html = re.sub(r' <span class="analysis">\(<a href="\d+\.html">analysis</a>\)</span>', "", html)
     return " ".join(re.sub(r"<[^>]+>", " ", html).split())
 
 
@@ -237,7 +239,7 @@ def test_rows_of_the_list(site):
     r = rows[102]
     assert (r["claim"], r["samefix"], r["repro"], r["fix_text"]) == (
         "duplicate", "yes", "yes", "fix: 3 of 3 failing tests pass")
-    assert r["named_by"] == [[120, "add 2 3", "duplicate"]]
+    assert r["named_by"] == [[120, "add 2 3", "duplicate", [["add 2 3", None, None]]]]
     # 109 passes on master since mul was fixed: 102's fix made its test pass once, but covers none of its
     # current failures, so there is no same-fix link; it was compared, so "no". No fix (cause outside SymPy).
     r = rows[109]
@@ -247,7 +249,8 @@ def test_rows_of_the_list(site):
     assert r["cause"] == "mul(0, 3) raises ValueError"
     r = rows[99999]  # named by two analyses, not analysed itself
     assert (r["entry"], r["claim"], r["samefix"], r["repro"]) == (False, "same-cause", None, None)
-    assert r["named_by"] == [[109, "the zero case", "same-cause"], [120, "the same zero case", "same-cause"]]
+    assert r["named_by"] == [[109, "the zero case", "same-cause", [["the zero case", None, None]]],
+                             [120, "the same zero case", "same-cause", [["the same zero case", None, None]]]]
     assert (rows[103]["repro"], rows[103]["claim"]) == ("no-longer", None)
     assert all(rows[n]["claim"] is None and rows[n]["repro"] is None for n in (101, 105, 108))
 
@@ -377,9 +380,10 @@ def test_the_list_without_javascript(site):
     assert f"The catalogue's latest measurement: SymPy master {c2[:10]} , 2026-12-16." in text(html.split("<footer")[1])
     assert "claim:duplicate" in header and "samefix:yes" in header and "show:all" in header  # the search syntax
     legend = html.split('<details class="legend"')[1].split("</details>")[0]
-    assert ("reproduces likely duplicate same or related root cause ( outlined: Codex's judgement, or a fix that "
-            "covers only part; filled: a fix covers the whole issue or a whole example) label a label on the SymPy "
-            "issue") in text(legend)
+    # One line: each mark with two or three words; the sentence on outlined marks is in the help.
+    assert text(legend) == ('id="legend" open> Legend open closed reproduces No longer reproduces on SymPy master '
+                            "no longer reproduces likely duplicate related filled: confirmed by a fix label on SymPy")
+    assert "outlined" not in legend
     help_ = unescape(text(html.split('<div id="help"')[1].split("</div>")[0]))
     assert ("marks outlined: Codex's judgement, or a fix that covers only part; filled: a fix covers the whole issue "
             "or a whole example") in help_
@@ -388,8 +392,8 @@ def test_the_list_without_javascript(site):
     assert ("same or related root cause; outlined: Codex's judgement, or a fix that covers only part; filled: a fix "
             "covers the whole issue or a whole example.") in summary
     assert [m.group(1) for m in re.finditer(r'<svg class="icon (dup|rel) (?:judged|confirmed)"', legend)] == [
-        "dup", "rel", "dup", "rel", "dup", "rel"]
-    assert legend.count(" judged\"") == 4 and legend.count(" confirmed\"") == 2
+        "dup", "rel", "dup", "rel"]
+    assert legend.count(" judged\"") == 2 and legend.count(" confirmed\"") == 2
     for chip in ('class="lbl claim"', 'class="lbl measured"'):
         assert chip not in legend
 
@@ -458,7 +462,7 @@ def test_issue_page(site):
     links = text(html.split('<h2 id="duplicates">')[1].split("Fixes tried")[0])
     assert ("Same or related root cause (Codex's judgement, not measured): issue 109 , mul with a zero "
             "argument.") in links and "issue 109 pass" not in links
-    assert "Issue 120 's analysis lists this issue as a likely duplicate (Codex's judgement): add 2 3." in links
+    assert "The analysis of issue 120 lists this issue as a likely duplicate (Codex's judgement): add 2 3." in links
     assert "Same fix (measured): the fix for issue 120 makes the failing test of this issue pass." in links
     assert "Assessment Confirmed bug, Codex judged: add subtracts and mul adds" in page
     assert f"add 2 3 fails : wrong result gave -1, expected 5 {c1[:10]}" in page
@@ -637,7 +641,8 @@ def test_an_issue_named_twice_keeps_each_part_and_kind(tmp_path):
     assert marks["rel_tip"] == ("Same or related root cause as 2 issues: issue 102 (Codex's judgement); issue 99999 "
                                 "(Codex's judgement)")
     assert (c.link_marks(102)["dup"], c.link_marks(102)["rel"]) == ("judged", "judged")
-    assert data(tmp_path / "site")[102]["named_by"] == [[120, "add 2 3", "same-cause"], [120, "add 0 0", "duplicate"]]
+    named = [x[:3] for x in data(tmp_path / "site")[102]["named_by"]]
+    assert named == [[120, "add 2 3", "same-cause"], [120, "add 0 0", "duplicate"]]
     assert c.claim_pairs("duplicate") == [(102, 120)]
     assert (102, 120) in c.claim_pairs("same-cause") and (120, 99999) in c.claim_pairs("same-cause")
     assert c.claim(120) == "duplicate"  # the stronger kind, for the claim: qualifier
@@ -917,13 +922,13 @@ def test_a_row_without_tests_shows_its_reason_and_citations(tmp_path):
     rows = data(out)
     assert rows[106]["gist"] == ("Works as documented: the result matches the docstring, which pull request 103 "
                                  "wrote after the discussion in #102 and issue 120; issue 106 is this one\u2026")
-    assert rows[106]["cites"] == [[103, "pull"], [102, None], [120, "issue"]]
+    assert rows[106]["cites"] == [[103, "pull", False], [102, None, True], [120, "issue", True]]
     assert rows[102]["gist"] == "" and rows[120]["gist"] == ""  # rows with tests are unchanged
     page = read(out, "106.html")
     assert ('which <a href="https://github.com/sympy/sympy/pull/103">pull request 103</a> wrote after the '
-            'discussion in <a href="https://github.com/sympy/sympy/issues/102">#102</a> and '
-            '<a href="https://github.com/sympy/sympy/issues/120">issue 120</a>; issue 106 is this one, #123456789 is '
-            "not known") in page
+            'discussion in <a href="https://github.com/sympy/sympy/issues/102">#102</a>' + ANALYSIS.format(102)
+            + ' and <a href="https://github.com/sympy/sympy/issues/120">issue 120</a>' + ANALYSIS.format(120)
+            + "; issue 106 is this one, #123456789 is not known") in page
     assert "cites:21634 issues whose assessment cites issue or pull request 21634" in text(read(out, "index.html"))
 
 
@@ -1008,3 +1013,92 @@ def test_controls_and_passing_tests_in_the_tests_table(tmp_path):
     out = tmp_path / "failing"
     Site(Catalogue(small_catalogue(tmp_path / "f", (102,), log)), out).build()
     assert "Tests that fail show the bug" not in the_tests_section(out, 102)
+
+
+ANALYSIS = ' <span class="analysis">(<a href="{}.html">analysis</a>)</span>'
+
+
+def test_another_issue_links_to_sympy_and_then_to_its_analysis(site):
+    """Every reference to another issue links to the SymPy issue; an analysed one is followed by a small link to its
+    analysis here. Not analysed: 99999; analysed: 102, 109, 120."""
+    _, out, _, _, _ = site
+    sympy = 'href="https://github.com/sympy/sympy/issues/{}"'
+    page = read(out, "102.html")
+    links = page.split('<h2 id="duplicates">')[1].split("<h2")[0]
+    assert f'<a {sympy.format(109)}>issue 109</a>' + ANALYSIS.format(109) in links
+    assert f'The analysis of <a {sympy.format(120)}>issue 120</a>' + ANALYSIS.format(120) + " lists" in links
+    assert 'href="109.html">issue' not in links and 'href="120.html">issue' not in links
+    links = read(out, "109.html").split('<h2 id="duplicates">')[1].split("<h2")[0]
+    assert f"<a {sympy.format(99999)}>issue 99999</a>," in links and 'href="99999.html"' not in links
+    summary = read(out, "shared-causes.html")
+    assert f"<a {sympy.format(120)}>Issue 120" in summary and ANALYSIS.format(120) in summary
+    assert f"<a {sympy.format(99999)}>" in summary and "99999.html" not in summary
+    assert '<a href="120.html">' not in summary.replace(ANALYSIS.format(120), "")
+    fix = read(out, "fix-120-add-sign.html")
+    assert f"of <a {sympy.format(102)}>issue 102</a>" + ANALYSIS.format(102) in fix
+    fixes = read(out, "fixes.html").split('<main class="page wrap nojs">')[1]
+    assert f"<a {sympy.format(102)}>102</a>" + ANALYSIS.format(102) in fixes
+    # The issue's own number still links to SymPy, and fix references still link to the fix page.
+    assert f'<a {sympy.format(102)}>SymPy issue 102</a>' in page and 'href="fix-102-mul.html"' in page
+
+
+def test_citations_link_to_sympy_and_to_an_analysis(tmp_path):
+    root = small_catalogue(tmp_path, issues_=(102, 106, 120))
+    triage = {"verdict": "expected-behaviour", "reason": "See #102 and pull request 110."}
+    (root / "entries" / "106" / "triage.json").write_text(json.dumps(triage))
+    out = tmp_path / "site"
+    Site(Catalogue(root), out).build()
+    page = read(out, "106.html")
+    assert ('See <a href="https://github.com/sympy/sympy/issues/102">#102</a>' + ANALYSIS.format(102)
+            + ' and <a href="https://github.com/sympy/sympy/pull/110">pull request 110</a>.') in page
+
+
+def test_a_link_to_the_passage_of_a_part():
+    passage = build_site.passage
+    base = "https://github.com/sympy/sympy/issues/30844#"
+    claim = {"issue": 30844, "part": "the srepr section"}
+    # Neither key (every analysis so far): the part alone.
+    assert passage(30844, claim) == {"part": "the srepr section", "quote": None, "url": None}
+    assert passage(30844, dict(claim, quote="  ", comment="x"))["url"] is None
+    # A comment only, a quote only, both.
+    assert passage(30844, dict(claim, comment=123456))["url"] == base + "issuecomment-123456"
+    assert passage(30844, dict(claim, comment="123456"))["url"] == base + "issuecomment-123456"
+    assert passage(30844, dict(claim, quote="Not evaluable"))["url"] == base + ":~:text=Not%20evaluable"
+    assert passage(30844, dict(claim, quote="Not evaluable", comment=7))["url"] == (
+        base + "issuecomment-7:~:text=Not%20evaluable")
+    # Awkward characters are encoded, "-" too; only the first 8 words; the quote shown is one line, 200 characters.
+    awkward = 'a "b" <c> d-e 100% été & f g h i j'
+    p = passage(30844, dict(claim, quote=awkward))
+    assert p["url"] == base + ":~:text=a%20%22b%22%20%3Cc%3E%20d%2De%20100%25%20%C3%A9t%C3%A9%20%26%20f"
+    assert p["quote"] == awkward
+    assert passage(30844, dict(claim, quote="x\ny " + "z" * 300))["quote"] == ("x y " + "z" * 300)[:200]
+    # Shown escaped, the quote linked; without a quote, "this part".
+    assert build_site.passages_html([p]) == (
+        'the srepr section, beginning <a href="' + base + ':~:text=a%20%22b%22%20%3Cc%3E%20d%2De%20100%25%20'
+        '%C3%A9t%C3%A9%20%26%20f">"a &quot;b&quot; &lt;c&gt; d-e 100% été &amp; f g h i j"</a>.')
+    assert build_site.passages_html([passage(30844, dict(claim, comment=7))]) == (
+        'the srepr section (<a href="' + base + 'issuecomment-7">this part</a>).')
+    assert build_site.passages_html([passage(30844, claim)]) == "the srepr section."
+
+
+def test_quotes_on_the_pages_that_show_parts(tmp_path):
+    causes = {102: {"cause_in": "sympy", "same_cause_as": [
+                  {"issue": 120, "part": "section 2", "kind": "duplicate", "quote": "add(1, 1) is 0", "comment": 99},
+                  {"issue": 99999, "part": "the zero case"}]},
+              120: {"cause_in": "sympy", "same_cause_as": [{"issue": 99999, "part": "x", "quote": "zero <here>"}]}}
+    out = tmp_path / "site"
+    Site(Catalogue(small_catalogue(tmp_path, (102, 120), causes=causes)), out).build()
+    url = "https://github.com/sympy/sympy/issues/120#issuecomment-99:~:text=add%281%2C%201%29%20is%200"
+    passage = f'section 2, beginning <a href="{url}">"add(1, 1) is 0"</a>'
+    assert passage + "." in read(out, "102.html")  # the pane and the issue page
+    assert f"lists this issue as a likely duplicate (Codex's judgement): {passage}." in read(out, "120.html")
+    assert f"<td>{passage}</td>" in read(out, "shared-causes.html")
+    zero = 'x, beginning <a href="https://github.com/sympy/sympy/issues/99999#:~:text=zero%20%3Chere%3E">'
+    assert zero + '"zero &lt;here&gt;"</a>' in read(out, "shared-causes.html")  # listed in more than one report
+    assert "the zero case</li>" in read(out, "shared-causes.html")  # no quote: the part alone
+    named = data(out)[99999]["named_by"]
+    assert [102, "the zero case", "same-cause", [["the zero case", None, None]]] in named
+    assert [120, "x", "same-cause", [["x", "zero <here>", "https://github.com/sympy/sympy/issues/99999#:~:text="
+                                      "zero%20%3Chere%3E"]]] in named
+    # The issue number itself still links to the top of the issue.
+    assert '<a href="https://github.com/sympy/sympy/issues/120">issue 120</a>' in read(out, "102.html")

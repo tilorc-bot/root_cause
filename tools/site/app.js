@@ -261,19 +261,36 @@ function paneBarHTML(r) {
 }
 
 // The detail of an issue that has no analysis of its own; `byN` maps numbers to rows.
+// Another issue: its text linked to the SymPy issue, then a small link to its analysis here when there is one.
+function issueRef(n, html, analysed) {
+  return `<a href="https://github.com/sympy/sympy/issues/${Number(n)}">${html}</a>` +
+    (analysed ? ` <span class="analysis">(<a href="${Number(n)}.html">analysis</a>)</span>` : "");
+}
+
+// The parts of a link (as in build_site.py): each part, then its quote (or "this part") linked to the passage on
+// GitHub; the URL was built from the number and the encoded quote.
+function passagesHTML(items) {
+  const esc = escapeHTML;
+  const html = items.map(([part, quote, url]) => esc(part) + (url && quote ? `, beginning <a href="${esc(url)}">"${esc(quote)}"</a>`
+    : url ? ` (<a href="${esc(url)}">this part</a>)` : "")).join("; ");
+  return html.endsWith(".") ? html : html + ".";
+}
+
 function namedOnlyHTML(r, byN) {
   const esc = escapeHTML, issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
   const title = n => (byN.get(n) && byN.get(n).title ? ": " + esc(byN.get(n).title) : "");
   return `<h1>Issue ${r.n}${r.title ? ": " + esc(r.title) : ""}</h1>
     <p><a href="${issueUrl}">SymPy issue ${r.n}</a> on GitHub${r.state ? ` (${esc(r.state)})` : ""}. Not analysed yet.</p>
     <h2>Duplicates and related issues</h2>
-    <ul class="links">${r.named_by.map(([a, part, kind]) => `<li><a href="${a}.html">Issue ${a}${title(a)}</a>'s analysis lists this issue ${kind === "duplicate" ? "as a likely duplicate" : "as having the same or related root cause"} (Codex's judgement, not measured): ${esc(part)}</li>`).join("")}</ul>`;
+    <ul class="links">${r.named_by.map(([a, part, kind, items]) => `<li>The analysis of ${issueRef(a, `issue ${a}${title(a)}`, true)} lists this issue ${kind === "duplicate" ? "as a likely duplicate" : "as having the same or related root cause"} (Codex's judgement, not measured): ${passagesHTML(items || [[part, null, null]])}</li>`).join("")}</ul>`;
 }
 
 // "issue 123, 456 and pull request 21634 and #789", each number a link to SymPy's tracker, built from the numbers
 // only; a number not known to be an issue or a pull request is a neutral #N (GitHub redirects a pull request).
+// A cited issue that the catalogue has analysed is followed by a link to its analysis.
 function citesHTML(cites) {
-  const link = ([n, kind], text) => `<a href="https://github.com/sympy/sympy/${kind === "pull" ? "pull" : "issues"}/${Number(n)}">${text}</a>`;
+  const link = ([n, kind, analysed], text) => `<a href="https://github.com/sympy/sympy/${kind === "pull" ? "pull" : "issues"}/${Number(n)}">${text}</a>` +
+    (analysed ? ` <span class="analysis">(<a href="${Number(n)}.html">analysis</a>)</span>` : "");
   const groups = [["issue", cites.filter(c => c[1] === "issue")], ["pull request", cites.filter(c => c[1] === "pull")],
     ["", cites.filter(c => c[1] !== "issue" && c[1] !== "pull")]];
   return groups.filter(([, list]) => list.length).map(([word, list]) =>
@@ -293,10 +310,10 @@ function rowHTML(r, words, now, selected) {
   if (opened) meta.push(opened);
   // A row without tests says why the issue is worth reading, and what the reason cites.
   if (r.gist) meta.push(`<span class="gist">${highlight(r.gist, words)}</span>`);
-  if (r.cites && r.cites.length) meta.push(`<span class="cites">cites ${citesHTML(r.cites)}</span>`);
+  if (r.gist && r.cites && r.cites.length) meta.push(`<span class="cites">cites ${citesHTML(r.cites)}</span>`);
   if (!r.entry) {
     meta.push("not analysed yet");
-    if (r.named_by.length) meta.push(`linked from ${highlight([...new Set(r.named_by.map(x => x[0]))].join(", "), words)}`);
+    if (r.named_by.length) meta.push(`linked from ${[...new Set(r.named_by.map(x => x[0]))].map(a => issueRef(a, highlight(String(a), words), true)).join(", ")}`);
   } else {
     if (r.area.length) meta.push(esc(r.area.join(", ")));
     if (r.symptom.length) meta.push(esc(r.symptom.map(k => FAILS_TEXT[FAILS_OF[k]]).join(", ")));
@@ -365,8 +382,10 @@ const FIXES = { qualifiers: FIX_QUALIFIERS, aliases: {}, valueAliases: {}, sorts
 function fixRowHTML(r, words, now, selected) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const chips = [];
-  if (r.others.length) chips.push(`<span class="lbl measured" title="Measured by running the tests">makes tests of ${esc(r.others.map(o => o[0]).join(", "))} pass</span>`);
-  if (r.overlap.length) chips.push(`<span class="lbl verdict" title="A fix for another issue changes some of the same files">shares files with fixes for ${esc(r.overlap.join(", "))}</span>`);
+  // The other issues have tests and fixes, so each has an analysis here.
+  const refs = ns => ns.map(n => issueRef(n, esc(String(n)), true)).join(", ");
+  if (r.others.length) chips.push(`<span class="lbl measured" title="Measured by running the tests">makes tests of ${refs(r.others.map(o => o[0]))} pass</span>`);
+  if (r.overlap.length) chips.push(`<span class="lbl verdict" title="A fix for another issue changes some of the same files">shares files with fixes for ${refs(r.overlap)}</span>`);
   if (r.combined) chips.push('<span class="lbl verdict" title="All of the issue\'s fixes together">combined</span>');
   const meta = [`<a href="https://github.com/sympy/sympy/issues/${r.n}">${highlight(String(r.n), words)}</a>`,
     titleHTML(r.title || `Issue ${r.n}`, words)];
@@ -390,7 +409,7 @@ if (typeof module !== "undefined") {
   module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, VIEWS, CLAIM_CHIPS, FIX_CHIPS, TYPE_OF, TYPE_TEXT, paneBarHTML,
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
-    fixRowHTML, textNote, citesHTML, linkIcon };
+    fixRowHTML, textNote, citesHTML, linkIcon, issueRef, passagesHTML };
 } else {
   document.documentElement.classList.add("js");
   document.addEventListener("DOMContentLoaded", () => {
@@ -575,6 +594,11 @@ function start(cfg) {
       if (target) pane.scrollTop += target.getBoundingClientRect().top - pane.getBoundingClientRect().top - (bar ? bar.offsetHeight : 0) - 8;
       return;
     }
+    // A link to the analysis of another issue in the list opens it in the pane, without leaving the list.
+    const toRow = e.target.closest("#detail a[href]");
+    const m = toRow && !toRow.closest(".dbar") && !e.metaKey && !e.ctrlKey && !e.shiftKey &&
+      /^(\d+)\.html$/.exec(toRow.getAttribute("href"));
+    if (m && byKey.has(m[1]) && wide()) { e.preventDefault(); select(m[1], true); return; }
     if (e.target.closest("button, a, input, .row")) touched = true;
     const t = e.target.closest("[data-q]");
     if (t) setQuery(same(t.dataset.q, query, spec) ? "" : t.dataset.q);
