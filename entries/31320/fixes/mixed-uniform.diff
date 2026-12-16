@@ -1,0 +1,168 @@
+Condition on the integer variable in uniform mixtures
+
+For affine combinations of an independent uniform and a variable on
+the positive or nonnegative integers, compute the density by a CDF
+difference and inequalities by a CDF plus a finite sum. Include the
+geometric CDF in closed form so p = 1 works without division by zero.
+Other mixtures and general integration follow their existing paths.
+
+diff --git a/sympy/stats/drv_types.py b/sympy/stats/drv_types.py
+index 3f9f218c09..9290bed2d8 100644
+--- a/sympy/stats/drv_types.py
++++ b/sympy/stats/drv_types.py
+@@ -235,6 +235,9 @@ def check(p):
+     def pdf(self, k):
+         return (1 - self.p)**(k - 1) * self.p
+ 
++    def _cdf(self, x):
++        return Piecewise((1 - (1 - self.p)**floor(x), x >= 1), (0, True))
++
+     def _characteristic_function(self, t):
+         p = self.p
+         return p * exp(I*t) / (1 - (1 - p)*exp(I*t))
+diff --git a/sympy/stats/rv.py b/sympy/stats/rv.py
+index d5b7820be9..51ba2f0360 100644
+--- a/sympy/stats/rv.py
++++ b/sympy/stats/rv.py
+@@ -28,6 +28,7 @@
+ from sympy.core.singleton import S
+ from sympy.core.symbol import (Dummy, Symbol)
+ from sympy.core.sympify import sympify
++from sympy.functions.elementary.integers import ceiling, floor
+ from sympy.functions.special.delta_functions import DiracDelta
+ from sympy.functions.special.tensor_functions import KroneckerDelta
+ from sympy.logic.boolalg import (And, Or)
+@@ -463,6 +464,41 @@ def sample(self, size=(), library='scipy', seed=None):
+         return {k: v for space in self.spaces
+             for k, v in space.sample(size=size, library=library, seed=seed).items()}
+ 
++    @staticmethod
++    def _uniform_discrete_bounds(expr, rvs, z):
++        """For expr = a*U + b*D + c, find the range of (z - c - a*U)/b.
++
++        U is uniform and D is supported on consecutive integers bounded
++        below. Conditioning on D avoids integrating an infinite sum of
++        Dirac deltas against the uniform density.
++        """
++        if len(rvs) != 2:
++            return None
++        from sympy.stats.crv_types import UniformDistribution
++        from sympy.stats.drv import SingleDiscretePSpace
++
++        u, d = rvs
++        if d.pspace.is_Continuous:
++            u, d = d, u
++        if not (isinstance(u.pspace, SinglePSpace) and
++                isinstance(u.pspace.distribution, UniformDistribution) and
++                isinstance(d.pspace, SingleDiscretePSpace)):
++            return None
++        dist = d.pspace.distribution
++        if dist.set not in (S.Naturals, S.Naturals0):
++            return None
++        a, b = expr.coeff(u), expr.coeff(d)
++        c = expr - a*u - b*d
++        if (is_random(a) or is_random(b) or is_random(c) or not c.is_real
++                or not (a.is_positive or a.is_negative)
++                or not (b.is_positive or b.is_negative)):
++            return None
++        uniform = u.pspace.distribution
++        lo = (z - c - a*uniform.left)/b
++        hi = (z - c - a*uniform.right)/b
++        if a.is_positive == b.is_positive:
++            lo, hi = hi, lo
++        return dist, lo, hi, b
+ 
+     def probability(self, condition, **kwargs):
+         cond_inv = False
+@@ -479,6 +515,23 @@ def probability(self, condition, **kwargs):
+             return Add(*[self.probability(arg) for arg in condition.args])
+         expr = condition.lhs - condition.rhs
+         rvs = random_symbols(expr)
++        if condition.rel_op in ('<', '<=', '>', '>='):
++            # Normalize to a*U + b*D + c <= 0. Equality has zero mass.
++            bounds = self._uniform_discrete_bounds(
++                condition.lts - condition.gts, rvs, S.Zero)
++            if bounds is not None:
++                from sympy.concrete.summations import Sum
++                from sympy.functions.elementary.piecewise import Piecewise
++
++                dist, lo, hi, b = bounds
++                # For T uniform on [lo, hi], P(D <= T | D = k) is 1 up
++                # to lo, then (hi - k)/(hi - lo), then 0 above hi.
++                k = Dummy('k', integer=True)
++                term = Piecewise(((hi - k)*dist.pdf(k), k >= dist.set.inf),
++                                 (0, True))
++                partial = Sum(term, (k, floor(lo) + 1, floor(hi)))
++                prob = dist.cdf(lo) + partial/(hi - lo)
++                return prob if b.is_positive else S.One - prob
+         dens = self.compute_density(expr)
+         if any(pspace(rv).is_Continuous for rv in rvs):
+             from sympy.stats.crv import SingleContinuousPSpace
+@@ -506,6 +559,13 @@ def compute_density(self, expr, **kwargs):
+         rvs = random_symbols(expr)
+         if any(pspace(rv).is_Continuous for rv in rvs):
+             z = Dummy('z', real=True)
++            bounds = self._uniform_discrete_bounds(expr, rvs, z)
++            if bounds is not None:
++                dist, lo, hi, b = bounds
++                # Each integer in [lo, hi] contributes its probability
++                # times the common conditional density of a*U.
++                mass = dist.cdf(hi) - dist.cdf(ceiling(lo) - 1)
++                return Lambda(z, mass/(abs(b)*(hi - lo)))
+             expr = self.compute_expectation(DiracDelta(expr - z),
+              **kwargs)
+         else:
+diff --git a/sympy/stats/tests/test_mix.py b/sympy/stats/tests/test_mix.py
+index bf497a2455..7bd31a3728 100644
+--- a/sympy/stats/tests/test_mix.py
++++ b/sympy/stats/tests/test_mix.py
+@@ -2,7 +2,7 @@
+ from sympy.concrete.summations import Sum
+ from sympy.core.add import Add
+ from sympy.core.mul import Mul
+-from sympy.core.numbers import (Integer, oo, pi)
++from sympy.core.numbers import (Integer, Rational, oo, pi)
+ from sympy.core.power import Pow
+ from sympy.core.relational import (Eq, Ne)
+ from sympy.core.symbol import (Dummy, Symbol, symbols)
+@@ -16,7 +16,7 @@
+ from sympy.simplify.simplify import simplify
+ from sympy.tensor.indexed import (Indexed, IndexedBase)
+ from sympy.functions.elementary.piecewise import ExprCondPair
+-from sympy.stats import (Poisson, Beta, Exponential, P,
++from sympy.stats import (Poisson, Beta, Exponential, Geometric, P, Uniform,
+                         Multinomial, MultivariateBeta)
+ from sympy.stats.crv_types import Normal
+ from sympy.stats.drv_types import PoissonDistribution
+@@ -86,3 +86,31 @@ def test_mix_expression():
+     expr2 = Integral(Sum(integrand, (j, 0, oo)), (z, 0, oo))
+     assert P(E + Y < 2, evaluate=False).rewrite(Integral).dummy_eq(expr1)
+     assert P(E + Y > 2, evaluate=False).rewrite(Integral).dummy_eq(expr2)
++
++
++def test_uniform_discrete_sum():
++    u = Uniform('U', 0, 2)
++    g = Geometric('G', Rational(1, 2))
++    assert P(u - g <= -1) == Rational(3, 8)
++    assert P(u - g > -1) == Rational(5, 8)
++    assert density(u - g)(Rational(-3, 2)) == Rational(3, 16)
++    assert density(u - g)(2) == 0
++
++    # Reverse both signs and change the lattice spacing and uniform width.
++    assert P(2*g - 3*u < 0) == Rational(5, 12)
++    assert density(2*g - 3*u)(1) == Rational(7, 48)
++    assert P(g + u < 0) == 0
++    assert P(g + u <= Rational(3, 2)) == Rational(1, 8)
++
++    # The discrete support starts at zero. The symbolic threshold can
++    # put part of the summation range outside that support.
++    d = Poisson('Z', 1)
++    t = Symbol('t', real=True)
++    prob = P(u + d <= t)
++    assert prob.subs(t, -1) == 0
++    assert prob.subs(t, 1) == exp(-1)/2
++    assert density(u + d)(Rational(1, 2)).simplify() == exp(-1)/2
++
++    # Geometric(1) is concentrated at one.
++    g = Geometric('G', 1)
++    assert density(u + g)(2) == Rational(1, 2)
