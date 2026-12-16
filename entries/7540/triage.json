@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, factor exceeded 15 seconds on two six-term sums from the first 3,000 iterations (seeds 18 and 13) and timed out after 60 seconds on the comment's sum (seed 1). With seed 0 each returned unchanged in under 0.1 seconds, confirming a seed-dependent stall like that in #20456 without establishing an infinite loop. Each sum is linear in n with coefficient -6*a**2*e*i*o coprime to its constant term, so it is irreducible over the rationals and factor should return it unchanged."
+}
