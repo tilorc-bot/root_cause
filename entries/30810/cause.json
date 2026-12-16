@@ -3,7 +3,8 @@
   "same_cause_as": [
     {
       "issue": 31275,
-      "part": "V188, the light travel time for one astronomical unit in test_quantities.py::test_units"
+      "kind": "duplicate",
+      "part": "V188, the one-au light travel time in test_quantities.py::test_units"
     }
   ]
 }
