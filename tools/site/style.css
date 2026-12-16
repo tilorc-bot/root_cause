@@ -117,9 +117,10 @@ details.menu.on > summary { color: var(--ink); }
 .dup .inner, .rel .inner { stroke: var(--bg); }
 .tab .dup, .tab .rel { vertical-align: -3px; margin-right: 5px; }
 h2 .dup, h2 .rel { vertical-align: -2px; margin-right: 2px; }
-h1 .gone, .dbar .gone { font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; margin-left: 6px; }
-h1 .gone svg, .dbar .gone svg { vertical-align: -3px; }
-#detail h1 .gone { display: none; } /* the pane's bar says it already */
+.gone-note { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.gone-note svg { vertical-align: -3px; margin-right: 2px; }
+.dbar .grow { min-width: 0; overflow-wrap: anywhere; }
+#detail h1 .gone-note { display: none; } /* the pane's bar says it already */
 .l1 { line-height: 22px; overflow-wrap: anywhere; }
 .row-title { color: var(--ink); font-size: 15px; font-weight: 600; margin-right: 6px; }
 .row-title:hover { color: var(--accent); }

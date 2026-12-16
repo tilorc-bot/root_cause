@@ -148,8 +148,17 @@ test("toggling a value, the tabs and the views", () => {
   assert.equal(app.toggle("foo", "show", "all"), "show:all foo");
   assert.equal(app.toggle("", "sort", "comments"), "sort:comments");
   const counts = app.TABS.map(([label, q]) => [label, app.filterRows(ROWS, q).length]);
-  assert.deepEqual(counts, [["Open", 7], ["Closed", 1], ["Likely duplicates", 2], ["Same or related root cause", 1],
-    ["Same fix", 3]]);
+  // The link tabs follow the marks: the related tab includes a link found only by a fix (85), and "Same fix" is the
+  // filled state only (not 10's partial one).
+  assert.deepEqual(counts, [["Open", 7], ["Closed", 1], ["Likely duplicates", 2], ["Same or related root cause", 2],
+    ["Same fix", 2]]);
+  assert.deepEqual(app.TABS.slice(2).map(t => t[1]), ["duplicate:yes", "related:yes", "samefix:yes"]);
+  assert.deepEqual(ns("related:yes"), [99, 85]);
+  assert.deepEqual(ns("related:confirmed"), [85]);
+  assert.deepEqual(ns("duplicate:confirmed"), [20]);
+  assert.deepEqual(ns("duplicate:yes related:no"), [20, 10]);
+  assert.deepEqual(ns("claim:same-cause"), [99]);  // the old qualifier keeps its meaning
+  assert.deepEqual(ns("samefix:part"), [10]);
   // The reproduces view takes both tested assessments.
   assert.deepEqual(app.filterRows(ROWS, app.VIEWS[0][1]).map(r => r.n), [85, 80, 20, 10]);
   assert.equal(app.VIEWS.length, 5);
@@ -228,14 +237,16 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
   assert.match(fixed, new RegExp(`<span class="marks"><svg class="sticon open"[^]*?</svg>${x.source}<span class="mark"></span><span class="mark"></span></span>`));
   assert.match(html, /<svg class="mark repro" viewBox="0 0 16 16" width="16" height="16"[^>]*>.*stroke-width="2"/);
   assert.match(fixed, /<span class="chips"><\/span>/);
-  assert.match(app.paneBarHTML(ROWS[2]), new RegExp(`Issue 30 <span class="gone">${x.source} no longer reproduces on SymPy master</span></span>`));
+  assert.match(app.paneBarHTML(ROWS[2]), new RegExp(`Issue 30 <span class="gone-note">${x.source} no longer reproduces on SymPy master</span></span>`));
   assert.doesNotMatch(app.paneBarHTML(ROWS[0]), /gone/);
   assert.doesNotMatch(app.rowHTML(ROWS[0], [], now, null), /gone/);
   // A row without tests: the start of the reason and what it cites, on the second line; escaped, links from numbers.
   const why = app.rowHTML(ROWS[3], ["list"], now, null);
-  assert.match(why, /<div class="l2"><a href="https:\/\/github.com\/sympy\/sympy\/issues\/40">40<\/a><span class="sep">·<\/span><span class="gist">passes a <mark>list<\/mark> &lt;b&gt;where…<\/span><span class="sep">·<\/span><span class="cites">cites issue <a href="https:\/\/github.com\/sympy\/sympy\/issues\/123">123<\/a>, <a href="https:\/\/github.com\/sympy\/sympy\/issues\/456">456<\/a> and pull request <a href="https:\/\/github.com\/sympy\/sympy\/pull\/21634">21634<\/a><\/span><\/div>/);
+  assert.match(why, /<div class="l2"><a href="https:\/\/github.com\/sympy\/sympy\/issues\/40">40<\/a><span class="sep">·<\/span><span class="gist">passes a <mark>list<\/mark> &lt;b&gt;where…<\/span><span class="sep">·<\/span><span class="cites">cites issue <a href="https:\/\/github.com\/sympy\/sympy\/issues\/456">456<\/a> and pull request <a href="https:\/\/github.com\/sympy\/sympy\/pull\/21634">21634<\/a> and <a href="https:\/\/github.com\/sympy\/sympy\/issues\/123">#123<\/a><\/span><\/div>/);
   assert.equal(app.citesHTML([[5, "pull"]]), 'pull request <a href="https://github.com/sympy/sympy/pull/5">5</a>');
-  assert.equal(app.citesHTML([["1\"><b>", null]]), 'issue <a href="https://github.com/sympy/sympy/issues/NaN">NaN</a>');
+  assert.equal(app.citesHTML([["1\"><b>", "issue"]]), 'issue <a href="https://github.com/sympy/sympy/issues/NaN">NaN</a>');
+  // A number not known to be an issue or a pull request: a neutral #N.
+  assert.equal(app.citesHTML([[7, null], [8, "issue"], [9, null]]), 'issue <a href="https://github.com/sympy/sympy/issues/8">8</a> and <a href="https://github.com/sympy/sympy/issues/7">#7</a>, <a href="https://github.com/sympy/sympy/issues/9">#9</a>');
   assert.doesNotMatch(app.rowHTML(ROWS[0], [], now, null), /gist|cites/);
   assert.doesNotMatch(fixed, /class="lbl verdict"/);
   assert.match(app.rowHTML(ROWS[3], [], now, null), /<span class="lbl verdict">usage error<\/span>/);

@@ -72,7 +72,7 @@ ICONS = {
                  'stroke-linecap="round"/></svg>',
 }
 # Next to the title of an issue page (and in the detail pane's bar), where there is room for words.
-GONE_NOTE = f'<span class="gone">{ICONS["no-longer"]} no longer reproduces on SymPy master</span>'
+GONE_NOTE = f'<span class="gone-note">{ICONS["no-longer"]} no longer reproduces on SymPy master</span>'
 NO_LONGER_HELP = ("no longer reproduces (an X in place of the check): every test written for this issue now passes "
                   "on SymPy master; it failed when the issue was analysed, or on the version it was reported for.")
 FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + urllib.parse.quote(
@@ -82,6 +82,8 @@ FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + urllib.parse.quote(
 TAG_ICON = ('<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 '
             '8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
             '<circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>')
+LINK_STATES = ("outlined: Codex's judgement, or a fix that covers only part; filled: a fix covers the whole issue "
+               "or a whole example")
 # The marks of links between issues: a duplicate (two overlapping squares) and a related issue (two links of a
 # chain). Outlined: Codex's judgement; filled (the glyph on a solid square): a fix confirms it. The same drawings
 # are in app.js.
@@ -105,8 +107,9 @@ def link_icon(kind, state, tip, cls="icon"):
 LEGEND = (f'{ICONS["open"]} open {ICONS["closed"]} closed {ICONS["yes"]} reproduces on SymPy master '
           f'{ICONS["no-longer"]} no longer reproduces '
           f'{link_icon("dup", "judged", "")} likely duplicate {link_icon("rel", "judged", "")} same or related '
-          "root cause (outlined: Codex's judgement) "
-          f'{link_icon("dup", "confirmed", "")}{link_icon("rel", "confirmed", "")} confirmed by a fix '
+          f'root cause ({link_icon("dup", "judged", "")}{link_icon("rel", "judged", "")} outlined: Codex\'s '
+          f'judgement, or a fix that covers only part; {link_icon("dup", "confirmed", "")}'
+          f'{link_icon("rel", "confirmed", "")} filled: a fix covers the whole issue or a whole example) '
           f'<span class="lbl tracker">{TAG_ICON}label</span> a label on the SymPy issue')
 MARK_TEXT = {"confirmed": "confirmed", "judged": "yes", None: ""}  # the columns without JavaScript
 CLAIM_TEXT = {"duplicate": "Likely duplicate", "same-cause": "Same or related root cause"}
@@ -232,24 +235,25 @@ def mentions(text, issue):
 def example_of(name):
     """The example a test belongs to: the part of its name before the first colon ("example 4: pole inside erf"
     and "example 4:pole" belong to "example 4"); None for a name without one, or a control without one."""
-    control = CONTROL.match(name)
-    if control and not control["ex"]:
+    if CONTROL.match(name):
         return None
     return (name.split(":", 1)[0].strip() or None) if ":" in name else None
 
 
-# A control: a test Codex added that should pass, named "control: ..." or "example 4: control, ...".
-CONTROL = re.compile(r"(?:(?P<ex>[^:]*):\s*)?control(?=[:,\s])[:,]?\s*", re.I)
+# A control: a test Codex added that should pass, named "control, ..." or "example 4: control, ...". A leading
+# marker is tried first, so "control: control, x" is a control of no example.
+CONTROL = re.compile(r"control(?=[:,\s])[:,]?\s*", re.I)
+EXAMPLE_CONTROL = re.compile(r"(?P<ex>[^:]*):\s*control(?=[:,\s])[:,]?\s*", re.I)
 
 
 def control_name(name):
-    """For a test named as a control, its name without the word and its separator ("control: x" gives "x",
-    "example 4: control, x" gives "example 4: x"); None for any other test."""
+    """For a test named as a control, its name without the word and its separator ("control, x" and
+    "control: x" give "x", "example 4: control, x" gives "example 4: x"); None for any other test."""
     m = CONTROL.match(name)
-    if not m:
-        return None
-    rest = name[m.end():]
-    return f'{m["ex"].strip()}: {rest}' if m["ex"] else rest
+    if m:
+        return name[m.end():]
+    m = EXAMPLE_CONTROL.match(name)
+    return f'{m["ex"].strip()}: {name[m.end():]}' if m else None
 
 
 TESTS_NOTE = ("Tests that fail show the bug. Tests that pass are usually controls that Codex added itself, nearby "
@@ -311,23 +315,44 @@ def shorten(text, limit=200, more="..."):
 CITE = re.compile(r"\b(?P<kw>PRs?|pull requests?|issues?)\s+#?(?P<a>\d+)\b|(?<![\w&])#(?P<b>\d+)\b", re.I)
 
 
-def citations(text, own, largest):
+# Text that names another repository: a Markdown link or a URL to anywhere but SymPy's repository, or owner/repo#N.
+ELSEWHERE = re.compile(r"\[[^\]\n]*\]\((?P<target>[^)\s]*)[^)\n]*\)|(?P<url>https?://[^\s)]+)"
+                       r"|\b(?P<repo>[\w.-]+/[\w.-]+)#\d+")
+SYMPY_URL = re.compile(r"https?://github\.com/sympy/sympy(?:[/#?]|$)", re.I)
+
+
+def elsewhere(text):
+    """The spans of text that refer to another repository, where a number is not a SymPy citation."""
+    spans = []
+    for m in ELSEWHERE.finditer(text):
+        target = m["target"] if m["target"] is not None else m["url"]
+        if (not SYMPY_URL.match(target)) if target is not None else m["repo"].lower() != "sympy/sympy":
+            spans.append(m.span())
+    return spans
+
+
+def citations(text, own, largest, types=None):
     """The issues and pull requests a text cites: [(n, kind, start, end)] with kind "pull", "issue", or None
-    for a bare #N. Only numbers from 1 to `largest`, and not the issue's own number."""
-    found = []
+    when unknown. The tracker data (`types`: number to "issue" or "pull") decides when it knows the number;
+    else the words ("PR", "issue"); a bare #N is unknown. Only numbers from 1 to `largest`, not the issue's
+    own number, and not in a reference to another repository."""
+    found, skip = [], elsewhere(text)
     for m in CITE.finditer(text):
         digits = m["a"] or m["b"]
         if len(digits) > 7 or not 1 <= int(digits) <= largest or int(digits) == own:
             continue
+        if any(start <= m.start() < end for start, end in skip):
+            continue
         word = (m["kw"] or "").lower()
-        found.append((int(digits), "pull" if word.startswith("p") else "issue" if word else None, m.start(), m.end()))
+        kind = (types or {}).get(int(digits)) or ("pull" if word.startswith("p") else "issue" if word else None)
+        found.append((int(digits), kind, m.start(), m.end()))
     return found
 
 
-def cited(text, own, largest):
-    """[[n, kind], ...]: each number once, in order, with the first kind the text names for it."""
+def cited(text, own, largest, types=None):
+    """[[n, kind], ...]: each number once, in order, with the first kind known for it."""
     kinds = {}
-    for n, kind, _, _ in citations(text, own, largest):
+    for n, kind, _, _ in citations(text, own, largest, types):
         kinds[n] = kinds.get(n) or kind
     return [[n, kind] for n, kind in kinds.items()]
 
@@ -336,10 +361,10 @@ def cite_url(n, kind):
     return f"https://github.com/sympy/sympy/{'pull' if kind == 'pull' else 'issues'}/{n}"
 
 
-def cite_html(text, own, largest):
+def cite_html(text, own, largest, types=None):
     """The text, escaped, with each citation a link to SymPy's tracker built from the parsed number."""
     out, at = [], 0
-    for n, kind, start, end in citations(text, own, largest):
+    for n, kind, start, end in citations(text, own, largest, types):
         out += [e(text[at:start]), f'<a href="{cite_url(n, kind)}">{e(text[start:end])}</a>']
         at = end
     return "".join(out) + e(text[at:])
@@ -443,7 +468,7 @@ class Catalogue:
 
     def __init__(self, root, titles=None):
         root = Path(root)
-        self.titles, self.states, self.tracker = {}, {}, {}
+        self.titles, self.states, self.tracker, self.types = {}, {}, {}, {}
         for key, value in (titles or {}).items():
             if not str(key).isdigit():
                 continue
@@ -456,6 +481,8 @@ class Catalogue:
             if value.get("state") in ("open", "closed"):
                 self.states[int(key)] = value["state"]
             self.tracker[int(key)] = tracker_data(value)
+            if value.get("type") in ("issue", "pull"):
+                self.types[int(key)] = value["type"]  # what the number is on SymPy's tracker
         self.runs = read_jsonl(root / "runs.jsonl")
         self.log = read_jsonl(root / "measurements.jsonl")
         self.state = read_state(root)
@@ -468,13 +495,15 @@ class Catalogue:
         # The model's claims: the issues each entry names in same_cause_as, and who names each issue.
         # Each claim has a kind: "duplicate" or "same-cause" (entry format 2); a claim without one (format 1)
         # is "same-cause". An issue named more than once is one claim, with the parts joined and the stronger
-        # kind.
-        self.claims, self.named_by, self.kinds = {}, {}, {}
+        # kind. The parts are also kept by kind (self.kind_parts), since one analysis can call some parts of
+        # another issue duplicates and others the same or a related root cause.
+        self.claims, self.named_by, self.kinds, self.kind_parts = {}, {}, {}, {}
         for issue, entry in self.entries.items():
             parts = {}
             for claim in (entry["cause"] or {}).get("same_cause_as", []):
                 parts.setdefault(claim["issue"], []).append(claim["part"])
                 kind = "duplicate" if claim.get("kind") == "duplicate" else "same-cause"
+                self.kind_parts.setdefault((issue, claim["issue"]), {}).setdefault(kind, []).append(claim["part"])
                 if self.kinds.get((issue, claim["issue"])) != "duplicate":
                     self.kinds[issue, claim["issue"]] = kind
             named = [(other, "; ".join(p)) for other, p in parts.items()]
@@ -669,7 +698,8 @@ class Catalogue:
                "claim": self.claim(issue), "samefix": self.samefix(issue), "dups": len(self.linked(issue)),
                "repro": self.reproduces(issue),
                "names": [[b, part, self.statuses(issue, b)] for b, part in self.claims.get(issue, [])],
-               "named_by": [[a, part, self.kinds[a, issue]] for a, part in self.named_by.get(issue, [])],
+               "named_by": [[a, part, kind] for a, _ in self.named_by.get(issue, [])
+                            for kind, part in self.link_kinds(a, issue).items()],
                "linked": sorted(self.linked(issue)), **self.link_marks(issue),
                "shares": self.shares(issue), "shared_text": self.shared_text(issue)}
         if issue not in self.entries:
@@ -690,7 +720,7 @@ class Catalogue:
                     checknames=[c.split("/", 1)[1] for c in checks],
                     # Without tests, the row says why the issue is worth reading: the start of the reason.
                     gist="" if checks or self.entries[issue]["script"] else shorten(reason, 160, "\u2026"),
-                    cites=cited(reason, issue, self.largest()), fixes=len(self.entries[issue]["fixes"]))
+                    cites=cited(reason, issue, self.largest(), self.types), fixes=len(self.entries[issue]["fixes"]))
 
     def largest(self):
         """The largest issue number the catalogue knows: citations of larger numbers are not links."""
@@ -841,6 +871,14 @@ class Catalogue:
         """The tests of an issue that fail on SymPy master now: what another issue's fix is measured against."""
         return {m["check"] for m in self.failing(issue)}
 
+    def link_kinds(self, a, b):
+        """What entry a says about issue b, by kind: {kind: its parts joined}, in the order first written."""
+        return {kind: "; ".join(parts) for kind, parts in self.kind_parts.get((a, b), {}).items()}
+
+    def kinds_between(self, a, b):
+        """Every kind of link Codex made between the two issues, in either direction."""
+        return set(self.link_kinds(a, b)) | set(self.link_kinds(b, a))
+
     def claim_kind(self, a, b):
         """"duplicate" when either entry names the other as a duplicate, "same-cause" when either names the
         other otherwise, else None."""
@@ -878,11 +916,11 @@ class Catalogue:
         include a same fix with an issue that no analysis links."""
         links = {"dup": [], "rel": []}
         for other in self.linked(issue):
-            kind, evidence = self.claim_kind(issue, other), self.evidence(issue, other)
-            if kind == "duplicate":
-                links["dup"].append((other, kind, evidence))
-            elif kind == "same-cause" or evidence != "no":
-                links["rel"].append((other, kind, evidence))
+            kinds, evidence = self.kinds_between(issue, other), self.evidence(issue, other)
+            if "duplicate" in kinds:
+                links["dup"].append((other, "duplicate", evidence))
+            if "same-cause" in kinds or (not kinds and evidence != "no"):
+                links["rel"].append((other, "same-cause" if kinds else None, evidence))
         out = {}
         for key, found in links.items():
             found.sort(key=lambda x: ({"yes": 0, "part": 1, "no": 2}[x[2]], x[1] is None, x[0]))
@@ -898,9 +936,12 @@ class Catalogue:
         for other, kind, evidence in found:
             example = ""
             if evidence == "yes":
-                details = [d for d in (self.cover_detail(other, issue), self.cover_detail(issue, other)) if d]
-                if not any(d["full"] for d in details):
-                    example = next((f", {d['examples'][0][0]}" for d in details if d["examples"]), "")
+                # Whose tests: a fix of the other issue covers this issue's tests, or the other way round.
+                details = [(d, owner) for d, owner in ((self.cover_detail(other, issue), "this issue"),
+                                                       (self.cover_detail(issue, other), f"issue {other}")) if d]
+                if not any(d["full"] for d, _ in details):
+                    example = next((f", {d['examples'][0][0]} of {owner}" for d, owner in details
+                                    if d["examples"]), "")
             if kind is None and len(found) == 1:
                 return (f"One fix covers this and issue {other}{example}" if evidence == "yes" else
                         f"A fix covers part of this and issue {other}") + " (measured; Codex did not link them)"
@@ -924,7 +965,7 @@ class Catalogue:
 
     def statuses(self, a, b):
         """The status of entry a's claim that issue b shares its cause."""
-        out = [CLAIM_CHIPS[self.kinds[a, b]]] if (a, b) in self.kinds else []
+        out = [CLAIM_CHIPS[kind] for kind in self.link_kinds(a, b)]
         if self.evidence(a, b) != "no":
             out.append(FIX_CHIPS[self.evidence(a, b)])
         if self.names(b, a):
@@ -968,9 +1009,9 @@ class Catalogue:
                        for m in self.shared_effects()})
 
     def claim_pairs(self, kind):
-        """Every pair (a, b), a < b, where an entry names the other and the stronger claim has this kind."""
+        """Every pair (a, b), a < b, where an entry links the other with this kind (a pair can have both)."""
         pairs = {tuple(sorted((a, b))) for a, named in self.claims.items() for b, _ in named}
-        return sorted(p for p in pairs if self.claim_kind(*p) == kind)
+        return sorted(p for p in pairs if kind in self.kinds_between(*p))
 
     def waiting(self):
         """(runs not cross-checked yet, current runs)."""
@@ -1234,9 +1275,12 @@ class Site:
             ("-type:usage-error", "a leading - excludes"),
             ("type:confirmed-bug|already-fixed|could-not-reproduce|usage-error|works-as-intended|needs-decision|"
              "feature-request|question", "Codex's assessment of the report (question: not a bug report)"),
-            ("claim:duplicate|same-cause|none", "Codex's judgement (outlined marks): a likely duplicate of another "
-             "issue; the same or related root cause as another issue; neither"),
-            ("samefix:yes|part|no", "measured (filled marks): a fix for one issue makes all of another issue's "
+            ("duplicate:yes|confirmed|no", "the duplicate mark: shown (yes), filled (confirmed), or absent (no)"),
+            ("related:yes|confirmed|no", "the related mark: shown (yes), filled (confirmed), or absent (no)"),
+            ("marks", LINK_STATES),
+            ("claim:duplicate|same-cause|none", "Codex's judgement, the stronger kind of link: a likely duplicate of "
+             "another issue; the same or related root cause as another issue; neither"),
+            ("samefix:yes|part|no", "measured: a fix for one issue makes all of another issue's "
              "failing tests pass, or all failing tests of one of its examples (yes); some of them (part); or none "
              "was found after comparing (no)"),
             ("links:31287", "issues linked with issue 31287, by Codex or by a fix"),
@@ -1281,14 +1325,14 @@ class Site:
                       "Root cause"], out, num=(10,))
 
     def claim_rows(self, kind):
-        """The pairs whose stronger link has this kind: one row per direction Codex linked, in that direction's
-        own words and part."""
+        """The pairs linked with this kind: one row per direction Codex linked so, with the parts of that kind."""
         c, rows = self.c, []
         for a, b in c.claim_pairs(kind):
             for x, y in ((a, b), (b, a)):
-                if (x, y) in c.kinds:
-                    rows.append([f"{a} and {b}", self.link(x, self.label(x)), e(CLAIM_CHIPS[c.kinds[x, y]]),
-                                 self.named_issue(y), e(c.part(x, y)), e(FIX_CHIPS.get(c.evidence(a, b), ""))])
+                if kind in c.link_kinds(x, y):
+                    rows.append([f"{a} and {b}", self.link(x, self.label(x)), e(CLAIM_CHIPS[kind]),
+                                 self.named_issue(y), e(c.link_kinds(x, y)[kind]),
+                                 e(FIX_CHIPS.get(c.evidence(a, b), ""))])
         return table(["Pair", "Codex's analysis of", "lists as", "issue", "Which part", "Same fix (measured)"],
                      rows) if rows else "<p>None.</p>\n"
 
@@ -1296,7 +1340,7 @@ class Site:
         c = self.c
         body = (f"<p>{SOURCE} On the list, outlined marks ({link_icon('dup', 'judged', '')} "
                 f"likely duplicate, {link_icon('rel', 'judged', '')} same or related "
-                "root cause) are Codex's judgements; filled marks are confirmed by a fix. Judgements are not chained "
+                f"root cause; {LINK_STATES}. Judgements are not chained "
                 "into groups, since some issues report several unrelated bugs.</p>\n")
         body += '<h2 id="summary">Summary</h2>\n' + self.summary_table()
         body += ('<h2 id="duplicates">Likely duplicates</h2>\n<p>Codex\'s judgement, not measured: the same bug '
@@ -1392,17 +1436,14 @@ class Site:
     def link_sentences(self, issue, other):
         """Plain sentences on one link: Codex's judgement either way, then what was measured."""
         c, out = self.c, []
-        if (issue, other) in c.kinds:
-            label = CLAIM_TEXT[c.kinds[issue, other]]
-            measured = c.evidence(issue, other) != "no"
-            out.append(f"{e(label)} (Codex's judgement{'' if measured else ', not measured'}): "
-                       f"{self.link(other, f'issue {other}')}, {e(sentence(c.part(issue, other)))}")
-        if (other, issue) in c.kinds:
-            what = ("as a likely duplicate" if c.kinds[other, issue] == "duplicate" else
-                    "as having the same or related root cause")
+        measured = c.evidence(issue, other) != "no"
+        for kind, part in c.link_kinds(issue, other).items():
+            out.append(f"{e(CLAIM_TEXT[kind])} (Codex's judgement{'' if measured else ', not measured'}): "
+                       f"{self.link(other, f'issue {other}')}, {e(sentence(part))}")
+        for kind, part in c.link_kinds(other, issue).items():
+            what = "as a likely duplicate" if kind == "duplicate" else "as having the same or related root cause"
             out.append(f"{self.link(other, f'Issue {other}')}'s analysis lists this issue {what} "
-                       f"(Codex's judgement): "
-                       f"{e(sentence(c.part(other, issue)))}")
+                       f"(Codex's judgement): {e(sentence(part))}")
         measured = [self.measured_sentence(issue, issue, other), self.measured_sentence(issue, other, issue)]
         out += [m for m in measured if m]
         if any(measured) and (issue, other) not in c.kinds and (other, issue) not in c.kinds:
@@ -1436,7 +1477,7 @@ class Site:
         # first result is something the issue reports as wrong that worked.
         marked = any(control_name(name.split("/", 1)[1]) is not None for name in checks)
         claimed = [name for name, lines in checks.items() if marked and control_name(name.split("/", 1)[1]) is None
-                   and lines[0]["result"] == "ok" and lines[-1]["result"] == "ok"]
+                   and lines[0]["result"] == "ok"]
 
         def label(name, lines):
             test, last = name.split("/", 1)[1], lines[-1]
@@ -1445,7 +1486,9 @@ class Site:
             if control_name(test) is not None:
                 return e(control_name(test)), outcome(last) + ' <span class="ctag">control</span>'
             if name in claimed:
-                return e(test), outcome(last) + ' <span class="ctag warn">claimed in the issue, did not fail</span>'
+                tag = ("claimed in the issue, did not fail" if last["result"] == "ok" else
+                       "did not fail when first analysed")
+                return e(test), outcome(last) + f' <span class="ctag warn">{tag}</span>'
             if last["result"] == "ok":
                 return e(test), '<span class="ok">passes now</span>'
             return e(test), outcome(last)
@@ -1499,7 +1542,7 @@ class Site:
                 f'<span class="label">{e(VERDICT_TEXT[verdict])}</span></p>\n')
         body += self.shared_section(issue)
         body += (f'<h2 id="assessment">Assessment</h2>\n<p>{e(VERDICT_TEXT[verdict].capitalize())}, Codex '
-                 f'judged: {cite_html(entry["triage"]["reason"], issue, c.largest())}</p>\n')
+                 f'judged: {cite_html(entry["triage"]["reason"], issue, c.largest(), c.types)}</p>\n')
         checks = c.checks(issue)
         if entry["script"]:
             body += '<h2 id="tests">Tests</h2>\n' + (self.tests_table(issue) if checks else "<p>Results pending.</p>\n")

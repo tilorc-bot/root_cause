@@ -35,6 +35,9 @@ const QUALIFIERS = {
   has: { label: "Has", values: ["pr"], test: (r) => r.prs > 0 },
   no: { label: "No", values: ["pr"], test: (r) => r.prs === 0 },
   links: { label: "Linked with", values: null, test: (r, v) => (r.linked || []).some(n => String(n) === v) },
+  // The marks left of the title: shown at all (yes), filled (confirmed), or absent (no).
+  duplicate: { label: "Duplicate mark", values: ["yes", "confirmed", "no"], test: (r, v) => markIs(r.dup, v) },
+  related: { label: "Related mark", values: ["yes", "confirmed", "no"], test: (r, v) => markIs(r.rel, v) },
   cites: { label: "Cites", values: null, test: (r, v) => (r.cites || []).some(c => String(c[0]) === v) },
 };
 // Old qualifier names and values, still understood so that shared links keep working.
@@ -49,12 +52,13 @@ const SORTS = {
   failing: ["Most failing tests", (a, b) => (b.failing || 0) - (a.failing || 0) || b.n - a.n],
 };
 const SORT_ALIASES = { newest: "opened", shared: "links", duplicates: "links", triaged: "analysed" };
+const markIs = (state, v) => (v === "yes" ? !!state : v === "no" ? !state : state === v);
 const TABS = [
   ["Open", "state:open"],
   ["Closed", "state:closed"],
-  ["Likely duplicates", "claim:duplicate", ["dup", "judged"]],
-  ["Same or related root cause", "claim:same-cause", ["rel", "judged"]],
-  ["Same fix", "samefix:yes,part", ["rel", "confirmed"]],
+  ["Likely duplicates", "duplicate:yes", ["dup", "judged"]],
+  ["Same or related root cause", "related:yes", ["rel", "judged"]],
+  ["Same fix", "samefix:yes", ["rel", "confirmed"]],
 ];
 // More preset views, in a menu of their own.
 const VIEWS = [
@@ -251,7 +255,7 @@ const keepSelected = (n, shown, key) => (n !== null && shown.some(r => (key ? ke
 
 // The top of the detail pane: no assessment here (the page below shows it once).
 function paneBarHTML(r) {
-  const gone = r.repro === "no-longer" ? ` <span class="gone">${REPRO_MARKS["no-longer"]} no longer reproduces on SymPy master</span>` : "";
+  const gone = r.repro === "no-longer" ? ` <span class="gone-note">${REPRO_MARKS["no-longer"]} no longer reproduces on SymPy master</span>` : "";
   return `<div class="dbar"><span class="grow">Issue ${r.n}${gone}</span>${r.entry ? `<a class="btn" href="${r.n}.html">Open page</a>` : ""}
     <button type="button" class="btn" data-close="1">Close <span class="kbd">Esc</span></button></div>`;
 }
@@ -266,15 +270,17 @@ function namedOnlyHTML(r, byN) {
     <ul class="links">${r.named_by.map(([a, part, kind]) => `<li><a href="${a}.html">Issue ${a}${title(a)}</a>'s analysis lists this issue ${kind === "duplicate" ? "as a likely duplicate" : "as having the same or related root cause"} (Codex's judgement, not measured): ${esc(part)}</li>`).join("")}</ul>`;
 }
 
-// The HTML of one row of the list; `now` is a Date, `words` the search words to mark.
-// "issue 123, 456 and pull request 21634", each number a link to SymPy's tracker; built from the numbers only.
+// "issue 123, 456 and pull request 21634 and #789", each number a link to SymPy's tracker, built from the numbers
+// only; a number not known to be an issue or a pull request is a neutral #N (GitHub redirects a pull request).
 function citesHTML(cites) {
-  const link = ([n, kind]) => `<a href="https://github.com/sympy/sympy/${kind === "pull" ? "pull" : "issues"}/${Number(n)}">${Number(n)}</a>`;
-  const issues = cites.filter(c => c[1] !== "pull"), pulls = cites.filter(c => c[1] === "pull");
-  return [[issues, "issue"], [pulls, "pull request"]].filter(([list]) => list.length)
-    .map(([list, word]) => `${word} ${list.map(link).join(", ")}`).join(" and ");
+  const link = ([n, kind], text) => `<a href="https://github.com/sympy/sympy/${kind === "pull" ? "pull" : "issues"}/${Number(n)}">${text}</a>`;
+  const groups = [["issue", cites.filter(c => c[1] === "issue")], ["pull request", cites.filter(c => c[1] === "pull")],
+    ["", cites.filter(c => c[1] !== "issue" && c[1] !== "pull")]];
+  return groups.filter(([, list]) => list.length).map(([word, list]) =>
+    (word ? `${word} ` : "") + list.map(c => link(c, `${word ? "" : "#"}${Number(c[0])}`)).join(", ")).join(" and ");
 }
 
+// The HTML of one row of the list; `now` is a Date, `words` the search words to mark.
 function rowHTML(r, words, now, selected) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
@@ -290,7 +296,7 @@ function rowHTML(r, words, now, selected) {
   if (r.cites && r.cites.length) meta.push(`<span class="cites">cites ${citesHTML(r.cites)}</span>`);
   if (!r.entry) {
     meta.push("not analysed yet");
-    if (r.named_by.length) meta.push(`linked from ${highlight(r.named_by.map(x => x[0]).join(", "), words)}`);
+    if (r.named_by.length) meta.push(`linked from ${highlight([...new Set(r.named_by.map(x => x[0]))].join(", "), words)}`);
   } else {
     if (r.area.length) meta.push(esc(r.area.join(", ")));
     if (r.symptom.length) meta.push(esc(r.symptom.map(k => FAILS_TEXT[FAILS_OF[k]]).join(", ")));

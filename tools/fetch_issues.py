@@ -3,11 +3,12 @@
 
     GITHUB_TOKEN=... python fetch_issues.py OUT [--root DIR]
 
-Asks the GitHub GraphQL API (100 issues per request) about every issue that
-has an entry folder or is named in an entry's cause.json (same_cause_as),
-and writes to OUT a JSON object mapping each issue number to
+Asks the GitHub GraphQL API (100 numbers per request) about every issue that
+has an entry folder or is named in an entry's cause.json (same_cause_as), and
+every number an entry's reason cites (an issue or a pull request), and writes
+to OUT a JSON object mapping each number to
 
-    {"title": ..., "state": "open" or "closed", "created": "YYYY-MM-DDTHH:MM:SSZ",
+    {"type": "issue" or "pull", "title": ..., "state": "open" or "closed", "created": "YYYY-MM-DDTHH:MM:SSZ",
      "labels": [{"name": ..., "color": "rrggbb"}, ...], "comments": <count>,
      "prs": [{"number": ..., "state": "open", "closed" or "merged"}, ...]}
 
@@ -38,7 +39,8 @@ ISSUE_FIELDS = FIELDS + " closedByPullRequestsReferences(first: 30, includeClose
 def issue_data(value):
     """One issue's data from the API's answer, in the form written to OUT."""
     nodes = lambda key: ((value.get(key) or {}).get("nodes") or [])  # noqa: E731
-    return {"title": value["title"], "state": "open" if value.get("state") == "OPEN" else "closed",
+    return {"type": "pull" if value.get("__typename") == "PullRequest" else "issue",
+            "title": value["title"], "state": "open" if value.get("state") == "OPEN" else "closed",
             "created": value.get("createdAt"),
             "labels": [{"name": n["name"], "color": n.get("color")} for n in nodes("labels")],
             "comments": (value.get("comments") or {}).get("totalCount"),
@@ -50,7 +52,7 @@ def fetch(numbers, token):
     titles = {}
     for start in range(0, len(numbers), 100):
         chunk = numbers[start:start + 100]
-        fields = " ".join(f"i{n}: issueOrPullRequest(number: {n}) {{ ... on Issue {{ {ISSUE_FIELDS} }} "
+        fields = " ".join(f"i{n}: issueOrPullRequest(number: {n}) {{ __typename ... on Issue {{ {ISSUE_FIELDS} }} "
                           f"... on PullRequest {{ {FIELDS} }} }}" for n in chunk)
         query = f'{{ repository(owner: "sympy", name: "sympy") {{ {fields} }} }}'
         request = urllib.request.Request(API, data=json.dumps({"query": query}).encode(),
@@ -64,7 +66,9 @@ def fetch(numbers, token):
 
 
 def issues(root):
-    """The issues with an entry folder, and the issues named in the entries' same_cause_as."""
+    """The issues with an entry folder, the issues named in the entries' same_cause_as, and the numbers their
+    reasons cite, read as the site reads them."""
+    from build_site import citations
     entries = Path(root) / "entries"
     numbers = set()
     for folder in (entries.iterdir() if entries.is_dir() else []):
@@ -73,6 +77,10 @@ def issues(root):
             cause = folder / "cause.json"
             if cause.is_file():
                 numbers |= {c["issue"] for c in json.loads(cause.read_text(encoding="utf-8"))["same_cause_as"]}
+            triage = folder / "triage.json"
+            if triage.is_file():
+                reason = json.loads(triage.read_text(encoding="utf-8")).get("reason", "")
+                numbers |= {n for n, _, _, _ in citations(reason, int(folder.name), 9_999_999)}
     return sorted(numbers)
 
 
@@ -84,7 +92,7 @@ def main(argv=None):
     numbers = issues(args.root)
     titles = fetch(numbers, os.environ["GITHUB_TOKEN"]) if numbers else {}
     Path(args.out).write_text(json.dumps(titles, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{len(titles)} of {len(numbers)} issues")
+    print(f"{len(titles)} of {len(numbers)} issues and pull requests")
     return 0
 
 
