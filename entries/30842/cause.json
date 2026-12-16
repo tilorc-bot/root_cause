@@ -3,11 +3,13 @@
   "same_cause_as": [
     {
       "issue": 13850,
-      "part": "The wrong primitive of log(x)/(1+x) and its definite integral from 0 to 1"
+      "kind": "duplicate",
+      "part": "the whole issue"
     },
     {
       "issue": 15749,
-      "part": "The spurious -I*pi*log(2) after partial fractions of log(x)/(x**2-1) on [0, 1] in comment 453302068"
+      "kind": "duplicate",
+      "part": "the spurious -I*pi*log(2) in the partial-fraction integral over [0, 1] in comment 453302068"
     }
   ]
 }
