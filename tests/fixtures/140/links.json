@@ -1,0 +1,10 @@
+{"links": [
+  {"issue": 120, "relation": "duplicate", "part": "add(1, 1)", "own_part": "add 2 3",
+   "why": "Both come from add subtracting its second argument; links/120.py shows add(1, 1) giving 0."},
+  {"issue": 109, "relation": "same-fix-only", "part": "example 1: mul(0, 3)", "own_part": "mul 0 3",
+   "why": "mul.diff makes mul(0, 3) return 0.", "checks": ["example 1"]},
+  {"issue": 109, "relation": "already-fixed", "part": "example 2: add(0, 0)",
+   "why": "add(0, 0) gives 0 on master.", "checks": ["example 2"]},
+  {"issue": 103, "relation": "unrelated", "why": "103's example add(0, 0) passes; it is not this bug."},
+  {"issue": 99999, "relation": "not-checked", "why": "99999 gives no example to run."}
+]}

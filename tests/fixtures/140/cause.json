@@ -1,0 +1,5 @@
+{"cause_in": "sympy", "candidates": [
+  {"issue": 120, "why": "120 reports add(1, 1) giving 0, which is the subtraction in add."},
+  {"issue": 109, "why": "109 reports mul raising for a zero argument."},
+  {"issue": 99999, "why": "99999 mentions a wrong zero case."}
+]}

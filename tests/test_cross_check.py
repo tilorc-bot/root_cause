@@ -286,3 +286,19 @@ def test_a_fix_that_cures_a_hang_is_measured(tmp_path):
     assert [(m["result"], m["kind"]) for m in lines if m["check"] == "120/add 1 1" and "with_fix" not in m] == [
         ("bug", "timeout")]
     assert not [m for m in messages if "left out" in m]
+
+
+def test_format_3_entries_and_links_runs_are_cross_checked_on_their_own_checks_only(tmp_path):
+    from catalogue import build_3
+    root, sympy, c1, c2 = build_3(tmp_path)
+    runs = read_jsonl(root / "runs.jsonl")
+    assert read_state(root)["cross_checked_runs"] == [run_id(i) for i in (102, 109, 120, 140)]
+    assert any("base_run" in r for r in runs)
+    log = read_jsonl(root / "measurements.jsonl")
+    crossed = [m for m in log if m["job"] == "cross-check"]
+    assert crossed and not any("/links/" in m["check"] for m in crossed)
+    assert ("140/add 2 3", "120/add-sign.diff") in {(m["check"], m["with_fix"]) for m in crossed}
+    assert validate(root) == []
+    # Nothing is left to do, also on a new master; the links run is never a run to cross-check.
+    written = cross_check(root, sympy, tmp_path / "again", c2, "2026-12-16", log=quiet)
+    assert written == []

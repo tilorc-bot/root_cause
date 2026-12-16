@@ -103,3 +103,57 @@ def load_script(counter, slow_runs, name="add 0 0", hard=False):
     return (f"import sys\nfrom pathlib import Path\ncounter = Path({str(counter)!r})\n"
             "n = int(counter.read_text()) if counter.exists() else 0\ncounter.write_text(str(n + 1))\n"
             f"if n < {slow_runs}:\n{slow}print('OK [{name}]')\n")
+
+
+# Format 3: entry 140 writes its own links (links.json and links/); links are added to entry 102 by a later run.
+
+def run_line_3(issue, sympy_commit, n=0, date="2026-12-15", base=None):
+    """The run line of a full format 3 run, or with `base` (a run id), of a run that only adds links to it."""
+    line = run_line(issue, sympy_commit, n, date)
+    step = line["steps"]["triage"]
+    line.update(format=3, steps={"triage": step, "cause": step, "fix": step, "links": step})
+    if base:
+        line.update(base_run=base, steps={"links": step})
+    return line
+
+
+def publish_3(root, sympy, issue, commit, n=0, date="2026-12-15", source="140"):
+    """Publish the format 3 fixture `source` as entry `issue`."""
+    dest = root / "entries" / str(issue)
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(FIXTURES / source, dest)
+    append_jsonl(root / "runs.jsonl", [run_line_3(issue, commit, n, date)])
+    problems, _, lines = verify(dest, sympy, run_id(issue, n), commit=commit, date=date, log=quiet)
+    assert problems == [], problems
+    record(root, lines)
+
+
+def add_links(root, sympy, commit, base_n=0, n=1, date="2026-12-16", issue=102, base_format=1):
+    """What the publisher does for a run that only adds links: links.json and links/, the run line, its lines."""
+    dest = root / "entries" / str(issue)
+    for old in (dest / "links.json", dest / "links"):
+        shutil.rmtree(old) if old.is_dir() else old.unlink(missing_ok=True)
+    shutil.copytree(FIXTURES / f"links-{issue}", dest, dirs_exist_ok=True)
+    append_jsonl(root / "runs.jsonl", [run_line_3(issue, commit, n, date, base=run_id(issue, base_n))])
+    problems, _, lines = verify(dest, sympy, run_id(issue, n), commit=commit, date=date, log=quiet,
+                                base_run=run_id(issue, base_n), base_format=base_format)
+    assert problems == [], problems
+    record(root, lines)
+
+
+def build_3(tmp_path):
+    """Return (root, sympy, c1, c2): 102 (format 1, with links added by run 102-...-120100), 109, 120 and 140
+    (format 3), published, cross-checked on C1 and re-run on C2 (mul fixed on master)."""
+    sympy = tmp_path / "sympy"
+    c1 = new_sympy(sympy)
+    root = empty_catalogue(tmp_path / "catalogue")
+    for issue in (102, 109, 120):
+        publish(root, sympy, issue, c1)
+    publish_3(root, sympy, 140, c1)
+    add_links(root, sympy, c1)
+    apply_batches(root, cross_check(root, sympy, tmp_path / "batches", c1, "2026-12-15", log=quiet,
+                                    clock=time.monotonic))
+    c2 = fix_mul(sympy)
+    record(root, rerun(root, sympy, c2, "2026-12-16", log=quiet), rerun_commit=c2)
+    return root, sympy, c1, c2

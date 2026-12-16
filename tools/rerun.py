@@ -6,18 +6,22 @@
 First, `import sympy` must work against PATH, run the way the scripts are
 run; when it does not, the tool stops with exit status 1 and writes nothing.
 
-For every entry that has a repro.py (or only the issues given), runs it on
-the clean tree at PATH, up to J scripts at a time (default 1); a script that
-timed out (killed, or a check of kind timeout) runs once more alone, and
-that result counts, so that a time-out is never an effect of the load; and prints a
-baseline line (job "rerun") for each check on stdout, as JSON lines: on the
-commit of PATH (git rev-parse HEAD), dated today (UTC), for the entry's
-current run (the last line for its issue in runs.jsonl). A run is measured
-only once its own publication lines (job "check") are in measurements.jsonl.
-Progress goes to stderr.
+For every entry that has a repro.py (or only the issues given), runs it,
+and every script in the entry's links/, on the clean tree at PATH, up to J
+scripts at a time (default 1); a script that timed out (killed, or a check
+of kind timeout) runs once more alone, and that result counts, so that a
+time-out is never an effect of the load; and prints a baseline line (job
+"rerun") for each check on stdout, as JSON lines: on the commit of PATH
+(git rev-parse HEAD), dated today (UTC). A check of repro.py is measured
+for the entry's current run (the last line for its issue in runs.jsonl
+without base_run), a check of links/<N>.py, named <issue>/links/<N>/<name>,
+for the run that wrote the current links (a later run whose base_run is the
+current run, or else the current run itself in format 3). A run is measured
+only once its own publication lines (job "check") are in
+measurements.jsonl. Progress goes to stderr.
 
-When a script no longer completes, the checks known from the entry's last
-baseline lines are recorded as failing:
+When a script no longer completes, the checks of that script known from the
+entry's last baseline lines are recorded as failing:
 
   hard-timeout   every known check as bug / timeout;
   broken         every known check as bug / exception, with a detail that
@@ -41,7 +45,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_checks import DEFAULT_TIMEOUT, run_in_tree  # noqa: E402
-from tables import ROOT, append_jsonl, baseline_status, current_runs, lines_to_append, read_jsonl  # noqa: E402
+from tables import (ROOT, append_jsonl, baseline_status, current_links_runs, current_runs,  # noqa: E402
+                    lines_to_append, parse_check, read_jsonl)
 from verify import all_lines  # noqa: E402
 
 
@@ -82,9 +87,24 @@ def run_scripts(scripts, tree, jobs=1, timeout=DEFAULT_TIMEOUT, log=stderr):
     for i, script in enumerate(scripts):
         if timed_out(results[i]):
             results[i] = run_in_tree(script, tree, timeout)
-            log(f"{Path(script).parent.name}/repro.py timed out with others running; run again alone: "
+            log(f"{script_label(script)} timed out with others running; run again alone: "
                 f"{'timed out again' if timed_out(results[i]) else 'completed in time'}")
     return results
+
+
+def script_label(script):
+    """<issue>/repro.py, or <issue>/links/<N>.py for a script in links/."""
+    script = Path(script)
+    if script.parent.name == "links":
+        return f"{script.parent.parent.name}/links/{script.name}"
+    return f"{script.parent.name}/{script.name}"
+
+
+def link_scripts(root, issue):
+    """The scripts in the entry's links/, as (linked issue, path), by linked issue."""
+    folder = Path(root) / "entries" / str(issue) / "links"
+    found = [(int(p.stem), p) for p in folder.glob("*.py") if p.stem.isdigit()] if folder.is_dir() else []
+    return sorted(found)
 
 
 def published(root, runs, measurements):
@@ -93,6 +113,13 @@ def published(root, runs, measurements):
     checked = {m["run"] for m in measurements if m["job"] == "check" and "with_fix" not in m}
     return {run for issue, run in current_runs(runs).items()
             if run in checked or not (Path(root) / "entries" / str(issue) / "repro.py").is_file()}
+
+
+def links_published(root, runs, measurements):
+    """The runs that wrote the current links that these jobs may measure: once the log has a baseline line
+    of job "check" for the run, or at once when there is no script in links/."""
+    checked = {m["run"] for m in measurements if m["job"] == "check" and "with_fix" not in m}
+    return {run for issue, run in current_links_runs(runs).items() if run in checked or not link_scripts(root, issue)}
 
 
 def not_completed(result, timeout):
@@ -110,14 +137,15 @@ def rerun(root, sympy, commit, date, issues=None, jobs=1, timeout=DEFAULT_TIMEOU
     preflight(sympy, timeout)
     runs = read_jsonl(root / "runs.jsonl")
     measurements = read_jsonl(root / "measurements.jsonl")
-    current = current_runs(runs)
+    current, links = current_runs(runs), current_links_runs(runs)
     ready = published(root, runs, measurements)
-    known = {}  # run id -> names of the checks with a baseline line, from the log
+    links_ready = links_published(root, runs, measurements)
+    known = {}  # (run id, linked issue or None) -> names of the checks with a baseline line, from the log
     for check, line in baseline_status(measurements, runs).items():
-        known.setdefault(line["run"], []).append(check)
+        known.setdefault((line["run"], parse_check(check)[1]), []).append(check)
     if issues is None:
         issues = sorted(int(p.parent.name) for p in (root / "entries").glob("*/repro.py") if p.parent.name.isdigit())
-    todo = []
+    todo = []  # (issue, script, run, linked issue or None)
     for issue in issues:
         repro = root / "entries" / str(issue) / "repro.py"
         if not repro.is_file():
@@ -127,19 +155,24 @@ def rerun(root, sympy, commit, date, issues=None, jobs=1, timeout=DEFAULT_TIMEOU
         elif current[issue] not in ready:
             log(f"{issue}: run {current[issue]} has no publication lines in measurements.jsonl yet; skipped")
         else:
-            todo.append((issue, repro))
-    results = run_scripts([repro for _, repro in todo], sympy, jobs, timeout, log)
+            todo.append((issue, repro, current[issue], None))
+        scripts = link_scripts(root, issue) if issue in links else []
+        if scripts and links[issue] not in links_ready:
+            log(f"{issue}/links: run {links[issue]} has no publication lines in measurements.jsonl yet; skipped")
+        elif scripts:
+            todo += [(issue, path, links[issue], other) for other, path in scripts]
+    results = run_scripts([script for _, script, _, _ in todo], sympy, jobs, timeout, log)
     lines = []
-    for (issue, _), result in zip(todo, results):
-        run = current[issue]
+    for (issue, script, run, other), result in zip(todo, results):
+        label = str(issue) if other is None else f"{issue}/links/{other}"
         bugs = sum(c["result"] == "bug" for c in result["checks"])
         if result["status"] == "ran":
-            log(f"{issue}: ran, {len(result['checks'])} checks, {bugs} BUG, {result['seconds']} s")
-            lines += all_lines(issue, {None: result}, run, commit, date, "rerun")
+            log(f"{label}: ran, {len(result['checks'])} checks, {bugs} BUG, {result['seconds']} s")
+            lines += all_lines(issue, {None: result}, run, commit, date, "rerun", linked=other)
             continue
         kind, detail = not_completed(result, timeout)
-        names = known.get(run, [])
-        log(f"{issue}: {result['status']}: {detail}; {len(names)} known check(s) recorded as {kind}")
+        names = known.get((run, other), [])
+        log(f"{label}: {result['status']}: {detail}; {len(names)} known check(s) recorded as {kind}")
         for check in names:
             lines.append({"commit": commit, "date": date, "job": "rerun", "check": check, "run": run,
                           "result": "bug", "kind": kind, "detail": detail})

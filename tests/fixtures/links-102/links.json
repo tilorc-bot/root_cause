@@ -1,0 +1,6 @@
+{"links": [
+  {"issue": 109, "relation": "same-cause", "part": "mul with a zero argument", "own_part": "mul 0 3",
+   "why": "mul raises for a zero first argument in both."},
+  {"issue": 120, "relation": "duplicate", "part": "add(1, 1)", "own_part": "add 2 3",
+   "why": "add subtracts its second argument in both."}
+]}

@@ -5,8 +5,9 @@
     python tables.py append runs|measurements FILE [--root DIR]
 
 validate checks every line of both tables, that every run and fix_run id
-exists in runs.jsonl, that every run's issue has an entries/<issue>/ folder
-and that every folder has a run.
+exists in runs.jsonl, that every base_run is an earlier run of the same issue
+without a base_run of its own, that every run's issue has an
+entries/<issue>/ folder and that every folder has a run.
 
 append validates the lines in FILE (JSON lines) and appends them to the
 table. For measurements only the lines the append rules select are added:
@@ -31,13 +32,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RUN_KEYS = ("id", "issue", "format", "steps", "codex", "image", "python",
             "pipeline_commit", "sympy_commit", "cache_commit", "date")
-FORMATS = (1, 2)  # entry format versions; see tools/lint.py
-STEP_NAMES = ("triage", "cause", "fix")
+# A run that only adds links.json and links/ to a published entry also has base_run: the run that wrote the rest.
+RUN_OPTIONAL = ("base_run",)
+FORMATS = (1, 2, 3)  # entry format versions; see tools/lint.py
+STEP_NAMES = ("triage", "cause", "fix", "links")
 STEP_KEYS = ("model", "effort", "prompt", "seconds", "tokens")
 JOBS = ("check", "rerun", "cross-check")
 KINDS = ("wrong-result", "exception", "timeout")
 RUN_ID = re.compile(r"([1-9][0-9]*)-\d{8}-\d{6}\Z")
-CHECK = re.compile(r"([1-9][0-9]*)/[^\]/\n]{1,60}\Z")
+# <issue>/<name> for a check of repro.py, <issue>/links/<N>/<name> for a check of links/<N>.py.
+CHECK = re.compile(r"([1-9][0-9]*)/(?:links/([1-9][0-9]*)/)?([^\]/\n]{1,60})\Z")
 FIX = re.compile(r"([1-9][0-9]*)/[a-z0-9][a-z0-9-]*\.diff\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 
@@ -88,12 +92,53 @@ def nonempty_str(value):
     return isinstance(value, str) and value.strip() != ""
 
 
+def parse_check(check):
+    """(issue, linked issue or None, name) of a check name: <issue>/<name> or <issue>/links/<N>/<name>."""
+    m = CHECK.match(check)
+    if not m:
+        raise ValueError(f"not a check name: {check!r}")
+    return int(m.group(1)), (int(m.group(2)) if m.group(2) else None), m.group(3)
+
+
+def is_link_check(check):
+    """Whether a check name is that of a check in links/<N>.py (<issue>/links/<N>/<name>)."""
+    return CHECK.match(check).group(2) is not None
+
+
+def check_name(issue, name, linked=None):
+    return f"{issue}/links/{linked}/{name}" if linked is not None else f"{issue}/{name}"
+
+
+# A control: a check the author expects to pass, named "control, ..." or "example 4: control, ...". A leading
+# marker is tried first, so "control: control, x" is a control of no example.
+CONTROL = re.compile(r"control(?=[:,\s])[:,]?\s*", re.I)
+EXAMPLE_CONTROL = re.compile(r"(?P<ex>[^:]*):\s*control(?=[:,\s])[:,]?\s*", re.I)
+
+
+def example_of(name):
+    """The example a check belongs to: the part of its name before the first colon ("example 4: pole inside erf"
+    and "example 4:pole" belong to "example 4"); None for a name without one, or a control without one."""
+    if CONTROL.match(name):
+        return None
+    return (name.split(":", 1)[0].strip() or None) if ":" in name else None
+
+
+def control_name(name):
+    """For a check named as a control, its name without the word and its separator ("control, x" and
+    "control: x" give "x", "example 4: control, x" gives "example 4: x"); None for any other check."""
+    m = CONTROL.match(name)
+    if m:
+        return name[m.end():]
+    m = EXAMPLE_CONTROL.match(name)
+    return f'{m["ex"].strip()}: {name[m.end():]}' if m else None
+
+
 def run_problems(run):
     """Problems with one runs.jsonl line, on its own."""
     if not isinstance(run, dict):
         return ["not a JSON object"]
-    if set(run) != set(RUN_KEYS):
-        return [f"keys must be exactly {', '.join(RUN_KEYS)}"]
+    if not set(RUN_KEYS) <= set(run) <= set(RUN_KEYS + RUN_OPTIONAL):
+        return [f"keys must be exactly {', '.join(RUN_KEYS)}, and optionally {', '.join(RUN_OPTIONAL)}"]
     problems = []
     m = RUN_ID.match(run["id"]) if isinstance(run["id"], str) else None
     if not m:
@@ -103,10 +148,23 @@ def run_problems(run):
     elif m and int(m.group(1)) != run["issue"]:
         problems.append("id does not start with the issue number")
     if run["format"] not in FORMATS or type(run["format"]) is not int:
-        problems.append("format must be 1 or 2")
+        problems.append("format must be 1, 2 or 3")
+    links_only = "base_run" in run
+    if links_only:
+        b = RUN_ID.match(run["base_run"]) if isinstance(run["base_run"], str) else None
+        if not b:
+            problems.append("base_run must be a run id")
+        elif m and b.group(1) != m.group(1):
+            problems.append("base_run is a run of another issue")
+        elif run["base_run"] == run["id"]:
+            problems.append("base_run is the run itself")
+        if run["format"] != 3:
+            problems.append("a run with base_run must have format 3")
+    names = ("links",) if links_only else STEP_NAMES if run["format"] == 3 else STEP_NAMES[:3]
     steps = run["steps"]
-    if not isinstance(steps, dict) or not steps or not set(steps) <= set(STEP_NAMES):
-        problems.append(f"steps must be a non-empty object with keys among {', '.join(STEP_NAMES)}")
+    if not isinstance(steps, dict) or not steps or not set(steps) <= set(names):
+        problems.append(f"steps must be a non-empty object with keys among {', '.join(names)}"
+                        + (" (a run with base_run has only the links step)" if links_only else ""))
     else:
         for name, step in steps.items():
             if not isinstance(step, dict) or set(step) != set(STEP_KEYS):
@@ -154,7 +212,9 @@ def measurement_problems(line):
     if line["job"] not in JOBS:
         problems.append(f"job must be one of {', '.join(JOBS)}")
     if not (isinstance(line["check"], str) and CHECK.match(line["check"])):
-        problems.append("check must look like <issue>/<name>")
+        problems.append("check must look like <issue>/<name> or <issue>/links/<N>/<name>")
+    elif parse_check(line["check"])[1] == parse_check(line["check"])[0]:
+        problems.append("a check of links/<N>.py must name another issue than its own")
     for key in ("run", "fix_run"):
         if key in line and not (isinstance(line[key], str) and RUN_ID.match(line[key])):
             problems.append(f"{key} must be a run id")
@@ -173,6 +233,9 @@ def measurement_problems(line):
         problems.append("check and run are for different issues")
     if "with_fix" in line and line["with_fix"].split("/")[0] != line["fix_run"].split("-")[0]:
         problems.append("with_fix and fix_run are for different issues")
+    if ("with_fix" in line and is_link_check(line["check"])
+            and line["with_fix"].split("/")[0] != line["check"].split("/")[0]):
+        problems.append("a check of links/<N>.py is measured only with its own entry's fixes")
     return problems
 
 
@@ -187,14 +250,20 @@ def validate(root=ROOT):
         except ValueError as e:
             problems.append(str(e))
             tables[name] = []
-    ids = set()
+    ids, bases = set(), set()  # bases: the ids of earlier runs without base_run
     for n, run in enumerate(tables["runs.jsonl"], 1):
-        problems += [f"runs.jsonl line {n}: {p}" for p in run_problems(run)]
+        found = run_problems(run)
+        problems += [f"runs.jsonl line {n}: {p}" for p in found]
         run_id = run.get("id") if isinstance(run, dict) else None
+        if not found and "base_run" in run and run["base_run"] not in bases:
+            problems.append(f"runs.jsonl line {n}: base_run {run['base_run']} is not an earlier run without "
+                            "base_run")
         if isinstance(run_id, str):
             if run_id in ids:
                 problems.append(f"runs.jsonl line {n}: duplicate id {run_id}")
             ids.add(run_id)
+            if not found and "base_run" not in run:
+                bases.add(run_id)
     for n, line in enumerate(tables["measurements.jsonl"], 1):
         found = measurement_problems(line)
         problems += [f"measurements.jsonl line {n}: {p}" for p in found]
@@ -227,8 +296,28 @@ def write_state(root, state):
 
 
 def current_runs(runs):
-    """Map each issue to the id of its current run (the last line for the issue)."""
-    return {run["issue"]: run["id"] for run in runs}
+    """Map each issue to the id of its current run: the last line for the issue without base_run (the run that
+    wrote the entry; a line with base_run only added links to it)."""
+    return {run["issue"]: run["id"] for run in runs if "base_run" not in run}
+
+
+def current_links_runs(runs):
+    """Map each issue whose entry has links to the id of the run that wrote them: the last line with base_run
+    equal to the issue's current run, else the current run itself when it is format 3. A run whose base_run is
+    no longer current is stale and ignored."""
+    current = current_runs(runs)
+    out = {run["issue"]: run["id"] for run in runs if run["id"] == current.get(run["issue"]) and run["format"] >= 3}
+    for run in runs:
+        if "base_run" in run and current.get(run["issue"]) == run["base_run"]:
+            out[run["issue"]] = run["id"]
+    return out
+
+
+def is_current(line, current, links):
+    """Whether a measurement line is of the current version of its check: a check of repro.py measured for
+    its issue's current run, or a check of links/<N>.py measured for the run that wrote the current links."""
+    issue, linked, _ = parse_check(line["check"])
+    return line["run"] == (current if linked is None else links).get(issue)
 
 
 def outcome(line):
@@ -236,11 +325,12 @@ def outcome(line):
 
 
 def baseline_status(measurements, runs=None):
-    """Map each check to its last baseline line. With `runs`, only checks of each issue's current run."""
-    current = set(current_runs(runs).values()) if runs is not None else None
+    """Map each check to its last baseline line. With `runs`, only the current checks (see is_current)."""
+    current = current_runs(runs) if runs is not None else None
+    links = current_links_runs(runs) if runs is not None else None
     status = {}
     for line in measurements:
-        if "with_fix" not in line and (current is None or line["run"] in current):
+        if "with_fix" not in line and (current is None or is_current(line, current, links)):
             status[line["check"]] = line
     return status
 

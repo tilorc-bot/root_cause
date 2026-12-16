@@ -269,13 +269,13 @@ def test_lint_works_alone(entry, tmp_path):
     alone = tmp_path / "alone"
     alone.mkdir()
     shutil.copy(TOOLS / "lint.py", alone)
-    run = subprocess.run([sys.executable, "-I", str(alone / "lint.py"), str(entry("130"))],
+    run = subprocess.run([sys.executable, "-I", str(alone / "lint.py"), str(entry("140"))],
                          capture_output=True, text=True, cwd=alone)
     assert (run.returncode, run.stdout, run.stderr) == (0, "", "")
 
 
 def test_format_2_entry():
-    assert lint_entry(FIXTURES / "130") == lint_entry(FIXTURES / "130", entry_format=2) == []
+    assert lint_entry(FIXTURES / "130", entry_format=2) == []
     assert lint_entry(FIXTURES / "130", entry_format=1) == [
         f"cause.json: same_cause_as[{i}]: must be an object with exactly the keys issue, part (entry format 1)"
         for i in (0, 1)]
@@ -289,7 +289,7 @@ def test_empty_same_cause_as_is_valid_in_both_formats(entry):
 
 def test_format_1_entry_fails_as_format_2():
     assert lint(FIXTURES / "102") == []
-    problems = lint_entry(FIXTURES / "102")
+    problems = lint_entry(FIXTURES / "102", entry_format=2)
     assert problems == [f"cause.json: same_cause_as[{i}]: must be an object with the keys issue, kind, part, "
                         "and optionally quote, comment, own_part (entry format 2)" for i in (0, 1)]
 
@@ -305,14 +305,14 @@ def test_format_1_entry_fails_as_format_2():
 def test_format_2_items(entry, item, text):
     e = entry("130")
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [item]})
-    one(lint_entry(e), text)
+    one(lint_entry(e, entry_format=2), text)
 
 
 @pytest.mark.parametrize("kind", ["duplicate", "same-cause"])
 def test_format_2_kinds(entry, kind):
     e = entry("130")
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [{"issue": 5, "kind": kind, "part": "p"}]})
-    assert lint_entry(e) == []
+    assert lint_entry(e, entry_format=2) == []
 
 
 def test_format_1_item_with_kind_fails(entry):
@@ -324,12 +324,20 @@ def test_format_1_item_with_kind_fails(entry):
 
 def test_format_command_line(entry):
     e = entry("102")
-    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e)], capture_output=True, text=True)
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "2"], capture_output=True,
+                         text=True)
     assert run.returncode == 1 and KEYS_2 in run.stdout
-    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "3"], capture_output=True,
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "4"], capture_output=True,
                          text=True)
     assert run.returncode == 2
-    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(entry("130"))], capture_output=True, text=True)
+    e130 = entry("130")
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e130), "--format", "2"],
+                         capture_output=True, text=True)
+    assert (run.returncode, run.stdout) == (0, "")
+    # The default is format 3.
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e130)], capture_output=True, text=True)
+    assert run.returncode == 1 and "keys must be exactly cause_in, candidates" in run.stdout
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(entry("140"))], capture_output=True, text=True)
     assert (run.returncode, run.stdout) == (0, "")
 
 
@@ -346,7 +354,7 @@ GOOD_ITEM = {"issue": 5, "kind": "duplicate", "part": "the srepr section's Piece
 def test_optional_quote_and_comment(entry, extra):
     e = entry("130")
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, **extra)]})
-    assert lint_entry(e) == []
+    assert lint_entry(e, entry_format=2) == []
 
 
 @pytest.mark.parametrize("extra, text", [
@@ -372,14 +380,14 @@ def test_optional_quote_and_comment(entry, extra):
 def test_bad_quote_and_comment(entry, extra, text):
     e = entry("130")
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, **extra)]})
-    one(lint_entry(e), text)
+    one(lint_entry(e, entry_format=2), text)
 
 
 def test_optional_keys_need_the_required_ones(entry):
     e = entry("130")
     item = {"issue": 5, "part": "p", "quote": "q", "comment": 1}  # no kind
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [item]})
-    one(lint_entry(e), KEYS_2)
+    one(lint_entry(e, entry_format=2), KEYS_2)
 
 
 @pytest.mark.parametrize("extra", [{"quote": "q"}, {"comment": 1}, {"quote": "q", "comment": 1}])
@@ -399,7 +407,7 @@ def test_optional_own_part(entry, own_part):
     e = entry("130")
     for extra in ({"own_part": own_part}, {"own_part": own_part, "quote": "q", "comment": 7}):
         write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, **extra)]})
-        assert lint_entry(e) == []
+        assert lint_entry(e, entry_format=2) == []
 
 
 @pytest.mark.parametrize("own_part", ["", "  ", "o" * 201, "two\nlines", "ends with a newline\n", "a\r\nb", "a b",
@@ -407,16 +415,16 @@ def test_optional_own_part(entry, own_part):
 def test_bad_own_part(entry, own_part):
     e = entry("130")
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, own_part=own_part)]})
-    one(lint_entry(e), "own_part must be one line of 1 to 200 characters")
+    one(lint_entry(e, entry_format=2), "own_part must be one line of 1 to 200 characters")
 
 
 def test_own_part_needs_the_required_keys_and_other_names_fail(entry):
     e = entry("130")
     write_json(e / "cause.json", {"cause_in": "sympy",
                                   "same_cause_as": [{"issue": 5, "part": "p", "own_part": "the whole issue"}]})
-    one(lint_entry(e), KEYS_2)
+    one(lint_entry(e, entry_format=2), KEYS_2)
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, ownpart="the whole issue")]})
-    one(lint_entry(e), KEYS_2)
+    one(lint_entry(e, entry_format=2), KEYS_2)
 
 
 @pytest.mark.parametrize("extra", [{"own_part": "the whole issue"}, {"own_part": "x", "quote": "q", "comment": 1}])
@@ -424,3 +432,190 @@ def test_format_1_with_own_part_fails(entry, extra):
     e = entry("102")
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict({"issue": 5, "part": "p"}, **extra)]})
     one(lint(e), "must be an object with exactly the keys issue, part (entry format 1)")
+
+
+# Format 3: candidates in cause.json, links.json and links/.
+
+def lint3(entry_dir, stage="final", **kwargs):
+    return lint_entry(entry_dir, stage, entry_format=3, **kwargs)
+
+
+def links_of(e):
+    return json.loads((e / "links.json").read_text())["links"]
+
+
+def write_links(e, items):
+    write_json(e / "links.json", {"links": items})
+
+
+def test_format_3_entry_is_clean_and_its_stages():
+    assert lint3(FIXTURES / "140") == lint3(FIXTURES / "140", "links") == []
+    assert lint3(FIXTURES / "140", "fix") == [
+        "links.json: not allowed for verdict 'confirmed' at stage 'fix'",
+        "links: not allowed for verdict 'confirmed' at stage 'fix'"]
+    # In format 2 the links files are not allowed, and cause.json has same_cause_as.
+    problems = lint_entry(FIXTURES / "140", entry_format=2)
+    assert "cause.json: keys must be exactly cause_in, same_cause_as; found cause_in, candidates" in problems
+    assert "links.json: not allowed for verdict 'confirmed' at stage 'final'" in problems
+    one(lint_entry(FIXTURES / "130", "links", entry_format=2), "stage 'links' needs entry format 3")
+
+
+def test_format_3_needs_links_json_at_the_end(entry):
+    e = entry("140")
+    (e / "links.json").unlink()
+    shutil.rmtree(e / "links")
+    one(lint3(e), "links.json: missing (required for verdict 'confirmed' at stage 'final')")
+    assert lint3(e, "fix") == []
+    write_links(e, [])
+    assert lint3(e) == [f"links.json: candidate {n} (in cause.json) has no item" for n in (120, 109, 99999)]
+    write_json(e / "cause.json", {"cause_in": "sympy", "candidates": []})
+    assert lint3(e) == []  # no candidates, no links: an empty list
+    e = entry("101")
+    write_links(e, [])
+    one(lint3(e), "links.json: not allowed for verdict 'not-a-bug-report'")
+    assert "stage 'links' applies only to confirmed entries, not 'not-a-bug-report'" in lint3(e, "links")
+
+
+@pytest.mark.parametrize("cause, text", [
+    ({"cause_in": "sympy", "same_cause_as": []}, "keys must be exactly cause_in, candidates"),
+    ({"cause_in": "sympy", "candidates": {}}, "candidates must be a list"),
+    ({"cause_in": "sympy", "candidates": [{"issue": 120}]}, "exactly the keys issue, why"),
+    ({"cause_in": "sympy", "candidates": [{"issue": 120, "why": "w", "part": "p"}]}, "exactly the keys issue, why"),
+    ({"cause_in": "sympy", "candidates": [{"issue": 120, "why": " "}]}, "why must be a non-empty string"),
+    ({"cause_in": "sympy", "candidates": [{"issue": "120", "why": "w"}]}, "issue must be a positive integer"),
+    ({"cause_in": "sympy", "candidates": [{"issue": 140, "why": "w"}]}, "own issue"),
+])
+def test_candidates(entry, cause, text):
+    e = entry("140")
+    write_json(e / "cause.json", cause)
+    one(lint3(e), text)
+
+
+def test_a_candidate_without_an_item(entry):
+    e = entry("140")
+    write_links(e, [item for item in links_of(e) if item["issue"] != 99999])
+    assert lint3(e) == ["links.json: candidate 99999 (in cause.json) has no item"]
+    # An item may name an issue that is not a candidate (103 here).
+    assert any(item["issue"] == 103 for item in links_of(entry("140", "141")))
+
+
+@pytest.mark.parametrize("relation", ["duplicate", "same-cause", "same-fix-only", "already-fixed", "unrelated",
+                                      "not-checked"])
+def test_each_relation_needs_only_issue_relation_and_why(entry, relation):
+    e = entry("140")
+    write_json(e / "cause.json", {"cause_in": "sympy", "candidates": [{"issue": 120, "why": "w"}]})
+    write_links(e, [{"issue": 120, "relation": relation, "why": "w"}])
+    for path in (e / "links").iterdir():
+        if path.name != "120.py":
+            path.unlink()
+    if relation == "not-checked":
+        one(lint3(e), "links/120.py: not allowed when every item for issue 120 is not-checked")
+        (e / "links" / "120.py").unlink()
+    assert lint3(e) == []
+    if relation in ("duplicate", "same-cause", "same-fix-only", "already-fixed"):
+        (e / "links" / "120.py").unlink()
+        one(lint3(e), f"links/120.py: missing (required for relation {relation!r})")
+    elif relation == "unrelated":
+        (e / "links" / "120.py").unlink()
+        assert lint3(e) == []  # a script is allowed, not required
+
+
+GOOD_LINK = {"issue": 120, "relation": "duplicate", "why": "w"}
+
+
+@pytest.mark.parametrize("extra", [
+    {"part": "add(1, 1)"},
+    {"own_part": "the whole issue"},
+    {"own_part": "not reported in this issue: add(2, 2)"},
+    {"part": "p", "own_part": "o" * 200, "quote": "q" * 200, "comment": 5},
+])
+def test_optional_keys_of_a_link(entry, extra):
+    e = entry("140")
+    write_links(e, [dict(GOOD_LINK, **extra)] + links_of(e)[1:])
+    assert lint3(e) == []
+
+
+@pytest.mark.parametrize("item, text", [
+    ({"issue": 120, "relation": "duplicate"}, "must be an object with the keys issue, relation, why"),
+    (dict(GOOD_LINK, kind="duplicate"), "must be an object with the keys issue, relation, why"),
+    (dict(GOOD_LINK, relation="related"), "relation must be one of duplicate, same-cause, same-fix-only"),
+    (dict(GOOD_LINK, why=""), "why must be a non-empty string"),
+    (dict(GOOD_LINK, issue=140), "own issue"),
+    (dict(GOOD_LINK, issue=0), "issue must be a positive integer"),
+    (dict(GOOD_LINK, part=""), "part must be a non-empty string"),
+    (dict(GOOD_LINK, own_part="two\nlines"), "own_part must be one line of 1 to 200 characters"),
+    (dict(GOOD_LINK, own_part="o" * 201), "own_part must be one line of 1 to 200 characters"),
+    (dict(GOOD_LINK, quote=""), "quote must be one line of 1 to 200 characters"),
+    (dict(GOOD_LINK, comment="5"), "comment must be a positive integer"),
+    (dict(GOOD_LINK, relation="already-fixed", own_part="the whole issue"),
+     "own_part is not allowed for relation 'already-fixed'"),
+])
+def test_bad_link_items(entry, item, text):
+    e = entry("140")
+    write_links(e, [item] + links_of(e)[1:])
+    problems = lint3(e)
+    assert any(text in p for p in problems), problems
+    assert all(p.startswith("links.json: links[0]") or "120" in p for p in problems), problems
+
+
+def test_files_in_links(entry):
+    e = entry("140")
+    (e / "links" / "notes.txt").write_text("x")
+    (e / "links" / "0120.py").write_text("x")
+    (e / "links" / "5.py").write_text("print('OK [x]')\n")
+    (e / "links" / "103.py").write_text("print(\n")
+    problems = lint3(e)
+    assert problems == [
+        "links/0120.py: a file in links/ must be named '<issue number>.py'",
+        problems[1],
+        "links/notes.txt: a file in links/ must be named '<issue number>.py'",
+        "links/5.py: no item for issue 5 in links.json",
+    ] and problems[1].startswith("links/103.py: does not compile")
+    e = entry("140", "142")
+    shutil.rmtree(e / "links")
+    (e / "links").write_text("x")
+    assert "links: must be a directory" in lint3(e)
+
+
+def test_several_items_for_one_issue_need_checks(entry):
+    e = entry("140")
+    items = links_of(e)
+    assert [i.get("checks") for i in items if i["issue"] == 109] == [["example 1"], ["example 2"]]
+    for bad, text in [
+        ({1: {"checks": None}}, "links[1]: checks is required: issue 109 has more than one item"),
+        ({1: {"checks": ["example 2"]}}, "links[2]: checks 'example 2' is also in links[1]"),
+        ({1: {"checks": []}}, "checks must be a non-empty list of distinct example names"),
+        ({1: {"checks": ["a", "a"]}}, "checks must be a non-empty list of distinct example names"),
+        ({1: {"checks": ["a: b"]}}, "checks must be a non-empty list of distinct example names"),
+        ({1: {"checks": [" a"]}}, "checks must be a non-empty list of distinct example names"),
+        ({1: {"checks": "example 1"}}, "checks must be a non-empty list of distinct example names"),
+        ({0: {"checks": ["x"]}}, "links[0]: checks is only for an issue with more than one item that needs a script"),
+    ]:
+        changed = [dict(item) for item in items]
+        for i, change in bad.items():
+            changed[i].update(change)
+            if change.get("checks", 1) is None:
+                del changed[i]["checks"]
+        write_links(e, changed)
+        one(lint3(e), text)
+    # An unrelated item of an issue with several tested items may own checks; a not-checked one may not.
+    write_links(e, items + [{"issue": 109, "relation": "unrelated", "why": "w", "checks": ["example 3"]}])
+    assert lint3(e) == []
+    write_links(e, items + [{"issue": 109, "relation": "not-checked", "why": "w", "checks": ["example 3"]}])
+    one(lint3(e), "checks is not allowed for relation 'not-checked'")
+
+
+def test_links_added_to_a_format_1_entry(entry):
+    """A links-only run: the rest of the entry is linted in its base format, its candidates are same_cause_as."""
+    e = entry("102")
+    shutil.copytree(FIXTURES / "links-102", e, dirs_exist_ok=True)
+    assert lint3(e, base_format=1) == lint3(e, "links", base_format=1) == []
+    assert "links.json: not allowed for verdict 'confirmed' at stage 'final'" in lint_entry(e, entry_format=1)
+    assert lint_entry(e, entry_format=2, base_format=1) == [
+        "base format 1 needs entry format 3 (links added by a later run)"]
+    write_links(e, links_of(e)[:1])
+    assert lint3(e, base_format=1) == ["links/120.py: no item for issue 120 in links.json",
+                                       "links.json: candidate 120 (in cause.json) has no item"]
+    run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--base-format", "1"],
+                         capture_output=True, text=True)
+    assert run.returncode == 1 and "candidate 120" in run.stdout

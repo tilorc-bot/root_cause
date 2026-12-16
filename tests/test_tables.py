@@ -6,8 +6,8 @@ import sys
 import pytest
 from conftest import TOOLS
 
-from tables import (baseline_status, current_runs, lines_to_append, measurement_problems, read_jsonl,
-                    run_problems, validate)
+from tables import (baseline_status, current_links_runs, current_runs, lines_to_append, measurement_problems,
+                    parse_check, read_jsonl, run_problems, validate)
 
 C1, C2 = "1" * 40, "2" * 40
 RUN = {
@@ -49,10 +49,10 @@ def test_good_lines():
     ({"id": "31760-2026-12-14"}, "id must look like"),
     ({"id": "31761-20261214-172449"}, "id does not start with the issue number"),
     ({"issue": "31760"}, "issue must be a positive integer"),
-    ({"format": 3}, "format must be 1 or 2"),
-    ({"format": 0}, "format must be 1 or 2"),
-    ({"format": "2"}, "format must be 1 or 2"),
-    ({"format": True}, "format must be 1 or 2"),
+    ({"format": 4}, "format must be 1, 2 or 3"),
+    ({"format": 0}, "format must be 1, 2 or 3"),
+    ({"format": "2"}, "format must be 1, 2 or 3"),
+    ({"format": True}, "format must be 1, 2 or 3"),
     ({"steps": {}}, "steps must be a non-empty object"),
     ({"steps": {"review": RUN["steps"]["triage"]}}, "steps must be a non-empty object"),
     ({"steps": {"triage": {"model": "m"}}}, "steps.triage must have exactly the keys"),
@@ -167,13 +167,13 @@ def test_validate(tmp_path):
     assert validate(good) == []
     bad = make_catalogue(
         tmp_path / "bad",
-        [RUN, RUN, dict(RUN, id="5-20261214-172449", issue=5), dict(RUN, format=3)],
+        [RUN, RUN, dict(RUN, id="5-20261214-172449", issue=5), dict(RUN, format=4)],
         [line(run="31760-20990101-000000"), dict(ok(with_fix="a.diff"), fix_run="31760-20990101-000000"),
          dict(ok(), result="pass")],
         [31760, 7, "notes"])
     assert validate(bad) == [
         "runs.jsonl line 2: duplicate id 31760-20261214-172449",
-        "runs.jsonl line 4: format must be 1 or 2",
+        "runs.jsonl line 4: format must be 1, 2 or 3",
         "runs.jsonl line 4: duplicate id 31760-20261214-172449",
         "measurements.jsonl line 1: run 31760-20990101-000000 is not in runs.jsonl",
         "measurements.jsonl line 2: fix_run 31760-20990101-000000 is not in runs.jsonl",
@@ -241,3 +241,76 @@ def test_lines_are_split_on_newline_only(tmp_path):
     (tmp_path / "m2.jsonl").write_text(json.dumps(ok()) + "\n")
     assert tables_tool(root, "append", "measurements", tmp_path / "m2.jsonl").returncode == 0
     assert read_jsonl(root / "measurements.jsonl") == [odd, ok()]
+
+
+# Format 3: the links step, runs with base_run, and the names of link checks.
+
+STEP = RUN["steps"]["triage"]
+RUN3 = dict(RUN, id="31760-20261221-080000", format=3, steps={"triage": STEP, "cause": STEP, "fix": STEP,
+                                                                "links": STEP}, date="2026-12-21")
+
+
+def links_run(base, n=0, date="2026-12-22"):
+    """A run that only adds links to the run `base`."""
+    return dict(RUN, id=f"31760-20261222-08000{n}", format=3, base_run=base["id"], steps={"links": STEP}, date=date)
+
+
+def test_format_3_run_lines():
+    assert run_problems(RUN3) == [] and run_problems(links_run(RUN)) == [] and run_problems(links_run(RUN3)) == []
+    assert run_problems(dict(RUN, steps={"links": STEP})) == [
+        "steps must be a non-empty object with keys among triage, cause, fix"]
+    assert run_problems(dict(links_run(RUN), steps={"triage": STEP, "links": STEP})) == [
+        "steps must be a non-empty object with keys among links (a run with base_run has only the links step)"]
+    assert run_problems(dict(links_run(RUN), format=2)) == ["a run with base_run must have format 3"]
+    assert run_problems(dict(links_run(RUN), base_run="x")) == ["base_run must be a run id"]
+    assert run_problems(dict(links_run(RUN), base_run="5-20261214-172449")) == ["base_run is a run of another issue"]
+    run = links_run(RUN)
+    assert run_problems(dict(run, base_run=run["id"])) == ["base_run is the run itself"]
+    assert "keys must be exactly" in run_problems(dict(RUN, base=RUN["id"]))[0]
+
+
+def test_link_check_names():
+    assert parse_check("31760/Gaussian") == (31760, None, "Gaussian")
+    assert parse_check("31760/links/30319/example 4: pole") == (31760, 30319, "example 4: pole")
+    link = ok("links/30319/example 4: pole")
+    assert measurement_problems(link) == [] and measurement_problems(dict(link, with_fix="31760/a.diff",
+                                                                          fix_run=RUN["id"])) == []
+    for bad, problem in [
+        (ok("links/30319/a/b"), "check must look like"),
+        (ok("links/x/a"), "check must look like"),
+        (ok("links/31760/a"), "a check of links/<N>.py must name another issue than its own"),
+        (dict(link, with_fix="5/a.diff", fix_run="5-20261214-172449"),
+         "a check of links/<N>.py is measured only with its own entry's fixes"),
+    ]:
+        assert any(problem in p for p in measurement_problems(bad)), (bad, measurement_problems(bad))
+
+
+def test_current_run_and_current_links_run():
+    """A full format 3 run, then a run that adds links to it, then a re-analysis: the links run becomes stale."""
+    runs = [RUN3]
+    assert current_runs(runs) == current_links_runs(runs) == {31760: RUN3["id"]}
+    later = links_run(RUN3)
+    runs.append(later)
+    assert current_runs(runs) == {31760: RUN3["id"]} and current_links_runs(runs) == {31760: later["id"]}
+    runs.append(RUN2)  # re-analysed in format 1: no links any more
+    assert current_runs(runs) == {31760: RUN2["id"]} and current_links_runs(runs) == {}
+    runs.append(links_run(RUN3, 1))  # a stale links run (its base is no longer current) is ignored
+    assert current_runs(runs) == {31760: RUN2["id"]} and current_links_runs(runs) == {}
+    runs.append(links_run(RUN2, 2))  # links added to the format 1 entry
+    assert current_runs(runs) == {31760: RUN2["id"]} and current_links_runs(runs) == {31760: links_run(RUN2, 2)["id"]}
+    # Own checks are current for the current run, link checks for the current links run.
+    links_id = links_run(RUN2, 2)["id"]
+    lines = [line(run=RUN2["id"]), ok("links/30319/a", run=RUN3["id"]), line("links/30319/a", run=links_id),
+             ok("links/30319/b", run=later["id"]), ok(run=links_id)]
+    assert baseline_status(lines, runs) == {"31760/Gaussian": line(run=RUN2["id"]),
+                                            "31760/links/30319/a": line("links/30319/a", run=links_id)}
+
+
+def test_validate_base_run(tmp_path):
+    later, stale = links_run(RUN), links_run(RUN, 1)
+    good = make_catalogue(tmp_path / "good", [RUN, later, RUN2, stale], [ok("links/5/a", run=later["id"])], [31760])
+    assert validate(good) == []
+    bad = make_catalogue(tmp_path / "bad", [later, RUN, links_run(later, 1)], [], [31760])
+    assert validate(bad) == [
+        f"runs.jsonl line 1: base_run {RUN['id']} is not an earlier run without base_run",
+        f"runs.jsonl line 3: base_run {later['id']} is not an earlier run without base_run"]

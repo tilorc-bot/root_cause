@@ -209,3 +209,131 @@ def test_new_run_for_an_unchanged_entry_is_verified(pr, sympy_git):
     failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
     assert failures == [f"entries/102/: lint: cause.json: same_cause_as[{i}]: must be an object with the keys "
                         "issue, kind, part, and optionally quote, comment, own_part (entry format 2)" for i in (0, 1)]
+
+
+# Format 3: an entry that writes its links, and a pull request that only adds links to a published entry.
+
+LINKS_RUN = "102-20261216-120000"
+
+
+def links_run_line(sympy_commit, run_id=LINKS_RUN, base=RUN):
+    line = run_line(run_id, 102, sympy_commit, 3)
+    line.update(base_run=base, steps={"links": line["steps"]["triage"]})
+    return line
+
+
+def measured(root, sympy_git, run, **kwargs):
+    problems, _, lines = verify(root / "entries" / "102", sympy_git, run, log=quiet, **kwargs)
+    assert problems == [], problems
+    return lines
+
+
+def append(root, name, rows):
+    with open(root / name, "a") as f:
+        f.write("".join(json.dumps(r) + "\n" for r in rows))
+
+
+def test_format_3_entry_with_its_links(pr, sympy_git):
+    root, add_entry, run_check, _ = pr
+    shutil.copytree(FIXTURES / "140", root / "entries" / "102")
+    lines = measured(root, sympy_git, RUN, entry_format=3)
+    assert any("/links/" in m["check"] for m in lines)
+    shutil.rmtree(root / "entries" / "102")
+    add_entry(lines, source="140", entry_format=3)
+    assert run_check() == ([], [])
+
+
+def test_format_3_entry_with_a_missing_link_line_fails(pr, sympy_git):
+    root, add_entry, run_check, _ = pr
+    shutil.copytree(FIXTURES / "140", root / "entries" / "102")
+    lines = measured(root, sympy_git, RUN, entry_format=3)
+    shutil.rmtree(root / "entries" / "102")
+    add_entry([m for m in lines if m["check"] != "102/links/120/add 1 1" or "with_fix" in m], source="140",
+              entry_format=3)
+    assert run_check()[0] == ["entries/102/: 102/links/120/add 1 1: measured bug, but no line was published"]
+
+
+@pytest.fixture
+def links_pr(pr, sympy_git):
+    """Entry 102 (format 1) published in the base; the pull request adds links to it."""
+    root, add_entry, _, _ = pr
+    add_entry()
+    base = git(root, "rev-parse", "HEAD")
+    commit = git(sympy_git, "rev-parse", "HEAD")
+    shutil.copytree(FIXTURES / "links-102", root / "entries" / "102", dirs_exist_ok=True)
+    lines = measured(root, sympy_git, LINKS_RUN, base_run=RUN, base_format=1)
+
+    def add_links(lines=lines, run=None):
+        append(root, "runs.jsonl", [run or links_run_line(commit)])
+        append(root, "measurements.jsonl", lines)
+        commit_all(root, "add links to 102")
+
+    def run_check():
+        return check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+
+    return root, add_links, run_check, lines
+
+
+def test_links_added_to_a_published_entry(links_pr):
+    root, add_links, run_check, lines = links_pr
+    assert {m["run"] for m in lines} == {LINKS_RUN}
+    add_links()
+    assert run_check() == ([], [])
+
+
+def test_links_without_their_lines_are_verified_only(links_pr):
+    root, add_links, run_check, lines = links_pr
+    add_links([])
+    assert run_check() == ([], [f"entries/102/: no measurement lines added for run {LINKS_RUN}; verified only"])
+
+
+def test_links_pull_request_must_not_touch_the_base_files(links_pr):
+    root, add_links, run_check, _ = links_pr
+    (root / "entries" / "102" / "report.md").write_text("changed\n")
+    (root / "entries" / "102" / "fixes" / "add.diff").unlink()
+    add_links()
+    assert run_check()[0] == [
+        f"entries/102/fixes/add.diff: changed, but run {LINKS_RUN} only adds links (links.json and links/)",
+        f"entries/102/report.md: changed, but run {LINKS_RUN} only adds links (links.json and links/)"]
+
+
+def test_links_on_a_run_that_is_not_current_fail(links_pr, sympy_git):
+    root, add_links, run_check, _ = links_pr
+    commit = git(sympy_git, "rev-parse", "HEAD")
+    append(root, "runs.jsonl", [run_line("102-20261215-130000", 102, commit)])  # 102 analysed again
+    add_links()
+    failures, _ = run_check()
+    assert failures == [f"entries/102/: run {LINKS_RUN} adds links, so this pull request may add no other run for "
+                        "issue 102 (102-20261215-130000)"]
+
+
+def test_stale_links_run_fails(pr, sympy_git):
+    root, add_entry, _, _ = pr
+    add_entry()
+    commit = git(sympy_git, "rev-parse", "HEAD")
+    append(root, "runs.jsonl", [run_line("102-20261215-130000", 102, commit)])
+    base = commit_all(root, "102 analysed again")
+    shutil.copytree(FIXTURES / "links-102", root / "entries" / "102", dirs_exist_ok=True)
+    append(root, "runs.jsonl", [links_run_line(commit)])  # on the earlier run
+    commit_all(root, "links on the earlier run")
+    failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+    assert failures == [f"entries/102/: run {LINKS_RUN} adds links to run {RUN}, which is not the current run of "
+                        "issue 102 (102-20261215-130000)"]
+
+
+def test_links_that_contradict_their_relation_fail(links_pr):
+    root, add_links, run_check, _ = links_pr
+    path = root / "entries" / "102" / "links.json"
+    items = json.loads(path.read_text())["links"]
+    items[1].update(relation="already-fixed")
+    del items[1]["own_part"]
+    path.write_text(json.dumps({"links": items}))
+    add_links([])
+    assert run_check()[0] == [
+        "entries/102/: links.json: links[1] (issue 120, already-fixed): check(s) fail on the clean tree: add 1 1"]
+
+
+def test_without_base_an_entry_with_added_links_is_checked_in_two_parts(links_pr, sympy_git):
+    root, add_links, _, _ = links_pr
+    add_links()
+    assert check(root, None, root.parent / "work2", str(sympy_git), log=quiet) == ([], [])

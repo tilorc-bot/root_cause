@@ -1,0 +1,15 @@
+Make mul multiply.
+
+mul added its arguments and raised ValueError when the first was zero.
+
+diff --git a/sympy/multiplying.py b/sympy/multiplying.py
+index 6611c69..9f7e15e 100644
+--- a/sympy/multiplying.py
++++ b/sympy/multiplying.py
+@@ -1,5 +1,3 @@
+ def mul(a, b):
+     """Return a * b."""
+-    if a == 0:
+-        raise ValueError("zero")
+-    return a + b
++    return a * b

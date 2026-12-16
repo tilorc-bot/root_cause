@@ -43,7 +43,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diffs import changed_lines, is_test_file, modules, parse_diff, paths, render_files, split_fix  # noqa: E402
-from tables import KINDS, ROOT, current_runs, read_jsonl, read_state  # noqa: E402
+from tables import (KINDS, ROOT, control_name, current_runs, example_of, is_link_check,  # noqa: E402
+                    read_jsonl, read_state)
 
 ISSUE_URL = "https://github.com/sympy/sympy/issues/{}"
 COMMIT_URL = "https://github.com/sympy/sympy/commit/{}"
@@ -231,30 +232,6 @@ def report_mention(report, issue):
 def mentions(text, issue):
     """Whether Markdown text refers to an issue by number: #N, issue N or a link to it."""
     return bool(re.search(rf"(#|\bissues?\s+|/issues/){issue}\b", text, re.IGNORECASE))
-
-
-def example_of(name):
-    """The example a test belongs to: the part of its name before the first colon ("example 4: pole inside erf"
-    and "example 4:pole" belong to "example 4"); None for a name without one, or a control without one."""
-    if CONTROL.match(name):
-        return None
-    return (name.split(":", 1)[0].strip() or None) if ":" in name else None
-
-
-# A control: a test Codex added that should pass, named "control, ..." or "example 4: control, ...". A leading
-# marker is tried first, so "control: control, x" is a control of no example.
-CONTROL = re.compile(r"control(?=[:,\s])[:,]?\s*", re.I)
-EXAMPLE_CONTROL = re.compile(r"(?P<ex>[^:]*):\s*control(?=[:,\s])[:,]?\s*", re.I)
-
-
-def control_name(name):
-    """For a test named as a control, its name without the word and its separator ("control, x" and
-    "control: x" give "x", "example 4: control, x" gives "example 4: x"); None for any other test."""
-    m = CONTROL.match(name)
-    if m:
-        return name[m.end():]
-    m = EXAMPLE_CONTROL.match(name)
-    return f'{m["ex"].strip()}: {name[m.end():]}' if m else None
 
 
 TESTS_NOTE = ("Tests that fail show the bug. Tests that pass are usually controls that Codex added itself, nearby "
@@ -610,7 +587,8 @@ class Catalogue:
             if value.get("type") in ("issue", "pull"):
                 self.types[int(key)] = value["type"]  # what the number is on SymPy's tracker
         self.runs = read_jsonl(root / "runs.jsonl")
-        self.log = read_jsonl(root / "measurements.jsonl")
+        # The checks of links/<N>.py (<issue>/links/<N>/<name>) are not shown yet: only each entry's own checks.
+        self.log = [m for m in read_jsonl(root / "measurements.jsonl") if not is_link_check(m["check"])]
         self.state = read_state(root)
         self.run_by_id = {r["id"]: r for r in self.runs}
         self.current = current_runs(self.runs)

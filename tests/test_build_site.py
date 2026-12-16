@@ -1483,3 +1483,35 @@ def test_a_contradicted_duplicate_with_a_shared_fix(tmp_path):
         "SymPy master while at least one test of issue 102 fails; separately, measured: this issue's fix makes all "
         "failing tests of issue 102 pass)") in marks[130]["rel_tip"]
     assert "confirms" not in marks[102]["rel_tip"].split("issue 130 (")[1].split(")")[0]
+
+
+def test_format_3_entries_and_added_links_build_and_do_not_leak(tmp_path):
+    """Entry 140 writes its own links, and a later run adds links to 102. The site builds, shows the rest of each
+    entry as before, and leaves the link checks out of the tests, the "tests fixed" counts and "no longer
+    reproduces": the pages are the same as without any links."""
+    from catalogue import build_3
+    root, _, _, _ = build_3(tmp_path)
+    plain = tmp_path / "plain"
+    shutil.copytree(root, plain)
+    for folder in (plain / "entries").iterdir():
+        (folder / "links.json").unlink(missing_ok=True)
+        shutil.rmtree(folder / "links", ignore_errors=True)
+    for name, keep in (("runs.jsonl", lambda r: "base_run" not in r),
+                       ("measurements.jsonl", lambda m: "/links/" not in m["check"])):
+        rows = [json.loads(x) for x in (plain / name).read_text().splitlines()]
+        assert any(not keep(r) for r in rows)
+        (plain / name).write_text("".join(json.dumps(r) + "\n" for r in rows if keep(r)))
+    c = Catalogue(root)
+    assert c.run(102)["id"] == run_id(102) and c.run(140)["format"] == 3
+    assert list(c.checks(140)) == ["140/add 2 3", "140/add 0 0", "140/mul 2 3", "140/mul 0 3"]
+    assert not any("/links/" in m["check"] for m in c.log + c.fix_effects)
+    for catalogue_root, out in ((root, tmp_path / "site"), (plain, tmp_path / "plain-site")):
+        Site(Catalogue(catalogue_root, TRACKER), out).build()
+    names = sorted(p.name for p in (tmp_path / "site").iterdir())
+    assert "140.html" in names and names == sorted(p.name for p in (tmp_path / "plain-site").iterdir())
+    for name in names:
+        assert read(tmp_path / "site", name) == read(tmp_path / "plain-site", name), name
+        if name.endswith(".html"):
+            assert Page(read(tmp_path / "site", name)).problems == [], name
+    page = text(read(tmp_path / "site", "140.html"))
+    assert "140/links" not in page and "example 1: mul 0 3" not in page

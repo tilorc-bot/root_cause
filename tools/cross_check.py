@@ -26,6 +26,10 @@ says so on stderr.
 First, `import sympy` must work against PATH, run the way the scripts are
 run; when it does not, the tool stops with exit status 1 and writes nothing.
 
+Only each entry's own repro.py and fixes are used: the scripts in links/
+and their checks (<issue>/links/<N>/<name>) are not cross-checked, and a
+run with base_run, which only added links, is never one of the runs below.
+
 Which pairs: state.json lists the runs that are fully cross-checked against
 each other ("cross_checked_runs"); ids that are no longer any issue's current
 run are dropped. A run whose entry has a repro.py waits until its own

@@ -134,3 +134,43 @@ def test_a_time_out_under_load_is_measured_again_alone(tmp_path):
     (root / "entries" / "103" / "repro.py").write_text(load_script(counter, 1, hard=True))
     lines = rerun(root, sympy, c1, "2026-12-16", issues=[103], timeout=2, log=quiet)
     assert counter.read_text() == "2" and outcomes(lines) == [("103/add 0 0", "ok", None)]
+
+
+def test_link_scripts_are_rerun_for_the_run_that_wrote_them(tmp_path):
+    from catalogue import build_3, run_id as rid
+    root, sympy, c1, c2 = build_3(tmp_path)
+    log = read_jsonl(root / "measurements.jsonl")
+    assert [(m["check"], m["run"]) for m in log if m["job"] == "rerun" and "/links/" in m["check"]] == [
+        ("102/links/109/mul 0 3", rid(102, 1)), ("140/links/109/example 1: mul 0 3", rid(140))]
+    lines = rerun(root, sympy, c2, "2026-12-17", log=quiet)
+    assert {m["run"] for m in lines if m["check"].startswith("102/links/")} == {rid(102, 1)}
+    assert {m["run"] for m in lines if m["check"].startswith("102/") and "/links/" not in m["check"]} == {rid(102)}
+    assert lines_to_append(log, lines) == [] and validate(root) == []
+    # A link script that no longer completes: its own known checks are recorded as failing, nothing else.
+    (root / "entries" / "140" / "links" / "109.py").write_text("import time\ntime.sleep(30)\n")
+    messages = []
+    lines = rerun(root, sympy, c2, "2026-12-17", issues=[140], timeout=1, log=messages.append)
+    added = lines_to_append(log, lines)
+    assert outcomes(added) == [("140/links/109/example 1: mul 0 3", "bug", "timeout"),
+                               ("140/links/109/example 2: add 0 0", "bug", "timeout"),
+                               ("140/links/109/control, add 1 0", "bug", "timeout")]
+    assert "140/links/109: hard-timeout: script did not complete: killed after 1 s; 3 known check(s) recorded as " \
+           "timeout" in messages
+    assert "140/links/109.py timed out with others running; run again alone: timed out again" in messages
+
+
+def test_links_wait_for_their_lines_and_stale_links_are_not_rerun(tmp_path):
+    from catalogue import add_links, run_id as rid
+    root, sympy, c1 = setup(tmp_path, (102,))
+    add_links(root, sympy, c1)
+    # A later links run whose lines are not in the log yet: its scripts wait; repro.py does not.
+    with open(root / "runs.jsonl", "a") as f:
+        f.write(json.dumps(dict(read_jsonl(root / "runs.jsonl")[-1], id=rid(102, 2))) + "\n")
+    messages = []
+    lines = rerun(root, sympy, c1, "2026-12-16", log=messages.append)
+    assert {m["check"].split("/")[1] for m in lines} == {"add 2 3", "add 0 0", "mul 2 3", "mul 0 3"}
+    assert f"102/links: run {rid(102, 2)} has no publication lines in measurements.jsonl yet; skipped" in messages
+    # 102 is analysed again: the links runs are stale, and the new entry has no links.
+    publish(root, sympy, 102, c1, n=3)
+    lines = rerun(root, sympy, c1, "2026-12-16", log=quiet)
+    assert lines and all("/links/" not in m["check"] and m["run"] == rid(102, 3) for m in lines)
