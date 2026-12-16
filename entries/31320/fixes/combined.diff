@@ -1,108 +1,55 @@
-Prevent invalid Meijer G shifts and evaluate the delta sums and probabilities in #31320
+Prevent invalid Meijer G shifts and evaluate scaled sums and uniform mixtures
 
-Respect bound symbols and avoid retaining sign assumptions under translation.
-For rational affine delta arguments and rational intervals, restrict the sum
-to the finitely many contributing masses. For mixed linear inequalities with
-a bounded continuous law and a suitable piecewise CDF, condition on the
-integer variate. General substitution, other infinite series and symbolic
-mixed densities are outside these changes.
+Exclude bound indices from shifts and use a fresh coordinate after a
+translation. Integrate scaled finite sums term by term when the limits
+permit it. For affine uniform mixtures with positive or nonnegative
+integer support, condition on the discrete variable. This leaves general
+bound-variable substitution and arbitrary infinite series unresolved.
 
-diff --git a/sympy/integrals/deltafunctions.py b/sympy/integrals/deltafunctions.py
-index 5ff60eddc6..1df3a80662 100644
---- a/sympy/integrals/deltafunctions.py
-+++ b/sympy/integrals/deltafunctions.py
-@@ -2,7 +2,7 @@
- from sympy.core.mul import Mul
- from sympy.core.singleton import S
- from sympy.core.sorting import default_sort_key
--from sympy.functions import DiracDelta, Heaviside
-+from sympy.functions import DiracDelta, Heaviside, ceiling, floor
- from .integrals import Integral, integrate
- 
- 
-@@ -79,6 +79,49 @@ def change_mul(node, x):
-     return (dirac, Mul(*new_args))
- 
- 
-+def _integrate_delta_sum(g, x, a, b):
-+    """Integrate a weighted sum of equally spaced point masses on [a, b].
-+
-+    Only finitely many terms have support in a bounded interval, even
-+    when the sum is infinite. Restrict the index before summing the
-+    weights, without interchanging a general series and an integral.
-+    """
-+    from sympy.concrete.summations import summation
-+
-+    if len(g.limits) != 1 or not (a.is_Rational and b.is_Rational):
-+        return None
-+    i, lo, hi = g.limits[0]
-+    if not (i.is_Symbol and x.is_Symbol and i != x
-+            and (lo.is_Integer or lo is S.NegativeInfinity)
-+            and (hi.is_Integer or hi is S.Infinity) and lo <= hi):
-+        return None
-+
-+    weight, delta = g.function.as_independent(x, as_Add=False)
-+    if not isinstance(delta, DiracDelta) or len(delta.args) != 1:
-+        return None
-+    poly = delta.args[0].as_poly(x, i, expand=False)
-+    if poly is None or poly.total_degree() != 1:
-+        return None
-+    # delta(A*x + B*i + C) contributes weight(i)/abs(A).
-+    A, B, C = poly.coeff_monomial(x), poly.coeff_monomial(i), poly.TC()
-+    if not (A.is_Rational and B.is_Rational and C.is_Rational and A != 0 and B != 0):
-+        return None
-+
-+    left, right = sorted((-(A*a + C)/B, -(A*b + C)/B))
-+    start = max(lo, ceiling(left))
-+    stop = min(hi, floor(right))
-+    if start > stop:
-+        return S.Zero
-+
-+    result = summation(weight, (i, start, stop))
-+    # Use the same half weight at either endpoint as Heaviside(0).
-+    if start == left:
-+        result -= weight.subs(i, start)/2
-+    if stop == right:
-+        result -= weight.subs(i, stop)/2
-+    return (result if a < b else -result)/abs(A)
-+
-+
- def deltaintegrate(f, x):
-     """
-     deltaintegrate(f, x)
 diff --git a/sympy/integrals/integrals.py b/sympy/integrals/integrals.py
-index c8e6356a30..25ce6522b1 100644
+index c8e6356a30..a832d787b9 100644
 --- a/sympy/integrals/integrals.py
 +++ b/sympy/integrals/integrals.py
-@@ -692,6 +692,15 @@ def doit(self, **hints):
-         # hacks to handle integrals of
-         # nested summations
-         from sympy.concrete.summations import Sum
-+        if (len(self.limits) == 1 and len(self.limits[0]) == 3
-+                and any(isinstance(g, Sum) for g in Mul.make_args(self.function))):
-+            x, a, b = self.limits[0]
-+            coeff, g = self.function.as_independent(x, as_Add=False)
-+            if isinstance(g, Sum):
-+                result = _integrate_delta_sum(g, x, a, b)
-+                if result is not None:
-+                    return coeff * result
-+
-         if isinstance(self.function, Sum):
-             if any(v in self.function.limits[0] for v in self.variables):
-                 raise ValueError('Limit of the sum cannot be an integration variable.')
-@@ -1873,6 +1882,6 @@ def _(expr):
-     return shape(expr.function)
+@@ -689,17 +689,26 @@ def doit(self, **hints):
+         if self.is_zero:
+             return S.Zero
  
- # Delayed imports
--from .deltafunctions import deltaintegrate
-+from .deltafunctions import deltaintegrate, _integrate_delta_sum
- from .meijerint import meijerint_definite, meijerint_indefinite, _debug
- from .trigonometry import trigintegrate
+-        # hacks to handle integrals of
+-        # nested summations
++        # Integrate finite sums term by term. Leave constant factors
++        # outside the sum since they may contain the index as a free symbol.
+         from sympy.concrete.summations import Sum
+-        if isinstance(self.function, Sum):
+-            if any(v in self.function.limits[0] for v in self.variables):
++        coeff, series = S.One, self.function
++        if series.is_Mul and any(isinstance(f, Sum) for f in series.args):
++            coeff, series = series.as_independent(*self.variables)
++        if isinstance(series, Sum) and coeff.is_commutative:
++            if (isinstance(self.function, Sum) and
++                    any(v in series.limits[0] for v in self.variables)):
+                 raise ValueError('Limit of the sum cannot be an integration variable.')
+-            if any(l.is_infinite for l in self.function.limits[0][1:]):
++            # Interchanging the operations must preserve the scope of the
++            # variables in both sets of limits.
++            if (series.has_finite_limits is not False and
++                    all(l.free_symbols.isdisjoint(self.variables) for l in series.limits) and
++                    all(l.free_symbols.isdisjoint(series.variables) for l in self.limits)):
++                term = self.func(series.function, *self.limits).doit()
++                return coeff * series.func(term, *series.limits).doit()
++            if isinstance(self.function, Sum) or not deep:
+                 return self
+-            _i = self
+-            _sum = self.function
+-            return _sum.func(_i.func(_sum.function, *_i.limits).doit(), *_sum.limits).doit()
++            # Deep evaluation may still be able to sum the series first.
+ 
+         # now compute and check the function
+         function = self.function
 diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
-index 09955ea0b0..808a6806f1 100644
+index 09955ea0b0..56f1f448ab 100644
 --- a/sympy/integrals/meijerint.py
 +++ b/sympy/integrals/meijerint.py
-@@ -412,16 +412,22 @@ def _find_splitting_points(expr, x):
+@@ -412,17 +412,21 @@ def _find_splitting_points(expr, x):
      """
      p, q = [Wild(n, exclude=[x]) for n in 'pq']
      res = set()
@@ -118,26 +65,20 @@ index 09955ea0b0..808a6806f1 100644
              res.add(-m[q]/m[p])
          elif not expr.is_Atom:
              stack.extend(expr.args)
-+    # A shift is substituted throughout the integrand. Even a point
-+    # found outside a Sum can be captured by its summation index.
-+    if bound:
-+        res = {a for a in res if a.free_symbols.isdisjoint(bound)}
-     return res
+-    return res
++    # A shift is substituted into the whole expression. Even a symbol
++    # free in one term can be captured by a binder in another term.
++    return {a for a in res if bound.isdisjoint(a.free_symbols)}
  
  
-@@ -1666,10 +1672,18 @@ def meijerint_indefinite(f, x):
+ def _split_mul(f, x):
+@@ -1666,10 +1670,12 @@ def meijerint_indefinite(f, x):
      f = sympify(f)
      results = []
      for a in sorted(_find_splitting_points(f, x) | {S.Zero}, key=default_sort_key):
 -        res = _meijerint_indefinite_1(f.subs(x, x + a), x)
-+        # The sign of x need not be the sign of x - a. In particular,
-+        # Integral.doit can infer positivity from the unshifted bounds.
-+        if a == 0:
-+            t = x
-+        elif x.is_real and a.is_real:
-+            t = Dummy('t', real=True)
-+        else:
-+            t = Dummy('t')
++        # Assumptions on x (in particular its sign) need not hold for x - a.
++        t = x if a == 0 else _dummy('t', 'meijerint-shift', f)
 +        res = _meijerint_indefinite_1(f.subs(x, t + a), t)
          if not res:
              continue
@@ -147,35 +88,31 @@ index 09955ea0b0..808a6806f1 100644
              results.append(res)
          else:
 diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
-index 0e73766cce..514364f246 100644
+index 0e73766cce..a70fca47b6 100644
 --- a/sympy/integrals/tests/test_integrals.py
 +++ b/sympy/integrals/tests/test_integrals.py
-@@ -1875,6 +1875,23 @@ def test_issue_7827():
+@@ -1875,6 +1875,19 @@ def test_issue_7827():
      raises(ValueError, lambda: integrate(Sum(x, (x, 1, y)), x))
  
  
-+def test_integrate_delta_sum():
++def test_integrate_scaled_sum():
 +    f = Sum(DiracDelta(x - y), (y, 1, 3))
 +    assert integrate(f/2, (x, 0, 5)) == Rational(3, 2)
 +    assert integrate(2*f, (x, 0, Rational(5, 2))) == 4
-+    # A free y in the multiplier must stay outside the sum.
 +    assert integrate(y*f, (x, 0, 5)) == 3*y
-+    assert integrate(f/2, (x, 3, 1)) == -1
-+    assert integrate(f/2, (x, 4, 5)) == 0
 +
-+    g = Sum(2**(-y)*DiracDelta(x - y), (y, 1, oo))
-+    assert integrate(g/2, (x, 0, Rational(5, 2))) == Rational(3, 8)
-+    assert integrate(g, (x, 1, 2)) == Rational(3, 8)
-+    # Negative spacing, a non-unit slope, and a two-sided series.
-+    h = Sum(y**2*DiracDelta(2*x + 3*y - 1), (y, -oo, oo))
-+    assert integrate(h, (x, 1, 4)) == Rational(5, 2)
++    # Do not interchange an integral with a moving or infinite sum.
++    for upper in (floor(x), oo):
++        g = Sum(DiracDelta(x - y), (y, 1, upper))/2
++        assert integrate(g, (x, 0, 5)) == Integral(g, (x, 0, 5))
++    assert Integral(2*Sum(x/2**n, (n, 1, oo)), (x, 0, 1)).doit() == 1
 +
 +
  def test_issue_4231():
      f = (1 + 2*x + sqrt(x + log(x))*(1 + 3*x) + x**2)/(x*(x + sqrt(x + log(x)))*sqrt(x + log(x)))
      assert integrate(f, x) == 2*sqrt(x + log(x)) + 2*log(x + sqrt(x + log(x)))
 diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
-index fd3eb4c914..c4b11bac8d 100644
+index fd3eb4c914..56a97b2bf2 100644
 --- a/sympy/integrals/tests/test_meijerint.py
 +++ b/sympy/integrals/tests/test_meijerint.py
 @@ -1,14 +1,17 @@
@@ -196,145 +133,193 @@ index fd3eb4c914..c4b11bac8d 100644
  from sympy.functions.special.error_functions import (erf, erfc)
  from sympy.functions.special.gamma_functions import (gamma, polygamma)
  from sympy.functions.special.hyper import (hyper, meijerg)
-@@ -18,13 +21,30 @@
+@@ -16,7 +19,7 @@
+ from sympy.polys.polytools import cancel
+ from sympy.simplify.hyperexpand import hyperexpand
  from sympy.simplify.simplify import simplify
- from sympy.integrals.meijerint import (_rewrite_single, _rewrite1,
+-from sympy.integrals.meijerint import (_rewrite_single, _rewrite1,
++from sympy.integrals.meijerint import (_find_splitting_points, _rewrite_single, _rewrite1,
      meijerint_indefinite, _inflate_g, _create_lookup_table,
--    meijerint_definite, meijerint_inversion)
-+    meijerint_definite, meijerint_inversion, _find_splitting_points)
+     meijerint_definite, meijerint_inversion)
  from sympy.testing.pytest import slow
- from sympy.core.random import (verify_numerically,
-         random_complex_number as randcplx)
- from sympy.abc import x, y, a, b, c, d, s, t, z
+@@ -71,6 +74,20 @@ def test_rewrite1():
+         (5, x**3, [(1, 0, meijerg([a], [b], [c], [d], x**2*(y + 1)))], True)
  
  
-+def test_splitting_points_bound_symbols():
-+    # The candidate y is local to the sum, not a global translation.
++def test_splitting_points_with_bound_symbols():
++    f = Sum(DiracDelta(x - y), (y, 1, 3))
++    assert _find_splitting_points(f, x) == set()
++    assert _find_splitting_points(f*sin(x - y)*sin(x - z), x) == {z}
++    assert _find_splitting_points(Sum(sin(x - y - z), (y, 1, oo)), x) == set()
++
++
++def test_meijerint_shift_assumptions():
++    # The interval for x - 2 is negative even though x is positive.
 +    p = Symbol('p', positive=True)
-+    f = Sum(DiracDelta(p - y), (y, 1, 3))
-+    assert _find_splitting_points(f, p) == set()
-+    assert _find_splitting_points(f*sin(p - y)*sin(p - a), p) == {a}
-+    assert _find_splitting_points(Integral(sin(x - y), (y, 0, 1)), x) == set()
-+    assert meijerint_indefinite(f, p) is None
++    f = sqrt(2 - p)*sqrt(1/(2 - p))
++    assert integrate(f, (p, 0, 1)) == 1
 +
 +
-+def test_shifted_assumptions():
-+    # x - 2 is negative throughout [0, 1] (issue 29792).
-+    assert integrate(sqrt(2 - x)*sqrt(1/(2 - x)), (x, 0, 1)) == 1
-+    assert integrate(sqrt(x + 1)*(x + 2), (x, -S.Half, 0)) == (
-+        Rational(16, 15) - 13*sqrt(2)/60)
+ def test_meijerint_indefinite_numerically():
+     def t(fac, arg):
+         g = meijerg([a], [b], [c], [d], arg)*fac
+diff --git a/sympy/stats/drv_types.py b/sympy/stats/drv_types.py
+index 3f9f218c09..9290bed2d8 100644
+--- a/sympy/stats/drv_types.py
++++ b/sympy/stats/drv_types.py
+@@ -235,6 +235,9 @@ def check(p):
+     def pdf(self, k):
+         return (1 - self.p)**(k - 1) * self.p
+ 
++    def _cdf(self, x):
++        return Piecewise((1 - (1 - self.p)**floor(x), x >= 1), (0, True))
 +
-+
- def test_rewrite_single():
-     def t(expr, c, m):
-         e = _rewrite_single(meijerg([a], [b], [c], [d], expr), x)
+     def _characteristic_function(self, t):
+         p = self.p
+         return p * exp(I*t) / (1 - (1 - p)*exp(I*t))
 diff --git a/sympy/stats/rv.py b/sympy/stats/rv.py
-index d5b7820be9..08093c1c8d 100644
+index d5b7820be9..51ba2f0360 100644
 --- a/sympy/stats/rv.py
 +++ b/sympy/stats/rv.py
-@@ -479,6 +479,10 @@ def probability(self, condition, **kwargs):
+@@ -28,6 +28,7 @@
+ from sympy.core.singleton import S
+ from sympy.core.symbol import (Dummy, Symbol)
+ from sympy.core.sympify import sympify
++from sympy.functions.elementary.integers import ceiling, floor
+ from sympy.functions.special.delta_functions import DiracDelta
+ from sympy.functions.special.tensor_functions import KroneckerDelta
+ from sympy.logic.boolalg import (And, Or)
+@@ -463,6 +464,41 @@ def sample(self, size=(), library='scipy', seed=None):
+         return {k: v for space in self.spaces
+             for k, v in space.sample(size=size, library=library, seed=seed).items()}
+ 
++    @staticmethod
++    def _uniform_discrete_bounds(expr, rvs, z):
++        """For expr = a*U + b*D + c, find the range of (z - c - a*U)/b.
++
++        U is uniform and D is supported on consecutive integers bounded
++        below. Conditioning on D avoids integrating an infinite sum of
++        Dirac deltas against the uniform density.
++        """
++        if len(rvs) != 2:
++            return None
++        from sympy.stats.crv_types import UniformDistribution
++        from sympy.stats.drv import SingleDiscretePSpace
++
++        u, d = rvs
++        if d.pspace.is_Continuous:
++            u, d = d, u
++        if not (isinstance(u.pspace, SinglePSpace) and
++                isinstance(u.pspace.distribution, UniformDistribution) and
++                isinstance(d.pspace, SingleDiscretePSpace)):
++            return None
++        dist = d.pspace.distribution
++        if dist.set not in (S.Naturals, S.Naturals0):
++            return None
++        a, b = expr.coeff(u), expr.coeff(d)
++        c = expr - a*u - b*d
++        if (is_random(a) or is_random(b) or is_random(c) or not c.is_real
++                or not (a.is_positive or a.is_negative)
++                or not (b.is_positive or b.is_negative)):
++            return None
++        uniform = u.pspace.distribution
++        lo = (z - c - a*uniform.left)/b
++        hi = (z - c - a*uniform.right)/b
++        if a.is_positive == b.is_positive:
++            lo, hi = hi, lo
++        return dist, lo, hi, b
+ 
+     def probability(self, condition, **kwargs):
+         cond_inv = False
+@@ -479,6 +515,23 @@ def probability(self, condition, **kwargs):
              return Add(*[self.probability(arg) for arg in condition.args])
          expr = condition.lhs - condition.rhs
          rvs = random_symbols(expr)
-+        if len(rvs) == 2 and not isinstance(condition, Eq):
-+            result = self._mixed_probability(condition, *rvs)
-+            if result is not None:
-+                return result
++        if condition.rel_op in ('<', '<=', '>', '>='):
++            # Normalize to a*U + b*D + c <= 0. Equality has zero mass.
++            bounds = self._uniform_discrete_bounds(
++                condition.lts - condition.gts, rvs, S.Zero)
++            if bounds is not None:
++                from sympy.concrete.summations import Sum
++                from sympy.functions.elementary.piecewise import Piecewise
++
++                dist, lo, hi, b = bounds
++                # For T uniform on [lo, hi], P(D <= T | D = k) is 1 up
++                # to lo, then (hi - k)/(hi - lo), then 0 above hi.
++                k = Dummy('k', integer=True)
++                term = Piecewise(((hi - k)*dist.pdf(k), k >= dist.set.inf),
++                                 (0, True))
++                partial = Sum(term, (k, floor(lo) + 1, floor(hi)))
++                prob = dist.cdf(lo) + partial/(hi - lo)
++                return prob if b.is_positive else S.One - prob
          dens = self.compute_density(expr)
          if any(pspace(rv).is_Continuous for rv in rvs):
              from sympy.stats.crv import SingleContinuousPSpace
-@@ -502,6 +506,61 @@ def probability(self, condition, **kwargs):
-             result = space.probability(condition.__class__(space.value, 0))
-         return result if not cond_inv else S.One - result
- 
-+    @staticmethod
-+    def _mixed_probability(condition, x, y):
-+        """Condition a linear inequality on an independent integer variate.
-+
-+        For a bounded continuous X with a piecewise CDF, split the support
-+        of Y into ranges before summing P(X <= a*Y + b | Y). This avoids
-+        integrating an infinite mixture of Dirac deltas.
-+        """
-+        from sympy.concrete.summations import Sum
-+        from sympy.sets.fancysets import Range
-+        from sympy.sets.sets import Interval
-+        from sympy.stats.crv import SingleContinuousDistribution, SingleContinuousPSpace
-+        from sympy.stats.drv import SingleDiscretePSpace
-+
-+        if isinstance(x.pspace, SingleDiscretePSpace):
-+            x, y = y, x
-+        if not (isinstance(x.pspace, SingleContinuousPSpace)
-+                and isinstance(y.pspace, SingleDiscretePSpace)):
-+            return None
-+        dist = x.pspace.distribution
-+        if not (isinstance(dist, SingleContinuousDistribution)
-+                and isinstance(dist.set, Interval)
-+                and dist.set.inf.is_finite and dist.set.sup.is_finite):
-+            return None
-+
-+        # Strict and weak inequalities coincide here since X is continuous.
-+        poly = (condition.lts - condition.gts).as_poly(x, y, expand=False)
-+        if poly is None or poly.total_degree() != 1:
-+            return None
-+        slope = poly.coeff_monomial(x)
-+        if not (slope.is_positive or slope.is_negative):
-+            return None
-+        k = Dummy('k', integer=True)
-+        threshold = -(poly.coeff_monomial(y)*k + poly.TC())/slope
-+        if threshold.is_real is not True or threshold.free_symbols != {k}:
-+            return None
-+
-+        # Only use an explicit CDF here. Computing one by integration
-+        # would defeat the purpose of this path.
-+        cdf = dist._cdf(threshold)
-+        if cdf is None or not cdf.is_Piecewise or cdf.free_symbols != {k}:
-+            return None
-+
-+        terms = []
-+        for value, region in cdf.as_expr_set_pairs():
-+            indices = region.intersect(y.pspace.set)
-+            if indices is S.EmptySet or value is S.Zero:
-+                continue
-+            if not isinstance(indices, Range) or indices.step != 1:
-+                return None
-+            terms.append(Sum(value*y.pspace.distribution.pdf(k),
-+                             (k, indices.inf, indices.sup)))
-+        prob = Add(*terms)
-+        return prob if slope.is_positive else S.One - prob
-+
-     def compute_density(self, expr, **kwargs):
+@@ -506,6 +559,13 @@ def compute_density(self, expr, **kwargs):
          rvs = random_symbols(expr)
          if any(pspace(rv).is_Continuous for rv in rvs):
-diff --git a/sympy/stats/tests/test_rv.py b/sympy/stats/tests/test_rv.py
-index 67c5362c54..c4215b08ed 100644
---- a/sympy/stats/tests/test_rv.py
-+++ b/sympy/stats/tests/test_rv.py
-@@ -19,7 +19,7 @@
- from sympy.stats import (Die, Normal, Exponential, FiniteRV, P, E, H, variance,
-         density, given, independent, dependent, where, pspace, GaussianUnitaryEnsemble,
-         random_symbols, sample, Geometric, factorial_moment, Binomial, Hypergeometric,
--        DiscreteUniform, Poisson, characteristic_function, moment_generating_function,
-+        DiscreteUniform, Uniform, Poisson, characteristic_function, moment_generating_function,
-         BernoulliProcess, Variance, Expectation, Probability, Covariance, covariance, cmoment,
-         moment, median)
- from sympy.stats.rv import (IndependentProductPSpace, rs_swap, Density, NamedArgsMixin,
-@@ -187,6 +187,19 @@ def test_IndependentProductPSpace():
-     assert pspace(X + Y) == IndependentProductPSpace(py, px)
- 
- 
-+def test_mixed_probability():
+             z = Dummy('z', real=True)
++            bounds = self._uniform_discrete_bounds(expr, rvs, z)
++            if bounds is not None:
++                dist, lo, hi, b = bounds
++                # Each integer in [lo, hi] contributes its probability
++                # times the common conditional density of a*U.
++                mass = dist.cdf(hi) - dist.cdf(ceiling(lo) - 1)
++                return Lambda(z, mass/(abs(b)*(hi - lo)))
+             expr = self.compute_expectation(DiracDelta(expr - z),
+              **kwargs)
+         else:
+diff --git a/sympy/stats/tests/test_mix.py b/sympy/stats/tests/test_mix.py
+index bf497a2455..7bd31a3728 100644
+--- a/sympy/stats/tests/test_mix.py
++++ b/sympy/stats/tests/test_mix.py
+@@ -2,7 +2,7 @@
+ from sympy.concrete.summations import Sum
+ from sympy.core.add import Add
+ from sympy.core.mul import Mul
+-from sympy.core.numbers import (Integer, oo, pi)
++from sympy.core.numbers import (Integer, Rational, oo, pi)
+ from sympy.core.power import Pow
+ from sympy.core.relational import (Eq, Ne)
+ from sympy.core.symbol import (Dummy, Symbol, symbols)
+@@ -16,7 +16,7 @@
+ from sympy.simplify.simplify import simplify
+ from sympy.tensor.indexed import (Indexed, IndexedBase)
+ from sympy.functions.elementary.piecewise import ExprCondPair
+-from sympy.stats import (Poisson, Beta, Exponential, P,
++from sympy.stats import (Poisson, Beta, Exponential, Geometric, P, Uniform,
+                         Multinomial, MultivariateBeta)
+ from sympy.stats.crv_types import Normal
+ from sympy.stats.drv_types import PoissonDistribution
+@@ -86,3 +86,31 @@ def test_mix_expression():
+     expr2 = Integral(Sum(integrand, (j, 0, oo)), (z, 0, oo))
+     assert P(E + Y < 2, evaluate=False).rewrite(Integral).dummy_eq(expr1)
+     assert P(E + Y > 2, evaluate=False).rewrite(Integral).dummy_eq(expr2)
++
++
++def test_uniform_discrete_sum():
 +    u = Uniform('U', 0, 2)
-+    g = Geometric('G', S.Half)
-+    # For U in (0, 1) and (1, 2) we need G >= 2 and G >= 3.
++    g = Geometric('G', Rational(1, 2))
 +    assert P(u - g <= -1) == Rational(3, 8)
-+    assert P(u - g <= 0) == Rational(3, 4)
-+    assert P(g - u < 1) == Rational(5, 8)
-+    assert P(u + g < 3) == Rational(5, 8)
-+    # A different integer support, including zero.
-+    n = Poisson('N', 1)
-+    assert P(u + n < 3) == 9*exp(-1)/4
++    assert P(u - g > -1) == Rational(5, 8)
++    assert density(u - g)(Rational(-3, 2)) == Rational(3, 16)
++    assert density(u - g)(2) == 0
 +
++    # Reverse both signs and change the lattice spacing and uniform width.
++    assert P(2*g - 3*u < 0) == Rational(5, 12)
++    assert density(2*g - 3*u)(1) == Rational(7, 48)
++    assert P(g + u < 0) == 0
++    assert P(g + u <= Rational(3, 2)) == Rational(1, 8)
 +
- def test_E():
-     assert E(5) == 5
- 
++    # The discrete support starts at zero. The symbolic threshold can
++    # put part of the summation range outside that support.
++    d = Poisson('Z', 1)
++    t = Symbol('t', real=True)
++    prob = P(u + d <= t)
++    assert prob.subs(t, -1) == 0
++    assert prob.subs(t, 1) == exp(-1)/2
++    assert density(u + d)(Rational(1, 2)).simplify() == exp(-1)/2
++
++    # Geometric(1) is concentrated at one.
++    g = Geometric('G', 1)
++    assert density(u + g)(2) == Rational(1, 2)

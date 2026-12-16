@@ -2,12 +2,24 @@
   "cause_in": "sympy",
   "same_cause_as": [
     {
-      "issue": 29792,
-      "part": "The whole issue shares the use of the original variable's sign after a Meijer G shift."
+      "issue": 31287,
+      "kind": "same-cause",
+      "part": "I6 (bound-variable capture in ExprWithLimits._eval_subs) and I1 (sign assumptions retained across a Meijer G shift)"
     },
     {
-      "issue": 31287,
-      "part": "I6 (capture in Sum.subs, Integral.subs and the Leibniz boundary term) and I1 (the four negative-interval examples and the negative-symbol antiderivative affected by sign assumptions after a shift)"
+      "issue": 21559,
+      "kind": "same-cause",
+      "part": "the integral G with a positive x1"
+    },
+    {
+      "issue": 29792,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 31365,
+      "kind": "same-cause",
+      "part": "the sign error in the shifted integrands with an even power of x - 1"
     }
   ]
 }
