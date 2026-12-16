@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On both SymPy 1.12 and master, integrate(sympify('x**(1+m)*cosh(b*x+a)'), x) with unrestricted symbols raises TypeError saying it cannot determine the truth value of a Relational. The calculus tutorial (doc/src/tutorials/intro-tutorial/calculus.rst) specifies that integrate returns an unevaluated Integral if it cannot compute an antiderivative. For generic nonzero b, differentiating the proposed upper incomplete gamma expression gives x**(m+1)*(exp(a+b*x) + exp(-a-b*x))/2, exactly the integrand."
+}
