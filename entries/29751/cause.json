@@ -1,0 +1,35 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 7098,
+      "kind": "duplicate",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 26477,
+      "kind": "duplicate",
+      "part": "the two beta integrals with exponent x - 0.5, including the square-root case"
+    },
+    {
+      "issue": 29792,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30404,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 31287,
+      "kind": "same-cause",
+      "part": "I1, the four definite integrals on nonpositive intervals and the indefinite integral with negative n"
+    },
+    {
+      "issue": 31365,
+      "kind": "duplicate",
+      "part": "the whole issue"
+    }
+  ]
+}
