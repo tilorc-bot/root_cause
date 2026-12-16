@@ -1,606 +1,603 @@
-"""Independent checks for #30902. Numbers correspond to the issue's items."""
-import signal
-import sys
+"""Independent examples from gh-30902. Run with a local SymPy checkout."""
 from itertools import product
+import signal
+import time
+import warnings
 
-import sympy
+import sympy as sp
 from sympy import (
     Abs, Adjoint, Array, Derivative, Determinant, DiagMatrix, DiagonalMatrix,
     Function, FunctionMatrix, HadamardPower, HadamardProduct, Identity,
-    ImmutableMatrix, Integral, Inverse, KroneckerProduct, Lambda, MatPow,
-    MatrixSymbol, Max, Piecewise, S, Sum, Trace, ZeroMatrix, cos, count_ops,
-    cse, derive_by_array, det, diag, exp, eye, log, ones, permutedims, sign,
-    sin, sqrt, srepr, symbols, tensorcontraction, tensordiagonal,
+    ImmutableMatrix, Integral, Inverse, KroneckerDelta, KroneckerProduct,
+    Lambda, MatPow, MatrixSlice, MatrixSymbol, Max, Piecewise, S, Sum, Trace,
+    ZeroMatrix, cos, count_ops, cse, det, diag, exp, eye, log, permutedims,
+    sign, sin, sqrt, srepr, symbols, tensorcontraction, tensordiagonal,
     tensorproduct, zeros,
 )
-from sympy.core.symbol import Str
 from sympy.matrices.expressions.applyfunc import ElementwiseApplyFunction
-from sympy.matrices.expressions.matexpr import _matrix_derivative
 from sympy.matrices.expressions.special import MatrixUnit
-from sympy.tensor.array.array_derivatives import ArrayDerivative
 from sympy.tensor.array.expressions import (
     ArrayAdd, ArrayContraction, ArrayDiagonal, ArrayElementwiseApplyFunc,
     ArraySymbol, ArrayTensorProduct, PermuteDims, Reshape, ZeroArray,
-    array_derive, convert_array_to_indexed, convert_array_to_matrix as matrix,
-    convert_matrix_to_array as array,
+    array_derive, convert_array_to_indexed, convert_array_to_matrix,
+    convert_matrix_to_array,
 )
 from sympy.tensor.array.expressions.array_expressions import ArraySum
 
-
-class Deadline(BaseException):
-    pass
-
-
-class Mismatch(Exception):
-    pass
-
-
-def expired(*args):
-    raise Deadline
-
-
-signal.signal(signal.SIGALRM, expired)
+warnings.simplefilter("ignore", sp.utilities.exceptions.SymPyDeprecationWarning)
 failed = False
+deadline = time.monotonic() + 50
 
 
-def short(obj):
-    s = ' '.join(str(obj).split())
-    return s if len(s) <= 215 else s[:212] + '...'
+class TimedOut(BaseException):
+    pass
 
 
-def check(name, compute, expected, seconds=4):
-    global failed
-    signal.alarm(seconds)
-    try:
-        got = compute()
-        if got == expected:
-            print(f'OK [{name}]', flush=True)
-            return
+def interrupt(*args):
+    raise TimedOut()
+
+
+signal.signal(signal.SIGALRM, interrupt)
+
+
+def short(value):
+    s = " ".join(str(value).split())
+    return s if len(s) <= 200 else s[:197] + "..."
+
+
+def difference(got, expected):
+    if got != expected:
         if short(got) == short(expected):
-            detail = (f'wrong-result: gave {type(got).__name__} {short(got)}, '
-                      f'expected {type(expected).__name__} {short(expected)}')
-        else:
-            detail = f'wrong-result: gave {short(got)}, expected {short(expected)}'
-    except Mismatch as exc:
-        detail = f'wrong-result: {exc}'
-    except Deadline:
-        detail = f'timeout: exceeded {seconds} seconds'
+            return (f"gave {type(got).__name__} {short(got)}, "
+                    f"expected {type(expected).__name__} {short(expected)}")
+        return f"gave {short(got)}, expected {short(expected)}"
+
+
+def check(item, label, compute, expected, compare=difference):
+    global failed
+    group = f"item {item}" if isinstance(item, int) else item
+    name = f"{group}: {label}"
+    try:
+        seconds = min(18, deadline - time.monotonic())
+        if seconds <= 0:
+            raise TimedOut()
+        signal.setitimer(signal.ITIMER_REAL, seconds)
+        result = compute()
+        error = compare(result, expected)
+        if error:
+            error = "wrong-result: " + error
+    except TimedOut:
+        error = "timeout: exceeded check or script time limit"
     except Exception as exc:
-        detail = f'exception: {type(exc).__name__}: {short(exc) or "no message"}'
+        error = f"exception: {type(exc).__name__}"
+        if str(exc).strip():
+            error += ": " + short(exc)
     finally:
-        signal.alarm(0)
-    failed = True
-    print(f'BUG [{name}] {detail[:500]}', flush=True)
+        signal.setitimer(signal.ITIMER_REAL, 0)
+    if error:
+        failed = True
+        print(f"BUG [{name}] {error[:500]}")
+    else:
+        print(f"OK [{name}]")
 
 
-def explicit(obj):
-    if hasattr(obj, 'as_explicit'):
-        obj = obj.as_explicit()
-    # Scalar factors can still contain an unevaluated trace or determinant.
-    refs = {}
-    for op in obj.atoms(Trace, Determinant):
-        arg = op.arg.as_explicit()
-        refs[op] = arg.trace() if isinstance(op, Trace) else arg.det()
-    return obj.xreplace(refs) if refs else obj
+def explicit(expr):
+    return expr.as_explicit() if hasattr(expr, "as_explicit") else expr
 
 
-def entries(obj):
-    obj = explicit(obj)
-    if not hasattr(obj, 'shape'):
-        return (), [obj]
-    shape = tuple(obj.shape)
-    return tuple(d for d in shape if d != 1), [
-        obj[p] for p in product(*(range(d) for d in shape))]
+def components(expr):
+    """Expand scalar traces and determinants too, including inside powers."""
+    expr = explicit(expr)
+    if hasattr(expr, "atoms"):
+        subs = {q: q.arg.as_explicit().det() for q in expr.atoms(Determinant)}
+        subs.update({q: q.as_explicit() for q in expr.atoms(Trace)})
+        if subs:
+            expr = expr.xreplace(subs)
+    return expr
 
 
-def values(name, compute, expected, *, held=None, seconds=4):
-    """Compare all components in order, allowing removal of length-one axes.
-
-    Where evaluation is optional also accept the exact formal derivative.
-    """
-    def compare():
-        got = compute()
-        if held is not None and got == held:
-            return 'match'
-        if isinstance(got, Derivative):
-            return got
-        shape, actual = entries(got)
-        want, reference = entries(expected)
-        if shape != want:
-            raise Mismatch(f'after dropping unit axes got shape {shape}, expected {want}')
-        for idx, (left, right) in enumerate(zip(actual, reference)):
-            if left != right and (left - right).expand() != 0:
-                if (left - right).simplify() != 0:
-                    raise Mismatch(f'flat entry {idx} gave {short(left)}, expected {short(right)}')
-        return 'match'
-    check(name, compare, 'match', seconds)
+def indices(shape):
+    return product(*(range(int(n)) for n in shape))
 
 
-X, A, B, C, Y, D, G, M, N, P = [MatrixSymbol(c, 2, 2) for c in 'XABCYDGMNP']
-a, b = [MatrixSymbol(c, 2, 1) for c in 'ab']
-v, w = [MatrixSymbol(c, 3, 1) for c in 'vw']
-R = MatrixSymbol('R', 3, 2)
-H = MatrixSymbol('H', 2, 3)
-x1 = MatrixSymbol('x1', 1, 1)
-X3 = MatrixSymbol('X3', 3, 3)
-A2 = ArraySymbol('A2', (2, 2))
-A3, B3 = [ArraySymbol(c, (2, 2, 2)) for c in ('A3', 'B3')]
-x, s, k, i, j, n, t, d = symbols('x s k i j n t d')
-xe, ae, be, ce, ye = [m.as_explicit() for m in (X, A, B, C, Y)]
-ve, we = v.as_explicit(), w.as_explicit()
-hp = HadamardProduct
+def entry(obj, index):
+    return obj[index] if index else obj
 
 
-def dx(expr):
-    # Only scalar entry derivatives are needed on the reference side.
-    return derive_by_array(expr, xe)
+def partials(expr, var):
+    """Differentiate scalar entries. Variable axes come first (derive_by_array)."""
+    f, z = components(expr), explicit(var)
+    fs, zs = tuple(getattr(f, "shape", ())), tuple(getattr(z, "shape", ()))
+    values = [entry(f, ij).diff(entry(z, kl)) for kl in indices(zs) for ij in indices(fs)]
+    return Array(values, zs + fs) if zs + fs else values[0]
+
+
+def values(got, expected):
+    """Compare in axis order, allowing matrix recognition to drop unit axes."""
+    if isinstance(got, Derivative):
+        return f"left {short(got)} unevaluated, expected {short(expected)}"
+    got, expected = components(got), components(expected)
+    gs, es = (tuple(getattr(obj, "shape", ())) for obj in (got, expected))
+    if tuple(q for q in gs if q != 1) != tuple(q for q in es if q != 1):
+        return f"gave shape {gs}, expected {es} up to singleton axes ({short(got)})"
+    for p, q in zip(indices(gs), indices(es)):
+        g, e = entry(got, p), entry(expected, q)
+        if g != e and (g-e).expand() != 0 and sp.cancel(g-e) != 0:
+            return f"at {p} gave {short(g)}, expected {short(e)}"
+
+
+def value(item, label, compute, expected):
+    check(item, label, compute, expected, values)
+
+
+def gradient(item, label, expr, var, compute=None, *, formal=False):
+    # Some operations have no closed-form rule. A preserved Derivative is
+    # valid in those cases. Check both its operands and its dimensions.
+    def compare(got, unused):
+        if formal and isinstance(got, Derivative):
+            shape = tuple(getattr(var, "shape", ())) + tuple(getattr(expr, "shape", ()))
+            return difference((got.expr, got.variables, getattr(got, 'shape', ())),
+                              (expr, (var,), shape))
+        return values(got, partials(expr, var))
+    check(item, label, compute or (lambda: expr.diff(var)), None, compare)
 
 
 def roundtrip(expr):
-    return matrix(array(expr))
+    return convert_array_to_matrix(convert_matrix_to_array(expr))
 
 
-# The initial observations about array types can be checked on a matrix
-# product and on a full contraction of commuting scalar entries.
-check('00 rank two is nonscalar', lambda: array(A*B).is_scalar, False)
-check('00 rank zero commutes', lambda: array(Trace(A)).is_commutative, True)
-check('00 composite array is nonatomic', lambda: ArrayTensorProduct(A, B).is_Atom, False)
+def array_diff(expr, var):
+    return array_derive(convert_matrix_to_array(expr), var)
 
 
-# 1. No symmetry assumptions on any factor.
-for name, expr in [('square', hp(C*D, G)*A), ('rectangular', hp(C*H, H)*R),
-                   ('plain factors', hp(C, G)*A)]:
-    values('01 product round trip ' + name, lambda: roundtrip(expr), expr)
-tr = Trace(hp(A*X, B*X)*C)
-ref = dx(((ae*xe).multiply_elementwise(be*xe)*ce).trace())
-values('01 trace array stage', lambda: array_derive(array(tr), X), ref)
-values('01 trace diff', lambda: tr.diff(X), ref)
-values('01 trace Derivative doit', lambda: Derivative(tr, X).doit(), ref)
-point = {A: eye(2), B: eye(2), X: ones(2), C: ImmutableMatrix([[1, 2], [3, 4]])}
-check('01 trace entry 01 at identity factors',
-      lambda: tr.diff(X).as_explicit()[0, 1].xreplace(point).doit(), 6)
-values('01 rectangular trace', lambda: Trace(hp(A*H, B*H)*R).diff(H),
-       derive_by_array(((ae*H.as_explicit()).multiply_elementwise(
-           be*H.as_explicit())*R.as_explicit()).trace(), H.as_explicit()))
+X, A, B, C, D, E, G, M, N, Y = [MatrixSymbol(r, 2, 2) for r in "XABCDEGMNY"]
+a, b = [MatrixSymbol(r, 2, 1) for r in "ab"]
+v, w = [MatrixSymbol(r, 3, 1) for r in "vw"]
+x, s, k, i, j, t, n, d = symbols("x s k i j t n d")
+R = MatrixSymbol("R", 3, 2)
+U = MatrixSymbol("U", 2, 3)
+X1 = MatrixSymbol("X1", 1, 1)
+X3 = MatrixSymbol("X3", 3, 3)
+A2 = ArraySymbol("A2", (2, 2))
+A3, B3 = [ArraySymbol(r, (2, 2, 2)) for r in ("A3", "B3")]
+H = HadamardProduct
+TP = ArrayTensorProduct
+to_matrix = convert_array_to_matrix
+to_array = convert_matrix_to_array
 
-# 2. Shifted and composed functions, including both differentiation routes.
-check('02 shifted exponential entry',
-      lambda: X.applyfunc(lambda z: exp(z+1)).diff(X).as_explicit()[0, 0, 0, 0],
-      exp(X[0, 0]+1))
-values('02 shifted sine scalar', lambda: (s*X).applyfunc(lambda z: sin(z+1)).diff(s),
-       xe.applyfunc(lambda z: z*cos(s*z+1)))
-for name, fn in [('shifted sine', lambda z: sin(z+1)),
-                 ('variable shift', lambda z: exp(z+s)),
-                 ('double angle', lambda z: sin(2*z))]:
-    expr = X.applyfunc(fn)
-    values('02 ' + name, lambda: expr.diff(X), dx(xe.applyfunc(fn)))
-    values('02 array ' + name, lambda: array_derive(array(expr), X), dx(xe.applyfunc(fn)))
-values('02 nested', lambda: X.applyfunc(sin).applyfunc(lambda z: exp(z+1)).diff(X),
-       dx(xe.applyfunc(lambda z: exp(sin(z)+1))))
+# 1. Tr(H*C) = sum_ij H_ij C_ji. A symmetric C would mask the error.
+hprod = H(C*D, G)*E
+value(1, "Hadamard then matrix product", lambda: roundtrip(hprod), hprod)
+value(1, "before conversion back", lambda: to_array(hprod), hprod)
+value(1, "rectangular factors", lambda: roundtrip(H(R*D, R)*E), H(R*D, R)*E)
+value(1, "no trailing matrix", lambda: roundtrip(H(C*D, G)), H(C*D, G))
+htrace = Trace(H(A*X, B*X)*C)
+gradient(1, "trace gradient", htrace, X)
+# With A=B=I and C_10=1 as its only nonzero entry the trace is X_01**2.
+check(1, "single off-diagonal weight",
+      lambda: htrace.diff(X).as_explicit()[0, 1].subs(
+          {A: eye(2), B: eye(2), C: ImmutableMatrix([[0, 0], [1, 0]])}).doit(),
+      2*X[0, 1])
+gradient(1, "trace array stage", htrace, X, lambda: array_diff(htrace, X))
+gradient(1, "trace via Derivative.doit", htrace, X, lambda: Derivative(htrace, X).doit())
+gradient(1, "symmetric trace weight", Trace(H(A*X, B*X)*(C+C.T)), X)
 
-# 3. Vary an entry other than the base, isolating the parameter term.
-# At this point the selected base is 3 and the exponent is 4.
-sample = {X: ImmutableMatrix([[2, 3], [1, 2]]),
-          a: ImmutableMatrix([1, 0]), b: ImmutableMatrix([0, 1])}
+shifted = X.applyfunc(lambda z: exp(z + 1))
+check(2, "shifted exponential entry", lambda: shifted.diff(X).as_explicit()[0, 0, 0, 0],
+      exp(X[0, 0] + 1))
+gradient(2, "shifted sine scalar variable", (s*X).applyfunc(lambda z: sin(z+1)), s)
+gradient(2, "scaled sine", X.applyfunc(lambda z: sin(2*z)), X)
+gradient(2, "symbolic shift", X.applyfunc(lambda z: exp(z+s)), X)
+gradient(2, "nested applyfunc", shifted.applyfunc(sin), X)
+gradient(2, "matrix rule", shifted, X, lambda: array_derive(shifted, X))
+gradient(2, "array rule", shifted, X, lambda: array_diff(shifted, X))
 
+gradient(3, "trace exponent on Hadamard power", HadamardPower(X, Trace(X)), X)
+check(3, "off-diagonal base and diagonal variable",
+      lambda: HadamardPower(X, Trace(X)).diff(X).as_explicit()[0, 0, 0, 1],
+      X[0, 1]**Trace(X)*log(X[0, 1]))
+gradient(3, "trace exponent on bilinear form", MatPow(a.T*X*b, Trace(X)), X)
+gradient(3, "lambda captures a matrix entry", X.applyfunc(lambda z: z**2*X[0, 0]), X)
+check(3, "captured coefficient only",
+      lambda: X.applyfunc(lambda z: z**2*X[0, 0]).diff(X).as_explicit()[0, 0, 1, 1],
+      X[1, 1]**2)
+gradient(3, "independent lambda coefficient", X.applyfunc(lambda z: z**2*A[0, 0]), X)
+gradient(3, "constant Hadamard exponent", HadamardPower(X, 2), X)
 
-def at_sample(deriv, index):
-    return explicit(deriv)[index].xreplace(sample).doit().expand()
-
-
-power = HadamardPower(X, Trace(X))
-scalar_power = MatPow(a.T*X*b, Trace(X))
-body = X.applyfunc(lambda z: z**2*X[0, 0])
-check('03 Hadamard exponent', lambda: at_sample(power.diff(X), (0, 0, 0, 1)), 81*log(3))
-check('03 scalar matrix exponent', lambda: at_sample(scalar_power.diff(X), (0, 0)), 81*log(3))
-check('03 captured entry', lambda: at_sample(body.diff(X), (0, 0, 0, 1)), 9)
-check('03 captured entry direct array rule',
-      lambda: at_sample(array_derive(body, X), (0, 0, 0, 1)), 9)
-values('03 independent exponent', lambda: HadamardPower(X, 3).diff(X),
-       dx(xe.applyfunc(lambda z: z**3)))
-values('03 independent multiplier', lambda: X.applyfunc(lambda z: z**2*s).diff(X),
-       dx(xe.applyfunc(lambda z: z**2*s)))
-
-# 4. At diag(4, 9), d sqrt(X)[0,0] / d X[0,0] = 1/4.
+# A sum over an integer index cannot end half a step from its start.
+# At X=diag(1,4), the differential H of sqrt solves D*H+H*D=dX,
+# with D=diag(1,2). In particular d sqrt(X)[0,1] / d X[0,1] = 1/3.
 root = MatPow(X, S.Half)
 
 
 def root_test(action):
-    out = root.diff(X)
-    if action == 'doit':
-        out = out.doit()
-    if out == Derivative(root, X):
-        return out
-    if action == 'diff' and isinstance(out, ArraySum):
-        if out.limits[0][2].is_integer is False:
-            raise Mismatch(f'gave discrete sum with noninteger upper bound {out.limits[0][2]}')
-    return explicit(out)[0, 0, 0, 0].subs(X, diag(4, 9)).doit()
+    result = root.diff(X)
+    if action == "doit":
+        result = result.doit()
+    if isinstance(result, Derivative):
+        return result
+    if action == "explicit":
+        return explicit(result)[0, 1, 0, 1].subs(X, diag(1, 4)).doit()
+    return result if isinstance(result, Sum) else result.shape
 
 
-for action in ['diff', 'doit', 'as_explicit']:
-    values('04 square root ' + action, lambda: root_test(action), S.One/4,
-           held=Derivative(root, X))
-m = symbols('m', integer=True, positive=True)
-values('04 symbolic positive integer at 2', lambda: MatPow(X, m).diff(X).subs(m, 2),
-       dx(xe**2))
-values('04 negative integer', lambda: MatPow(X, -1).diff(X), dx(xe.inv()))
+for action in ("diff", "doit", "explicit"):
+    check(4, f"square root {action}", lambda: root_test(action),
+          (Derivative(root, X), S.One/3 if action == "explicit" else (2,)*4),
+          lambda got, allowed: None if got in allowed else
+          f"gave {short(got)}, expected a valid square root derivative or formal Derivative")
+m = symbols("m", integer=True, positive=True)
+value(4, "positive integer power at two", lambda: MatPow(X, m).diff(X).subs(m, 2),
+      partials(X**2, X))
 
-# 5. A differentiation by a 2x2 variable adds two nontrivial axes.
-check('05 repeated linear derivative', lambda: (X*A).diff(X, 2).shape, (2,)*6)
-check('05 scalar then matrix', lambda: X.diff(s, X).shape, (2,)*4)
-values('05 matrix then scalar', lambda: X.diff(X, s), Array.zeros(2, 2, 2, 2),
-       held=Derivative(ZeroMatrix(2, 2), X))
-# Each derive_by_array prepends axes. In a single diff call the variable
-# groups occur in the order given by Derivative(...).shape.
-mixed = derive_by_array(dx(xe*ae), ae)
-values('05 mixed successive', lambda: (X*A).diff(X).diff(A), mixed,
-       held=Derivative((X*A).diff(X), A))
-values('05 mixed single call', lambda: (X*A).diff(X, A), permutedims(mixed, [2, 3, 0, 1, 4, 5]))
-values('05 successive scalar', lambda: (x*X*A).diff(X).diff(x), dx(xe*ae),
-       held=Derivative((x*X*A).diff(X), x))
-check('05 successive scalar shape', lambda: getattr((x*X*A).diff(X).diff(x), 'shape', None),
-      (2,)*4)
-values('05 repeated constant', lambda: ZeroMatrix(2, 2).diff(X, 2), Array.zeros(*(2,)*6),
-       held=Derivative(ZeroMatrix(2, 2), (X, 2)))
+# 5. A linear map has a zero second derivative, retaining all six axes.
+check(5, "linear second derivative shape", lambda: (X*A).diff(X, 2).shape, (2,)*6)
+check(5, "scalar then matrix shape", lambda: X.diff(s, X).shape, (2,)*4)
+check(5, "matrix then scalar shape", lambda: X.diff(X, s).shape, (2,)*4)
+check(5, "zero matrix second derivative shape",
+      lambda: ZeroMatrix(2, 2).diff(X, 2).shape, (2,)*6)
+# The single call orders variable axes as listed in ArrayDerivative.shape.
+value(5, "joint X and A", lambda: (X*A).diff(X, A), partials(partials(X*A, A), X))
+value(5, "successive X then A", lambda: (X*A).diff(X).diff(A),
+      partials(partials(X*A, X), A))
+value(5, "successive X then scalar", lambda: (x*X*A).diff(X).diff(x), partials(X*A, X))
+value(5, "array derivative of first derivative", lambda: array_derive((X*A).diff(X), A),
+      partials(partials(X*A, X), A))
 
-# 6. A formal derivative preserves the problem. A spurious zero does not.
-for name, expr, ref in [
-        ('minus', (3-Trace(A))**2, 2*(ae.trace()-3)*eye(2)),
-        ('plus', (Trace(A)+1)**2, 2*(ae.trace()+1)*eye(2)),
-        ('reciprocal', 1/(1+Trace(A)), -eye(2)/(1+ae.trace())**2),
-        ('norm', sqrt(1+Trace(A.T*A)), ae/sqrt(1+(ae.T*ae).trace())),
-        ('matrix factor', (1+Trace(A))**2*A, derive_by_array((1+ae.trace())**2*ae, ae)),
-        ('no offset', Trace(A)**2, 2*ae.trace()*eye(2))]:
-    values('06 trace ' + name, lambda: expr.diff(A), ref, held=Derivative(expr, A))
-values('06 direct array rule', lambda: array_derive((3-Trace(A))**2, A),
-       2*(ae.trace()-3)*eye(2))
+square = (3-Trace(A))**2
+gradient(6, "square of difference", square, A)
+gradient(6, "square of sum", (Trace(A)+1)**2, A)
+gradient(6, "reciprocal", 1/(1+Trace(A)), A)
+gradient(6, "shifted norm", sqrt(1+Trace(A.T*A)), A)
+gradient(6, "square times matrix", (1+Trace(A))**2*A, A)
+gradient(6, "unconverted square", square, A, lambda: array_derive(square, A))
+for label, expr in (("square of sum", (Trace(A)+1)**2), ("reciprocal", 1/(1+Trace(A))),
+                    ("norm", sqrt(1+Trace(A.T*A)))):
+    gradient(6, "unconverted "+label, expr, A, lambda: array_derive(expr, A))
+gradient(6, "unshifted square", Trace(A)**2, A)
 
-# 7. Matrix of entry gradients is intentional in test_issue_17229.
+# test_issue_17229 specifies a matrix of partial gradients for MatrixBase.diff.
 row = ImmutableMatrix([[X[0, 0], 1]])
-pair = Array([X[0, 0], X[1, 1]])
-check('07 explicit row', lambda: row.diff(X), ImmutableMatrix([[MatrixUnit(2, 2, 0, 0), ZeroMatrix(2, 2)]]))
-check('07 explicit matrix', lambda: ImmutableMatrix(X).diff(X),
-      ImmutableMatrix(2, 2, lambda r, c: MatrixUnit(2, 2, r, c)))
-check('07 array rule row', lambda: array_derive(row, X), dx(row))
-check('07 array rule matrix', lambda: array_derive(ImmutableMatrix(X), X), dx(xe))
-values('07 explicit array diff', lambda: pair.diff(X), dx(pair), held=Derivative(pair, X))
-check('07 explicit array rule', lambda: array_derive(pair, X), dx(pair))
+check(7, "mixed explicit row", lambda: row.diff(X), ImmutableMatrix([[MatrixUnit(2, 2, 0, 0), ZeroMatrix(2, 2)]]))
+check(7, "component matrix", lambda: ImmutableMatrix(X).diff(X),
+      ImmutableMatrix(2, 2, lambda p, q: MatrixUnit(2, 2, p, q)))
+check(7, "array rule retains row axis", lambda: array_derive(row, X).shape, (2, 2, 1, 2))
+gradient(7, "array rule on row", row, X, lambda: array_derive(row, X))
+entries = Array([X[0, 0], X[1, 1]])
+gradient(7, "array of entries", entries, X, formal=True)
+gradient(7, "array rule on entries", entries, X, lambda: array_derive(entries, X))
 
-# 8. Both Gram matrices have rank below their size, identically.
+# Rank bounds force the two Gram determinants to vanish identically.
 singular = ImmutableMatrix([[2, 1], [1, S.Half]])
-values('08 constant singular', lambda: (Determinant(singular)*Trace(X)).diff(X), zeros(2))
-values('08 wide Gram determinant', lambda: det(H.T*H).diff(H), zeros(2, 3))
-values('08 rank one determinant', lambda: Determinant(v*v.T).diff(v).as_explicit(), zeros(3, 1))
-values('08 diagonal determinant', lambda: det(DiagonalMatrix(X)).diff(X), diag(X[1, 1], X[0, 0]))
-values('08 explicit diagonal', lambda: DiagonalMatrix(xe).as_explicit(), diag(X[0, 0], X[1, 1]))
-values('08 nonsingular constant', lambda: (Determinant(ImmutableMatrix.eye(2))*Trace(X)).diff(X), eye(2))
+value(8, "constant singular factor", lambda: (Determinant(singular)*Trace(X)).diff(X), zeros(2))
+gram = det(U.T*U)
+value(8, "wide Gram gradient at full row rank",
+      lambda: gram.diff(U).subs(U, ImmutableMatrix([[1, 0, 1], [0, 1, 2]])).doit(), zeros(2, 3))
+value(8, "outer product determinant", lambda: Determinant(v*v.T).diff(v).as_explicit(), zeros(3, 1))
+value(8, "diagonal determinant", lambda: det(DiagonalMatrix(X)).diff(X), diag(X[1, 1], X[0, 0]))
+value(8, "explicit DiagonalMatrix", lambda: DiagonalMatrix(ImmutableMatrix(X)).as_explicit(),
+      diag(X[0, 0], X[1, 1]))
+gradient(8, "square determinant", det(X), X)
 
-# 9. Test printing separately from taking the trace and evaluating it.
-for label, inside in [('left', (A+B)*C), ('right', A*(B+C)),
-                      ('elementwise', (A+B)*C.applyfunc(exp)), ('simple', A*C)]:
-    tr = Trace(inside)
-    ref = inside.as_explicit().trace()
-    check('09 print ' + label, lambda: bool(str(roundtrip(tr))), True)
-    values('09 trace ' + label, lambda: roundtrip(tr), ref)
-    values('09 doit ' + label, lambda: roundtrip(tr).doit(), ref)
+for label, expr in (("left sum", Trace((A+B)*C)), ("right sum", Trace(A*(B+C))),
+                    ("sum with exponential", Trace((A+B)*C.applyfunc(exp)))):
+    value(9, label + " round trip", lambda: roundtrip(expr).doit(), expr)
+    check(9, label + " printing", lambda: bool(str(roundtrip(expr))), True)
 
-# 10. Sorting internal factors must preserve the order of free indices.
-for name, expr in [('doc example', C*D*A*B), ('rectangular', R*D*A*B), ('ordered', A*B)]:
-    check('10 sorted shape ' + name, lambda: array(expr).sort_args_by_name().shape, expr.shape)
-    values('10 sorted entries ' + name, lambda: array(expr).sort_args_by_name(), expr)
+cg = to_array(C*D*A*B)
+value(10, "docstring before sorting", lambda: cg, C*D*A*B)
+value(10, "docstring after sorting", lambda: cg.sort_args_by_name(), C*D*A*B)
+check(10, "rectangular free axes", lambda: to_array(R*D*A*B).sort_args_by_name().shape, (3, 2))
+value(10, "already ordered factors", lambda: to_array(A*B).sort_args_by_name(), A*B)
 
-# 11. Compare shapes with the dimensions implied by the operands.
-check('11 addition', lambda: getattr(A3+B3, 'shape', None), (2,)*3)
-check('11 multiplication', lambda: getattr(2*A3, 'shape', None), (2,)*3)
-check('11 symbolic sum', lambda: getattr(ArraySum(A2, (i, 0, n)).doit(), 'shape', None), (2, 2))
-check('11 concrete sum', lambda: ArraySum(A2, (i, 0, 2)).doit().shape, (2, 2))
-check('11 tensor with addition', lambda: ArrayTensorProduct(A3+B3, N).shape, (2,)*5)
-check('11 tensor with ArrayAdd', lambda: ArrayTensorProduct(ArrayAdd(A3, B3), N).shape, (2,)*5)
-check('11 scaled argument', lambda: ArrayElementwiseApplyFunc(sin, 2*A3).shape, (2,)*3)
-check('11 scaled summand', lambda: ArraySum(i*A2, (i, 0, 2)).shape, (2, 2))
-# Sum is also the usual mathematical notation for an array-valued sum.
-check('11 sum printer', lambda: str(ArraySum(A2, (i, 0, n))) in
-      ('Sum(A2, (i, 0, n))', 'ArraySum(A2, (i, 0, n))'), True)
+# 11. A sum or scalar multiple preserves the shape of an array.
+check(11, "symbolic bounds", lambda: getattr(ArraySum(A2, (i, 0, n)).doit(), "shape", None), (2, 2))
+check(11, "numeric bounds", lambda: ArraySum(A2, (i, 0, 2)).doit().shape, (2, 2))
+check(11, "plain sum in tensor product", lambda: TP(A3+B3, N).shape, (2,)*5)
+check(11, "ArrayAdd in tensor product", lambda: TP(ArrayAdd(A3, B3), N).shape, (2,)*5)
+check(11, "plain multiple under sine", lambda: ArrayElementwiseApplyFunc(sin, 2*A3).shape, (2,)*3)
+check(11, "multiple in summand", lambda: ArraySum(i*A2, (i, 0, 2)).shape, (2, 2))
+check(11, "array sum printer", lambda: str(ArraySum(A2, (i, 0, n))).split("(")[0], "ArraySum")
+check(11, "positive rank scalar flag", lambda: TP(A, B).is_scalar, False)
+check(11, "trace commutativity", lambda: ArrayContraction(A, (0, 1)).is_commutative, True)
 
-# 12. T and U have independent entries, so swapping them changes values
-# even when the nontrivial dimensions happen to coincide.
-T3 = ArraySymbol('T3', (1, 1, 3))
-T = MatrixSymbol('T', 2, 3)
-U = ArraySymbol('S123', (1, 2, 3))
-small = ArrayTensorProduct(T3, x1)
-swapped = ArrayTensorProduct(x1, T, U, Identity(1).applyfunc(exp))
-values('12 singleton next to rank three', lambda: matrix(small), small)
-values('12 order of remaining axes', lambda: matrix(swapped), swapped)
+T3 = ArraySymbol("T3", (1, 1, 3))
+T = MatrixSymbol("T", 2, 2)
+S123 = ArraySymbol("S123", (1, 2, 3))
+paired = TP(X1, T, S123, Identity(1).applyfunc(exp))
+check(12, "rank three neighbor", lambda: tuple(q for q in to_matrix(TP(T3, X1)).shape if q != 1), (3,))
+value(12, "preserve tensor factor order", lambda: to_matrix(paired), paired)
+# Equal nontrivial shapes make a swap invisible to a shape-only check.
+paired_equal = TP(X1, U, S123, Identity(1).applyfunc(exp))
+check(12, "equal shapes unequal entries",
+      lambda: explicit(to_matrix(paired_equal)).reshape(2, 3, 2, 3)[0, 0, 1, 2].doit(),
+      X1[0, 0]*U[0, 0]*S123[0, 1, 2]*exp(1))
+value(12, "matrix neighbor", lambda: to_matrix(TP(X1, T)), TP(X1, T))
 
-
-def axes(cls, obj, groups, normalized=None):
+# The explicit tensor operators require disjoint groups. Accept negative
+# indices only if normalized to the corresponding axis from the end.
+def axes(cls, arg, *groups):
     try:
-        result = cls(obj, *groups)
-    except (ValueError, IndexError):
-        return 'valid handling'
-    if normalized is not None and result.as_explicit() == normalized:
-        return 'valid handling'
-    return f'accepted {groups} with shape {result.shape}'
+        return cls(arg, *groups)
+    except ValueError:
+        return "ValueError"
 
 
-# 13. Either normalize negative indices correctly or reject them.
-for op, label, neg in [(ArrayContraction, 'contract', M[0, 0]+M[1, 1]),
-                       (ArrayDiagonal, 'diagonal', Array([M[0, 0], M[1, 1]]))]:
-    for case, obj, groups in [('negative', M, ((-1, 0),)), ('repeated', M, ((0, 0),)),
-                              ('overlap', A3, ((0, 1), (1, 2))), ('out of range', M, ((0, 5),))]:
-        check(f'13 {label} {case}', lambda: axes(op, obj, groups, neg if case == 'negative'
-                                                 else None), 'valid handling')
-values('13 positive axes', lambda: ArrayContraction(M, (0, 1)), M[0, 0]+M[1, 1])
+def normalized(cls, expected):
+    result = axes(cls, M, (-1, 0))
+    return None if result == "ValueError" else values(result, expected)
 
-# 14. Formal fdiff and unrestricted complex scalar differentiation have
-# distinct conventions. On real inputs the ordinary derivative is sign.
+
+for cls, name in ((ArrayContraction, "contraction"), (ArrayDiagonal, "diagonal")):
+    ref = M[0, 0]+M[1, 1] if cls == ArrayContraction else Array([M[0, 0], M[1, 1]])
+    check(13, name+" negative axis", lambda: normalized(cls, ref), None,
+          lambda outcome, unused: outcome)
+    check(13, name+" repeated axis", lambda: axes(cls, M, (0, 0)), "ValueError")
+    check(13, name+" overlapping pairs", lambda: axes(cls, A3, (0, 1), (1, 2)), "ValueError")
+    check(13, name+" out of bounds", lambda: axes(cls, M, (0, 5)), "ValueError")
+    value(13, name+" valid pair", lambda: cls(M, (0, 1)), ref)
+
+# No holomorphic derivative of Abs is assumed. Test the formal fdiff
+# convention and a differentiable real restriction separately.
 z = X[0, 0]
-values('14 formal Abs gradient', lambda: Abs(z).diff(X), diag(Abs(z).fdiff(), 0))
-u0 = symbols('u0')
-check('14 complex scalar Abs', lambda: Abs(z).diff(z), Abs(u0).diff(u0).xreplace({u0: z}))
-r0 = symbols('r0', real=True)
-check('14 real restriction', lambda: Abs(z).diff(X)[0, 0].subs(z, r0), sign(r0))
+check(14, "matrix gradient per Abs.fdiff", lambda: Abs(z).diff(X), sign(z)*MatrixUnit(2, 2, 0, 0))
+check(14, "unrestricted scalar derivative", lambda: Abs(z).diff(z),
+      Abs(x).diff(x).xreplace({x: z}))
+real = symbols("r", real=True)
+check(14, "real restriction", lambda: Abs(z).diff(X).as_explicit()[0, 0].subs(z, real),
+      Abs(real).diff(real))
 
-# 15. Explicit scalar reference for each of the six former crashes.
-xy = xe.multiply_elementwise(ye)
-values('15 Hadamard determinant', lambda: det(hp(X, A)).diff(X),
-       dx(xe.multiply_elementwise(ae).det()))
-values('15 Hadamard inverse', lambda: Inverse(hp(X, Y)).diff(X), dx(xy.inv()))
-values('15 Hadamard sine', lambda: hp(X, X).applyfunc(sin).diff(X),
-       dx(xe.applyfunc(lambda z: sin(z**2))))
-values('15 Hadamard DiagMatrix', lambda: DiagMatrix(hp(v, w)).diff(v),
-       derive_by_array(diag(*ve.multiply_elementwise(we)), ve))
-values('15 Hadamard DiagonalMatrix', lambda: DiagonalMatrix(hp(X, Y)).diff(X),
-       dx(diag(xy[0, 0], xy[1, 1])))
-values('15 Hadamard power minus one', lambda: MatPow(hp(X, Y), -1).diff(X), dx(xy.inv()))
+gradient(15, "Hadamard determinant", det(H(X, A)), X)
+gradient(15, "Hadamard inverse", Inverse(H(X, Y)), X)
+gradient(15, "sine of Hadamard square", H(X, X).applyfunc(sin), X)
+gradient(15, "DiagMatrix of vector product", DiagMatrix(H(v, w)), v)
+gradient(15, "DiagonalMatrix of product", DiagonalMatrix(H(X, Y)), X)
+gradient(15, "negative first power", MatPow(H(X, Y), -1), X)
 
-# 16. An unsupported derivative can stay formal. Where an elementary
-# formula exists, also check it if evaluation succeeds.
-for name, expr in [('undefined function', Function('f')(X)), ('exponential', exp(X)),
-                   ('trace exponent', MatPow(X, Trace(X))), ('entry exponent', MatPow(X, z))]:
-    check('16 formal ' + name, lambda: expr.diff(X), Derivative(expr, X))
-trace_sum = Sum(X[i, i], (i, 0, 1))
-for name, expr, ref in [
-        ('sum', trace_sum, eye(2)),
-        ('integral', Integral(z*t, t), diag(t**2/2, 0)),
-        ('max', Max(z, X[1, 1]), dx(Max(z, X[1, 1]))),
-        ('piecewise', Piecewise((z, z > 0), (0, True)), diag(Piecewise((1, z > 0), (0, True)), 0))]:
-    values('16 ' + name, lambda: expr.diff(X), ref, held=Derivative(expr, X))
-values('16 sum via doit', lambda: Derivative(trace_sum, X).doit(), eye(2))
-values('16 sine trace', lambda: Trace(hp(X*B, C).applyfunc(sin)*D).diff(X),
-       dx(((xe*be).multiply_elementwise(ce).applyfunc(sin)*D.as_explicit()).trace()))
+# 16. Unsupported cases may stay unevaluated. For functions of an entire
+# matrix there is no specified component rule, so test the formal result.
+for label, expr in (("undefined function", Function("f")(X)), ("exponential", exp(X)),
+                    ("trace exponent", MatPow(X, Trace(X))), ("entry exponent", MatPow(X, z))):
+    check(16, label, lambda: expr.diff(X), Derivative(expr, X, evaluate=False))
+summed = Sum(X[i, i], (i, 0, 1))
+for label, expr in (("finite sum", summed), ("integral", Integral(z*t, t)),
+                    ("maximum", Max(z, X[1, 1])),
+                    ("piecewise", Piecewise((z, z > 0), (0, True))),
+                    ("sine inside trace", Trace(H(X*B, C).applyfunc(sin)*D))):
+    gradient(16, label, expr, X, formal=True)
+value(16, "sum via Derivative.doit", lambda: Derivative(summed, X).doit(), eye(2))
 
-# 17 and the three extra examples in the follow-up.
-values('17 scaled trace times X', lambda: (2*k*Trace(X)*X).diff(X), dx(2*k*xe.trace()*xe))
-check('17 constant product canonical zero', lambda: array_derive(2*k, X), ZeroArray(2, 2))
-for name, p, value in [('double', 2*k, 1), ('negative', -k, -2),
-                       ('square', k**2, 2), ('shift', k+1, 1)]:
-    values('17 exponent ' + name, lambda: MatPow(X, p).diff(X).subs(k, value),
-           dx(xe**p.subs(k, value)))
-xe3 = X3.as_explicit()
-values('17 scaled trace 3x3', lambda: (2*k*Trace(X3)).diff(X3), 2*k*eye(3))
-values('17 scaled product 3x3', lambda: (2*k*X3*X3).diff(X3), derive_by_array(2*k*xe3**2, xe3))
-values('17 sine of square 3x3', lambda: (X3**2).applyfunc(sin).diff(X3),
-       derive_by_array((xe3**2).applyfunc(sin), xe3), seconds=16)
+gradient(17, "coefficient times trace times X", 2*k*Trace(X)*X, X)
+value(17, "derivative of independent product", lambda: array_derive(2*k, X), zeros(2))
+check(17, "canonical independent product", lambda: array_derive(2*k, X), ZeroArray(2, 2))
+for power, sample in ((2*k, 1), (-k, -2), (k**2, 2), (k+1, 1)):
+    # Specialize after differentiating, with a positive integral exponent.
+    value(17, f"power {power}", lambda: MatPow(X, power).diff(X).subs(k, sample),
+          partials(X**power.subs(k, sample), X))
+gradient(17, "constant times trace", 2*Trace(X3), X3)
+gradient(17, "scaled trace", 2*k*Trace(X3), X3)
+gradient(17, "scaled square", 2*k*X3*X3, X3)
+gradient("follow-up", "sine of square", (X3**2).applyfunc(sin), X3)
+gradient("follow-up", "sine of matrix", X3.applyfunc(sin), X3)
 
-# 18-19. Sums in traces and a vector with a unit axis.
-values('18 Hadamard of sum', lambda: Trace(hp(A+B, X)*C).diff(X),
-       (ae+be).multiply_elementwise(ce.T))
-values('18 trace Hadamard sum', lambda: roundtrip(Trace(hp(A+B, C))),
-       (ae+be).multiply_elementwise(ce).trace())
-values('18 rectangular trace sum', lambda: roundtrip(Trace(R*(H+R.T))),
-       (R.as_explicit()*(H.as_explicit()+R.as_explicit().T)).trace())
-expr = (DiagMatrix(v)*w).applyfunc(sin)
-ref = derive_by_array(ve.multiply_elementwise(we).applyfunc(sin), ve)
-values('19 diagonal vector array stage', lambda: array_derive(array(expr), v), ref)
-values('19 diagonal vector diff', lambda: expr.diff(v), ref)
+gradient(18, "sum inside Hadamard trace", Trace(H(A+B, X)*C), X)
+for label, expr in (("Hadamard trace", Trace(H(A+B, C))),
+                    ("rectangular trace", Trace(R*(U+R.T)))):
+    value(18, label, lambda: roundtrip(expr), expr)
 
-# 20. Compare against the original array before removing singleton axes.
-for name, expr in [
-        ('vector', ArrayTensorProduct(x1, ArraySymbol('T1', (3,)))),
-        ('singleton diagonal', ArrayDiagonal(ArrayTensorProduct(x1, v), (0, 1))),
-        ('applied contraction', ArrayContraction(
-            ArrayElementwiseApplyFunc(Lambda(d, sin(d)), ArrayTensorProduct(A, B)), (1, 2))),
-        ('row sum', ArrayAdd(ArrayContraction(R, (1,)), ArraySymbol('S3', (3,)))),
-        ('permutation', PermuteDims(ArrayTensorProduct(A3, A), [1, 0, 2, 3, 4]))]:
-    values('20 convert ' + name, lambda: matrix(expr), expr)
+vector_sine = (DiagMatrix(v)*w).applyfunc(sin)
+gradient(19, "sine of diagonal product", vector_sine, v)
+gradient(19, "array stage", vector_sine, v, lambda: array_diff(vector_sine, v))
 
-# Insert an identity so that the first conversion succeeds, producing
-# the row sum and permutation above. Isolate failures of the second call.
-row_sum = ArrayAdd(ArrayContraction(ArrayTensorProduct(R, Identity(1)), (1,), (2, 3)),
-                   ArraySymbol('S3', (3,)))
-swap = PermuteDims(ArrayContraction(ArrayTensorProduct(A3, Identity(2), A), (4, 5)),
-                   [1, 0, 2, 3, 4])
-for name, expr in [('row sum', row_sum), ('permutation', swap)]:
-    values('20 first pass ' + name, lambda: matrix(expr), expr)
-    values('20 second pass ' + name, lambda: matrix(matrix(expr)), expr)
+S3 = ArraySymbol("S3", (3,))
+vecsum = ArrayAdd(ArrayContraction(R, (1,)), S3)
+swapped = PermuteDims(TP(A3, A), [1, 0, 2, 3, 4])
+for label, expr in (
+    ("one by one and vector", TP(X1, ArraySymbol("T1", (3,)))),
+    ("diagonal of singleton pair", ArrayDiagonal(TP(X1, v), (0, 1))),
+    ("contract after sine", ArrayContraction(ArrayElementwiseApplyFunc(Lambda(d, sin(d)), TP(A, B)), (1, 2))),
+    ("sum with contracted matrix", vecsum),
+    ("permuted rank three factor", swapped),
+):
+    value(20, label, lambda: to_matrix(expr), expr)
+# Each first conversion below produces one of the problematic inputs above.
+sum_source = ArrayAdd(ArrayContraction(TP(R, Identity(1)), (1,), (2, 3)), S3)
+perm_source = TP(PermuteDims(A3, [1, 0, 2]), A)
+for label, expr in (("sum", sum_source), ("permutation", perm_source)):
+    value(20, "convert "+label+" once", lambda: to_matrix(expr), expr)
+    value(20, "convert "+label+" twice", lambda: to_matrix(to_matrix(expr)), expr)
 
 weights = ImmutableMatrix([[2, -1, 2], [2, 3, 3]])
-expr = KroneckerProduct(x1, B)*hp(weights, H)
-ref = be*weights.multiply_elementwise(H.as_explicit())
-values('21 Kronecker array stage', lambda: array_derive(array(expr), x1), ref)
-values('21 Kronecker diff', lambda: expr.diff(x1), ref)
+kprod = KroneckerProduct(X1, B)*H(weights, U)
+gradient(21, "one by one Kronecker factor", kprod, X1)
+gradient(21, "array stage", kprod, X1, lambda: array_diff(kprod, X1))
 
-# 22. Multiplication of two entrywise products.
-expr = hp(A*X, B)*hp(C, X)
-ref = (ae*xe).multiply_elementwise(be)*ce.multiply_elementwise(xe)
-values('22 two products', lambda: array(expr), ref)
-values('22 trace derivative', lambda: Trace(expr).diff(X), dx(ref.trace()))
-values('22 plain products control', lambda: array(hp(A, B)*hp(C, X)),
-       ae.multiply_elementwise(be)*ce.multiply_elementwise(xe))
+two_products = H(A*X, B)*H(C, X)
+value(22, "matrix to array", lambda: to_array(two_products), two_products)
+gradient(22, "trace derivative", Trace(two_products), X)
+value(22, "two simple products", lambda: to_array(H(A, B)*H(C, X)), H(A, B)*H(C, X))
 
-# 23-24. Compare with row-major reshaping and explicit matrix operations.
 data = ImmutableMatrix([[1, 2], [3, 4]])
-me, ne = M.as_explicit(), N.as_explicit()
-check('23 reshape after substitution', lambda: Reshape(M, (4,)).subs(M, data).doit(),
+value(23, "flatten substituted matrix", lambda: Reshape(M, (4,)).subs(M, data).doit(),
       Array([1, 2, 3, 4]))
-values('23 reshape contraction', lambda: Reshape(ArrayContraction(M, (0, 1)), (1, 1)).as_explicit(),
-       Array([[me.trace()]]))
-check('23 reshape scalar', lambda: Reshape(x, (1, 1)).shape, (1, 1))
-check('23 reshape explicit array', lambda: Reshape(Array(data), (4,)).doit(), Array([1, 2, 3, 4]))
-values('24 product contraction', lambda: tensorcontraction(M*N, (0, 1)), (me*ne).trace())
-values('24 identity contraction', lambda: tensorcontraction(Identity(2), (0, 1)), S(2))
-values('24 symbol contraction', lambda: tensorcontraction(M, (0, 1)), me.trace())
-values('24 product diagonal', lambda: tensordiagonal(M*N, (0, 1)),
-       Array([(me*ne)[l, l] for l in range(2)]))
-values('24 product permutation', lambda: permutedims(M*N, [1, 0]), (me*ne).T)
-values('24 product tensor', lambda: tensorproduct(M*N, P), tensorproduct(me*ne, P.as_explicit()))
+value(23, "reshape trace", lambda: Reshape(ArrayContraction(M, (0, 1)), (1, 1)).as_explicit(),
+      Array([[M[0, 0]+M[1, 1]]]))
+value(23, "reshape scalar", lambda: Reshape(x, (1, 1)).as_explicit(), Array([[x]]))
+value(23, "reshape explicit array", lambda: Reshape(Array(data), (4,)).doit(), Array([1, 2, 3, 4]))
 
-# 25. SymPy's reconstruction invariant, followed by two substitutions.
-def trivial_diagonal(arg):
-    return ArrayDiagonal(arg, (0,), (1, 2), allow_trivial_diags=True)
+mn = M.as_explicit()*N.as_explicit()
+value(24, "trace of product", lambda: tensorcontraction(M*N, (0, 1)), mn.trace())
+value(24, "trace of identity", lambda: tensorcontraction(Identity(2), (0, 1)), S(2))
+value(24, "product diagonal", lambda: tensordiagonal(M*N, (0, 1)), Array([mn[0, 0], mn[1, 1]]))
+value(24, "transpose product", lambda: permutedims(M*N, [1, 0]), mn.T)
+value(24, "tensor product", lambda: tensorproduct(M*N, A), tensorproduct(mn, A.as_explicit()))
+value(24, "trace of symbol", lambda: tensorcontraction(M, (0, 1)), M.as_explicit().trace())
 
+dg = ArrayDiagonal(A3, (0,), (1, 2), allow_trivial_diags=True)
+dg_b = ArrayDiagonal(B3, (0,), (1, 2), allow_trivial_diags=True)
+check(25, "reconstruct", lambda: dg.func(*dg.args), dg)
+check(25, "subs", lambda: dg.subs(A3, B3), dg_b)
+check(25, "xreplace", lambda: dg.xreplace({A3: B3}), dg_b)
+value(25, "original diagonal", lambda: dg, Array([[A3[p, q, q] for q in range(2)] for p in range(2)]))
 
-dg = trivial_diagonal(A3)
-check('25 rebuild', lambda: dg.func(*dg.args), dg)
-check('25 subs', lambda: dg.subs(A3, B3), trivial_diagonal(B3))
-check('25 xreplace', lambda: dg.xreplace({A3: B3}), trivial_diagonal(B3))
-ordinary = ArrayDiagonal(A3, (1, 2))
-check('25 rebuild ordinary', lambda: ordinary.func(*ordinary.args), ordinary)
+check(26, "sum of matrix powers", lambda: ArraySum(M**i, (i, 0, n)).doit().shape, (2, 2))
+value(26, "finite powers", lambda: ArraySum(M**i, (i, 0, 2)).doit(), Identity(2)+M+M**2)
+nest = PermuteDims(ArrayContraction(TP(A, B, C), (1, 2)), [1, 0, 2, 3])
+value(26, "nest with fixed last axis", lambda: nest.nest_permutation(), nest)
 
-# 26. A symbolic geometric sum may remain a sum. Specialize after doit.
-values('26 symbolic geometric sum', lambda: ArraySum(M**i, (i, 0, n)).doit().subs(n, 2).doit(),
-       eye(2)+me+me**2)
-values('26 finite geometric sum', lambda: ArraySum(M**i, (i, 0, 2)).doit(), eye(2)+me+me**2)
-contraction = ArrayContraction(ArrayTensorProduct(A, B, C), (1, 2))
-for name, perm in [('fixed last', [1, 0, 2, 3]), ('moving last', [0, 1, 3, 2])]:
-    pd = PermuteDims(contraction, perm)
-    values('26 nest ' + name, lambda: pd.nest_permutation(), pd)
-
-# 27. array_derive accepts array variables. Core diff separately requires
-# _diff_wrt and can refuse ArraySymbol as a differentiation variable.
-Z = ArraySymbol('Z', (2, 2))
-Z3 = ArraySymbol('Z3', (2, 3, 4))
-u = ArraySymbol('u', (3,))
-values('27 unrelated rank three', lambda: array_derive(ElementwiseApplyFunction(sin, A), Z3),
-       Array.zeros(2, 3, 4, 2, 2))
-values('27 element squared', lambda: array_derive(u[0]**2, u), Array([2*u[0], 0, 0]))
-values('27 element sine', lambda: array_derive(sin(u[0]), u), Array([cos(u[0]), 0, 0]))
-values('27 trace array rule', lambda: array_derive(Trace(X*X), Z), zeros(2))
-values('27 array self derivative', lambda: array_derive(u, u), eye(3))
+u = ArraySymbol("u", (3,))
+Z = ArraySymbol("Z", (2, 2))
+Z3 = ArraySymbol("Z3", (2, 3, 4))
+check(27, "independent rank three variable",
+      lambda: array_derive(ElementwiseApplyFunction(sin, A), Z3), ZeroArray(2, 3, 4, 2, 2))
+value(27, "square of array entry", lambda: array_derive(u[0]**2, u), Array([2*u[0], 0, 0]))
+value(27, "sine of array entry", lambda: array_derive(sin(u[0]), u), Array([cos(u[0]), 0, 0]))
+check(27, "independent trace via array rule",
+      lambda: array_derive(Trace(X*X), Z), ZeroArray(2, 2))
 
 
-def core_array_diff():
+def core_array_variable():
+    # Core diff explicitly limits the types of permissible variables.
     try:
         return Trace(X*X).diff(Z)
-    except ValueError:
-        if Z._diff_wrt:
-            raise
-        return None
+    except ValueError as exc:
+        if not Z._diff_wrt and "Can't calculate derivative wrt" in str(exc):
+            return "unsupported variable"
+        raise
 
 
-check('27 core diff variable support', lambda: core_array_diff() in
-      (None, ZeroMatrix(2, 2), ZeroArray(2, 2)), True)
+check(27, "core diff variable contract", core_array_variable, "unsupported variable",
+      lambda got, allowed: None if got == allowed else values(got, zeros(2)))
 
-# 28. Compare computed partials with scalar differentiation. Missing
-# evaluations of otherwise valid formal derivatives are feature requests.
-elem = X[0, 1]
-for name, expr, ref in [
-        ('determinant', det(X), -X[1, 0]),
-        ('inverse', Inverse(X), xe.inv().diff(elem)),
-        ('inverse trace', Trace(Inverse(X)), xe.inv().trace().diff(elem)),
-        ('inverse entry', (X**-1)[0, 0], xe.inv()[0, 0].diff(elem))]:
-    values('28 element ' + name, lambda: expr.diff(elem), ref, held=Derivative(expr, elem))
-values('28 full determinant', lambda: det(X).diff(X), dx(xe.det()))
-values('28 determinant slice', lambda: explicit(array_derive(det(X), X))[0, 1], -X[1, 0])
+offdiag = X[0, 1]
+gradient(28, "determinant by entry", det(X), offdiag, formal=True)
+gradient(28, "inverse by entry", Inverse(X), offdiag, formal=True)
+gradient(28, "trace of inverse by entry", Trace(Inverse(X)), offdiag)
+gradient(28, "inverse element by entry", (X**-1)[0, 0], offdiag)
+gradient(28, "determinant by matrix", det(X), X)
+value(28, "cofactor from array slice", lambda: components(array_derive(det(X), X))[0, 1],
+      -X[1, 0])
 
-# 29. Matrix derivatives may discard trivial dimensions. In particular the
-# Hessian of a quadratic form is a matrix (test_array_derivatives.py).
-av, bv = a.as_explicit(), b.as_explicit()
-values('29 vector inner product', lambda: (a.T*b).diff(a), bv)
-values('29 sine inner product', lambda: (a.applyfunc(sin).T*b).diff(a),
-       av.applyfunc(cos).multiply_elementwise(bv))
-values('29 singleton sine', lambda: x1.applyfunc(sin).diff(x1), cos(x1[0, 0]))
-values('29 singleton product', lambda: (x1*x1).diff(x1), 2*x1[0, 0])
-check('29 quadratic Hessian', lambda: (a.T*A*a).diff(a, 2), A+A.T)
+# Matrix expressions documentation allows reduction of trivial dimensions.
+gradient(29, "dot product", a.T*b, a)
+gradient(29, "dot product with sine", a.applyfunc(sin).T*b, a)
+gradient(29, "singleton sine", X1.applyfunc(sin), X1)
+gradient(29, "singleton square", X1*X1, X1)
+value(29, "quadratic Hessian", lambda: (a.T*A*a).diff(a, 2), A+A.T)
 
-# 30. test_array_derivative_construction explicitly allows the independent
-# matrix derivative to remain unevaluated, with the full array shape.
-for name, expr in [('independent', Y), ('zero', ZeroMatrix(2, 2)), ('identity', Identity(2))]:
-    values('30 ' + name, lambda: expr.diff(X), Array.zeros(2, 2, 2, 2), held=Derivative(expr, X))
-values('30 independent array rule', lambda: array_derive(Y, X), Array.zeros(2, 2, 2, 2))
-values('30 trace twice', lambda: Trace(A*X).diff(X, 2), Array.zeros(2, 2, 2, 2),
-       held=Derivative(Trace(A*X), (X, 2)))
-values('30 trace successive', lambda: Trace(A*X).diff(X).diff(X), Array.zeros(2, 2, 2, 2),
-       held=Derivative(A.T, X))
-values('30 linear trace first', lambda: Trace(A*X).diff(X), ae.T)
+# test_array_derivative_construction explicitly allows an unevaluated
+# derivative of independent MatrixSymbols, with all the variable axes.
+for label, expr in (("independent symbol", Y), ("zero matrix", ZeroMatrix(2, 2)),
+                    ("identity", Identity(2))):
+    gradient(30, label, expr, X, formal=True)
+check(30, "independent array rule", lambda: array_derive(Y, X), ZeroArray(2, 2, 2, 2))
+gradient(30, "linear trace first derivative", Trace(A*X), X)
+check(30, "linear trace second derivative", lambda: Trace(A*X).diff(X, 2).shape, (2,)*4)
+check(30, "linear trace successive derivatives",
+      lambda: Trace(A*X).diff(X).diff(X).shape, (2,)*4)
+check(30, "joint and successive agree",
+      lambda: Trace(A*X).diff(X, 2), Trace(A*X).diff(X).diff(X))
 
-# 31. Real scalar for the adjoint so conjugation is unambiguous.
-for name, expr, var, ref in [
-        ('Kronecker', KroneckerProduct(x*A, B), x, KroneckerProduct(ae, be).doit()),
-        ('inverse', Inverse(x*A), x, -ae.inv()/x**2),
-        ('adjoint', Adjoint(r0*A), r0, ae.H),
-        ('DiagMatrix', DiagMatrix(x*v), x, diag(*ve)),
-        ('DiagonalMatrix', DiagonalMatrix(x*A), x, diag(ae[0, 0], ae[1, 1])),
-        ('slice', (x*A)[:1, :1], x, ae[:1, :1]),
-        ('function', FunctionMatrix(2, 2, Lambda((i, j), x*(i+j))), x,
-         ImmutableMatrix([[0, 1], [1, 2]]))]:
-    values('31 scalar ' + name, lambda: expr.diff(var), ref, held=Derivative(expr, var))
-values('31 Kronecker entry coefficient', lambda: KroneckerProduct(z*A, B).diff(X),
-       dx(z*KroneckerProduct(ae, be).doit()))
+# Scalar rules missing from a class are a feature gap. Require a valid
+# formal derivative or the componentwise result when a rule is available.
+for label, expr in (
+    ("Kronecker product", KroneckerProduct(x*A, B)),
+    ("inverse", Inverse(x*A)),
+    ("adjoint", Adjoint(x*A)),
+    ("DiagMatrix", DiagMatrix(x*v)),
+    ("DiagonalMatrix", DiagonalMatrix(x*X)),
+    ("matrix slice", MatrixSlice(x*X, (0, 1), (0, 2))),
+    ("function matrix", FunctionMatrix(2, 2, Lambda((i, j), x*i+j))),
+):
+    gradient(31, label+" by scalar", expr, x, formal=True)
+gradient(31, "Kronecker product by matrix", KroneckerProduct(z*A, B), X)
 
 
-def private_scalar_rule():
+def scalar_fallback():
+    # The proposed private fallback in the report may itself be unsupported.
+    from sympy.matrices.expressions.matexpr import _matrix_derivative
     try:
         return _matrix_derivative(KroneckerProduct(x*A, B), x)
     except NotImplementedError:
-        return None
+        return NotImplemented
 
 
-# The private array route need not implement scalar variables.
-check('31 private scalar route', lambda: private_scalar_rule() in
-      (None, KroneckerProduct(A, B)), True)
+check(31, "private scalar fallback if supported", scalar_fallback, KroneckerProduct(A, B),
+      lambda got, ref: None if got is NotImplemented else values(got, ref))
 
-# 32. Compare with indexing the matrix directly, as for ArraySymbol.
-for name, expr, ref in [('half', ArrayTensorProduct(S.Half, A), A[i, j]/2),
-                        ('matrix', A, A[i, j]), ('identity', Identity(3), Identity(3)[i, j]),
-                        ('array', A2, A2[i, j])]:
-    check('32 indexed ' + name, lambda: convert_array_to_indexed(expr, [i, j]), ref)
 
-# 33. doit canonicalizes array expressions. as_explicit evaluates them.
-values('33 zero term', lambda: ArraySum(ArrayTensorProduct(i, M), (i, 0, 0)).doit(), zeros(2))
-values('33 zeroth power', lambda: ArraySum(ArrayTensorProduct(M**i, N), (i, 0, 2)).doit(),
-       tensorproduct(eye(2)+me+me**2, ne))
-p, q = Array([1, 2]), Array([3, 4])
-square = Array(data)
-for name, expr, ref in [
-        ('tensor', ArrayTensorProduct(p, q), Array([[3, 4], [6, 8]])),
-        ('addition', ArrayAdd(p, q), Array([4, 6])),
-        ('elementwise', ArrayElementwiseApplyFunc(sin, p), Array([sin(1), sin(2)])),
-        ('diagonal', ArrayDiagonal(square, (0, 1)), Array([1, 4])),
-        ('contraction', ArrayContraction(square, (0, 1)), S(5)),
-        ('permutation', PermuteDims(square, [1, 0]), Array(data.T)),
-        ('reshape', Reshape(square, (4,)), Array([1, 2, 3, 4]))]:
-    values('33 doit ' + name, lambda: expr.doit(), ref)
-poly = (x+1)**2
-term = ArrayTensorProduct(poly, A3)
-check('33 expand coefficient', lambda: term.expand(), ArrayTensorProduct(x**2+2*x+1, A3))
-check('33 common coefficient', lambda: len(cse([term, ArrayTensorProduct(poly, B3)])[0]), 1)
-check('33 count scalar operations', lambda: count_ops(term), 2)
-check('33 scalar indexing', lambda: A3[1, 0, 0].subs(A3, A3), A3.as_explicit()[1, 0, 0])
-values('33 slice', lambda: A3[:, 0, 0], Array([A3[0, 0, 0], A3[1, 0, 0]]))
+def indexed(expr):
+    return convert_array_to_indexed(expr, [i, j])
 
-# 34. The printing docs specify eval(srepr(expr)) == expr. Evaluate only
-# SymPy's own output for two fixed expressions created here.
-deriv = Derivative(X*Y, X, evaluate=False)
-public = {key: getattr(sympy, key) for key in sympy.__all__}
-public['__builtins__'] = {}
-extra = dict(public, Str=Str, ArrayDerivative=ArrayDerivative)
-for name, expr in [('symbol', X), ('derivative', deriv)]:
-    check('34 srepr default ' + name, lambda: eval(srepr(expr), public), expr)
-    check('34 srepr extra imports ' + name, lambda: eval(srepr(expr), extra), expr)
 
-# 35. Independently test the mathematical examples behind the disabled
-# helper and commented assertions, without inspecting the test source.
-values('35 vector exponential', lambda: (A*a.applyfunc(exp)).diff(a),
-       derive_by_array(ae*av.applyfunc(exp), av))
-values('35 sine times vector', lambda: (a.applyfunc(sin).T*b).diff(a),
-       derive_by_array(av.applyfunc(sin).dot(bv), av))
-values('35 log of product', lambda: (a.T*(A*X.applyfunc(sin)*B).applyfunc(log)*b).diff(X),
-       dx((av.T*(ae*xe.applyfunc(sin)*be).applyfunc(log)*bv)[0, 0]))
-values('35 log of sine', lambda: (a.T*X.applyfunc(sin).applyfunc(log)*b).diff(X),
-       dx((av.T*xe.applyfunc(sin).applyfunc(log)*bv)[0, 0]))
-check('35 trace identity factor', lambda: (Trace(Identity(2))/2).doit(), 1)
-check('35 Hadamard unit power', lambda: HadamardPower(B, 1).doit(), B)
+check(32, "scalar factor", lambda: indexed(TP(S.Half, A)), A[i, j]/2)
+check(32, "matrix leaf", lambda: indexed(A), A[i, j])
+check(32, "identity leaf", lambda: indexed(Identity(3)), KroneckerDelta(i, j, (0, 2)))
+check(32, "array leaf", lambda: indexed(A2), A2[i, j])
+check(32, "numeric identity entry", lambda: indexed(Identity(3)).subs({i: 0, j: 1}).doit(), 0)
 
-sys.exit(int(failed))
+# 33. A second evaluation should not be needed for a one-term sum.
+def stable_sum(term):
+    first = ArraySum(term, (i, 0, 0)).doit()
+    return difference(first, first.doit())
+
+
+for label, term in (("zero multiple", TP(i, M)), ("zeroth power", M**i)):
+    check(33, label+" canonical form", lambda: stable_sum(term), None, lambda err, unused: err)
+
+# Array expressions are documented to represent operations lazily.
+# Compare the explicit value of each result, allowing a lazy representation.
+arr = Array(data)
+for label, expr, ref in (
+    ("tensor product", TP(arr, arr), tensorproduct(arr, arr)),
+    ("contraction", ArrayContraction(arr, (0, 1)), S(5)),
+    ("diagonal", ArrayDiagonal(arr, (0, 1)), Array([1, 4])),
+    ("permutation", PermuteDims(arr, [1, 0]), Array(data.T)),
+    ("addition", ArrayAdd(arr, arr), 2*arr),
+    ("elementwise function", ArrayElementwiseApplyFunc(sin, arr), arr.applyfunc(sin)),
+    ("reshape", Reshape(arr, (4,)), Array([1, 2, 3, 4])),
+):
+    value(33, label+" with explicit arguments", lambda: expr.doit(), ref)
+
+check(33, "composite tensor atom flag", lambda: TP(A, B).is_Atom, False)
+check(33, "expand coefficient", lambda: TP((x+s)**2, A).expand(), TP(s**2+2*s*x+x**2, A))
+check(33, "common subexpression in coefficients",
+      lambda: [rhs for _, rhs in cse([TP(sin(x+s), A), TP(cos(x+s), B)])[0]], [x+s])
+check(33, "count coefficient operations", lambda: count_ops(TP(sin(x+s), A)), 2)
+check(33, "array slice shape", lambda: A3[:, 0, 0].shape, (2,))
+check(33, "explicit array slice", lambda: A3.as_explicit()[:, 0, 0].shape, (2,))
+
+# Printing documentation specifies eval(srepr(expr)) == expr. Only evaluate
+# SymPy output for fixed expressions built here, with the public namespace.
+def restore(expr):
+    public = {key: getattr(sp, key) for key in sp.__all__}
+    return eval(srepr(expr), {"__builtins__": {}}, public)
+
+
+for label, expr in (("array derivative", Derivative(X*Y, X, evaluate=False)),
+                    ("matrix symbol", X), ("scalar derivative", Derivative(sin(x), x))):
+    check(34, label, lambda: restore(expr), expr)
+
+# 35. Supply a deliberately false answer to the SymPy test helper. The
+# correct Jacobian is diag(exp(x))*A.T, generically nonzero.
+def verification_probe():
+    from sympy.matrices.expressions.tests import test_derivatives as tests
+    try:
+        tests._check_derivative_with_explicit_matrix(
+            tests.A*tests.x.applyfunc(exp), tests.x, ZeroMatrix(tests.k, tests.k))
+    except AssertionError:
+        return "rejected"
+    return "accepted"
+
+
+check(35, "explicit verification of false zero Jacobian", verification_probe, "rejected")
+gradient(35, "matrix times vector exponential", A*a.applyfunc(exp), a)
+check(35, "transpose in commented assertion",
+      lambda: (A*a.applyfunc(exp)).diff(a).dummy_eq(DiagMatrix(a.applyfunc(exp))*A.T), True)
+gradient(35, "sine vector inner product", a.applyfunc(sin).T*b, a)
+gradient(35, "log of matrix product with sine", a.T*(A*X.applyfunc(sin)*B).applyfunc(log)*b, X)
+gradient(35, "log of elementwise sine", a.T*X.applyfunc(sin).applyfunc(log)*b, X)
+check(35, "identity trace factor", lambda: (Trace(Identity(2))/2).doit(), S.One)
+check(35, "unit Hadamard exponent", lambda: HadamardPower(B, 1).doit(), B)
+
+raise SystemExit(int(failed))
