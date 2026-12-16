@@ -1,0 +1,25 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 15402, "kind": "duplicate", "part": "the whole issue", "own_part": "the whole issue"},
+    {"issue": 18384, "kind": "duplicate", "part": "the whole issue", "own_part": "the whole issue"},
+    {"issue": 21387, "kind": "duplicate", "part": "the definite integral of Abs(cos(t))*sin(t) over [-pi, pi]", "own_part": "the whole issue"},
+    {"issue": 23223, "kind": "duplicate", "part": "the Abs(cos(theta)) integral, the 3*pi and 4*pi sine examples and the sine-cosine product in the comments", "own_part": "the whole issue"},
+    {"issue": 25052, "kind": "duplicate", "part": "the original integral of Abs(cos(x)) from -pi/2 to 0", "own_part": "the whole issue"},
+    {"issue": 25066, "kind": "duplicate", "part": "both negative-interval integrals", "own_part": "the whole issue"},
+    {"issue": 27050, "kind": "duplicate", "part": "the zero result after the sine substitution", "own_part": "the whole issue"},
+    {"issue": 27379, "kind": "duplicate", "part": "the whole issue", "own_part": "the whole issue"},
+    {"issue": 28400, "kind": "duplicate", "part": "the definite integrals with concrete integer frequencies, including the shorter interval in the comments", "own_part": "the whole issue"},
+    {"issue": 29072, "kind": "duplicate", "part": "the whole issue", "own_part": "the whole issue"},
+    {"issue": 30319, "kind": "duplicate", "part": "example 1, including the manual=True repeat for n = 3", "own_part": "the whole issue"},
+    {"issue": 20755, "kind": "same-cause", "part": "the zero expectations of Abs(cos(U)) and Abs(1/cos(U)) for U uniform on [-1, 1]"},
+    {"issue": 26068, "kind": "same-cause", "part": "the spurious complex contribution in the integral of sqrt(Abs(cos(2*tau))) over [0, 2*pi]"},
+    {"issue": 31275, "kind": "same-cause", "part": "V83, the test for Piecewise._intervals and the two explicit Piecewise integrals"},
+    {"issue": 10140, "kind": "same-cause", "part": "the single interval from solveset(cos(x) < 0) over the reals"},
+    {"issue": 13290, "kind": "same-cause", "part": "the first example, solveset(cos(x) < S.Half, x, S.Reals)"},
+    {"issue": 18346, "kind": "same-cause", "part": "the single interval from solveset(Gt(sin(x), 0), x, S.Reals)"},
+    {"issue": 19997, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 27573, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 31286, "kind": "same-cause", "part": "I3, one-period inequality results intersected with a finite domain"}
+  ]
+}
