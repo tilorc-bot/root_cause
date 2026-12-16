@@ -1,0 +1,21 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 20456,
+      "kind": "duplicate",
+      "part": "the intermittent stall in factor on the inverse square root and in dmp_zz_wang on its quartic base"
+    },
+    {
+      "issue": 23713,
+      "kind": "duplicate",
+      "part": "the intermittent freeze in factor(expr, m_e) on the supplied rational expression",
+      "comment": 1172646251
+    },
+    {
+      "issue": 31081,
+      "kind": "duplicate",
+      "part": "the five-variable polynomial in the dmp_zz_wang reproducer"
+    }
+  ]
+}
