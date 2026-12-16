@@ -1,0 +1,59 @@
+Reject small exact nonzero residuals in checksol
+
+Consult is_zero when a numerical residual has significant digits but
+falls inside the tolerance. This also prevents solve from discarding a
+root because a nonzero denominator is small. Preserve approximate Float
+checks and the existing LambertW exception.
+
+This addresses the false positive in #31702. It does not change which
+candidates solve generates or resolve indeterminate zero tests.
+
+diff --git a/sympy/solvers/solvers.py b/sympy/solvers/solvers.py
+index f902129d9c..d00bee3524 100644
+--- a/sympy/solvers/solvers.py
++++ b/sympy/solvers/solvers.py
+@@ -352,10 +352,18 @@ def checksol(f, symbol, sol=None, **flags):
+         if numerical and val.is_number:
+             if val is S.NaN:
+                 return False
+-            val_n = val.n(18).n(12, chop=True)
+-            if val_n is S.NaN:
++            approx = val.n(18)
++            val_n = approx.n(12, chop=True)
++            if val_n is S.NaN or (abs(val_n) < 1e-9) is not S.true:
+                 return False
+-            return (abs(val_n) < 1e-9) is S.true
++            # A small, exact residual can be provably nonzero. Check before
++            # accepting it, even if chop rounded it to zero. Skip expensive
++            # zero tests when evalf found no significant digits (e.g. 0.e-100).
++            parts = pure_complex(approx, or_real=True)
++            if (parts and any(c and c._prec > 1 for c in parts)
++                    and not val.has(Float, LambertW) and val.is_zero is False):
++                return False
++            return True
+ 
+     if flags.get('warn', False):
+         warnings.warn("\n\tWarning: could not verify solution %s." % sol)
+diff --git a/sympy/solvers/tests/test_solvers.py b/sympy/solvers/tests/test_solvers.py
+index 14a30fea9b..8b2b789d7d 100644
+--- a/sympy/solvers/tests/test_solvers.py
++++ b/sympy/solvers/tests/test_solvers.py
+@@ -1445,6 +1445,18 @@ def test_unrad_fail():
+         -1, -1 + CRootOf(x**5 + x**4 + 5*x**3 + 8*x**2 + 10*x + 5, 0)**3]
+ 
+ 
++def test_checksol_small_exact_residual():
++    # Issue 31702: the numerical tolerance is larger than the residual.
++    d = (3 - 2*sqrt(2))**14
++    assert checksol(x + 6*d, x, 0) is False
++    assert checksol(x + exp(-100), x, 0) is False
++    assert checksol(x - 1, x, 1 + I*pi/10**12) is False
++    assert checksol(x - 1, x, 1.0000000001) is True
++    assert checksol(x - 1, x, sin(1)**2 + cos(1)**2) is True
++    # A nonzero denominator must not invalidate a solution (issue 10391).
++    assert solve((2*x + 8)*exp(-6*x), x) == [-4]
++
++
+ def test_checksol():
+     x, y, r, t = symbols('x, y, r, t')
+     eq = r - x**2 - y**2

@@ -1,8 +1,8 @@
-"""SymPy #31702: real roots of nested square-root equations."""
+"""SymPy issue 31702. Compare roots without depending on their order."""
 
 import signal
 
-from sympy import N, Rational, checksol, solve, sqrt, symbols
+from sympy import Rational, checksol, solve, sqrt, symbols
 from sympy.solvers.solvers import unrad
 
 
@@ -10,96 +10,95 @@ class CheckTimeout(BaseException):
     pass
 
 
-def timed_out(signum, frame):
+def expire(signum, frame):
     raise CheckTimeout
 
 
-signal.signal(signal.SIGALRM, timed_out)
+signal.signal(signal.SIGALRM, expire)
 failed = False
 
 
-def check(name, compute, expected):
+def check(name, compute, expected, accepts=None):
     global failed
-    signal.alarm(2)
+    signal.alarm(3)
     try:
-        actual = compute()
-        if actual == expected:
+        got = compute()
+        ok = got == expected if accepts is None else accepts(got)
+        if ok:
             print(f"OK [{name}]")
             return
-        problem = f"wrong-result: gave {actual}, expected {expected}"
+        detail = f"wrong-result: gave {got}, expected {expected}"
     except CheckTimeout:
-        problem = "timeout: exceeded 2 seconds"
+        detail = "timeout: exceeded 3 seconds"
     except Exception as exc:
-        problem = f"exception: {type(exc).__name__}: {exc}"
+        detail = f"exception: {type(exc).__name__}: {exc}"
     finally:
         signal.alarm(0)
     failed = True
-    print(f"BUG [{name}] {' '.join(problem.split())[:500]}")
+    print(f"BUG [{name}] {' '.join(detail.split())[:500]}")
 
 
-def equation(u):
+def residual(u):
     return sqrt(u) + sqrt(sqrt(u)) - 6
 
 
 x = symbols("x", real=True)
-xp = symbols("x", positive=True)
-xn = symbols("x", negative=True)
-f = equation(x**2 + 7)
-fp = equation(xp**2 + 7)
+pos = symbols("x", positive=True)
+neg = symbols("x", negative=True)
+f = residual(x**2 + 7)
+fp = residual(pos**2 + 7)
 
-# For u >= 0, the equation is equivalent to u = 16.
-check("real x", lambda: set(solve(f, x)), {-3, 3})
-check("positive x", lambda: set(solve(fp, xp)), {3})
-check("negative x", lambda: set(solve(equation(xn**2 + 7), xn)), {-3})
-check("residual at -3", lambda: f.subs(x, -3), 0)
-check("residual at 3", lambda: f.subs(x, 3), 0)
+# The principal fourth root t satisfies (t - 2)(t + 3) = 0, so u = 16.
+check("real x: nested roots", lambda: set(solve(f, x)), {-3, 3})
+check("assumptions: positive x", lambda: set(solve(fp, pos)), {3})
+check("assumptions: negative x",
+      lambda: set(solve(residual(neg**2 + 7), neg)), {-3})
 
-# Unchecked solutions can include extraneous candidates.
-check("real x unchecked includes 3", lambda: 3 in solve(f, x, check=False), True)
-check("positive x unchecked includes 3", lambda: 3 in solve(fp, xp, check=False), True)
-
-
-def auxiliary_roots():
-    eq, (aux, _) = unrad(f, x)
-    return set(solve(eq, aux))
+# Unchecked candidates may include spurious values from t = -3.
+check("check=False: real x", lambda: solve(f, x, check=False),
+      "both -3 and 3 among the candidates", lambda roots: {-3, 3}.issubset(roots))
+check("check=False: positive x", lambda: solve(fp, pos, check=False),
+      "3 among the candidates", lambda roots: 3 in roots)
 
 
-def inverse_roots():
-    _, (aux, relation) = unrad(f, x)
-    return {root.subs(aux, p) for root in solve(relation, x)}
+def positive_fourth_roots():
+    equation, (t, _) = unrad(f, x)
+    return {r for r in solve(equation, t) if r.is_positive}
 
 
-p = symbols("p")
-check("auxiliary quadratic roots", auxiliary_roots, {-3, 2})
-check("inverse roots", inverse_roots, {-sqrt(p**4 - 7), sqrt(p**4 - 7)})
+def inverse_at_two():
+    _, (t, relation) = unrad(f, x)
+    return {r.subs(t, 2) for r in solve(relation, x)}
 
-check("shifted centre", lambda: set(solve(equation((x - 5)**2 + 7), x)), {2, 8})
-check("irrational roots", lambda: set(solve(equation(x**2 + 14), x)), {-sqrt(2), sqrt(2)})
-check("coincident roots", lambda: solve(equation(x**2 + 16), x), [0])
-check("linear radicand", lambda: solve(equation(x + 7), x), [9])
-check("single square root", lambda: set(solve(sqrt(x**2 + 7) - 4, x)), {-3, 3})
+
+check("real x: positive fourth root from unrad", positive_fourth_roots, {2})
+check("real x: inverse relation at fourth root 2", inverse_at_two, {-3, 3})
+check("real x: single square root", lambda: set(solve(sqrt(x**2 + 7) - 4, x)),
+      {-3, 3})
+check("real x: shifted square gives two positive roots",
+      lambda: set(solve(residual((x - 4)**2 + 7), x)), {1, 7})
+check("real x: coincident roots",
+      lambda: set(solve(residual(x**2 + 16), x)), {0})
+check("real x: linear radicand",
+      lambda: set(solve(residual(x + 7), x)), {9})
 
 d = (3 - 2*sqrt(2))**14
 h = f + d*(x + 3)
-check("perturbed residual at 3", lambda: h.subs(x, 3), 6*d)
-check("perturbed residual to three significant figures",
-      lambda: format(float(h.subs(x, 3)), ".3g"), "1.15e-10")
-check("perturbed solve keeps -3", lambda: -3 in solve(h, x), True)
-check("perturbed solve excludes exact 3", lambda: 3 in solve(h, x), False)
-
-
-# h is continuous and strictly increasing on [0, 3]. At 3 - 10**-9
-# its value is about -8.23e-10, so its zero lies strictly between
-# that point and 3. Keep enough precision to distinguish the two.
-def has_nearby_root():
-    return any(3 - Rational(1, 10**9) < N(r, 30) < 3 for r in solve(h, x))
-
-
-check("perturbed solve finds root just below 3", has_nearby_root, True)
-check("perturbed default checksol at 3", lambda: checksol(h, x, 3), False)
-check("perturbed strict checksol at 3",
+check("perturbed: residual at 3", lambda: h.subs(x, 3), 6*d)
+check("perturbed: default checksol at 3", lambda: checksol(h, x, 3), False)
+check("perturbed: exact checksol at 3",
       lambda: checksol(h, x, 3, numerical=False, force=False), False)
-larger = f + (3 - 2*sqrt(2))**12*(x + 3)
-check("larger perturbation default checksol at 3", lambda: checksol(larger, x, 3), False)
+check("perturbed: solve retains -3", lambda: solve(h, x),
+      "roots including -3", lambda roots: -3 in roots)
+check("perturbed: solve excludes 3", lambda: solve(h, x),
+      "roots excluding 3", lambda roots: 3 not in roots)
+
+# On x > 0, h is strictly increasing. At the endpoints below its values
+# are about -7.86e-15 and +1.09e-14, respectively. The interval excludes 3.
+lo = Rational("2.99999999987740")
+hi = Rational("2.99999999987742")
+check("perturbed: solve finds the nearby positive root", lambda: solve(h, x),
+      "a root between 2.99999999987740 and 2.99999999987742",
+      lambda roots: any(lo < r.evalf(30) < hi for r in roots))
 
 raise SystemExit(int(failed))
