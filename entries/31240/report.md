@@ -1,41 +1,52 @@
-# Why binomial_mod returns zero for negative upper arguments
+`binomial_mod` returns zero for every negative upper argument before computing the residue, even when the lower argument is zero or positive.
 
-All seven failures come from the same range check in `sympy/ntheory/residue_ntheory.py`. At commit `3de2294ddc`, `binomial_mod` documents its result as `binomial(n, m) % k` for integer `n` and `m` and positive integer `k` (lines 1870–1886). After validating the modulus, it executes lines 1908–1911.
+## Cause
+
+In `sympy/ntheory/residue_ntheory.py`, `binomial_mod(n, m, k)` promises `binomial(n, m) % k` for integer `n` and `m` and positive integer `k` (lines 1870–1886). After checking the modulus at line 1903, it executes lines 1908–1911.
 
 ```python
-    if n < 0 or m < 0 or m > n: return 0
-    factorisation = factorint(k)
-    residues = [_binomial_mod_prime_power(n, m, p, e) for p, e in factorisation.items()]
-    return crt([p**pw for p, pw in factorisation.items()], residues, check=False)[0]
+if n < 0 or m < 0 or m > n: return 0
+factorisation = factorint(k)
+residues = [_binomial_mod_prime_power(n, m, p, e) for p, e in factorisation.items()]
+return crt([p**pw for p, pw in factorisation.items()], residues, check=False)[0]
 ```
 
-The guard treats every pair outside `0 <= m <= n` as having coefficient zero. For nonnegative integer `n`, the falling product of length `m > n` contains a zero factor. For negative `n`, every factor `n - i` with `0 <= i < m` is strictly negative. The product divided by `m!` is nonzero, including the empty product at `m = 0`. The returned zero agrees with the residue only when the modulus divides that coefficient.
+For `n < 0 <= m`, the first comparison short-circuits the entire condition. The last comparison is also true throughout that range. The rule that `m > n` gives zero comes from the falling product for nonnegative integer `n`, where one of the factors is zero. For negative `n`, all `m` factors from `n` down to `n - m + 1` are negative. Dividing their product by `m!` gives a nonzero integer, with the empty product giving 1 at `m = 0`. Only a modulus dividing that coefficient makes the returned zero correct.
 
-| Failing arguments `(n, m, k)` | Coefficient | Expected residue |
-| --- | ---: | ---: |
-| `(-1, 1, 5)`, `(-1, Integer(1), 5)` | −1 | 4 |
-| `(-1, 0, 5)` | 1 | 1 |
-| `(-1, 1, 10)` | −1 | 9 |
-| `(-3, 2, 5)` | 6 | 1 |
-| `(-3, 3, 12)`, `(-3, Integer(3), 12)` | −10 | 2 |
+## Evidence
 
-## Experiments
+I traced the unchanged `repro.py` with `sys.settrace` on master at `3de2294ddc`. All eight failures visited only lines 1903 and 1908 in `binomial_mod`, returning 0 at 1908. The table groups calls that differ only in the type of `m`.
 
-I ran `repro.py` against the clean checkout with `sys.settrace` recording line and return events in `binomial_mod`. Every failure executed lines 1903 and 1908 and returned 0 there. None reached factorization, the prime-power calculation or CRT. The controls `(-3, 2, 6)` and `(-1, 1, 1)` took the same path and passed because their residues are zero. The control `(5, 2, 7)` reached line 1911 and returned 3.
+| (n, m, k) | Lower argument tested | Coefficient | Expected residue |
+| --- | --- | ---: | ---: |
+| (-1, 1, 5) | int and SymPy Integer | -1 | 4 |
+| (-1, 0, 5) | int and SymPy Integer | 1 | 1 |
+| (-1, 1, 10) | int | -1 | 9 |
+| (-3, 2, 5) | int | 6 | 1 |
+| (-3, 3, 12) | int and SymPy Integer | -10 | 2 |
 
-In an in-memory copy I split the guard into ordered tests that returned the name of the first true condition. All seven calls reported `n < 0`, so neither lower-argument comparison ran, even for SymPy integers. With the first comparison omitted in a second diagnostic run, all seven reported `m > n`. Both conditions cover the entire region `n < 0 <= m`.
+The passing calls `(-4, 2, 5)` and `(-1, 1, 1)` took the same early return. Their coefficients, 10 and -1, are divisible by the respective moduli. The control `(0, 0, 5)` reached line 1911 and returned 1.
 
-I also swept Python integers from −8 to 8 for `n`, −3 to 15 for `m` and 1 to 16 for `k`, inclusive. I used the exact falling product divided by the factorial before reduction, with SymPy's documented zero for negative `m`. Of 2,048 cases with `n < 0 <= m`, all returned zero, 1,393 incorrectly and 655 correctly. All 3,120 other cases matched. These are my own ranges. The comment in #31240 gives no ranges for its counts. I did not test large inputs or the prime-power routine in isolation.
+In an in-memory copy of the function I marked the return at line 1908 with the value 999. All eight failing inputs returned 999. With only the first comparison disabled, all eight still returned 999 because `m > n`. This isolates the range check from the prime-power calculations and Chinese remainder reconstruction.
+
+I also compared against `math.prod(n - i for i in range(m)) // math.factorial(m) % k` for Python integers from -8 through 8 for `n`, 0 through 15 for `m` and 1 through 16 for `k`. All 2,048 negative-upper calls returned zero. Exactly 1,393 disagreed with the product and the other 655 had zero residue. All 2,304 nonnegative-upper calls agreed. I chose these ranges independently because the tracker comment does not specify its grid. I did not test large inputs, exhaust other integer types or run the full SymPy suite.
 
 ## Related issues
 
-**#31275, V152** flags `assert binomial_mod(-1, 1, 10) == 0` in `test_residue` (`sympy/ntheory/tests/test_residue.py:316` on master). I traced that call separately. It returned 0 at line 1908, while `binomial(-1, 1) % 10` returned 9. This is the same failure with a composite modulus. Only V152 is included.
+**#31275, V152 is a duplicate.** It identifies the assertion now at `sympy/ntheory/tests/test_residue.py:316` in `test_residue`.
 
-I ruled out the following candidates.
+```python
+assert binomial_mod(-1, 1, 10) == 0
+```
 
-- **#31281, K4 and K13.** Tracing `Mod(binomial(-3, 5, evaluate=False), 4)` showed that `binomial._eval_Mod` in `sympy/functions/combinatorial/factorials.py` had already changed the upper argument to 7 and stored −1 in `res`. Line 1037 assigned `res = binomial_mod(n, k, q)`. The call with `(7, 5, 4)` returned the correct 1 at line 1911, overwriting the caller's sign and yielding 1 instead of 3. The other explicit K4 examples never entered `binomial_mod`. K13's exceptions occurred in the caller at lines 991 and 1036.
-- **#19082 and #14901.** I traced `binomial(5, 3, evaluate=False) % i` for `i` from 9 to 17 and the symbolic `binomial(n, k) % y`. Neither reached `binomial_mod`. The former used the caller's factorization or prime branch, and the latter stayed symbolic on master.
-- **#14577, #19000, #23497 and #14529** concern the convention for negative lower arguments in ordinary `binomial`. I ran `binomial(-1, -1)`, `binomial(-1, -4)` and `binomial(-5, -40)`. All returned zero without calling the modular routine.
-- **#23935** concerns floating-point arguments to ordinary `binomial`. Its four variants of `binomial(-1, 3)` bypassed the modular routine. **#5493, #13981 and #14528** concern symbolic evaluation or simplification, and **#24227** concerns a sum with upper argument 3. None reports modular reduction.
+I reran this exact call alongside `binomial(-1, 1) % 10` and obtained 0 and 9. The trace showed the same return at line 1908 as the modulo 10 check in #31240. The assertion records the same wrong value for the same input. This finding applies only to V152.
 
-I searched both tracker copies' issue bodies and comments for `binomial_mod` (including escaped underscores), references to #31240 and occurrences of `binomial` near `Mod`, modulus, modulo or `%`. I also reviewed binomial issue titles and searched SymPy for callers. I excluded pull requests, did not search discussions or attachments and did not rerun historical versions of the rejected reports.
+I searched both tracker copies' issue titles, bodies and comments for `binomial_mod`, spelling variants, references to #31240, and binomial terms near `Mod`, `%`, modulus and residue terminology. I also checked negative-argument reports and searched the SymPy Python sources for callers. I excluded the following candidates.
+
+- **#31281, K4 and K13.** For `Mod(binomial(-3, 5, evaluate=False), 4)`, I traced `binomial._eval_Mod` in `sympy/functions/combinatorial/factorials.py`. At line 1037, `res` was -1 and `res = binomial_mod(n, k, q)` called the routine with **(7, 5, 4)**. It correctly returned 1 at line 1911 since 21 modulo 4 is 1. The assignment lost the sign, giving 1 where -21 modulo 4 is 3. The other four numerical K4 examples and the three K13 exceptions never called `binomial_mod`.
+- **#19082.** I reproduced the wrong residues for unevaluated `binomial(5, 3)` modulo 9 through 17. None called `binomial_mod`. The composite cases reached the separate factorization branch of `_eval_Mod` at line 1046.
+- **#14577, #19000 and #23497.** These concern the convention for negative lower arguments. I ran ordinary `binomial` on `(-1, -1)`, `(-1, -4)` and `(-5, -40)`. Each returned zero without calling the modular routine. As the maintainer in #31240 observed, the competing conventions agree for every failing input here.
+- **#14529 and #13981** concern equal negative arguments and simplification with a negative lower argument, respectively. **#14528** concerns simplifying a symbolic lower argument. **#19030** concerns gamma and factorial rewrites, and **#23935** concerns floating-point arguments. These examples operate on ordinary `binomial` without modular reduction.
+- **#14901** concerns integer assumptions. Its symbolic `binomial(n, k) % y` stayed unevaluated on master without calling `binomial_mod`. **#18338** concerns the type of integers returned by `_eval_Mod`. **#29853** mentions timing for the separate prime-power test, which exercises code the failures here never reach.
+
+I did not search discussions or external trackers, replay every historical example on its original version, or check unrelated items in the multi-issue reports. The text search can miss reports that describe the computation without naming it.

@@ -1,4 +1,4 @@
 {
   "verdict": "confirmed",
-  "reason": "On master, binomial_mod(-1, 1, 5), binomial_mod(-1, 0, 5) and binomial_mod(-1, 1, 10) all returned 0. The documented result is binomial(n, m) % k, and the falling product divided by m! gives -1 for m = 1 and 1 for m = 0 at n = -1, so the residues are 4, 1 and 9 respectively. A maintainer in #31240 confirmed that both conventions discussed in #14577 agree for nonnegative m."
+  "reason": "On master and SymPy 1.14.0, binomial_mod returns 0 for (-1, 1, 5), (-1, 0, 5) and (-1, 1, 10), while binomial(n, m) % k gives 4, 1 and 9 respectively. The documented falling product gives C(n, 1) = n and C(n, 0) = 1, so these are the residues required by binomial_mod's documentation for integer n. A maintainer in #31240 confirmed that both definitions discussed in #14577 agree for n < 0 <= m."
 }
