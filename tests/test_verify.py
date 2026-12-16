@@ -170,3 +170,16 @@ def test_format_command_line(entry, sympy_git):
     r = run("102")
     assert r.returncode == 1 and "and optionally quote, comment, own_part (entry format 2)" in r.stdout
     assert run("102", "--format", "1").returncode == 0
+
+
+def test_format_3(entry, sympy_git):
+    run, e = "140-20261215-120000", entry("140")
+    problems, _, lines = verify_entry(e, sympy_git, run, log=quiet, entry_format=3)
+    assert problems == [] and len(lines) == 10
+    assert keys(lines)[:4] == [("140/add 2 3", None, "bug", "wrong-result"), ("140/add 0 0", None, "ok", None),
+                               ("140/mul 2 3", None, "bug", "wrong-result"), ("140/mul 0 3", None, "bug", "exception")]
+    assert verify_entry(e, sympy_git, run, log=quiet, entry_format=2)[0] == [
+        "lint: cause.json: keys must be exactly cause_in, same_cause_as; found candidates"]
+    r = subprocess.run([sys.executable, str(TOOLS / "verify.py"), str(e), "--sympy", str(sympy_git), "--run", run,
+                        "--format", "3"], capture_output=True, text=True)
+    assert r.returncode == 0 and len(r.stdout.splitlines()) == 10

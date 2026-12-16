@@ -242,7 +242,7 @@ pipeline's. The internal words and what the reader sees instead:
 | verdict | assessment |
 | triaged | analysed |
 | provenance | how this was produced |
-| same_cause_as | duplicates and related issues |
+| same_cause_as, candidates | duplicates and related issues |
 | cross-check | with another issue's fix |
 | check, checks | test, tests |
 | named by, named back | the analysis of issue N lists this issue; linked back |
@@ -393,7 +393,8 @@ nothing. Then:
 
 The related mark is shown for:
 
-- a `same-cause` link (or an item with no kind, in entry format 1);
+- a `same-cause` link (or an item with no kind, in entry format 1, or a
+  candidate, in entry format 3: see below);
 - a duplicate link that does not cover the whole issue, or is
   contradicted;
 - a fix measured across two issues that no analysis links: filled when it
@@ -402,6 +403,13 @@ The related mark is shown for:
 For such a measured link, the issue page says what Codex's reports said
 about the other issue: it discussed and ruled it out, mentioned it without
 linking it, or did not mention it.
+
+An entry in format 3 has `candidates` in `cause.json` instead of
+`same_cause_as` (`claims_of` in `build_site.py`, also read by
+`fetch_issues.py`). Each candidate is read as an item with no kind whose
+part is the candidate's `why`: a related link, Codex's judgement, never a
+duplicate and never a claim about the whole issue. A format 3 `cause.json`
+may lack `cause_in`, which then means the cause is in SymPy.
 
 ### Filled: the same-fix rule
 
@@ -753,7 +761,8 @@ dark themes must work. The widths that change the layout:
   - 102: confirmed, with fixes;
   - 103: already fixed;
   - 104–108: the other assessments;
-  - 109, 120, 130, 31760: confirmed.
+  - 109, 120, 130, 31760: confirmed;
+  - 140: confirmed, in entry format 3 (`candidates`, no `cause_in`).
 - `small_catalogue(...)` in the test file makes a catalogue from chosen
   fixtures with a hand-written log. Use `entry_format=2` when links have a
   kind. Write `cause.json` only for confirmed entries.

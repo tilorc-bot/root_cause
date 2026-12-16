@@ -209,3 +209,20 @@ def test_new_run_for_an_unchanged_entry_is_verified(pr, sympy_git):
     failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
     assert failures == [f"entries/102/: lint: cause.json: same_cause_as[{i}]: must be an object with the keys "
                         "issue, kind, part, and optionally quote, comment, own_part (entry format 2)" for i in (0, 1)]
+
+
+def test_format_3_entry_passes(pr, sympy_git):
+    _, add_entry, run_check, _ = pr
+    _, _, lines = verify(FIXTURES / "140", sympy_git, RUN.replace("102", "140"), log=quiet, entry_format=3)
+    lines = [dict(m, check=m["check"].replace("140/", "102/"), run=RUN,
+                  **({"with_fix": m["with_fix"].replace("140/", "102/"), "fix_run": RUN} if "with_fix" in m else {}))
+             for m in lines]
+    add_entry(lines, source="140", entry_format=3)
+    assert run_check() == ([], [])
+
+
+def test_format_3_entry_with_a_format_2_run_fails(pr):
+    _, add_entry, run_check, _ = pr
+    add_entry([], source="140", entry_format=2)
+    assert run_check()[0] == [
+        "entries/102/: lint: cause.json: keys must be exactly cause_in, same_cause_as; found candidates"]

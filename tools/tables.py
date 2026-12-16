@@ -31,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RUN_KEYS = ("id", "issue", "format", "steps", "codex", "image", "python",
             "pipeline_commit", "sympy_commit", "cache_commit", "date")
-FORMATS = (1, 2)  # entry format versions; see tools/lint.py
+FORMATS = (1, 2, 3)  # entry format versions; see tools/lint.py
 STEP_NAMES = ("triage", "cause", "fix")
 STEP_KEYS = ("model", "effort", "prompt", "seconds", "tokens")
 JOBS = ("check", "rerun", "cross-check")
@@ -103,7 +103,7 @@ def run_problems(run):
     elif m and int(m.group(1)) != run["issue"]:
         problems.append("id does not start with the issue number")
     if run["format"] not in FORMATS or type(run["format"]) is not int:
-        problems.append("format must be 1 or 2")
+        problems.append("format must be 1, 2 or 3")
     steps = run["steps"]
     if not isinstance(steps, dict) or not steps or not set(steps) <= set(STEP_NAMES):
         problems.append(f"steps must be a non-empty object with keys among {', '.join(STEP_NAMES)}")

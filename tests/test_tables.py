@@ -39,7 +39,7 @@ def ok(check="Gaussian", **kw):
 
 def test_good_lines():
     assert run_problems(RUN) == []
-    assert run_problems(dict(RUN, format=2)) == []
+    assert run_problems(dict(RUN, format=2)) == [] and run_problems(dict(RUN, format=3)) == []
     assert measurement_problems(line()) == []
     assert measurement_problems(ok()) == []
     assert measurement_problems(ok(with_fix="combined.diff")) == []
@@ -49,10 +49,10 @@ def test_good_lines():
     ({"id": "31760-2026-12-14"}, "id must look like"),
     ({"id": "31761-20261214-172449"}, "id does not start with the issue number"),
     ({"issue": "31760"}, "issue must be a positive integer"),
-    ({"format": 3}, "format must be 1 or 2"),
-    ({"format": 0}, "format must be 1 or 2"),
-    ({"format": "2"}, "format must be 1 or 2"),
-    ({"format": True}, "format must be 1 or 2"),
+    ({"format": 4}, "format must be 1, 2 or 3"),
+    ({"format": 0}, "format must be 1, 2 or 3"),
+    ({"format": "3"}, "format must be 1, 2 or 3"),
+    ({"format": True}, "format must be 1, 2 or 3"),
     ({"steps": {}}, "steps must be a non-empty object"),
     ({"steps": {"review": RUN["steps"]["triage"]}}, "steps must be a non-empty object"),
     ({"steps": {"triage": {"model": "m"}}}, "steps.triage must have exactly the keys"),
@@ -167,13 +167,13 @@ def test_validate(tmp_path):
     assert validate(good) == []
     bad = make_catalogue(
         tmp_path / "bad",
-        [RUN, RUN, dict(RUN, id="5-20261214-172449", issue=5), dict(RUN, format=3)],
+        [RUN, RUN, dict(RUN, id="5-20261214-172449", issue=5), dict(RUN, format=4)],
         [line(run="31760-20990101-000000"), dict(ok(with_fix="a.diff"), fix_run="31760-20990101-000000"),
          dict(ok(), result="pass")],
         [31760, 7, "notes"])
     assert validate(bad) == [
         "runs.jsonl line 2: duplicate id 31760-20261214-172449",
-        "runs.jsonl line 4: format must be 1 or 2",
+        "runs.jsonl line 4: format must be 1, 2 or 3",
         "runs.jsonl line 4: duplicate id 31760-20261214-172449",
         "measurements.jsonl line 1: run 31760-20990101-000000 is not in runs.jsonl",
         "measurements.jsonl line 2: fix_run 31760-20990101-000000 is not in runs.jsonl",
