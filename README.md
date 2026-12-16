@@ -41,9 +41,11 @@ at the end.
 with its `kind` and the part of that issue in words. It is the model's
 opinion, not a measurement. `kind` is one of:
 
-- `duplicate`: it reports the same bug, so a maintainer could close one of
-  the two as a duplicate of the other. When that holds for one item of a
-  longer report it is still `duplicate`, and `part` names the item.
+- `duplicate`: the two linked parts are the same bug: the same kind of
+  input goes wrong in the same way. It is a statement about the two parts
+  only: one item of a longer report, or one of several failures in an
+  issue, can be a `duplicate`. How much of each issue the link covers is
+  said by `own_part` and `part`.
 - `same-cause`: the same code goes wrong for the same reason, but what is
   reported differs: another symptom, another kind of input, or a wider or
   narrower problem.
