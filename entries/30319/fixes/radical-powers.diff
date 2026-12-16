@@ -1,0 +1,70 @@
+Preserve principal even powers in algebraic Meijer G primitives
+
+Keep the even power separate through expansion and polar denesting.
+This preserves the sign of the monomial prefactor and the principal
+root on either real ray. Limit this to algebraic inputs that depend
+on the even power apart from a monomial and allow reciprocal expansion.
+Expansions requested at zero and standalone hyperexpand are unchanged.
+
+diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
+index 09955ea0b0..06720527b0 100644
+--- a/sympy/integrals/meijerint.py
++++ b/sympy/integrals/meijerint.py
+@@ -1733,11 +1733,20 @@ def tr(p):
+             place = 0  # Assume we can expand at zero
+         else:
+             place = None
+-        r = hyperexpand(r.subs(t, a*x**b), place=place)
+-
+-        # now substitute back
+-        # Note: we really do want the powers of x to combine.
+-        res += powdenest(fac_*r, polar=True)
++        # When expansion in the reciprocal is allowed, preserve the
++        # principal value of an even power inside an algebraic function.
++        # Otherwise polar denesting (also inside hyperexpand) can replace
++        # sqrt(x**(-2)) by 1/x. Only mask the power if it accounts for
++        # all the x-dependence apart from the monomial prefactor.
++        if (place is None and b.is_even and not x.is_positive
++                and f.is_algebraic_expr(x)
++                and not (f/po).xreplace({x**b: t}).has(x)):
++            u = _dummy('u', 'meijerint-power', f)
++            r = hyperexpand(r.subs(t, a*u))
++            res += powdenest(fac_*r, polar=True).subs(u, x**b)
++        else:
++            r = hyperexpand(r.subs(t, a*x**b), place=place)
++            res += powdenest(fac_*r, polar=True)
+ 
+     def _clean(res):
+         """This multiplies out superfluous powers of x we created, and chops off
+diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
+index fd3eb4c914..0f91b85264 100644
+--- a/sympy/integrals/tests/test_meijerint.py
++++ b/sympy/integrals/tests/test_meijerint.py
+@@ -676,7 +676,8 @@ def test_messy():
+         log(S.Half + sqrt(2)/2)
+ 
+     assert integrate(1/x/sqrt(1 - x**2), x, meijerg=True) == \
+-        Piecewise((-acosh(1/x), abs(x**(-2)) > 1), (I*asin(1/x), True))
++        Piecewise((-acosh(1/sqrt(x**2)), abs(x**(-2)) > 1),
++                  (I*asin(1/sqrt(x**2)), True))
+ 
+ 
+ def test_issue_6122():
+@@ -779,6 +780,17 @@ def test_indefinite_1_bug():
+     assert integrate((b + t)**(-a), t, meijerg=True) == -b*(1 + t/b)**(1 - a)/(a*b**a - b**a)
+ 
+ 
++def test_algebraic_even_power_branches():
++    # Check both real rays. In the last case the outside power of x
++    # must keep its sign even though the radical depends on x**(-2).
++    for f in (1/(x*sqrt(x**2 - 2)), sqrt(x**2 - 1)/x,
++              sqrt(x**2 - 9)/x, x**2*sqrt(1 - 1/x**2)):
++        F = meijerint_indefinite(f, x)
++        assert F is not None and not F.has(Integral)
++        for point in (-4, 4):
++            assert simplify((F.diff(x) - f).subs(x, point)) == 0
++
++
+ def test_issue_22126():
+     integrand = 1/(x**3*sqrt(1 + x**4))
+     antiderivative = -sqrt(1 + x**4)/(2*x**2)

@@ -1,0 +1,79 @@
+Evaluate repeating Piecewise primitives within one period
+
+The inequality solver returns only one period for trigonometric guards.
+When the whole two-branch primitive repeats, sum partial periods and a
+multiple of the full-period contribution using an unrestricted real
+dummy. This handles negative and reversed intervals without enumerating
+all the periods. It leaves symbolic bounds, nonperiodic primitives and
+compound guards to the existing interval logic.
+
+diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+index 1e270d0972..e061cfa8d3 100644
+--- a/sympy/functions/elementary/piecewise.py
++++ b/sympy/functions/elementary/piecewise.py
+@@ -592,6 +592,43 @@ def handler(ipw):
+ 
+         # handle a Piecewise with lo <= hi and no x-independent relationals
+         # -----------------------------------------------------------------
++        # The inequality solver only returns the sign intervals in
++        # [0, period). If both primitives repeat with the condition,
++        # reduce the evaluation to at most three intervals in that range.
++        from sympy.functions.elementary.trigonometric import TrigonometricFunction
++        cond = self.args[0].cond
++        if (len(self.args) == 2 and self.args[1].cond is S.true
++                and isinstance(cond, Relational) and cond.has(TrigonometricFunction)
++                and lo.is_number and hi.is_number and lo.is_finite and hi.is_finite):
++            from sympy.calculus.util import periodicity
++            from sympy.functions.elementary.integers import floor
++            period = periodicity(cond, x)
++            if (period is not None and period.is_number and period.is_positive
++                    and (lo.is_negative or (hi - period).is_positive)):
++                first, last = floor(lo/period), floor(hi/period)
++                # The original variable can be negative, but the
++                # translated intervals are in the principal period.
++                t = Dummy('t', real=True)
++                pw = self.xreplace({x: t})
++                if (first.is_Integer and last.is_Integer and first <= last
++                        and pw.is_Piecewise and pw.subs(t, t + period) == pw):
++                    start, end = lo - first*period, hi - last*period
++                    if first == last:
++                        return pw._eval_interval_pieces(t, start, end)
++                    count = last - first
++                    value = S.Zero
++                    if start != 0:
++                        value += pw._eval_interval_pieces(t, start, period)
++                        count -= 1
++                    if count:
++                        value += count*pw._eval_interval_pieces(t, S.Zero, period)
++                    if end != 0:
++                        value += pw._eval_interval_pieces(t, S.Zero, end)
++                    return value
++        return self._eval_interval_pieces(x, lo, hi)
++
++    def _eval_interval_pieces(self, x, lo, hi):
++        """Sum branch differences over an ordered interval."""
+         ok, abei = self._intervals(x)
+         if not ok:
+             from sympy.integrals.integrals import Integral
+diff --git a/sympy/functions/elementary/tests/test_piecewise.py b/sympy/functions/elementary/tests/test_piecewise.py
+index 9fb6264cb2..8e0f3d4132 100644
+--- a/sympy/functions/elementary/tests/test_piecewise.py
++++ b/sympy/functions/elementary/tests/test_piecewise.py
+@@ -727,6 +727,17 @@ def test_doit():
+     assert p1.doit() == p1
+ 
+ 
++def test_piecewise_interval_periodic():
++    # The positive and negative branches each repeat every two lobes.
++    assert integrate(Abs(sin(2*x)), (x, 0, 2*pi)) == 4
++    assert integrate(Abs(sin(3*x)), (x, 0, 3*pi), manual=True) == 6
++    assert integrate(Abs(sin(x)), (x, 0, 1001*pi)) == 2002
++    assert integrate(Abs(sin(x)), (x, -pi/2, 5*pi/2)) == 6
++    assert integrate(Abs(cos(x)), (x, -pi/2, 0)) == 1
++    assert integrate(Abs(cos(x)), (x, pi/2, -pi/2)) == -2
++    assert integrate(Abs(sin(x)*cos(x)), (x, pi, 2*pi)) == 1
++
++
+ def test_piecewise_interval():
+     p1 = Piecewise((x, Interval(0, 1).contains(x)), (0, True))
+     assert p1.subs(x, -0.5) == 0
