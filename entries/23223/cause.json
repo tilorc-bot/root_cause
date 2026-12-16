@@ -1,0 +1,26 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 10033, "kind": "same-cause", "part": "the missing periods in solveset(sin(x) <= 0, x, S.Reals)", "comment": 362829395},
+    {"issue": 10140, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 13290, "kind": "same-cause", "part": "the partial solution of cos(x) < 1/2 in solveset"},
+    {"issue": 15402, "kind": "duplicate", "part": "the integral of Abs(sin(x)) from 0 to 7*pi"},
+    {"issue": 17791, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 18346, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 18384, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 19997, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 20745, "kind": "same-cause", "part": "the incomplete real solution of cos(x) > 0 in Out[7]", "comment": 758130795},
+    {"issue": 20755, "kind": "same-cause", "part": "the zero expectations of Abs(cos(U)) and Abs(1/cos(U)) for U uniform on [-1, 1]"},
+    {"issue": 21387, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 25052, "kind": "duplicate", "part": "the original Abs(cos(x)) integral from -pi/2 to 0"},
+    {"issue": 25066, "kind": "duplicate", "part": "both negative-axis integrals"},
+    {"issue": 27050, "kind": "same-cause", "part": "the zero result after substituting x = sin(u)"},
+    {"issue": 27379, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 27573, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 28400, "kind": "duplicate", "part": "the definite integrals of absolute sines and cosines with integer frequencies"},
+    {"issue": 29072, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 30319, "kind": "duplicate", "part": "example 1, Abs(sin(n*x)) from 0 to n*pi", "quote": "**1. `Abs(sin(n*x))` over `[0, n*pi]`: returns one period instead of the whole range**"},
+    {"issue": 31275, "kind": "duplicate", "part": "V83, Piecewise._intervals and the two integrals with sin(x) >= 0", "comment": 7094020301, "quote": "<details><summary><b>V83</b>"},
+    {"issue": 31286, "kind": "duplicate", "part": "I3, trigonometric inequalities on explicit finite domains", "comment": 7106921160, "quote": "<details><summary><b>I3</b> solve_univariate_inequality / solveset with an explicit finite domain"}
+  ]
+}
