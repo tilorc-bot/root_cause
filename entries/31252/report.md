@@ -1,12 +1,14 @@
-# Symbolic delta sums lose the negative contribution
+`deltasummation` tests only the forward interval when the order of the bounds is unknown, so it loses the negative contribution from a reversed sum.
 
-All five failures have one cause. When the order of the bounds is unknown, `deltasummation` evaluates a simple Kronecker delta using only membership in the forward interval. Its result is already wrong before substitution.
+## Where the contribution disappears
 
-For integer bounds `a, b` and a delta equal to one at `i = p`, the sum is 1 if `a <= p <= b`, **−1 if `b < p < a`**, and 0 otherwise. The second case follows from the Karr convention in the `Sum` docstring (`sympy/concrete/summations.py`, lines 98–103). Reversing the bounds negates the sum and excludes both endpoints.
+For integer bounds `a, b` and a delta equal to one at `i = j`, the sum is 1 if
+`a <= j <= b`, −1 if `b < j < a`, and 0 otherwise. The second case follows
+from the Karr convention in the `Sum` docstring. Reversing the sum negates
+the terms strictly between the endpoints.
 
-## Where the case disappears
-
-Line numbers refer to `3de2294ddc`. In `sympy/concrete/summations.py`, `Sum.doit` handles a known reversal before summation (279–287).
+In `sympy/concrete/summations.py`, `Sum.doit` handles a reversal it can
+prove before dispatching to `eval_sum` (lines 279–287).
 
 ```python
 dif = b - a
@@ -20,21 +22,25 @@ if dif.is_integer and dif.is_negative:
 newf = eval_sum(f, (i, a, b))
 ```
 
-With unrestricted integer bounds the sign can be unknown. In that case `eval_sum` receives the original limits. Its separate comparison at line 1088 requires comparable endpoints. For these symbolic inputs it reaches lines 1109–1110 instead.
+When the sign is unknown, the original limits reach `eval_sum`. Its
+comparison at line 1088 also requires comparable bounds. For the simple
+delta it returns immediately (lines 1109–1110).
 
 ```python
 if _has_simple_delta(f, limits[0]):
     return deltasummation(f, limits)
 ```
 
-In `sympy/concrete/delta.py`, `deltasummation` has an early return at lines 293–294.
+In `sympy/concrete/delta.py`, `deltasummation` first tests the sign again
+(lines 293–294).
 
 ```python
 if ((limit[2] - limit[1]) < 0) == True:
     return S.Zero
 ```
 
-None of the five failures takes this branch. The inequality is undecided. The helper extracts the delta, solves for the index at line 317 and reaches lines 322–328.
+Neither symbolic input takes that return. After extracting the delta and
+solving for the index, the function reaches lines 322–328.
 
 ```python
 value = solns[0]
@@ -46,50 +52,111 @@ return Piecewise(
 )
 ```
 
-Here `value` is the correct index `p`, `expr` is 1 and `no_piecewise` is false. The interval test expresses exactly `a <= p <= b`. The zero default combines a genuine miss with every reversed interval, including those containing `p` strictly inside.
+The interval condition expresses only `a <= value <= b`. Its fallback
+assigns zero to every other case, including `b < value < a`. For the
+reported sum the condition includes `2 <= 1`. For the lower-bound variant
+it includes `1 <= 0`. Both are false independently of `n`, so the
+`Piecewise` collapses to the constant zero.
 
-## Evidence on master
+## Experiments on master
 
-I cleared SymPy's cache between cases and used `sys.settrace` to inspect the sign test, helper locals and return values for both evaluation orders. In each failing symbolic call, `dif.is_integer` was true and `dif.is_negative` was `None`. The table shows the condition at line 326 and the value returned by `deltasummation`.
+I used the clean tree at `3de2294ddc` with integer symbols and traced calls,
+line numbers, locals and returns with `sys.settrace`.
 
-| Failing check | (a, b, p) | Condition | Symbolic result |
-| --- | --- | --- | --- |
-| doit then substitute n=0 | (2, n, 1) | False | 0 |
-| longer reversed sum n=-2 | (2, n, 1) | False | 0 |
-| reversed sum includes 0 at n=-1 | (2, n, 0) | False | 0 |
-| symbolic lower bound | (m, 0, 1) | False | 0 |
-| both bounds symbolic reversed | (m, n, 1) | m ≤ 1 and n ≥ 1 | 1 if true, 0 otherwise |
+- For `Sum(KroneckerDelta(i, 1), (i, 2, n)).doit()`, the difference was
+  `n - 2` and its `is_negative` was `None`. For limits `(i, n, 0)` the
+  difference was `-n` with the same unknown sign. Both calls reached line
+  325 with `solns = [1]`, `expr = 1` and `no_piecewise = False`. Evaluating
+  the interval test on those locals gave `False`. Both calls returned
+  zero there. Calling `deltasummation` directly with the same inputs also
+  gave zero. This accounts for all four failing checks, including the
+  missing free symbol, upper bounds 0 and −1, and lower bound 2.
+- Substituting `n = 0` first gave a difference of −2. I saw `Sum.doit`
+  pass a negated delta and bounds 1, 1 to `eval_sum`. Its singleton branch
+  (lines 1086–1087, `if a == b: return f.subs(i, a)`) returned −1 without
+  calling `deltasummation`.
+- Leaving the delta point `j` symbolic exposed the condition before it
+  collapsed. With limits `(i, 2, n)` I got
+  `Piecewise((1, (j >= 2) & (j <= n)), (0, True))`. Substituting
+  `j = 1, n = 0` gave zero. Setting the point to 2 instead gave
+  `Piecewise((1, n >= 2), (0, True))`, consistent with the endpoint checks.
+- I varied `a, b, j` independently from −2 through 2 and compared both
+  evaluation orders with `int(a <= j <= b) - int(b < j < a)`. I ran all
+  125 triples once with a symbolic upper bound and once with a symbolic
+  lower bound. In each run, evaluating first gave zero for all 10 expected
+  negative values and got all 80 zeros and 35 positive values right.
+  Substituting first passed all 125 comparisons in each run.
 
-For the last row the result remains a `Piecewise`. It gives 0 at `(m, n) = (2, 0)` and 1 at `(0, 2)`. Thus the failure persists even when the condition survives simplification.
-
-Substituting first gave −1 in all five cases. For bounds 2 and 0 the trace showed `eval_sum` receiving the negated delta over 1 through 1. Its singleton shortcut (1086–1087) returned −1. For bounds 2 and −2 the negated delta reached `deltasummation` over −1 through 1, where the interval test succeeded. I also replaced `n` by `1-r` for a positive integer symbol `r`. This made the sign known while keeping the bound symbolic. Substituting before `doit()` gave −1 and substituting afterwards gave 0.
-
-I checked all 343 triples `(a, b, p)` in −3 through 3 against Python sums of `j == p` over `range(a, b+1)` for forward bounds and negated sums over `range(b+1, a)` otherwise. Concrete evaluation agreed throughout. Evaluating with two symbolic bounds first agreed on all 224 zeros and 84 ones and returned zero for all 35 negative ones.
-
-I did not establish the behavior for general weighted or multiple deltas, infinite or noninteger bounds, or trace older releases.
+I did not test both bounds symbolic at once, explicit `delta_range` values
+for this bug, or earlier releases.
 
 ## Related issues
 
-I searched issue titles, bodies and comments in both tracker copies for Kronecker delta spellings, `KD(`, `deltasummation`, Karr, reversed bounds or limits, and references to #31252 and its associated pull requests. I found one shared example and no duplicate report.
+I searched open and closed SymPy and mpmath issue text, including comments,
+for Kronecker delta spellings, delta summation helpers, Karr, empty sums and
+reversed limits. I also searched SymPy for `KD(`, `deltaproduct`,
+`concrete/delta` and references to #31252.
 
-**#17224, comment 515191494.** The comment displays a symbolic result for unrestricted `M`. With plain symbols I ran
+### Shared cause in #7086
 
-```python
-s = Sum(KroneckerDelta(m, n), (m, -M, M))
-t = s.doit()
-t.subs({M: -1, n: 0})  # 0
-s.subs({M: -1, n: 0}).doit()  # -1
-```
+The first member comment in #7086 raises the reversed case for the first
+two products of `(x + y)*(y + KroneckerDelta(i, j))`. I traced
+`deltaproduct` with integer indices and captured the summand, limits and
+return value of its call to `deltasummation` at `delta.py:201–207`.
+Both calls reached line 325 with `no_piecewise=False`. With `x = y = 1`
+I obtained the following results.
 
-The trace showed `deltasummation` returning the displayed forward-only condition `(M >= n) & (M >= -n)` with a zero default. At these values the sole interior index is 0. I chose this finite substitution to test the formula. The comment discusses taking `M` to infinity, and that question is outside the link.
+| Product limits | Substitutions | Inner condition | Inner result after substitution | Product result |
+| --- | --- | --- | --- | --- |
+| `(j, 1, k)` | `k = -1, i = 0` | `1 <= i <= k` | 0 | 1/2 |
+| `(j, k, 3)` | `k = 5, i = 4` | `k <= i <= 3` | 0 | 1/2 |
 
-I excluded the following candidates.
+Replaying each captured call as a `Sum` gave zero when evaluated first
+and −1/2 when specialized first. Each reversed sum has one interior
+term of weight 1/2. This is the same lost contribution as in #31252.
 
-- **#31275 V47 and #31288 G2.** I reproduced 1 for a delta at `1/2` on the full integer line and for `KroneckerDelta(2*k, j)` over 0 through 3 at `j = 1`. The same interval test admits a noninteger root in forward bounds. All five roots here are integers. #31275 V46 concerns reversed infinite limits. #31288 G1 suppresses the range condition in a product, and P2 concerns retaining the original limits after evaluation fails.
-- **#12750 and #12751.** Both examples gave me the delta sum from 1 to `N` with support at 1. Its evaluated condition `N >= 1` is sufficient because a reversed sum excludes 1. The reports concern unevaluated sums after simplification or differentiation.
-- **#7086.** The mixed product examples report errors at singleton bounds. I traced the reversed pure-delta product separately. It bypasses `deltasummation`. #6581 also concerns products, with fixed forward limits.
-- **#2597, #12300, #12418 and #27359.** These concern recursion in an outer sum, a positive-size identity matrix, nested `Piecewise` construction and a free index introduced by folding, respectively. For #12300 I evaluated the identity sum and observed `no_piecewise=True` and the correct total `N`.
-- **#6580, #7023 and #20872.** Their delta examples have fixed forward limits from 1 to infinity. #11030 reports a slowdown.
-- **#6274, #27893 and #28289.** These concern numeric evaluation of an empty sum, infinite bounds and the reversal convention itself. #28746 and #29849 concern documentation. None requires delta evaluation. #30593 loses a singleton in a binomial sum with nonnegative bounds.
+The product also has a separate constraint. Each concrete reversed
+`Product` gave 1/4, the reciprocal of the sole interior factor 4.
+The expansion's base term 1/2 plus the correct inner sum −1/2 would
+give zero. This is why the two issues only partly share a cause.
+The original forward singleton complaints in #7086 concerned a missing
+range check altogether (see commit `11e3691402`). The third, pure delta
+product bypassed `deltasummation` in my trace.
 
-I screened search hits for relevant examples and did not run every historical report. I did not search discussions, linked external material or examples that produce deltas implicitly without matching the search terms. #31261 and #31394 are pull requests.
+### Candidates excluded
+
+- **#31288 G2 and #31275 V47** also reached line 325. For
+  `KroneckerDelta(2*k, j)` over 0 through 3 with `j = 1`, and
+  `KroneckerDelta(x, y)` over all integers with `y = 1/2`, I got 1 in
+  each case after substitution. The interval admits the noninteger
+  root 1/2. Both ranges are forward. **#31288 G1** took line 324 with
+  `no_piecewise=True` for the outer delta, giving 2 for the singleton
+  product at `n = 1, j = m = 5`. **#31288 P2** concerns the fallback
+  when evaluation fails, whereas here evaluation returns a value.
+- **#27359** exposed the bound index in `x[i] > 0` when I ran
+  `piecewise_fold` with the sum still unevaluated. **#12418** likewise
+  concerns moving an index-dependent condition outside a nested sum.
+- **#12750 and #12751** concern unevaluated sums. Calling `doit()` on the
+  sum and the indexed derivative gave `Piecewise((1, n >= 1), (0, True))`
+  for both. The delta lies at the lower endpoint and cannot be strictly
+  inside a reversed interval.
+- **#6580** requests forward delta summation, which returned 1 for a
+  positive integer point over 1 to infinity. **#7023** asks for partial
+  evaluation of nested infinite sums. **#17224** discusses substitution
+  of infinity and finiteness assumptions. **#20872** (the #20031
+  probability example) has two fixed forward ranges from 1 to infinity.
+- **#2597** reports recursion in an outer sum over a positive range.
+  **#11030 and #11054** concern the cost of folding piecewise expressions.
+  **#12300** uses positive matrix dimensions and gave the correct total
+  `N` for `Identity(N)`. In **#30900 E3-1** the permutation matrix entry
+  was already zero before summing.
+- **#6274 and #6582** use ordinary polynomial sums with concrete limits.
+  I got −10 and −2 for the respective sums from 5 to 0 and 3 to 1.
+  **#28289, #28746 and #29849** discuss the convention or its documentation.
+  **#27893 and #31275 V46** concern infinite reversed limits without
+  deltas. **#30593** loses a binomial sum's singleton value at zero
+  without entering the delta branch.
+
+I did not search pull request conversations, discussions or external links,
+or reproduce every historical example. The text search can miss reports
+where a delta arises indirectly and the intermediate expression is absent.
