@@ -1,10 +1,10 @@
-# Slow rejection of unsupported real root counts
+# Why symbolic real-root counting takes seconds to reject the domain
 
-`dup_count_real_roots` builds a complete Sturm sequence before it learns that sign variation counting rejects the coefficient field. The rejection depends only on the field. For the reported polynomial, building the sequence consumed 10.628 of 10.631 seconds before the expected `DomainError`.
+`dup_count_real_roots` constructs the entire Sturm sequence before the first call to `dup_sign_variations`. For the field `ZZ(a,b,c)`, that call raises `DomainError` without reading a single sign. All three failures come from this ordering. Both inputs incur a Sturm computation, and on the degree-seven input that computation alone exceeds the two-second deadline.
 
-## Where the time goes
+## Where the work happens
 
-With no bounds, `Poly.count_roots` calls `f.rep.count_real_roots` in `sympy/polys/polytools.py:3620`. For these inputs, `DMP_Python.count_real_roots` in `sympy/polys/polyclasses.py:1843` delegates to `dup_count_real_roots` in `sympy/polys/rootisolation.py:776–786` (master `3de2294ddc`).
+On master `3de2294ddc`, both calls take the real-interval branch of `Poly.count_roots` in `sympy/polys/polytools.py:3618–3620`. The representation is `DMP_Python`, whose `count_real_roots` in `sympy/polys/polyclasses.py:1841–1843` passes the dense coefficients, domain and bounds to `dup_count_real_roots` in `sympy/polys/rootisolation.py:776–788`.
 
 ```python
     if dup_degree(f) <= 0:
@@ -18,26 +18,13 @@ With no bounds, `Poly.count_roots` calls `f.rep.count_real_roots` in `sympy/poly
 
     if inf is None:
         signs_inf = dup_sign_variations([ dup_LC(s, K)*(-1)**dup_degree(s) for s in sturm ], K)
+    else:
+        signs_inf = dup_sign_variations([ dup_eval(s, inf, K) for s in sturm ], K)
 ```
 
-The field conversion turns `ZZ[a,b,c]` into `ZZ(a,b,c)`. This satisfies the field requirement in `dup_sturm` (same file, lines 58–69). Its polynomial arithmetic works with symbolic coefficients.
+The degree-seven example starts over `ZZ[a,b,c]` and converts to its fraction field. The quadratic already has that field. Both reach line 783. For the degree-seven input the code derives signs at negative infinity from the leading coefficients and degrees. For the quadratic it evaluates the sequence at −1. Python builds the entire argument list before entering the sign routine in either branch.
 
-```python
-    if not K.is_Field:
-        raise DomainError("Cannot compute Sturm sequence over %s" % K)
-
-    f = dup_sqf_part(f, K)
-
-    sturm = [f, dup_diff(f, 1, K)]
-
-    while sturm[-1]:
-        s = dup_rem(sturm[-2], sturm[-1], K)
-        sturm.append(dup_neg(s, K))
-
-    return sturm[:-1]
-```
-
-Only after that loop does the first endpoint reach `dup_sign_variations` in `sympy/polys/densetools.py:1310–1325`. The relevant branch follows the numeric and algebraic field cases.
+In `sympy/polys/densetools.py:1310–1325`, `dup_sign_variations` first handles `ZZ`, `QQ`, `RR` and comparable algebraic extensions. The fraction-field condition on line 1314 precedes any access to the coefficients.
 
 ```python
     elif ((K.is_PolynomialRing or K.is_FractionField) and len(K.symbols) == 1 and
@@ -54,46 +41,74 @@ Only after that loop does the first endpoint reach `dup_sign_variations` in `sym
     for coeff in f:
 ```
 
-`ZZ(a,b,c)` has three generators. For `ZZ(a)`, the single symbol has `is_transcendental == None` and `is_comparable == False`. Both fields therefore fail before the loop reads a coefficient.
+The field has three generators. The rejection depends only on `K`, so neither the sequence nor either bound can affect the decision. The upper endpoint is never reached.
 
-## Experiments
+## Measurements on master
 
-I timed the real calls with `perf_counter` wrappers around `dup_sturm`, `dup_rem` and `dup_sign_variations` in the `rootisolation` module on clean master with Python 3.13 and Python ground types. I let the reported call finish beyond the reproducer's two-second deadline. Each row made one Sturm call followed by one sign variation call that raised `DomainError`.
+I wrapped the functions in the `rootisolation` module with `perf_counter` timers that forwarded their arguments and recorded the results or exceptions. I used Python 3.13.18 with Python ground types on the clean tree. These are elapsed times from one run, excluding construction of the inputs.
 
-| Input in `repro.py` | Degrees returned by `dup_sturm` | Sturm time | Total time |
+| Call | Degrees returned by `dup_sturm` | Time in `dup_sturm` | Total to `DomainError` |
 | --- | --- | ---: | ---: |
-| Reported degree seven | 7, 6, 3, 2, 1, 0 | 10.628 s | 10.631 s |
-| Symbolic quadratic | 2, 1, 0 | 0.53 ms | 0.72 ms |
-| Cubic already over the fraction field | 3, 2, 1, 0 | 7.33 ms | 7.68 ms |
+| `Poly(x**7 + a*x**3 + b*x**2 + c, x).count_roots()` | 7, 6, 3, 2, 1, 0 | 12.379 s | 12.381 s |
+| `Poly(a*x**2 + b*x + c, x).to_field().count_roots(-1, 1)` | 2, 1, 0 | 1.45 ms | 1.82 ms |
 
-This accounts for all three failing `Sturm calls` checks and the `reported degree seven prompt rejection` timeout. The cubic bypasses field conversion. The degree-seven case spent 10.492 seconds just computing the final zero remainder of a linear polynomial by a constant. Here “constant” means independent of `x`. In a second run I counted 22 numerator terms and 13 denominator terms in that divisor as a rational function of the parameters.
+Each trace showed one completed `dup_sturm` followed by one failing `dup_sign_variations`. That accounts for both `Sturm calls before rejection` failures. Only `degree seven: prompt rejection` timed out. The uninstrumented degree-seven run during triage took 10.65 s.
 
-I isolated the cost by temporarily making `dup_sturm` return `[[K.one]]` in memory. This dummy sequence lets the endpoint code run. All three calls still raised the same respective errors in under 0.3 ms each. I also passed `dup_sign_variations` an object whose `__iter__` raises an assertion. Both unsupported fields raised `DomainError` without touching it, while `QQ` triggered the assertion. The ordinary count for `x**7 - x**3` over the integers used both endpoint calls over `QQ` and returned 3. A symbolic constant returned 0 without either routine.
+The time concentrates in the remainder loop of `dup_sturm` in `sympy/polys/rootisolation.py:63–69`.
 
-These are individual timings. I did not benchmark other ground types, reproduce the reporter's macOS environment, or test complex rectangles.
+```python
+    sturm = [f, dup_diff(f, 1, K)]
+
+    while sturm[-1]:
+        s = dup_rem(sturm[-2], sturm[-1], K)
+        sturm.append(dup_neg(s, K))
+
+    return sturm[:-1]
+```
+
+The final remainder alone took 12.237 s. Its divisor has degree zero in `x`, but its coefficient is a rational function in three parameters. In a separate run I counted 22 terms in its numerator and 13 in its denominator. The field division in `sympy/polys/densearith.py:1641–1646` computes a quotient term, multiplies and subtracts even on this last step. Fraction arithmetic reduces intermediate results in `FracElement.new` (`sympy/polys/fields.py:346–347`) with `return f.raw_new(*numer.cancel(denom))`. Timing `PolyElement.cancel` inside that last `dup_rem` accounted for 23.44 of 23.48 s in the separate run. The remainder was zero.
+
+I tested the dependency in two ways.
+
+* I saved each actual sequence and made only `dup_sturm` return that sequence on ten repetitions. All ten produced the identical error for each input. Mean time to rejection fell to 2.41 ms for the degree-seven input and 0.15 ms for the quadratic, including the endpoint work.
+* I passed `dup_sign_variations` an object that raises on iteration, indexing or length queries. Both symbolic fields gave the same `DomainError` without touching it. Over `QQ` it raised my iteration sentinel. As end-to-end controls, `x**7 - x**3` and `x**2 - pi` reached both sign calls and gave 3 and 2 roots respectively. The constant `a+b+c` in `x` returned 0 without either routine.
+
+I did not benchmark other ground types, the reporter's hardware or Python version, or complex rectangles. The timings describe these inputs and vary with load.
 
 ## Related issues
 
-I searched issue bodies and comments in both tracker copies for root counting, sign variations, Sturm sequences, `rootisolation.py`, `log_to_real`, `ratint` and references to #30921 and #23605. I also screened titles for slow root and integration operations. The two matches concern specific intermediate calls. Both reports predate the explicit domain rejection introduced in `b0649a1dd7` in 2024, so the evidence below concerns the same inputs on later versions.
+I found two historical instances of the same wasted work in rational integration. Both links are limited to a step I could reproduce on **SymPy 1.14.0** (`16fa855354`). The original discussions predate the explicit domain rejection introduced in `b0649a1dd7` in 2024. For example, the 1.12 version of `dup_sign_variations` went straight to the coefficient loop. The old tracebacks alone therefore cannot establish this cause.
 
-**#15726.** A member interrupted `log_to_real` at `R.count_roots()` and printed the degree-16 `R` in comment 471794724. I reconstructed it over `ZZ(a1,a2,a3,b)` by expanding
+In 1.14.0, `sympy/integrals/rationaltools.py:388–390` in `log_to_real` builds `R = Poly(resultant(c, d, v), u)` and calls `_get_real_roots(R, u)`. The latter contains these lines at 332–335.
 
 ```python
-s = a2**2/(8*b**2)
-R = (4096*u**2*(u-a1)*(u+a3)*(u**2-s)*(u-(a1-a3)/2)**2
-     *((u-a1/2)**2-s/4)**2*((u+a3/2)**2-s/4)**2)
+    try:
+        num_roots = f.count_roots()
+    except DomainError:
+        return rs
 ```
 
-The coefficients matched the printed polynomial after reordering two terms in the coefficient of `u**15`. On master, `Poly(R, u, domain=ZZ.frac_field(a1, a2, a3, b)).count_roots()` was still in `dup_sturm`'s square-free computation at six seconds. Both the empty sign list and the dummy sequence experiment gave the field rejection immediately. I could not attribute the whole integration delay to this call. On both master and 1.14.0 the default and `risch=True` integrals exhausted a 26-second budget in earlier polynomial arithmetic without reaching root counting.
+In that release `dup_count_real_roots` still calls `dup_sturm` at line 781 before the domain rejection in `densetools.py:1277`. The integration routine can thus spend a long time trying to verify a count and finally fall back to its existing roots. Commit `9bef76b40d` replaced this part of `log_to_real`. Master calls `_roots_real_complex(q)` at line 397.
 
-**#23605.** I ran the original `integrate(integrand, nu)` and the last comment's `integrand.subs(T, 1).apart(nu).integrate(nu)` with the same call tracing. On 1.14.0 both reached a degree-nine Sturm computation, over `EX` and a three-generator fraction field respectively. Both were still inside it at 26 seconds. For each field an empty sign list already raised `DomainError`. With dummy sequences for unsupported fields, the integrator caught those errors and finished in 4.7 and 2.4 seconds respectively. On master both integrals finished without calling `Poly.count_roots`. I also reconstructed the degree-nine `EX` polynomial printed in comment 1150923687 and checked its expanded form against the comment. Its direct count on master was still in `dup_sturm` at six seconds and raised the same `DomainError` in under a millisecond with the dummy sequence.
+### #23605 — same cause in the degree-nine root count
 
-**Other candidates.** I excluded the following based on their examples and tracebacks.
+I ran the reported integral of `p - T*diff(R*T/(nu-b) - a(T)/(nu**2+b*nu), T)` with respect to `nu`, using the stated positivity assumptions. On 1.14.0 the first `Poly.count_roots` reached `dup_sturm` on a degree-nine polynomial over `EX` about 3.2 s into the run. It had not left that call at the 120 s cutoff. In a separate run I probed the same field with `[K.one, -K.one]` and, for rejected fields only, substituted the single input polynomial for the sequence. The first actual endpoint call then raised the same unsupported-`EX` error as the probe. The integrator caught it and continued. This experiment tested the path to rejection, without waiting for the full sequence or assuming the resulting antiderivative was correct.
 
-- #3425 calls the Sturm routine directly. #12602 counts roots over supported rational coefficients, where the sequence is used. #15340 reaches sign variations during interval refinement. #15355 concerns finding an integer solution and uses a successful count as a diagnostic.
-- #5771 and #5817 fail unifying coefficients with zero during sign testing. #11542 and #12305 report failed polynomial divisions during Sturm construction. Those traces show arithmetic failures and predate the field rejection.
-- #19124 reports a hang in `roots` on algebraically dependent generators. #28010 describes determinant and Routh table costs. Neither trace shows delayed domain rejection.
-- #21301 concerns conversion of interval bounds. #26787 concerns incorrect signs over algebraic fields. Its symbolic quadratic illustrates why a domain error is appropriate. It reports no delay in obtaining that error.
-- #8954 and #12050 concern the form of logarithmic answers. #25896, #28186, #28596 and #29637 concern incorrect antiderivatives. #31287 H6 traces its delay to division in `log_to_atan`. #31289 R5 concerns multiplicities on complex rectangle boundaries.
+I also ran the variant from comment 1568230375, `integrand.subs(T, 1).apart(nu).integrate(nu)`, on 1.14.0 with timing wrappers only. This time I observed the entire sequence of events. Of 136.50 s total, 132.42 s went into the first `dup_sturm`. The very next sign call rejected `ZZ(b,R,Subs(Derivative(a(T), T), T, 1))` in 0.24 ms. The result also failed a derivative check by `-Subs(Derivative(a(T), T), T, 1)/(b*nu + nu**2)`. I did not investigate that separate discrepancy.
 
-I did not run every search hit, search external links or attachments, or reproduce the original 2019 and 2022 environments. The six-second limits leave the eventual outcome of the two direct intermediate counts unmeasured.
+On master, for the original integral, I observed zero calls to `Poly.count_roots`, a run time of 2.01 s, and zero from `ratsimp(result.diff(nu) - integrand)`. The issue covers the overall cost of integration, including work outside root counting. Its historical root-counting cost shares this cause, while the current integration path is independent of it.
+
+### #15726 — same cause in the later root count only
+
+Comment 471732432 distinguishes a long inversion from a subsequent stall at `R.count_roots()`. I ran the default integral of `a1/(V-b) - a2/(V**2+2*b*V-b**2) - a3/V` with nonzero symbols on 1.14.0 and master. Neither run reached root counting within 110 s. Stack samples showed `h_lc.invert(q)` in `ratint_logpart`.
+
+To isolate the subsequent step, I captured `q` at that inversion on 1.14.0 and verified by cancellation that it equals `(t-a1)*(t+a3)*(t**2-a2**2/(8*b**2))`. I ran the old `log_to_real` with this quartic over `EX` and a placeholder `h = Poly(V, V)`. Only the real and imaginary parts of `q(u + I*v)` enter the first resultant, so this preserves the root-counting input. The routine called `count_roots` on a degree-16 polynomial over `ZZ(a1,a2,a3,b)`. The field probe rejected it immediately. I interrupted the real `dup_sturm` after four seconds and supplied the one-term sequence as above. The first sign call raised the same domain error. This establishes the wasted work in the isolated step. It leaves the earlier inversion cost, the full integration time and the manual integration result unexplained, so neither integration issue is a duplicate of #30921.
+
+### Candidates excluded
+
+* **#12602** also reports slow root counting with Python ground types. I reconstructed its degree-14 polynomial from the integer numerators and denominators. Master returned 0 with two successful sign calls over `QQ`. **#3425** directly requests a Sturm sequence, so the construction itself is required.
+* **#21301** gave me `CoercionFailed` for both `sqrt(2)` and `pi` as upper bounds before entering `dup_sturm`. **#26787** and the related example in **#22943** concern incorrect signs in an algebraic field. On master I got 2 on `[-10, 10]` for `x**2 + 2*sqrt(2)*x + 1` over `QQ<sqrt(2)>`. The symbolic quadratic in the comments to #26787 illustrates why rejection is appropriate. The complaint there concerns the count itself.
+* **#28186** and **#28596** traverse unsupported fields in 1.14.0. I ran both with and without the one-term substitution. Both wrong antiderivatives persisted unchanged, including 0 for #28596. **#29637** reports missing terms and **#28657** doubled contributions in integration. The tracker traces these to root handling in `log_to_real`, with no evidence that the delay in rejecting a domain caused the errors. **#25896** concerns the zero polynomial in that routine, and **#12050** concerns an indeterminate parameter sign.
+* **#5771** and **#5817** show older unification failures inside sign comparisons. **#11542** and **#12305** show failures to reduce the degree in polynomial division, over `RR` and `EX` respectively. Those traces give no evidence of a delayed domain rejection. **#15340** times out refining an isolating interval. **#14738** and **#31289 R5** concern complex rectangles, and **#26202** requests additional region and boundary options.
+
+I searched issue bodies and comments in both tracker copies for root-counting names and phrases, Sturm sequences, sign variations, `log_to_real` and issue references. I also screened SymPy issue titles for slow integration. I did not search outside the copies, inspect attachments or exhaustively run unrelated integration examples. Except for the runs described above, the exclusions rely on the reports and their traces. I did not reproduce the original pre-2024 environments or time either original integral to completion on 1.14.0.
