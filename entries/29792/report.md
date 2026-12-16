@@ -1,30 +1,25 @@
-All four failures in #29792 come from `meijerint_indefinite` using the sign of the original integration variable for a translated variable of the opposite sign. Three checks lose the sign of the integrand during substitution. In `reflected across zero`, the same assumption makes an impossible constant branch of the antiderivative apply throughout the interval.
+# SymPy #29792
+
+`meijerint_indefinite` uses the sign of the integration variable `x` for the shifted coordinate `x - a`. In all four failures the two have opposite signs throughout the open interval. Three integrations consequently start from the wrong constant. In the reflected integral the sign assumption instead makes a constant branch of a `Piecewise` antiderivative apply where it cannot be valid.
 
 ## Where the sign enters
 
-I traced master at `3de2294ddce790c550e4439ec7a61b4a0c094bfd`. In `sympy/integrals/integrals.py`, `Integral.doit` infers a sign from the limits and repeats the integration with that assumption (lines 737–761, excerpt).
+Line numbers refer to master `3de2294ddc`. In `sympy/integrals/integrals.py`, `Integral.doit` uses the bounds to infer a sign (747–752, 761).
 
 ```python
-for xab in self.limits:
-    # ...
-    x, a, b = xab
-    l = (a, b)
-    if all(i.is_nonnegative for i in l) and not x.is_nonnegative:
-        d = Dummy(positive=True)
-    elif all(i.is_nonpositive for i in l) and not x.is_nonpositive:
-        d = Dummy(negative=True)
-    elif all(i.is_real for i in l) and not x.is_real:
-        d = Dummy(real=True)
-    else:
-        d = None
-    if d:
-        reps[x] = d
-if reps:
-    undo = {v: k for k, v in reps.items()}
-    did = self.xreplace(reps).doit(**hints)
+x, a, b = xab
+l = (a, b)
+if all(i.is_nonnegative for i in l) and not x.is_nonnegative:
+    d = Dummy(positive=True)
+elif all(i.is_nonpositive for i in l) and not x.is_nonpositive:
+    d = Dummy(negative=True)
+# ...
+did = self.xreplace(reps).doit(**hints)
 ```
 
-The sign holds in the interior of each original interval. The nonzero endpoints of `strictly positive bounds` rule out a problem specific to zero. For the four failures, `Integral._eval_integral` reaches `h = meijerint_indefinite(g, x)` (line 1342). In `sympy/integrals/meijerint.py`, `meijerint_indefinite` tries translations (lines 1668–1672).
+These signs are valid in the interiors of the original intervals. The finite integrals here go through `Integral._eval_integral` (874–875), which calls `h = meijerint_indefinite(g, x)` (1342) and accepts a non-`None` result (1345–1347).
+
+In `sympy/integrals/meijerint.py`, `meijerint_indefinite` tries translations about the zeros of linear subexpressions (1668–1672).
 
 ```python
 for a in sorted(_find_splitting_points(f, x) | {S.Zero}, key=default_sort_key):
@@ -34,83 +29,71 @@ for a in sorted(_find_splitting_points(f, x) | {S.Zero}, key=default_sort_key):
     res = res.subs(x, x - a)
 ```
 
-Call the original coordinate `x` and the translated one `t = x - a`. Line 1669 computes `f(t + a)` using the very same signed symbol for `t`. Both substitution and the helper can simplify on that assumption. Substitution back at line 1672 preserves those simplifications even where the assumption is false.
+Call the new coordinate `t`. The helper integrates `f(t + a)`, so `t = x - a`. Both the substitution and the helper use the original signed dummy for `t`. Simplifications made under that assumption survive the substitution back. There is no corresponding restriction on the sign of `x - a` in the returned result.
 
-## What the calls returned
+## What the six checks did
 
-I wrapped `Integral._eval_integral`, its imported `meijerint_indefinite`, and `_meijerint_indefinite_1` to record the symbol assumptions, shift, helper input and returned primitive for each check. Write `P(b) = sqrt(b)*sqrt(1/b)`. For real nonzero `b` this is 1 for positive `b` and −1 for negative `b`, since the latter gives two factors of `I`.
+I traced calls and returns through `integrate`, including the shift in the caller's frame, the helper's input and result, and the branch evaluated by `Integral.doit` at line 955, `piecewise_fold(Add(*piecewises))._eval_interval(x, a, b)`. Write `R(q) = sqrt(q)*sqrt(1/q)`. For real nonzero `q`, this is 1 for positive `q` and −1 for negative `q`, since both principal roots then carry a factor of `I`.
 
-| Check | Shift and actual range of t | Helper input | Primitive on the original interval | Result | Correct |
-|---|---|---|---|---|---|
-| reported | 2, [−2, −1] | −1 | 2 − x | −1 | 1 |
-| strictly positive bounds | 2, [−1, −1/2] | −1 | 2 − x | −1/2 | 1/2 |
-| negative base | 2, [−2, −1] | 1 | x − 2 | 1 | −1 |
-| reflected across zero | −2, [1, 2] | `I*sqrt(t)/sqrt(-t)` | 0 | 0 | 1 |
+| Check | q and limits | Successful shift a | Branch after shifting back | Result | Correct |
+|---|---|---:|---|---:|---:|
+| reported integral | `2-x`, [0, 1] | 2 | `2-x` | −1 | 1 |
+| strictly positive limits | `2-x`, [1, 3/2] | 2 | `2-x` | −1/2 | 1/2 |
+| negative radicands | `x-2`, [0, 1] | 2 | `x-2` | 1 | −1 |
+| reflected integral | `2+x`, [−1, 0] | −2 | `0` | 0 | 1 |
+| nonpositive limits | `2-x`, [−1, 0] | none needed | `x` | 1 | 1 |
+| reflected radicand only | `2+x`, [0, 1] | none needed | `x` | 1 | 1 |
 
-The first two rows use `P(2-x)` on [0, 1] and [1, 3/2]. The third uses `P(x-2)` on [0, 1]. In all three the unshifted attempt returned `None`. At shift 2, `P(2-x)` becomes `P(-t)` and `P(x-2)` becomes `P(t)`. The positive dummy reduces those to −1 and 1 respectively **before the helper runs**. The helper returns branches `-t` and `t` for `t < 1`, which become the branches in the table for `x < 3`. Their derivatives already have the wrong sign before `Integral.doit` evaluates the piecewise result at line 955.
+For the first three rows the unshifted attempt returned `None`. At `a = 2`, `t` is actually negative. With the positive dummy, `R(-t)` became −1 and `R(t)` became 1 **during subs**, before the helper ran. The helper returned first branches `-t` and `t` for `t < 1`. The resulting condition `x < 3` covers both intervals. Directly differentiating the returned primitives at `x = 1/2` gave −1 and 1 respectively, the reverse of the integrands. The second row also rules out dependence on a zero endpoint.
 
-Both passing checks, `same integrand left of zero` and `increasing positive base`, entered `_eval_integral` with integrand 1. The original sign alone proves the respective bases `2-x` and `2+x` positive. Neither invoked the Meijer G helper.
+In the last two rows the sign of the original dummy already implies a positive radicand. I saw `_eval_integral` receive 1 and return the dummy itself, without entering `meijerint_indefinite`.
 
 ### Why reflection gives zero
 
-For `P(x+2)` on [−1, 0], the first shift is −2. The inherited negative assumption turns `P(t)` into `I*sqrt(t)/sqrt(-t)`. I traced `_rewrite1`, `hyperexpand` and `piecewise_fold` inside `_meijerint_indefinite_1`. These excerpts are from `meijerint.py` lines 1736, 1740, 1768 and 1772. The helper calls its integration variable `x` and uses a separate temporary `t` internally.
+For the fourth row the first shift is −2. Here `t = x + 2` ranges from 1 to 2, but the dummy is negative. I traced the intermediate expressions at the following lines in `meijerint.py`.
 
-```python
-r = hyperexpand(r.subs(t, a*x**b), place=place)
-res += powdenest(fac_*r, polar=True)
-# ...
-res = piecewise_fold(res, evaluate=None)
-# ... for each branch
-e = _my_unpolarify(_clean(e))
-```
+* The helper receives `I*sqrt(t)/sqrt(-t)`. In `_split_mul` (458–460), the code for a power of a multiple of the variable runs `po *= x**a.exp` and `fac *= unpolarify(polarify(c**a.exp, subs=False))`. Extracting `c = -1` from the inverse square root cancels the `I` and the powers cancel. I got `(1, 1, 1)`. This splitting itself loses a sign on negative arguments, but 1 happens to be the correct product on the actual interval.
+* The constant entry in `_create_lookup_table` (103–106) gives two G functions. In `_meijerint_indefinite_1` the relevant lines are `r = hyperexpand(r.subs(t, a*x**b), place=place)` (1736), `res += powdenest(fac_*r, polar=True)` (1740) and `res = piecewise_fold(res, evaluate=None)` (1768). The expansion conditions come from `cond = abs(z) < 1` in `_meijergexpand.do_slater` (`sympy/simplify/hyperexpand.py`, 2275), applied to the argument and its reciprocal (2369–2382, 2414–2417).
+* With the negative dummy, the two conditions become `t > -1` and `1/t > -1`. Their intersection is empty for negative `t`. The first folded branch nevertheless records their conjunction with value 1 (the cross term `t*0 + t*(1/t)`). The helper cleans each branch with `e = _my_unpolarify(_clean(e))` (1772). The line `return Add._from_args(res.as_coeff_add(x)[1])` (1766) discards that constant, leaving 0.
+* Substituting back gives the first branch `(0, (x > -3) & (1/(x + 2) > -1))`. Both conditions now hold over the **entire** interval. I observed derivative 0 at −1/2 and interval value 0. Even retaining the constant 1 would give the same endpoint difference.
 
-Here `_clean` drops terms independent of the variable (lines 1765–1766).
-
-```python
-res = expand_mul(cancel(res), deep=False)
-return Add._from_args(res.as_coeff_add(x)[1])
-```
-
-Writing the translated coordinate as `t` again, the two G expansions had conditions `t > -1` and `1/t > -1`. The first expansion contributed 0 under the first condition and the second contributed `1/t` under the second condition, each before multiplication by `t`. The folded first branch was therefore **1** where both hold. Then `_clean` reduced it to **0**. For negative `t` the conjunction requires both `t > -1` and `t < -1`. After back-substitution it reads `(x > -3) & (1/(x+2) > -1)`, true everywhere on [−1, 0]. Even keeping the constant 1 would give the same zero endpoint difference.
-
-To isolate the condition, I replayed the same two G terms from `_rewrite1` with their argument renamed to an unrestricted symbol. The first condition became `(Abs(t) < 1) & (1/Abs(t) < 1)`, still impossible after substitution. The linear branch applied in the interior and `_eval_interval` returned 1. This held the G representation fixed while varying only the sign available to the expansion and subsequent processing.
-
-There is a separate branch sensitivity upstream. In `_split_mul` (lines 458–460), called by `_rewrite1`, the code separates a power of a product.
-
-```python
-if t == (x,):
-    po *= x**a.exp
-    fac *= unpolarify(polarify(c**a.exp, subs=False))
-```
-
-For the reflected helper input this returned `(1, 1, 1)`. Splitting `1/sqrt(-t)` as `-I/sqrt(t)` makes the product 1, which is wrong on negative arguments but happens to agree with the requested positive translated interval. Replaying the same G terms above isolated the effect of the branch conditions on the zero result.
-
-### Control across all six checks
-
-In a separate process I replayed the translation loop with an unrestricted dummy only for nonzero shifts, keeping the original signed variable for the unshifted attempt and the final interval evaluation. The shifted inputs were now `sqrt(-t)*sqrt(-1/t)` or `sqrt(t)*sqrt(1/t)`. The helper returned `None` for these, and the subsequent integration path gave `1, 1/2, 1, 1, 1, -1` in script order. A real dummy without a sign gave the same six values. These experiments concern the given intervals. I did not test integration through a zero of the base, complex contours, or the full integration suite.
+As a controlled experiment I reran the shift loop in memory, using an assumption-free dummy only for nonzero shifts, keeping the original signed variable elsewhere and substituting back into it. The helper now saw unevaluated radical products and returned `None` for those shifts. The four calls gave 1, 1/2, −1 and 1 in table order. I traced the fallback to `manualintegrate` for the three distinct integrands. This isolates the sign dependence from interval evaluation. It does not establish general correctness of either integration method.
 
 ## Related issues
 
-I searched the local SymPy issue text and comments for references to #29792, `meijerint_indefinite`, `_find_splitting_points`, `_split_mul`, shifts and assumptions, and beta integrals. I also screened titles, labels and radical expressions for sign or branch errors. I counted a shared cause when the **selected** translation used a false sign and I could observe the wrong value or condition at that step.
+I searched the local SymPy issue titles, bodies and comments for references to #29792 and the candidates, `meijerint_indefinite`, splitting points, shifts and assumptions, wrong signs, shifted radicals, beta integrals and Heaviside examples. I also screened the Meijer G integration label and wrong-result integration titles. I used the same shift trace and, where indicated, the assumption-free experiment above.
 
-### Confirmed overlaps
+### Duplicate
 
-- **#31287, I1.** I ran all five definite examples and differentiated the negative-symbol primitive at `n = -1/2`. In the first example, `sqrt(x+1)*(x+2)` on [−1/2, 0], shift −2 gave `t*sqrt(t-1)` with negative `t`. The helper returned `t < -1` in place of `Abs(t) > 1`, so the real branch required `x < -3` even though `x+2` ranges from 3/2 to 2. With the unrestricted shift, the first four values changed from approximately −0.76025, −3.08169, −1.35000 and −0.39795 + 0.68926i to 0.76025, 3.08169, 1.35000 and 0.79589. The derivative residual changed from −2.12132 to 0. I excluded the fifth example, `sqrt(1-x)*(2-x)`. The selected shift 2 produced the same `-t*sqrt(-t-1)` and the same wrong primitive even with an unrestricted or negative translated variable.
-- **#30404.** I ran `sqrt(1-x)*log(1-x)` on [0, 1] both by default and with `meijerg=True`. Both returned 0. Shift 1 passed `I*sqrt(t)*log(-t)` with positive `t` and returned a zero branch guarded by `(t < 1) & (1/t < 1)`. As in the reflected check, the impossible condition becomes true throughout the open interval after substitution. With an unrestricted shift the guard retained absolute values and the result was unevaluated. This identifies the cause of the zero only.
+**#31287, I1, first four definite integrals and the negative-symbol example.** I reproduced the wrong sign for the three square-root products on negative intervals and a complex answer for the cube-root product. For `sqrt(x+1)*(x+2)` on [−1/2, 0], the shift −2 gives `t*sqrt(t-1)` with `t` assumed negative although `t` is in [3/2, 2]. The condition `Abs(t) > 1` reduces to `t < -1`, selecting the other branch after substitution back. With the unsigned shift the four values changed from approximately −0.76025, −3.08169, −1.35000 and −0.39795 + 0.68926i to 0.76025, 3.08169, 1.35000 and 0.79589. All four integrands are positive. For the corresponding indefinite integral with negative `n`, the derivative error at −1/2 changed from −2.12132 to 0. This repeats the wrong radical branch in a one-sided definite integral, with the indefinite example exposing the same intermediate calculation.
 
-Three further issues share the sign loss at line 1669. For each example below I traced the chosen shift 1, compared the helper input at `t = -1/2` with the original at integration coordinate 1/2, and evaluated the derivative of the returned shifted primitive after substitution back. Both ratios to the original integrand were −1. For example, the positive dummy gives `sqrt(-t) = I*sqrt(t)`, which evaluates to the negative of the required root for `t < 0`.
+I excluded I1's fifth example, `sqrt(1-x)*(2-x)`. The successful shift 2 gave the same `-t*sqrt(-t-1)` and the same primitive with positive, negative and unrestricted symbols. At `x = 1/4` the shifted input still agrees with the integrand, but the primitive's derivative has the opposite sign.
 
-- **#26477.** For `z**(x-0.5)*sqrt(1-z)` on [0, 1], `Integral.doit().simplify()` gave `-sqrt(pi)*gamma(x+0.5)/(2*gamma(x+2.0))`. I used `x = 5/6` for the point comparisons. The general symbolic `(1-z)**(y-1)` example selected shift 0 and gave the correct beta value on this checkout.
-- **#29751.** The report's `x**(1/3)*sqrt(1-x)` with exact exponents and the comment's `x**(-3/4)/sqrt(1-x)` gave about −0.45890 and −5.24412. The shifted square-root factors were `I*sqrt(t)` and `-I/sqrt(t)`.
-- **#31365.** I ran the three squared-factor examples and the squared-derivative example on [0, 1]. They gave `-5*pi/128`, `-7*pi/256`, `-7*pi/1024` and `-7*pi/256`. For the first the helper received `I*t**(5/2)*sqrt(t+1)`.
+### Same cause with other symptoms or additional errors
 
-For all three issues an unrestricted shift restored the input ratio to +1, but multiplying the three outputs of `_split_mul` then reproduced the ratio −1. In particular, the full unrestricted runs for the first examples of #29751 and #31365 still returned the negative values. The shared substitution error on master is directly observable even though the later power split can independently introduce the same sign.
+* **#21559.** For `exp(y-x)*Heaviside(x-y)` on `[-x1, 0]` with positive `x1`, the shift by `x` reduced `Heaviside(-t)` to 1 using negative `t`. I got `exp(-x)-exp(-x1-x)`, nonzero even at `x=-2, x1=1` where the step vanishes throughout. The unsigned run retained the step and gave zero there.
+* **#24274.** In the squared-step double integral the shift by `mu` reduced `Heaviside(t)**2` to 1 using positive `t`. I got 1 for the inner integral at `mu=1/2` and 1 for the double integral, both of which should be 1/2 by the support `x > mu`. The unsigned run left the integral unevaluated and the inner integral evaluated numerically to 0.50 at that point. The unsquared control took the zero shift.
+* **#26071.** For `(0.5-t)*Heaviside(t-0.5)` on [0, 0.5] the shift by 0.5 left just `-u` because the positive dummy made `Heaviside(u)` equal 1. I got 0.125. The unsigned run retained the step and gave 0. These three issues lose support restrictions instead of changing a radical's branch.
+* **#31320.** I got 0 for both the scaled sum and the probability. The shifts by the summation index `y` and by `z + G - 1` respectively made the delta argument the positive dummy, immediately producing `Sum(0, ...)`. The unsigned runs retained `DiracDelta(t)` and left integrals unevaluated. This also involves taking the shift from inside a binder and capturing the index. The finite example alone has three unit masses in (0, 5) with weight 1/2 each.
+* **#30404.** I got 0 with both default and forced Meijer G integration. The shift by 1 produced the same impossible overlap as the reflected check, this time `t < 1` and `1/t < 1` for supposedly positive `t`. The zero branch applies throughout (0, 1) after substitution back. Its derivative at 1/2 is 0 instead of `-sqrt(2)*log(2)/2`. Without the sign the overlap disappears, but a separate complex logarithm branch error remains in the unevaluated result.
+
+For the following cases I checked the **selected** shifted input before the helper ran. In each, the positive dummy changes `sqrt(-t)` to `I*sqrt(t)` (or the corresponding reciprocal or higher power). At the negative shifted midpoint this reverses the sign. I compared the shifted expression with the original there and obtained a ratio of −1, versus +1 without the inherited sign. The returned primitive also differentiated to the negative of the integrand at the tested point.
+
+| Issue and input tested | Shift | Observation on master |
+|---|---:|---|
+| #4159, definite integral in the last comment, `sqrt(25-x)*sqrt(1+1/(4*(25-x)))` on [2, 3] | 25 | −4.76960 for a positive product |
+| #26477, `z**(b-0.5)*sqrt(1-z)` on [0, 1] | 1 | Negative hypergeometric expression, derivative ratio −1 at `b=2, z=1/2`. The general two-parameter example selected shift 0 in my run. |
+| #29751, `x**(1/3)*sqrt(1-x)` and `x**(-3/4)/sqrt(1-x)` with exact powers | 1 | −0.458896 and −5.244115 on [0, 1] |
+| #31365, `(x-1)**2*sqrt(x)*sqrt(1-x)` on [0, 1] | 1 | `-5*pi/128`. I also reproduced the three related negative values with extra polynomial factors. |
+
+These share the erroneous substitution on the actual execution path. I classified them separately from the duplicate because a second operation independently recreates the error. With an unsigned shift, multiplying the three outputs of `_split_mul` back together already gave a midpoint ratio of −1 again. The wrong definite values persisted. In #29792 the unsigned products instead fail the G rewrite and reach another method.
 
 ### Candidates excluded
 
-- **#22126, #23494, #23566, #29900, #30685 and #31760** used only shift 0 in my traces of the algebraic, float-power, inverse-root, sine, cubed-radical and exponential examples respectively. **#30319 item 6** also used shift 0, leaving its impossible guard impossible. **#30484** tried nonzero shifts but both returned `None`. The selected primitive came from shift 0.
-- **#13850 and #30842** shifted the log integrands to `x+1` and `x+2` on positive intervals. The translated sign remained positive. **#30430** used an unrestricted symbol for the complex shift by `I` and shift 0 for the symbolic power example. **#26525** demonstrates a change in value in a standalone `hyperexpand` call without translating an integration variable.
-- **#25052 and #28485** never called `meijerint_indefinite` in the reported definite examples. **#6369, #7098, #7337, #14782** (the [0, 1] case), **#25786 and #25949** gave the correct definite values on master. I found no evidence tying the historical failures to this sign reuse.
-- **#6253** reports a gamma-strip exception with an unrestricted variable, **#11152** compares manual primitives differing by a constant, and **#14470** reports an unevaluated indefinite integral. None demonstrates a false sign after translation.
+* The traces for #23494, #29900, #30685 and #30319 example 5's `1/(x*sqrt(x**2-2))` showed wrong values or derivatives with only shift 0. #30484's only successful candidate also used shift 0. Its numerical evaluation exceeded my 22-second probe limit. #22126, #25786 and #7098 used shift 0 and passed the tested examples on master. #7337 returned 2/5 from shift 0 after a failed translation.
+* #21549 now gives −2/5 by default. The forced case in #30430 gives 2/5 with shift 0. Here `_split_mul` turns `x*sqrt(-x)` into `I*x**(3/2)` on a genuinely negative interval. The parameter and complex-variable examples in #30430 also lack evidence of a false sign inherited from the bounds. #25123 and #26525 directly test `hyperexpand` without the shift loop.
+* In #13850 and #30842 the shifts −1 and −2 preserve positivity on the reported definite intervals. In #21711 the condition on the squared coordinate has the same truth value with either assumption, and both runs left an integral evaluating to π/4.
+* #25949's shifted cosh and the shifted sine-squared example in #25052 now give the correct signs. On SymPy 1.12 I reproduced both signs incorrectly even by calling the helper directly on `cosh(t*y)` and `sin(k*t)**2` with genuinely negative `t`. The derivatives were wrong on that very domain. The original absolute-cosine example in #25052, #29072, the four-step example in #28091 and the delta integral in #17321/#20872 did not call the indefinite Meijer G routine in my runs.
+* #12632 used shift 0. #21426's reported coefficient exception is for a two-element limit with no sign inferred from bounds. #27592 explicitly disables Meijer G integration. #31760's main example crosses zero and has a jump in a primitive whose derivative is correct away from zero.
 
-I did not reproduce historical failures on older releases, check every example in the multi-issue surveys, or search mpmath, discussions or external sources. The search was targeted and could miss equivalent integrals written in other forms.
+I did not search mpmath, external links or images, or systematically run every tracker hit or every item in the large collections. I did not bisect this issue, test general complex paths or intervals crossing the radicand's zero, or establish the causes of all remaining failures in the comparison cases.
