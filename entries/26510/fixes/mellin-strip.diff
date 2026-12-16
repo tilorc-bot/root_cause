@@ -1,0 +1,84 @@
+Avoid undecidable comparisons when choosing a Mellin strip
+
+Order candidates by condition complexity with a canonical tie-breaker.
+Use fuzzy inequalities to prefer a wider strip, keeping the earlier
+candidate when neither width is known to be larger. This allows an
+unbounded strip to win even when strict comparison is undecidable.
+
+Fixes #26510. The affected indefinite integrals can remain unevaluated.
+This does not add integration formulas or combine convergence regions.
+
+diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
+index fd3eb4c914..fb38d26d69 100644
+--- a/sympy/integrals/tests/test_meijerint.py
++++ b/sympy/integrals/tests/test_meijerint.py
+@@ -802,3 +802,10 @@ def test_issue_25949():
+     from sympy.core.symbol import symbols
+     y = symbols("y", nonzero=True)
+     assert integrate(cosh(y*(x + 1)), (x, -1, -0.25), meijerg=True) == sinh(0.75*y)/y
++
++
++def test_issue_26510():
++    from sympy.abc import m
++    f = x**(m + 1)*cosh(a + b*x)
++    # An unevaluated integral is also a valid result.
++    assert integrate(f, x).diff(x) == f
+diff --git a/sympy/integrals/tests/test_transforms.py b/sympy/integrals/tests/test_transforms.py
+index 60b086cf70..ee61754c7e 100644
+--- a/sympy/integrals/tests/test_transforms.py
++++ b/sympy/integrals/tests/test_transforms.py
+@@ -15,7 +15,7 @@
+ from sympy.core.singleton import S
+ from sympy.core.symbol import Symbol, symbols
+ from sympy.functions.combinatorial.factorials import factorial
+-from sympy.functions.elementary.complexes import re, unpolarify
++from sympy.functions.elementary.complexes import arg, re, unpolarify
+ from sympy.functions.elementary.exponential import exp, exp_polar, log
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.trigonometric import atan, cos, sin, tan
+@@ -165,6 +165,13 @@ def test_mellin_transform():
+         (-gamma(s + S.Half)/(sqrt(pi)*s), (Rational(-1, 2), 0), True)
+ 
+ 
++def test_mellin_transform_symbolic_strip():
++    # For abs(arg(b)) == pi/2 the upper bound is 1 - re(a).
++    # Prefer the unbounded strip where the exponential decays (issue 26510).
++    mt = mellin_transform((1 + x)**a*exp(-b*x), x, s)
++    assert mt[1:] == ((0, oo), abs(arg(b)) < pi/2)
++
++
+ def test_mellin_transform2():
+     MT = mellin_transform
+     # TODO we cannot currently do these (needs summation of 3F2(-1))
+diff --git a/sympy/integrals/transforms.py b/sympy/integrals/transforms.py
+index 83d7a1b468..92d923d960 100644
+--- a/sympy/integrals/transforms.py
++++ b/sympy/integrals/transforms.py
+@@ -8,6 +8,7 @@
+     AppliedUndef, count_ops, expand, expand_mul, DefinedFunction)
+ from sympy.core.mul import Mul
+ from sympy.core.intfunc import igcd, ilcm
++from sympy.core.relational import is_ge
+ from sympy.core.sorting import default_sort_key
+ from sympy.core.symbol import Dummy
+ from sympy.core.traversal import postorder_traversal
+@@ -320,12 +321,17 @@ def process_conds(cond):
+ 
+     conds = [process_conds(c) for c in disjuncts(cond)]
+     conds = [x for x in conds if x[2] != False]
+-    conds.sort(key=lambda x: (x[0] - x[1], count_ops(x[2])))
+-
+     if not conds:
+         raise IntegralTransformError('Mellin', f, 'no convergence found')
+ 
++    # Strip widths can be symbolic. Start with the simplest condition and
++    # keep it for equal or incomparable widths. Use weak comparisons since
++    # oo >= re(z) is known even when oo > re(z) is undecidable.
++    conds.sort(key=lambda c: (count_ops(c[2]), default_sort_key(c)))
+     a, b, aux = conds[0]
++    for lo, hi, other_aux in conds[1:]:
++        if not is_ge(b - a, hi - lo) and is_ge(hi - lo, b - a):
++            a, b, aux = lo, hi, other_aux
+     return _simplify(F.subs(s, s_), simplify), (a, b), aux
+ 
+ 
