@@ -1,0 +1,90 @@
+Preserve even powers in logarithmic substitutions in meijerint
+
+For F(x**b)/x, expand the primitive in a dummy for x**b and substitute
+back after polar denesting. This keeps the principal square root on the
+negative axis. Require the dependence on x**b in the original integrand
+so that squares introduced by the G-function representation of sin(x)
+can still cancel.
+
+This addresses #18060. It leaves standalone hyperexpand and integrals
+with other powers of x outside the G-function unchanged.
+
+diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
+index 09955ea0b0..a40607ca3e 100644
+--- a/sympy/integrals/meijerint.py
++++ b/sympy/integrals/meijerint.py
+@@ -1715,9 +1715,7 @@ def _meijerint_indefinite_1(f, x):
+         #   (or a similar expression with 1 and 0 exchanged ... pick the one
+         #    which yields a well-defined function)
+         # [R, section 5]
+-        # (Note that this dummy will immediately go away again, so we
+-        #  can safely pass S.One for ``expr``.)
+-        t = _dummy('t', 'meijerint-indefinite', S.One)
++        t = _dummy('t', 'meijerint-indefinite', f)
+ 
+         def tr(p):
+             return [a + rho for a in p]
+@@ -1733,11 +1731,20 @@ def tr(p):
+             place = 0  # Assume we can expand at zero
+         else:
+             place = None
+-        r = hyperexpand(r.subs(t, a*x**b), place=place)
+ 
+-        # now substitute back
+-        # Note: we really do want the powers of x to combine.
+-        res += powdenest(fac_*r, polar=True)
++        # For F(x**b) dx/x we have F(t) dt/(b*t) with t = x**b.
++        # Keep an even power intact through both hyperexpand and powdenest,
++        # or polar denesting can turn sqrt(x**2) into x for negative x.
++        # Check the original integrand since the G rewrite can introduce
++        # a square even for functions such as sin(x)/x.
++        keep_power = (rho == 0 and b.is_even and
++                      not (x*f).xreplace({x**b: t}).has(x))
++        arg = t if keep_power else x**b
++        r = hyperexpand(r.subs(t, a*arg), place=place)
++        r = powdenest(fac_*r, polar=True)
++        if keep_power:
++            r = r.subs(t, x**b)
++        res += r
+ 
+     def _clean(res):
+         """This multiplies out superfluous powers of x we created, and chops off
+diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
+index fd3eb4c914..ccf0b154fc 100644
+--- a/sympy/integrals/tests/test_meijerint.py
++++ b/sympy/integrals/tests/test_meijerint.py
+@@ -675,8 +675,9 @@ def test_messy():
+     assert integrate(E1(x)*besselj(1, x), (x, 0, oo), meijerg=True) == \
+         log(S.Half + sqrt(2)/2)
+ 
++    u = 1/sqrt(x**2)
+     assert integrate(1/x/sqrt(1 - x**2), x, meijerg=True) == \
+-        Piecewise((-acosh(1/x), abs(x**(-2)) > 1), (I*asin(1/x), True))
++        Piecewise((-acosh(u), abs(x**(-2)) > 1), (I*asin(u), True))
+ 
+ 
+ def test_issue_6122():
+@@ -779,6 +780,23 @@ def test_indefinite_1_bug():
+     assert integrate((b + t)**(-a), t, meijerg=True) == -b*(1 + t/b)**(1 - a)/(a*b**a - b**a)
+ 
+ 
++def test_issue_18060():
++    from sympy.core.symbol import Symbol
++    from sympy.functions.special.error_functions import Si
++
++    assert integrate(1/(x*sqrt(x**2 - 1)), (x, -oo, -2)) == -pi/6
++    for z in (x, Symbol('r', real=True)):
++        f = 1/(z*sqrt(z**2 - 1))
++        primitive = integrate(f, z, meijerg=True)
++        assert not primitive.has(Integral)
++        derivative = primitive.diff(z)
++        for point in (-2, -S.Half, S.Half, 2):
++            assert simplify((derivative - f).subs(z, point)) == 0
++
++    # The square in the G-function for sin(x) comes from the rewrite.
++    assert integrate(sin(x)/x, x, meijerg=True) == Si(x)
++
++
+ def test_issue_22126():
+     integrand = 1/(x**3*sqrt(1 + x**4))
+     antiderivative = -sqrt(1 + x**4)/(2*x**2)
