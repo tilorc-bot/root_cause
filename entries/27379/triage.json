@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On both master and SymPy 1.12.1, integrate returns -1 for each of Abs(cos(x)) and sqrt(cos(x)**2) over [-pi/2, 0]. Cosine is nonnegative throughout this interval, so both integrands equal cos(x) and both integrals are sin(0) - sin(-pi/2) = 1."
+}
