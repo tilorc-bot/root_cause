@@ -3,7 +3,18 @@
   "same_cause_as": [
     {
       "issue": 30677,
-      "part": "the follow-up reporting that the same definite integral still hangs on 50e68debd2"
+      "kind": "duplicate",
+      "part": "the follow-up comment reporting the same integral still hanging on 50e68debd2"
+    },
+    {
+      "issue": 15471,
+      "kind": "same-cause",
+      "part": "the direct integral of log(x)*cos(log(x))/x**(3/4)"
+    },
+    {
+      "issue": 19651,
+      "kind": "same-cause",
+      "part": "the whole issue"
     }
   ]
 }
