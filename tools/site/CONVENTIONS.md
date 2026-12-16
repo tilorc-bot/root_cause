@@ -191,20 +191,29 @@ the one-line preview when that line uses these words.
   matches part of this issue: ...").
 - Sentences that appear in more than one place are built once in
   `Catalogue`. This covers:
-  - the incoming duplicate sentence;
-  - the row's second line in the duplicates view;
-  - the sentence on a not-analysed issue's pane.
+  - the incoming duplicate sentence (issue pages, and the pane of an issue
+    without an analysis);
+  - the row's second line in the duplicates view (`dup_line`), which is
+    also the "Duplicate link" column of the table without JavaScript.
 
-  `app.js` inserts the HTML that `build_site.py` built. It does not rebuild
-  the wording.
+  `app.js` inserts that HTML and does not rebuild its wording. It builds
+  only the same-cause sentence on the pane of an issue without an analysis,
+  and a fallback duplicate sentence for data without the built one.
+- A duplicate link that the tests contradict keeps the sentence it would
+  have otherwise (direction, part, extent, quote, side finding), and adds
+  the contrast: "..., but every test written for issue N passes on SymPy
+  master, so the two are not the same bug as it stands; they may share a
+  cause." (or "..., but every test written for this issue passes on SymPy
+  master while issue N still fails; ..."). `Site.link_sentences` adds it.
 - Plain sentences and plain words: no internal terms, and no history of how
   a number came about.
 
 ## The marks
 
-Each row has a strip of four fixed slots left of the title, all 18 px, in
-the same order on every row. An absent mark leaves its slot empty, so the
-marks line up like columns.
+Each row of the issues list has a strip of four fixed slots left of the
+title, all 18 px, in the same order on every row. An absent mark leaves its
+slot empty, so the marks line up like columns. Rows of the fixes list have
+an empty strip.
 
 1. **State**: open (green circle with a dot), closed (purple circle with a
    check), or unknown.
@@ -240,8 +249,15 @@ gets it only when a `duplicate` link covers the whole issue:
   entire issue").
 - **A contradicted link** never counts. A link between two analysed issues
   is contradicted when one has a test that fails on master now and every
-  test of the other passes. Its sentence says so, and the summary page
-  lists it under "Duplicate claims contradicted by the tests".
+  test of the other passes. Its sentences say so (see Sentences), and the
+  summary page lists it under "Duplicate claims contradicted by the
+  tests", as "a likely duplicate" when it names the whole of the other
+  issue and as "matching part" when it names a part.
+  - When a fix is measured across the two, the related mark is still
+    filled, but the tooltip names the fix separately ("Codex judged a
+    duplicate, but at least one test of this issue fails on SymPy master
+    while every test of issue N passes; separately, measured: ..."). It
+    never says that a fix confirms the judgement.
   - An issue without tests contradicts nothing.
   - A closed issue whose tests still fail is no contradiction. It is shown
     with "(closed)".
@@ -316,18 +332,21 @@ duplicate links are with issues in `long_reports.txt`. The control reads
 
 - **Another issue** links to `https://github.com/sympy/sympy/issues/N`, with
   the issue's title where one is shown. When the catalogue has an analysis
-  of N, a small "(analysis)" link to `N.html` follows. In the sentences of
-  the duplicates and related section and on a row's second line, "(closed)"
-  follows the number when the issue is closed.
-  - Inside the issues list's pane, "(analysis)" selects that row. If the
-    query hides it, the query first adds `show:all`, or switches to
-    `show:all`.
-  - On a row's second line and in chips on the fixes list, there is only
-    the SymPy link.
+  of N, a small "(analysis)" link to `N.html` follows. "(closed)" follows
+  the number of a closed issue in Codex's judgements (the duplicates and
+  related section, the pane) and in the row's duplicate line. It does not
+  follow it in the measured sentences, "linked from" or "cites".
+  - Inside the issues list's pane on a wide screen, "(analysis)" selects
+    that row. If the query hides it, the query first adds `show:all`, or
+    switches to `show:all`.
+  - The row's duplicate line and the chips on the fixes list have only the
+    SymPy link. "linked from" and "cites" on a row's second line have the
+    "(analysis)" links.
 - **The row's own number** comes first on the title line as `#N`, with an
   external-link glyph (accessible name "open issue N on GitHub"), linking to
-  the SymPy issue. The title opens the pane, or the issue's page on a narrow
-  screen.
+  the SymPy issue (`numHTML` in `app.js`, `num_html` in `build_site.py` for
+  the tables without JavaScript). The title opens the pane, or the issue's
+  page on a narrow screen.
 - **Fixes** link to their fix page (`fix-<issue>-<name>.html`), also from the
   summary page's measured table.
 - **Citations in prose** are explicit references to issues or pull requests.
@@ -389,9 +408,19 @@ duplicate links are with issues in `long_reports.txt`. The control reads
 - **Default view.** An empty address opens the "Likely duplicates" tab
   (`duplicate:yes longreport:no sort:confirmed`): rows with the duplicate
   mark, those confirmed by a fix first, then newest.
-  - Each row's second line states its whole-issue links. Several analyses
-    are combined: "the analyses of issues A, B, C, D and N more list this
-    issue as a likely duplicate".
+  - Each row's second line states its whole-issue links, at most two
+    clauses: the outgoing one ("likely duplicate of issue N, part" or "of
+    issues A, B and C") and the incoming one ("the analysis of issue N
+    lists this issue as a likely duplicate", or "the analyses of issues A,
+    B, C, D and N more list ..."). The cap of four numbers applies to each
+    clause separately. The numbers link to SymPy only; the pane has the
+    analyses.
+  - Several parts from one analysis count as one issue (singular when there
+    is one issue). A part is named only when there is exactly one; otherwise
+    the parts are left to the pane.
+  - On a row without an analysis, that line is followed by "not analysed
+    yet" and nothing else; the full list of sources is in the pane. In the
+    other views, such a row reads "not analysed yet · linked from A, B, ...".
   - When no row has the mark, the list shows all issues and says why.
   - When marked rows exist but are all matches against long reports, the
     view stays and offers to show them.
@@ -430,15 +459,29 @@ duplicate links are with issues in `long_reports.txt`. The control reads
   and linked and cited numbers. The query is kept in the address.
 - **Feature requests and questions** are hidden unless asked for. The
   control counts what the current view would add, and is hidden at zero.
-- **Roomy** shows two lines per row. **Compact** shows one line, with the
-  number first and never clipped, and the title truncated first.
+- **Roomy** shows two lines per row, the title wrapping. **Compact** shows
+  the title line only (the second line is hidden): the number first and
+  never clipped, then the title, cut with an ellipsis, then the chips,
+  which take at most two fifths of the line and are clipped beyond it. So
+  the title is truncated first, and a long set of labels never squeezes it.
+- **The counts** sit right of the row while the list is wide. When the
+  list is narrow, they move below the title, into the title's column:
+  - at a list width of 600 px or less in both views (a phone, or the list
+    beside the pane), with each label under its value;
+  - at 820 px or less in the compact view, whose counts are wider. With the
+    pane open, the list is always that narrow.
+
+  This follows the width of the list, not of the window (`#list` is a CSS
+  size container), so the pane counts too.
 - **Right-hand columns**: linked issues, tests fixed ("4/4": Codex's fix
   makes 4 of the issue's 4 failing tests pass; green when all pass), linked
   pull requests, and comments.
 - **The pane.** On wide screens, a row's title opens the issue's page
   beside the list. An issue without an analysis gets a pane built from the
   data. The pane's bar shows the number, the X with "no longer reproduces
-  on SymPy master" when that applies, "Open page" and "Close".
+  on SymPy master" when that applies, "Open page" (for an analysed issue)
+  and "Close". The pane sits beside the list from 1001 px; on a narrower
+  screen it covers the list.
 
 ### Fixes list and no-JavaScript tables
 
@@ -447,9 +490,10 @@ The fixes list works the same way, with qualifiers `file:`, `module:`,
 sorts `newest`, `smallest`, `largest`, `tests` and `others`.
 
 Without JavaScript, `index.html` shows a table of the likely duplicates
-(with a column naming each row's link), then a table of all issues.
-`fixes.html` shows all fixes. The issue number is the first column of every
-table.
+(with a column naming each row's link, the same combined line as the row's
+second line), then a table of all issues. `fixes.html` shows all fixes. The
+issue number is the first column of every table, as `#N` with its glyph,
+like on the list.
 
 ### Layout
 

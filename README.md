@@ -240,8 +240,10 @@ on its About page.
   view). It opens on the **likely duplicates**: issues that could be closed
   as a duplicate because a `duplicate` link covers the whole issue (the
   issue's own analysis gives `own_part` "the whole issue", or another
-  analysis names it with the part "the whole issue"), those confirmed by a
-  fix first, then newest, each with a line saying its link. Matches against
+  analysis names it with the part "the whole issue") and the tests do not
+  contradict it (every test of one of the two issues passing on master while
+  a test of the other fails), those confirmed by a fix first, then newest,
+  each with a line saying its link. Matches against
   reports that list many separate defects (`long_reports.txt`) are left out
   of that view, with a control to show them. With no such issue the list
   opens on all issues (the "All issues" tab, `show:issues`, newest first).

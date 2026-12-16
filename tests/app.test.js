@@ -473,6 +473,17 @@ test("a row's second line in the duplicates view states its link", () => {
   const r = row(31760, { dup: "judged", dup_line: "the analyses of issues <a>1</a>, <a>2</a> list this issue as a likely duplicate" });
   assert.ok(app.rowHTML(r, [], now, null, { dupView: true }).includes(`<span class="dupline">${r.dup_line}</span>`));
   assert.ok(!app.rowHTML(r, [], now, null).includes("dupline"));
+  // An issue without an analysis: beside the duplicate line, "not analysed yet" and no second list of the sources
+  // (the pane has them all); in the other views, the usual "linked from".
+  const ghost = row(99999, { entry: false, dup: "judged", dup_line: "the analyses of issues <a>1</a>, <a>2</a>, <a>3</a>, <a>4</a> and 1 more list this issue as a likely duplicate",
+    named_by: [1, 2, 3, 4, 5].map(a => [a, "the whole issue", "duplicate"]) });
+  const l2 = html => html.split('<div class="l2">')[1].split("</div>")[0];
+  assert.equal(l2(app.rowHTML(ghost, [], now, null, { dupView: true })),
+    `<span class="dupline">${ghost.dup_line}</span><span class="sep">·</span>not analysed yet`);
+  const plain = l2(app.rowHTML(ghost, [], now, null));
+  assert.ok(plain.startsWith('not analysed yet<span class="sep">·</span>linked from <a href="https://github.com/sympy/sympy/issues/1">1</a>'));
+  assert.equal((plain.match(/class="analysis"/g) || []).length, 5);
+  assert.doesNotMatch(plain, /dupline/);
 });
 
 test("the home view with only matches against long reports, old links, and the hidden kinds", () => {

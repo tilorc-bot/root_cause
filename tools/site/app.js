@@ -346,7 +346,8 @@ function citesHTML(cites) {
     (word ? `${word} ` : "") + list.map(c => link(c, `${word ? "" : "#"}${Number(c[0])}`)).join(", ")).join(" and ");
 }
 
-// The issue's number at the start of the title line: one click to the issue on GitHub.
+// The issue's number at the start of the title line: one click to the issue on GitHub (num_html and EXT_ICON in
+// build_site.py, for the tables without JavaScript).
 const EXT = '<svg class="ext" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function numHTML(n, words) {
   return `<a class="inum" href="https://github.com/sympy/sympy/issues/${Number(n)}" aria-label="open issue ${Number(n)} on GitHub" title="Open issue ${Number(n)} on GitHub">#${highlight(String(n), words)}${EXT}</a>`;
@@ -363,13 +364,15 @@ function rowHTML(r, words, now, selected, opts = {}) {
   const opened = r.created ? `<span title="${esc(r.created.slice(0, 10))}">opened ${esc(relativeDate(r.created, now))}</span>` : "";
   const meta = [];
   if (opened) meta.push(opened);
-  if (opts.dupView && r.dup_line) meta.push(`<span class="dupline">${r.dup_line}</span>`);
+  const dupLine = !!(opts.dupView && r.dup_line);
+  if (dupLine) meta.push(`<span class="dupline">${r.dup_line}</span>`);
   // A row without tests says why the issue is worth reading, and what the reason cites.
   if (r.gist) meta.push(`<span class="gist">${highlight(r.gist, words)}</span>`);
   if (r.gist && r.cites && r.cites.length) meta.push(`<span class="cites">cites ${citesHTML(r.cites)}</span>`);
   if (!r.entry) {
     meta.push("not analysed yet");
-    if (r.named_by.length) meta.push(`linked from ${[...new Set(r.named_by.map(x => x[0]))].map(a => issueRef(a, highlight(String(a), words), true)).join(", ")}`);
+    // Beside the duplicate line, the full list of sources is left to the pane.
+    if (r.named_by.length && !dupLine) meta.push(`linked from ${[...new Set(r.named_by.map(x => x[0]))].map(a => issueRef(a, highlight(String(a), words), true)).join(", ")}`);
   } else {
     if (r.area.length) meta.push(esc(r.area.join(", ")));
     if (r.symptom.length) meta.push(esc(r.symptom.map(k => FAILS_TEXT[FAILS_OF[k]]).join(", ")));
