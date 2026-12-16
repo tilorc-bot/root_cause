@@ -1,0 +1,28 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 25052, "kind": "duplicate", "part": "The opening Abs(cos(x)) integral from -pi/2 to 0"},
+    {"issue": 27379, "kind": "duplicate", "part": "Both the Abs(cos(x)) and sqrt(cos(x)**2) forms"},
+    {"issue": 23223, "kind": "duplicate", "part": "The opening cosine integral and the unshifted absolute sine and sine-cosine product integrals in the comments"},
+    {"issue": 15402, "kind": "duplicate", "part": "The absolute sine integral from 0 to 7*pi"},
+    {"issue": 17791, "kind": "duplicate", "part": "The unchanged absolute sine integral when the upper bound increases from 4 to 4 + 2*pi"},
+    {"issue": 18384, "kind": "duplicate", "part": "The absolute sine-cosine product on [pi, 2*pi] and its first half"},
+    {"issue": 29072, "kind": "duplicate", "part": "The whole issue"},
+    {"issue": 21387, "kind": "duplicate", "part": "The integral of Abs(cos(t))*sin(t) from -pi to pi"},
+    {"issue": 27050, "kind": "duplicate", "part": "The zero definite integral after substituting x = sin(u)"},
+    {"issue": 28400, "kind": "duplicate", "part": "The definite integrals with frequencies 2 and 3 in the body and last comment"},
+    {"issue": 30319, "kind": "duplicate", "part": "Example 1, including the manual=True variant in the comments"},
+    {"issue": 10006, "kind": "same-cause", "part": "The incorrect indefinite integral of abs(sin(x)) for real x", "comment": 1843359121},
+    {"issue": 20755, "kind": "same-cause", "part": "The zero expectations of Abs(cos(U)) and Abs(1/cos(U)) for U uniform on [-1, 1]"},
+    {"issue": 26068, "kind": "same-cause", "part": "The incorrect split of sqrt(Abs(cos(2*tau))) on [0, 2*pi] and [-10, 10]"},
+    {"issue": 31275, "kind": "same-cause", "part": "V83, the test for Piecewise._intervals and the two periodic Piecewise integrals"},
+    {"issue": 10033, "kind": "same-cause", "part": "The missing intervals in solveset(sin(x) <= 0, x, S.Reals)", "comment": 362829395},
+    {"issue": 10140, "kind": "same-cause", "part": "The single interval for cos(x) < 0 over the reals"},
+    {"issue": 13290, "kind": "same-cause", "part": "The first solveset example with cos(x) < 1/2"},
+    {"issue": 18346, "kind": "same-cause", "part": "The single interval for sin(x) > 0 over the reals"},
+    {"issue": 19997, "kind": "same-cause", "part": "The one-period solution for sin(x) < cos(x)"},
+    {"issue": 20745, "kind": "same-cause", "part": "The incomplete solveset result for cos(x) > 0 in Out[7]", "comment": 758130795},
+    {"issue": 27573, "kind": "same-cause", "part": "The missing intervals in solveset(sin(x) > 0, x, S.Reals)"},
+    {"issue": 31286, "kind": "same-cause", "part": "I3, trigonometric inequalities over explicit finite intervals"}
+  ]
+}
