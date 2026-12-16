@@ -1,4 +1,4 @@
 {
-  "verdict": "confirmed",
-  "reason": "On master, AccumBounds(-1, 2)**-2 and limit(sin(1/x)**-2, x, 0) both give AccumBounds(0, oo), and the first result admits both 0 and 1/10. On a finite interval straddling zero, the reciprocal even power is smallest at the endpoint of largest magnitude (giving 1/4 here) and unbounded near zero. Since |sin(1/x)| sweeps [0, 1] arbitrarily close to zero, the limit bounds are AccumBounds(1, oo), also the result a SymPy member proposed testing in PR #31131."
+  "verdict": "expected-behaviour",
+  "reason": "On master, AccumBounds(-1, 2) raised to -2 or -4 and limit(sin(1/x)**-2, x, 0) all gave AccumBounds(0, oo), with both 0 and 1/10 testing True for the inverse square. The exact minima are 1/4 and 1/16 at x = 2 and 1 for the sine expression, since |sin(1/x)| reaches 1 arbitrarily close to zero. As maintainers explain in #14042 and #18481, AccumBounds need only enclose the accumulation values, so membership in the returned interval does not imply attainability."
 }
