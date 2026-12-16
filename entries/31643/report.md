@@ -1,117 +1,133 @@
-# SymPy #31643 — two failures in minimal_polynomial
+The default method factors polynomials for all pairwise sums of conjugates, even when the terms belong to the same small number field. With `compose=False`, a separate input scan rejects the trigonometric functions before it calls `groebner`.
 
-On `3de2294ddc` with Python ground types, six checks time out while factoring polynomials for **partial sums**. Six more raise `NotAlgebraic` while converting the input to polynomial equations, before any Gröbner basis is computed. The default `sec`, `csc` and `cot` checks already pass on this commit.
+I traced SymPy at `3de2294ddc` with the Python ground types. Sum numbers follow the table in #31643.
 
-## Default method — factoring sums of independently chosen conjugates
+## Six timeouts in the default method
 
-The five `sum` checks without a suffix and `70 sign flip full sum` hit the same bottleneck. In `sympy/polys/numberfields/minpoly.py`, `_minpoly_compose` passes `*ex.args` to `_minpoly_add` (584–585). The latter works in SymPy's argument order (373–377).
+These are `sum 1: default` through `sum 5: default` and `sign change: sum 4 with positive last sine`. The sign change makes the sum nonzero. Both versions of sum 4 spend the entire four-second budget on a **partial sum**, before the tangent enters the calculation.
 
-```python
-mp = _minpoly_op_algebraic_element(Add, a[0], a[1], x, dom)
-p = a[0] + a[1]
-for px in a[2:]:
-    mp = _minpoly_op_algebraic_element(Add, p, px, x, dom, mp1=mp)
-    p = p + px
-```
-
-In `_minpoly_op_algebraic_element` (275–279, 288–290) the relevant calls are
+In `sympy/polys/numberfields/minpoly.py`, the trigonometric terms exclude the shortcut for sums of surds. `_minpoly_compose` passes `*ex.args` to `_minpoly_add` (584–585). This is SymPy's internal order. At 373–377, `_minpoly_add` carries forward one polynomial for the running sum.
 
 ```python
-if op is Mul or dom != QQ:
-    r = resultant(mp1a, mp2, gens=[y, x])
-else:
-    r = rs_compose_add(p1, p2)
-    r = expr_from_dict(r.as_expr_dict(), x)
-# ... degree checks ...
-r = Poly(r, x, domain=dom)
-_, factors = r.factor_list()
-res = _choose_factor(factors, x, op(ex1, ex2), dom)
+    mp = _minpoly_op_algebraic_element(Add, a[0], a[1], x, dom)
+    p = a[0] + a[1]
+    for px in a[2:]:
+        mp = _minpoly_op_algebraic_element(Add, p, px, x, dom, mp1=mp)
+        p = p + px
 ```
 
-Over QQ, `rs_compose_add` forms the polynomial whose roots are **all pairs** of conjugates added together. Its docstring in `sympy/polys/ring_series.py` (1899) gives `prod(p2(x - beta) for beta root of p1)`. Thus degrees d and e give degree d × e, counting multiplicity. The two individual minimal polynomials retain no information about which conjugates come from the **same** embedding of the common field. For these inputs a single choice of the image of a root of unity determines both operands. Most pairings are redundant or give different algebraic numbers. SymPy factors the full polynomial before selecting the factor for the actual sum, and repeats this at each addition.
+For addition over `QQ`, `_minpoly_op_algebraic_element` takes these steps (278–279 and 288–291, omitting the degree-one check).
+
+```python
+        r = rs_compose_add(p1, p2)
+        r = expr_from_dict(r.as_expr_dict(), x)
+```
+
+```python
+    r = Poly(r, x, domain=dom)
+    _, factors = r.factor_list()
+    res = _choose_factor(factors, x, op(ex1, ex2), dom)
+    return res.as_expr()
+```
+
+`sympy/polys/ring_series.py`, `rs_compose_add` (1899 and 1923), specifies the product and the series precision.
+
+```python
+    compute the composed sum ``prod(p2(x - beta) for beta root of p1)``
+```
+
+```python
+    prec = p1.degree()*p2.degree() + 1
+```
+
+For degrees *d* and *e* this gives *de* roots counting multiplicity. In a common field, a conjugate of the actual sum uses **one embedding applied to both terms**. Pairing roots independently includes incompatible choices. The two input polynomials alone have lost that relationship. The original expressions come back into play for factor selection only after the complete factorization.
 
 ### Measurements
 
-I timed `rs_compose_add` and `Poly.factor_list` with wrappers, logging the operands and degrees from the caller, and sampled the Python stack every 50 ms for up to 12 s per input. The table shows the first expensive addition. The last column is the degree of that partial sum, **before** the remaining terms are added.
+I wrapped the composition, factorization and selection calls to record their inputs, degrees and elapsed times. I also sampled the stack every 50 ms in runs limited to 45 seconds per process. These are the expensive additions observed before stopping. Each row gives the last term included at that step, in internal order.
 
-| Check | Term being added | Degrees → degree sent to factor_list | Time to reach factor_list | Actual degree |
-|---|---|---|---:|---:|
-| sum 66 reciprocal cos | `-4*sin(8*pi/33)` | 20 × 20 → 400 | 0.66 s | 10 |
-| sum 66 tan 1 | `4*sin(2*pi/11)` | 20 × 10 → 200 | 0.19 s | 20 |
-| sum 66 tan 7 | `4*sin(2*pi/33)` | 20 × 20 → 400 | 0.59 s | 20 |
-| sum 70 tan 9 | `-4*sin(16*pi/35)` | 24 × 24 → 576 | 1.63 s | 24 |
-| sum 84 sine ratio | `2*sin(5*pi/84)` | 12 × 24 → 288 | 0.32 s | 24 |
-| 70 sign flip full sum | `4*sin(12*pi/35)` | 24 × 24 → 576 | 1.46 s | 24 |
+| Check | Term added | Degrees in → degree factored | Degree needed | Degree entering Zassenhaus |
+|---|---|---:|---:|---:|
+| Sum 1 | `-4*sin(8*pi/33)` | 20 × 20 → 400 | 10 | 380 |
+| Sum 2 | `4*sin(2*pi/11)` | 20 × 10 → 200 | 20 | 200 |
+| Sum 2, next step | `4*sin(4*pi/33)` | 20 × 20 → 400 | 20 | 380 |
+| Sum 3 | `4*sin(2*pi/33)` | 20 × 20 → 400 | 20 | 292 |
+| Sum 4 | `-4*sin(16*pi/35)` | 24 × 24 → 576 | 24 | 422 |
+| Sum 5 | `2*sin(5*pi/84)` | 12 × 24 → 288 | 24 | 288 |
+| Sign change | `4*sin(12*pi/35)` | 24 × 24 → 576 | 24 | 422 |
 
-For example, in the first row the only term still to come is `4*sin(2*pi/11)`. The partial sum equals its negative. In the second row the degree-200 factorization took 6.26 s, returned ten degree-20 factors and was followed by a degree-400 factorization. The other five rows were still in the displayed factorization at 12 s. All six therefore exceed the script's 4 s limit before reaching the final addition.
+I checked the “degree needed” column separately. I intercepted each `r` before factoring and represented the corresponding partial sum in `QQ[z]/(Φ_{2n})` with `z = exp(i*pi/n)`. I used cosine as half the sum of opposite powers, complementary angles for sine, and modular inverses for quotients. For √2 and √3 I used twice a cosine. For primes q = 7 and 11 I used the imaginary part of the quadratic Gauss sum, summing sin(2πk/q) weighted by the Legendre symbol (k/q) for 1 ≤ k < q. I checked the embedding numerically. The first rational linear dependence among the powers of the partial sum gave its minimal polynomial. **Each divided the captured polynomial with zero remainder.** For instance, the sum 1 prefix equals `-4*sin(2*pi/11)`, the negative of its only remaining term.
 
-The samples led through `dup_zz_factor` in `sympy/polys/factortools.py` (721–728), which takes `g = dup_sqf_part(g, K)` and here calls `H = dup_zz_zassenhaus(g, K)`. I saw modular factorization (377), Hensel lifting (387) and, in the degree-200 and degree-288 cases, recombination of lifted factors (394–428). For example, the degree-288 polynomial had 48 modular factors at prime 5.
-
-I isolated the cost by capturing each displayed polynomial just before factorization. Calling `factor_list()` over QQ on each alone exceeded 4 s. For comparison, I independently computed the polynomial of each partial sum and verified by exact division that it divides the captured polynomial. Factoring each smaller polynomial over QQ took under 0.01 s and returned a single irreducible factor.
-
-For that degree check I used `z = exp(I*pi/n)` for n = 66, 70 or 84. I expressed twice each cosine as `z**k + z**(-k)` and each sine by its complementary cosine. For √7 and √11 I used the sum of `z**(j*j*(2*n//p) - n//2)` for j from 0 to p−1, reduced exponents modulo 2n, checked its square modulo Φ₂ₙ and checked the numerical embedding. For the first row I used the remaining term with its sign reversed, using the zero identity verified in triage. For a representative P(z) the square-free part of `resultant(Φ₂ₙ(z), x - P(z), z)` counts the distinct images under the field embeddings.
-
-Two controls distinguish this cost from the value of the result. The level-14 zero sum only reached degree 9 and returned `x` in 0.067 s. The sign flip leaves `8*sin(16*pi/35)`, whose reduced form gave the degree-24 answer in 0.044 s without the expensive additions.
-
-## compose=False — unrecognized expressions in bottom_up_scan
-
-The five `sum … compose=False` checks and `short sum level 14 compose=False` fail in `_minpoly_groebner` in `sympy/polys/numberfields/minpoly.py`. The order at 888–891 matters.
+The time is largely in `r.factor_list()`. In `sympy/polys/factortools.py`, `dup_zz_factor` takes `g = dup_sqf_part(g, K)` (721) and calls `H = dup_zz_zassenhaus(g, K)` (728). The latter factors modulo primes, lifts the factors and tries combinations (377, 387, 394–395).
 
 ```python
-if res is None:
-    bus = bottom_up_scan(ex)
-    F = [x - bus] + list(mapping.values())
-    G = groebner(F, list(symbols.values()) + [x], order='lex')
+        fsqfx = gf_factor_sqf(F, px, K)[1]
 ```
-
-The local scanner handles rationals, I, sums, products, rational powers and conjugates (794–836). It ends with this branch and fallback (837–843).
 
 ```python
-elif ex.is_AlgebraicNumber:
-    if ex not in mapping:
-        return update_mapping(ex, ex.minpoly_of_element())
-    else:
-        return symbols[ex]
-
-raise NotAlgebraic("%s does not seem to be an algebraic number" % ex)
+    g = dup_zz_hensel_lift(p, f, modular, l, K)
 ```
 
-`is_AlgebraicNumber` tests for an explicit `AlgebraicNumber` object. An unevaluated trig function has no matching branch here, even when its value is algebraic. The trig dispatch at 623–634 belongs to `_minpoly_compose`, which this method bypasses.
+```python
+    while 2*s <= len(T):
+        for S in subsets(sorted_T, s):
+```
 
-I counted calls to the module's `groebner` and recorded the exception frames. All six traces ended at line 843 with **zero** basis calls. In table order for the first five rows, the rejected expressions were `cos(23*pi/66)`, `sin(pi/33)`, `sin(10*pi/33)`, `sin(8*pi/35)` and `sin(5*pi/28)`. The short sum failed on `sin(3*pi/14)`. The reciprocal in row one led through line 809, `minpoly_base = _minpoly_groebner(ex.base, x, cls)`. The others descended through addition and multiplication.
+* Sum 1 took 0.39 s to form the degree-400 polynomial. Factorization began at 0.65 s. At 9.1 s it began lifting 38 factors modulo 13 and was still lifting at 44 s.
+* For sum 2 the degree-200 composition took 0.07 s, factoring took 6.18 s and choosing among ten degree-20 factors took 0.03 s. The next factorization was still lifting when stopped. Sums 3 and 5 reached subset recombination. Sum 4 and its sign change were still lifting 37 factors each. Sum 5 had yet to process the sine quotient.
+* The short sum composed two pairs of cubics, factored degree nine each time and returned `x` in 0.07 s. The equivalent single sine in the sign-change control gave degree 24 in 0.05 s. Neither zero as the answer nor an individual high-denominator sine explains the delay.
 
-The same exception occurs for `sin(pi/7)` alone. With `1 + AlgebraicNumber(sin(pi/7))` the scanner reached one basis computation and returned the shifted sextic. In the level-12 control, ordinary `cos(pi/12)` evaluates to radicals and the sum returned `x` with one basis call. Changing just that cosine to `cos(pi/12, evaluate=False)` reproduced the line-843 exception with zero calls.
+## Seven exceptions with compose=False
+
+These are the five numbered `compose=False` checks and both `short sum` checks with that option. In `sympy/polys/numberfields/minpoly.py`, `minimal_polynomial` calls `_minpoly_groebner` at 733. That method has to translate the expression into polynomial equations first (888–891).
+
+```python
+        if res is None:
+            bus = bottom_up_scan(ex)
+            F = [x - bus] + list(mapping.values())
+            G = groebner(F, list(symbols.values()) + [x], order='lex')
+```
+
+The nested `bottom_up_scan` (794–843) handles rationals, the imaginary unit, sums, products, rational powers, conjugates and explicit `AlgebraicNumber` objects. Its last branch and fallback are
+
+```python
+        elif ex.is_AlgebraicNumber:
+            if ex not in mapping:
+                return update_mapping(ex, ex.minpoly_of_element())
+            else:
+                return symbols[ex]
+
+        raise NotAlgebraic("%s does not seem to be an algebraic number" % ex)
+```
+
+An ordinary `sin` or `cos` with `is_algebraic == True` is still a function application. It fails this type test and has no branch of its own. For the negative power in sum 1, line 809 recursively calls `_minpoly_groebner(ex.base, x, cls)` on the cosine.
+
+I recorded calls and the innermost traceback frame. All seven raised at line 843 with zero calls to `groebner` or `_minpoly_compose`. In order, the rejected expressions were `cos(23*pi/66)`, `sin(pi/33)`, `sin(10*pi/33)`, `sin(8*pi/35)`, `sin(5*pi/28)`, `sin(7*pi/18)` and `sin(pi/18)`. Each had `is_algebraic == True`.
+
+As a controlled change of representation, I wrapped the three sines of the short sum individually in `AlgebraicNumber` before tracing the same call. It reached `groebner` and returned `x`. The default method also returned `x` on the raw sum and `8*x**3 - 6*x + 1` on the isolated sine. The passing `cot(3*pi/10)` control had already evaluated to `sqrt(5 - 2*sqrt(5))` before either method ran.
+
+The original reciprocal examples are separate historical failures. On 1.14.0 and `4cecfa416` I saw the default calls reject all three at π/7 while the explicit quotients worked. At `4cecfa416` the dispatch in `_minpoly_compose` went straight from `tan` to `exp` (627–630). Master has explicit `sec`, `csc` and `cot` cases at 629–634 and passes those checks.
 
 ## Related issues
 
-I searched SymPy issue titles, bodies and comments for minimal-polynomial names, `NotAlgebraic`, `compose=False`, the scanner and composition function names, and slow or stalled computations. I found shared causes for parts of other issues, but no duplicate covering both failures.
+I searched SymPy issue titles, bodies and comments for minimal polynomial names, the input scan and composition routines, `NotAlgebraic`, factorization routines, timing complaints and specific angles. I compared the operations and intermediate degrees, or the exact failing frame. The links below apply only to the specified parts.
 
-### Same excessive factorization in _minpoly_op_algebraic_element
-
-I used the same degree and timing wrappers on these examples. In each case related operands produce a polynomial containing extraneous factors or multiplicities, and the time is spent in the call at line 289.
-
-- **#8349, comment 60989070.** I ran the four-term `minpoly` example involving `sin(17*pi/45)` and `cos(19*pi/90)`. After a costly product, addition of the third term produced degree 24 × 24 = 576 at 21.4 s. Factoring it was still in progress at 60 s. All operands lie in the real subfield of the 180th cyclotomic field, of degree 24. The original assumptions question is separate.
-- **#19195.** I ran `minimal_polynomial('sqrt(1 + 2**(1/5)) + 2**(1/5)*sqrt(1 + 2**(1/10))', x)`. Both terms involve the same tenth root. Factoring the degree-200 sum took 2.29 of 2.75 s, producing degrees 40 and 160. The answer had degree 40.
-- **#21430, comment 832258663.** With `a = 13*pi/45`, `minimal_polynomial(sin(a)/cos(a), x)` reached the same factorization via the multiplication branch, degree 12 × 24 = 288. It was still factoring at 9 s. Direct `tan(a)` returned degree 24 in 0.056 s. The original exception for tangent was in the default method's dispatch and is already resolved.
-- **#21528, comment 849535813.** The original equation simplified quickly here. I ran the isolated `minpoly` input `-sqrt(11) + sqrt(10) + 2*sqrt(7) - sqrt(2)*(4+I) + I`. The final term `-sqrt(2)*I` reuses two generators already present. The degree-32 prefix and degree-2 term yielded degree 64. At 8 s Zassenhaus was still testing subsets of 32 modular factors.
-- **#22400.** For `root(2,3) + root(3,3) + (-1+I*sqrt(3))*root(5,3)/2`, expansion split the last term into two sharing the same cube root. The final 27 × 6 factorization exceeded the 10 s run. Writing the multiplier as `exp(2*pi*I/3)` kept that term together. The final composition then had degree 27 and the call finished in 0.072 s.
-- **#31287, H6.** I ran `ratint` on `1/(x**3-x**2-1)` and `(3*x**3-3*x-2)/(4*x**2*(-2*x**3+2*x**2+2))`. Both traces went through `log_to_atan`, sign queries and `minimal_polynomial` on dependent radicals. In each, an 18 × 6 sum split into degrees 18, 18, 36 and 36, then another 18 × 6 factorization was still running at 7 s. The overlap is this cost inside the integration calls.
-
-### Same missing representation in the Gröbner scan
-
-- **#5888.** Its original traceback for `minpoly(exp(I*pi/8))` shows the same final raise in `bottom_up_scan`. I reproduced it at line 843 with `compose=False` and zero basis calls. Today's default returned `x**8 + 1`. The exponential, like the trig functions here, has a composition handler but no scanner case.
-- **#23677, the comment about raw RootOf inputs.** I took roots 0 and 1 of the issue's `4000000*x**3 - 239960000*x**2 + 4782399900*x - 31663998001` as `CRootOf` objects. With `compose=False`, each alone and their sum reached line 843 with zero basis calls. Summing the two explicit `AlgebraicNumber` objects gave a cubic with one basis call. The original report of ambiguous factor selection is separate.
+* **#8349, duplicate of the slow sums** — I ran the sum in comment 60989070 involving `sin(17*pi/45)`, `cos(19*pi/90)` and `tan(19*pi/90)`. It has `is_algebraic == True` on master and reduces to zero modulo Φ₁₈₀. After an expensive product, the same 24 × 24 addition reached degree 576 and was still factoring at the 40 s limit. This is another short zero sum at a common angle denominator. The opening assumptions question is separate.
+* **#19195, #22400 and #21528, same cause with radicals** — In #19195 I ran the posted string containing fifth and tenth roots of 2. The final 10 × 20 addition spent 2.29 of 2.76 s factoring, keeping degree 40 and discarding degree 160. In #22400 the expanded cube-root sum combined degrees 27 and 6, then tried to recombine 36 modular factors of the degree-108 square-free part. The equivalent exponential form returned degree 27 in 0.15 s. In #21528 the original `simplify(Eq(...))` now returned quickly. Running the isolated complex sum from comment 849535813 still combined degrees 32 and 2 and was searching subsets of 32 modular factors at interruption. In all three cases the operands share radicals. Treating their conjugates independently creates the extra factors.
+* **#21430, same cause for the quotient in comment 832258663** — Direct `tan(13*pi/45)` now gave degree 24 in 0.05 s. Its sine-over-cosine form used the multiplication resultant at line 276, then the same line 289 spent 17 s factoring degree 288 into twelve degree-24 factors. This is the analogous loss of dependence under multiplication. The historical missing tangent case was in the default dispatch.
+* **#25241, same cause within a solver** — I ran `solveset(Eq(-2*x**4 + 2*x**2 + 3*x, 1))`. The stack went through domain checks and assumptions into `_minpoly_add`. In 35 s I recorded 38 completed degree-72 and seven degree-144 factorizations taking about 16.6 s together. On the isolated radical substitution from comment 1593351842, 12 × 6 repeatedly collapsed to degree 12 or 6 and the final 12 × 12 collapsed to degree 1. Repeated implicit calls amplify the same cost.
+* **#5888 and #23677, same scan failure on other algebraic objects** — The old traceback in #5888 shows the same `bottom_up_scan` fallback for `exp(I*pi/8)`. Master returns `x**8 + 1` by default but still raises at 843 with `compose=False`. In #23677 I tested the thread's `r1**2*r2` using roots 0 and 1 of its cubic beginning `4000000*x**3`. As described in comment 1165593239, the scan rejected the first raw `CRootOf` at 843. Wrapping both roots gave the same sextic as the default method. Both cases lose access to a defining polynomial available to composition. They concern different expression classes. The opening factor-selection error in #23677 is separate.
 
 ### Candidates excluded
 
-- **#14494** concerns selection over an algebraic ground field. These checks use QQ throughout. **#23018** discusses the general cost of calling `minpoly` from assumptions without identifying a specific failing composition.
-- **#5994** describes an expensive seven-variable Gröbner system. The six exceptions here precede basis construction. **#5934** and **#5986** reached polynomial conversion inside `groebner`. **#19760** and **#22559** concern the scanner's handling of powers, which already have a branch.
-- **#6868** added a rational constant. I measured 1 × 16 → 16 with a single factor. **#7113** produced a product of powers and returned a degree-109 polynomial without a composed sum. **#8354** expanded to zero before any expensive composition in my run.
-- **#5461** reports an `evalf` error. Its later quartic residual `(x**4-3*x+4).subs(x, solve(x**4-3*x+4, x)[0])` did produce redundant factors, but `minpoly` returned `x` in 1.95 s with substantial time in numerical factor selection. I could not attribute the reported numerical error to factorization.
-- **#8352** rejected `exp_polar(0)` in the default dispatch in my run. **#8353** failed in `_separate_sq`. **#21761** concerns extension factorization and its `tan(pi/7)` example now succeeded. **#22605** reported a wrong cosine polynomial. My run returned `8*x**3 - 6*x - 1`.
-- **#7574** concerns a wrong polynomial for a sum of powers of −1. **#14831** and **#19732** reached `_choose_factor` with unsuitable or ambiguous candidates. The slow steps here were still factoring before selection.
-- **#23007** and **#23163** describe solver stalls and use successful `minpoly` calculations in discussion. I found no trace tying their stalls to these operations. Of the integration reports mentioned in H6, **#13460** reports a wrong definite value, **#23605** shows real-root counting, and **#12131** concerns the form of a `RootSum` answer.
+* #14494 concerns irreducibility over a specified extension field. I reproduced the quadratic for `exp(I*pi/3)` over `QQ.algebraic_field(sqrt(3)*I)`. All the present slow calls use `QQ`.
+* #21761 and #8352 concern default dispatch for tangent and `exp_polar`. I saw the former factor successfully and the latter fail in `_minpoly_compose`. #8353 instead failed in `_separate_sq`. #22605 was a sign error in a single cosine polynomial.
+* #19760 and #22559 mishandled powers in equations already being constructed. Their examples returned the correct quartic and `x**2 - 8` respectively here. #5934 and #5986 reached `groebner` with invalid polynomial input. #5994 concerned the cost of computing a basis.
+* #6868 and #8354 returned in under 0.3 s here, with a degree-16 shift and cancellation on expansion respectively. #7113 finished in 0.15 s without any degree-50-or-larger `Poly.factor_list` call. I found no evidence for the same bottleneck in those historical hangs.
+* #5461 concerns numerical evaluation. Its quartic substitution reached degree 144, but my run returned `x` in 1.88 s and sampled factor selection more often than factorization. #19732, #14831 and #20749 concern incorrect or expensive factor selection. #21445 has a large denominator in a single exponential. #29180 gets high degrees from rationalizing floats. #23174 concerns splitting modulo two, while these Zassenhaus runs used odd primes.
+* #31498 reaches integer factorization during root isolation for a cubic, without any composed sum. #23007 and #23163 mention successful trigonometric minimal polynomials in solver discussions. #20617 concerns domain construction for complex exponentials.
+* #23018 questions calling `minpoly` from assumptions. #22852 concerns constructing a primitive element for many surds. #18907 and #15238 request new operations. None identifies a further instance of either failure here.
 
 ## Limits
 
-I did not wait for the six full default calculations to finish, establish their final answers experimentally or reproduce the reporter's hardware timings. I did not test FLINT, other ground domains or arbitrary denominators. The linkage search covered the local SymPy issue copy, including comments, without an exhaustive search of discussions, mpmath or unrelated downstream callers. I used the indicated subexpressions for partial matches and did not replay all historical releases or every example in the excluded reports.
+The six default timeouts measure delays. I stopped those runs before completion, so I have no final results from them or evidence of nontermination. Timings include instrumentation and some runs shared CPU time. I did not test other arithmetic backends, run the large sums with wrapped terms, or benchmark the reporter's machine or external code. I did not search mpmath, discussions or external links, reproduce every historical environment, or exhaustively check callers whose reports omit the relevant operations.
