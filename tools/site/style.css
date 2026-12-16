@@ -232,3 +232,21 @@ table.diff tr.note td.code { color: var(--muted); font-style: italic; }
 .fixblock p { margin: 2px 0; }
 tr.group th { padding-top: 12px; text-align: left; font-weight: 600; }
 pre.cmd { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* long labels wrap in the two-line view; file paths break anywhere; anchors clear the sticky bars */
+.row .chips .lbl { white-space: normal; }
+#list.compact .row .chips .lbl { white-space: nowrap; }
+.dfiles code, .dhead code { overflow-wrap: anywhere; white-space: normal; }
+.dfiles td:first-child { overflow-wrap: anywhere; }
+#detail [id] { scroll-margin-top: 56px; }
+.dfile, .page h2 { scroll-margin-top: 12px; }
+/* each count has its own space: wider slots in the compact view, labels under the values on phones */
+#list.compact .rcols { grid-template-columns: repeat(4, 76px); }
+#list.compact .fixrow .rcols { grid-template-columns: 96px 100px 96px 56px; }
+.fixrow .rcols { grid-template-columns: 64px 64px 64px 40px; }
+@media (max-width: 600px) {
+  .rcols, #list.compact .rcols, .fixrow .rcols, #list.compact .fixrow .rcols {
+    grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+  .col small, #list.compact .col small { display: block; margin-left: 0; }
+  .col { white-space: normal; }
+}

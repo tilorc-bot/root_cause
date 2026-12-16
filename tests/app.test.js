@@ -299,7 +299,8 @@ test("the fixes list: sorts and tabs", () => {
   assert.deepEqual(fs("sort:tests").slice(0, 3), ["31794/product-subs.diff", "31761/nested-powers.diff", "31760/combined.diff"]);
   assert.deepEqual(fs("sort:others").slice(0, 2), ["31794/product-subs.diff", "31760/combined.diff"]);
   assert.deepEqual(app.FIX_TABS.map(([label, q]) => [label, app.filterRows(FIXROWS, q, app.FIXES).length]),
-    [["All", 5], ["Makes all tests pass", 3], ["Also fixes another issue", 2], ["Touches the same file as another fix", 2]]);
+    [["All", 5], ["Makes all tests pass", 3], ["Makes tests of another issue pass", 2],
+      ["Shares files with another issue's fix", 2]]);
   assert.equal(app.toggle("", "module", "core", app.FIXES), "module:core");
   assert.equal(app.serialize(app.parseQuery("sort:newest", app.FIXES), app.FIXES), "");
 });
@@ -308,8 +309,8 @@ test("a fix row", () => {
   const html = app.fixRowHTML(FIXROWS[0], ["mul"], null, "31794/product-subs.diff");
   assert.match(html, /class="row fixrow sel" data-key="31794\/product-subs.diff"/);
   assert.match(html, /<a class="row-title" href="fix-31794-product-subs.html"><code>product-subs.diff<\/code> Match products before substituting<\/a>/);
-  assert.match(html, /<span class="lbl measured"[^>]*>also fixes tests of 31761<\/span>/);
-  assert.match(html, /same file as a fix for 31761/);
+  assert.match(html, /<span class="lbl measured"[^>]*>makes tests of 31761 pass<\/span>/);
+  assert.match(html, /shares files with fixes for 31761/);
   assert.match(html, /3 files in core, simplify/);
   assert.match(html, /\+93 −30<small>lines<\/small>/);
   assert.match(html, /<span class="col pass"[^>]*>18\/18<small>own tests<\/small>/);
@@ -318,4 +319,18 @@ test("a fix row", () => {
   assert.match(pending, /sympy\/sets\/sets.py/);
   const hostile = app.fixRowHTML(fix("1/x.diff", { line: "<script>x</script>", files: ['a/<img src=x>.py'] }), [], null, null);
   assert.doesNotMatch(hostile, /<script>|<img/);
+});
+
+test("a renamed file counts under both paths", () => {
+  const rows = [fix("31750/moved.diff", { files: ["sympy/polys/new.py"], paths: ["sympy/polys/new.py", "sympy/polys/old.py"] }),
+    fix("31740/other.diff", { files: ["sympy/core/x.py"] })];
+  assert.deepEqual(app.filterRows(rows, "file:sympy/polys/old", app.FIXES).map(r => r.id), ["31750/moved.diff"]);
+  assert.deepEqual(app.filterRows(rows, "file:sympy/polys/new", app.FIXES).map(r => r.id), ["31750/moved.diff"]);
+  assert.deepEqual(app.filterRows(rows, "old.py", app.FIXES).map(r => r.id), ["31750/moved.diff"]);
+});
+
+test("while the long texts load, or if they fail, text search says what it covers", () => {
+  assert.match(app.textNote("loading"), /names, first lines and file paths only until the full text has loaded/);
+  assert.match(app.textNote("failed"), /could not be loaded/);
+  assert.equal(app.textNote("loaded"), "");
 });

@@ -1,11 +1,15 @@
 import re
 
-from diffs import changed_lines, is_test_file, parse_diff, render_files, split_fix
+from diffs import changed_lines, is_test_file, modules, parse_diff, paths, render_files, split_fix
 
 FIX = """Fix the diff of two things.
 
 This description talks about a diff --git in prose, and about
 --- dashes that do not start a diff.
+
+--- a/not/a/file.py
++++ b/nor/this.py
+is prose too, as no hunk header follows.
 
 diff --git a/sympy/core/mul.py b/sympy/core/mul.py
 index 1..2 100644
@@ -38,15 +42,18 @@ rename from sympy/a.py
 rename to sympy/b.py
 --- a/sympy/a.py
 +++ b/sympy/b.py
-@@ -1 +1 @@
+@@ -1,2 +1,2 @@
 --- a comment that starts with dashes
 +++ a line that starts with plusses
+--- a/sympy/phantom/x.py
++++ b/sympy/phantom/y.py
 """
 
 
 def test_description_and_diff_are_split_at_the_first_diff_line():
     description, diff = split_fix(FIX)
     assert description.startswith("Fix the diff of two things.") and "in prose" in description
+    assert "+++ b/nor/this.py" in description
     assert diff.startswith("diff --git a/sympy/core/mul.py")
     assert split_fix("Only prose, no diff.") == ("Only prose, no diff.", "")
     plain = "Title\n\n--- a/x.py\n+++ b/x.py\n@@ -1 +1 @@\n-a\n+b\n"
@@ -59,7 +66,7 @@ def test_files_statuses_counts_and_line_numbers():
     assert [(f["path"], f["status"], f["added"], f["removed"]) for f in files] == [
         ("sympy/core/mul.py", "modified", 2, 1),
         ("sympy/old.py", "deleted", 0, 1),
-        ("sympy/b.py", "renamed", 1, 1),
+        ("sympy/b.py", "renamed", 2, 2),
         ("sympy/core/tests/test_mul.py", "added", 2, 0),
     ]
     mul = files[0]["hunks"][0]["lines"]
@@ -70,7 +77,13 @@ def test_files_statuses_counts_and_line_numbers():
     assert files[2]["old"] == "sympy/a.py" and files[2]["new"] == "sympy/b.py"
     # A removed line that starts with "--" and an added one with "++" are lines, not headers.
     assert files[2]["hunks"][0]["lines"] == [("-", 1, None, "-- a comment that starts with dashes"),
-                                             ("+", None, 1, "++ a line that starts with plusses")]
+                                             ("+", None, 1, "++ a line that starts with plusses"),
+                                             ("-", 2, None, "-- a/sympy/phantom/x.py"),
+                                             ("+", None, 2, "++ b/sympy/phantom/y.py")]
+    # A renamed file counts under both paths; lines that look like headers name no file or module.
+    assert paths(files) == ["sympy/a.py", "sympy/b.py", "sympy/core/mul.py", "sympy/core/tests/test_mul.py",
+                            "sympy/old.py"]
+    assert modules(files) == {"core", "sympy"}
     assert is_test_file("sympy/core/tests/test_mul.py") and is_test_file("test_x.py")
     assert not is_test_file("sympy/core/mul.py")
 
@@ -87,6 +100,7 @@ def test_rendering_escapes_everything():
 
 
 def test_changed_lines_for_searching():
-    text = changed_lines(split_fix(FIX)[1])
+    text = changed_lines(parse_diff(split_fix(FIX)[1]))
     assert "    b = 3" in text and "    b = 2" in text and "    a = 1" not in text
     assert "sympy/core/mul.py" not in text
+    assert "-- a/sympy/phantom/x.py" in text  # a removed line, even when it looks like a header

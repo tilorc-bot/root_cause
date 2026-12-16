@@ -41,7 +41,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from diffs import changed_lines, is_test_file, parse_diff, render_files, split_fix  # noqa: E402
+from diffs import changed_lines, is_test_file, modules, parse_diff, paths, render_files, split_fix  # noqa: E402
 from tables import KINDS, ROOT, current_runs, read_jsonl, read_state  # noqa: E402
 
 ISSUE_URL = "https://github.com/sympy/sympy/issues/{}"
@@ -198,9 +198,9 @@ def mentions(text, issue):
 
 
 def example_of(name):
-    """The example a test belongs to: the part of its name before ": " ("example 4: pole inside erf" belongs to
-    "example 4"); None for a name without one."""
-    return name.split(": ", 1)[0].strip() if ": " in name else None
+    """The example a test belongs to: the part of its name before the first colon ("example 4: pole inside erf"
+    and "example 4:pole" belong to "example 4"); None for a name without one."""
+    return (name.split(":", 1)[0].strip() or None) if ":" in name else None
 
 
 def natural(text):
@@ -291,19 +291,10 @@ def one_line_cause(report):
     return text[:-1] + "." if text.endswith(":") else text
 
 
-def fix_areas(diff):
-    """The SymPy subpackages a fix changes, from its paths ("sympy" for a file directly in sympy/);
-    files in tests/ folders and outside sympy/ (such as doc/) are ignored."""
-    areas = set()
-    for line in diff.split("\n"):
-        m = re.match(r"(?:--- a/|\+\+\+ b/)(\S+)", line)
-        if not m:
-            continue
-        parts = m.group(1).split("/")
-        if parts[0] != "sympy" or "tests" in parts[:-1]:
-            continue
-        areas.add(parts[1] if len(parts) > 2 else "sympy")
-    return areas
+def fix_areas(text):
+    """The SymPy subpackages a fix changes, from the paths of its parsed files ("sympy" for a file directly in
+    sympy/); files in tests/ folders and outside sympy/ (such as doc/) are ignored."""
+    return modules(parse_diff(split_fix(text)[1]))
 
 
 def duration(seconds):
@@ -659,12 +650,20 @@ class Catalogue:
                 if example:
                     groups.setdefault(example, set()).add(check)
 
+        lines = {}
+        for line in self.shared_effects(fix_issue, check_issue):
+            lines.setdefault(line["with_fix"], []).append(line)
+
         def detail(name, checks):
             examples = sorted(((ex, len(tests)) for ex, tests in groups.items() if tests <= checks),
                               key=lambda item: natural(item[0]))
+            partial = sorted(((ex, len(tests & checks), len(tests)) for ex, tests in groups.items()
+                              if 0 < len(tests & checks) < len(tests)), key=lambda item: natural(item[0]))
             k = len(target & checks)
+            last = max(lines[name], key=lambda m: (m["date"], m["commit"]))
             return {"k": k, "m": len(target), "fix": name, "full": bool(target) and k == len(target),
-                    "examples": examples}
+                    "examples": examples, "partial": partial, "measured": (last["commit"], last["date"]),
+                    "passing": sorted((c.split("/", 1)[1] for c in target & checks), key=natural)}
 
         return max((detail(name, checks) for name, checks in made.items()),
                    key=lambda d: (d["full"], len(d["examples"]), d["k"], d["fix"]))
@@ -679,8 +678,9 @@ class Catalogue:
                 full = f"{issue}/{name}"
                 description, diff = split_fix(text)
                 files = parse_diff(diff)
-                passing = {m["check"] for m in self.fix_effects
-                           if m["with_fix"] == full and m["result"] == "ok" and m["check"] in failed}
+                own = [m for m in self.fix_effects if m["with_fix"] == full and m["check"] in failed]
+                passing = {m["check"] for m in own if m["result"] == "ok"}
+                measured = max(own, key=lambda m: (m["date"], m["commit"])) if own else None
                 pending = not self.checks(issue)
                 passes = (None if pending or not failed else "all" if passing >= failed
                           else "some" if passing else "none")
@@ -693,22 +693,25 @@ class Catalogue:
                 records.append({
                     "id": full, "n": issue, "name": name, "page": fix_page_name(issue, name),
                     "title": self.titles.get(issue, ""), "line": description.split("\n", 1)[0].strip(),
-                    "description": description, "files": [f["path"] for f in files],
-                    "statuses": [f["status"] for f in files], "modules": sorted(fix_areas(diff)),
+                    "description": description, "files": [f["path"] for f in files], "paths": paths(files),
+                    "statuses": [f["status"] for f in files], "modules": sorted(modules(files)),
+                    "search": description + "\n" + changed_lines(files),
                     "added": sum(f["added"] for f in files), "removed": sum(f["removed"] for f in files),
                     "tests": None if passes is None else [len(passing), len(failed)],
                     "still": sorted(c.split("/", 1)[1] for c in failed - passing) if passes else [],
+                    "passing": sorted((c.split("/", 1)[1] for c in passing), key=natural),
+                    "measured": [measured["commit"], measured["date"]] if measured and passes else None,
                     "passes": passes or "pending", "others": others, "also": bool(others), "breaks": breaks,
                     "combined": name == "combined.diff", "several": len(entry["fixes"]),
-                    "tests_files": any(is_test_file(f["path"]) for f in files),
+                    "tests_files": any(is_test_file(path) for path in paths(files)),
                     "commit": run["sympy_commit"] if run else None, "date": run["date"] if run else None,
                     "overlap": []})
         by_path = {}
         for r in records:
-            for path in r["files"]:
+            for path in r["paths"]:
                 by_path.setdefault(path, set()).add(r["n"])
         for r in records:
-            r["overlap"] = sorted({n for path in r["files"] for n in by_path[path]} - {r["n"]})
+            r["overlap"] = sorted({n for path in r["paths"] for n in by_path[path]} - {r["n"]})
         return records
 
     def model_view(self, a, b):
@@ -890,7 +893,8 @@ class Site:
         if not self.c.log:
             return "No measurements yet."
         last = self.c.log[-1]
-        return f"Measured on SymPy master {commit_link(last['commit'])}, {e(last['date'])}."
+        return (f"The catalogue's latest measurement: SymPy master {commit_link(last['commit'])}, "
+                f"{e(last['date'])}.")
 
     def page(self, name, title, header, body, main_class="page wrap"):
         html = (f'<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -959,14 +963,21 @@ class Site:
             fact = (f"Makes {'the failing test' if m == 1 else f'all {m} failing tests'} of issue {r['n']} pass"
                     if n == m else f"Makes {n} of the {m} failing tests of issue {r['n']} pass" if n else
                     f"Makes none of the {m} failing tests of issue {r['n']} pass")
-            still = f" Still failing with it: {e(', '.join(r['still']))}." if r["still"] and n else ""
-            facts.append(fact + "." + still)
+            if r["measured"]:
+                fact += f" (measured on SymPy {commit_link(r['measured'][0])}, {e(r['measured'][1])})"
+            fact += "."
+            if r["passing"]:
+                fact += f" Tests it makes pass: {self.test_names(r['passing'])}."
+            if r["still"] and n:
+                fact += f" Still failing with it: {self.test_names(r['still'])}."
+            facts.append(fact)
         elif r["passes"] == "pending":
             facts.append(f"Test results for issue {r['n']}: pending.")
         for other, _, _, _ in r["others"]:
             detail = c.cover_detail(r["n"], other, r["id"])
             facts.append(f"Also {self.cover_words(detail, 'of ' + self.link(other, f'issue {other}'))} "
-                         f"(measured on SymPy master).")
+                         f"(measured on SymPy {commit_link(detail['measured'][0])}, {e(detail['measured'][1])}). "
+                         f"Those tests: {self.test_names(detail['passing'])}.")
         for effect, verb in (("fail", "Makes these tests fail (they pass without it)"),
                              ("changed", "These tests fail differently with this fix")):
             lines = [m for m in c.fix_effects if m["with_fix"] == r["id"] and c.effect(m) == effect]
@@ -985,11 +996,12 @@ class Site:
             else:
                 facts.append(f"One of {r['several']} fixes for issue {r['n']}.")
         if r["overlap"]:
-            facts.append("Changes a file that a fix for " + ", ".join(
-                self.link(o, f"issue {o}") for o in r["overlap"]) + " also changes.")
+            facts.append("Shares files with fixes for issue" + ("s " if len(r["overlap"]) > 1 else " ") + ", ".join(
+                self.link(o, str(o)) for o in r["overlap"]) + ".")
         body += '<h2 id="facts">What it does</h2>\n<ul>\n' + "".join(f"<li>{f}</li>\n" for f in facts) + "</ul>\n"
         raw = RAW_URL.format(r["n"], r["name"])
-        command = (f"git checkout {r['commit']}\n" if r["commit"] else "") + f"curl -L {raw} | git apply"
+        # One command: the patch is applied only if the checkout worked.
+        command = (f"git checkout {r['commit']} && " if r["commit"] else "") + f"curl -L {raw} | git apply"
         body += ('<h2 id="use">How to use it</h2>\n'
                  f'<p>The patch as a file: <a href="{e(raw)}">{e(r["name"])}</a>. To apply it to a SymPy checkout'
                  + (f" at commit {commit_link(r['commit'])}" if r["commit"] else "") + ":</p>\n"
@@ -1008,17 +1020,17 @@ class Site:
             ("module:core", "the SymPy module the fix changes"),
             ("issue:31794", "the fixes for one issue"),
             ("passes:all|some|none", "how many of its own issue's failing tests it makes pass"),
-            ("also:yes|no", "it also makes another issue's failing tests pass, or not"),
+            ("also:yes|no", "it makes some failing tests of another issue pass, or none"),
             ("touches:tests|source-only", "it changes test files, or only source files"),
             ("combined:yes|no", "the fix that is all of an issue's fixes together, or not"),
-            ("overlap:yes|no", "it changes a file that a fix for another issue also changes"),
+            ("overlap:yes|no", "it shares files with a fix for another issue, or not"),
             ("sort:newest|smallest|largest|tests|others", "the order of the list (newest issue first)"),
         ]
         records = self.fixes
         header = self.list_header("SymPy issue catalogue: fixes", "Search fixes, for example mul.py, subs or also:yes",
                                   help_rows, "")
         # The rows without the long texts: those are fetched for searching (fixes-diffs.json).
-        light = [{k: v for k, v in r.items() if k != "description"} for r in records]
+        light = [{k: v for k, v in r.items() if k not in ("description", "search")} for r in records]
         app, script = self.list_app("Fixes", "", "fixdata", light)
 
         def tests(r):
@@ -1037,10 +1049,7 @@ class Site:
                   + table(["Issue", "Fix", "What it does", "Modules", "Size", "Own failing tests that pass",
                            "Also fixes tests of"], rows) + "</main>\n")
         self.page("fixes.html", "Fixes - SymPy issue catalogue", header, app + static + script)
-        diffs = {}
-        for r in records:
-            text = changed_lines(split_fix(dict(self.c.entries[r["n"]]["fixes"])[r["name"]])[1])
-            diffs[r["id"]] = r["description"] + "\n" + text
+        diffs = {r["id"]: r["search"] for r in records}
         (self.out / "fixes-diffs.json").write_text(json.dumps(diffs, ensure_ascii=False), encoding="utf-8")
 
     def small_header(self):
@@ -1080,7 +1089,8 @@ class Site:
             ("claim:duplicate|same-cause|none", "Codex's judgement (outlined chips): a likely duplicate of another "
              "issue; the same or related root cause as another issue; neither"),
             ("samefix:yes|part|no", "measured (filled chips): a fix for one issue makes all of another issue's "
-             "failing tests pass, some of them, or none"),
+             "failing tests pass, or all failing tests of one of its examples (yes); some of them (part); or none "
+             "was found after comparing (no)"),
             ("links:31287", "issues linked with issue 31287, by Codex or by a fix"),
             ("fix:passes|partial|nothing|none", "the issue's own fix makes every failing test pass, some, none of "
              "them; or there is no fix"),
@@ -1199,17 +1209,30 @@ class Site:
         return f"{head}: {subject} {self.cover_words(detail, whose)}."
 
     @staticmethod
+    def test_names(names):
+        """Test names, escaped, grouped by example where they have one: "example 1: a, b; example 2: c"."""
+        groups = {}
+        for name in names:
+            example = example_of(name)
+            groups.setdefault(example, []).append(name.split(":", 1)[1].strip() if example else name)
+        return "; ".join((f"{e(ex)}: " if ex else "") + ", ".join(e(n) for n in items)
+                         for ex, items in sorted(groups.items(), key=lambda kv: natural(kv[0] or "")))
+
+    @staticmethod
     def cover_words(d, whose):
         """"makes all 8 failing tests of issue N pass", per example when that is clearer."""
-        k, m, examples = d["k"], d["m"], d["examples"]
+        k, m, examples, partial = d["k"], d["m"], d["examples"], d.get("partial", [])
         if d["full"]:
             return f"makes {'the failing test' if m == 1 else f'all {m} failing tests'} {whose} pass"
-        if examples:
-            n = sum(count for _, count in examples)
+        if examples or partial:
+            parts = []
             if len(examples) == 1:
-                what = f"{'the failing test' if n == 1 else f'all {n} failing tests'} of {examples[0][0]}"
-            else:
-                what = f"all failing tests of {examples_text(examples)}"
+                n = examples[0][1]
+                parts.append(f"{'the failing test' if n == 1 else f'all {n} failing tests'} of {e(examples[0][0])}")
+            elif examples:
+                parts.append(f"all failing tests of {e(examples_text(examples))}")
+            parts += [f"{done} of {n} in {e(ex)}" for ex, done, n in partial]
+            what = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + ", and " + parts[-1]
             return f"makes {what} {whose} pass ({k} of its {m} failing tests)"
         return f"makes {k} of the {m} failing tests {whose} pass"
 

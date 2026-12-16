@@ -297,14 +297,15 @@ const ISSUES = {
 
 const yes = v => v === "yes";
 const FIX_QUALIFIERS = {
-  file: { label: "File", values: null, test: (r, v) => r.files.some(p => p.toLowerCase().startsWith(v)) },
+  // A renamed file counts under its old and its new path.
+  file: { label: "File", values: null, test: (r, v) => (r.paths || r.files).some(p => p.toLowerCase().startsWith(v)) },
   module: { label: "Module", values: null, test: (r, v) => r.modules.includes(v) },
   issue: { label: "Issue", values: null, test: (r, v) => String(r.n) === v },
   passes: { label: "Own tests", values: ["all", "some", "none", "pending"], test: (r, v) => r.passes === v },
-  also: { label: "Also fixes another issue", values: ["yes", "no"], test: (r, v) => r.also === yes(v) },
+  also: { label: "Makes tests of another issue pass", values: ["yes", "no"], test: (r, v) => r.also === yes(v) },
   touches: { label: "Touches", values: ["tests", "source-only"], test: (r, v) => r.tests_files === (v === "tests") },
   combined: { label: "Combined", values: ["yes", "no"], test: (r, v) => r.combined === yes(v) },
-  overlap: { label: "Same file as another fix", values: ["yes", "no"], test: (r, v) => (r.overlap.length > 0) === yes(v) },
+  overlap: { label: "Shares files with another issue's fix", values: ["yes", "no"], test: (r, v) => (r.overlap.length > 0) === yes(v) },
 };
 const size = r => r.added + r.removed;
 const ownShare = r => (r.tests && r.tests[1] ? r.tests[0] / r.tests[1] : -1);
@@ -318,12 +319,12 @@ const FIX_SORTS = {
 const FIX_TABS = [
   ["All", ""],
   ["Makes all tests pass", "passes:all"],
-  ["Also fixes another issue", "also:yes"],
-  ["Touches the same file as another fix", "overlap:yes"],
+  ["Makes tests of another issue pass", "also:yes"],
+  ["Shares files with another issue's fix", "overlap:yes"],
 ];
 // What free text searches: the issue, the fix's name and first line, its files, and (once fetched) its whole
 // description and the patch's added and removed lines.
-const fixHaystack = r => [r.n, r.title, r.name, r.line, ...r.files, r.text || ""].join("\n").toLowerCase();
+const fixHaystack = r => [r.n, r.title, r.name, r.line, ...(r.paths || r.files), r.text || ""].join("\n").toLowerCase();
 const FIXES = { qualifiers: FIX_QUALIFIERS, aliases: {}, valueAliases: {}, sorts: FIX_SORTS, sortAliases: {},
   defaultSort: "newest", haystack: fixHaystack, hidden: null };
 
@@ -331,8 +332,8 @@ const FIXES = { qualifiers: FIX_QUALIFIERS, aliases: {}, valueAliases: {}, sorts
 function fixRowHTML(r, words, now, selected) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const chips = [];
-  if (r.others.length) chips.push(`<span class="lbl measured" title="Measured by running the tests">also fixes tests of ${esc(r.others.map(o => o[0]).join(", "))}</span>`);
-  if (r.overlap.length) chips.push(`<span class="lbl verdict" title="Another issue's fix changes one of the same files">same file as a fix for ${esc(r.overlap.join(", "))}</span>`);
+  if (r.others.length) chips.push(`<span class="lbl measured" title="Measured by running the tests">makes tests of ${esc(r.others.map(o => o[0]).join(", "))} pass</span>`);
+  if (r.overlap.length) chips.push(`<span class="lbl verdict" title="A fix for another issue changes some of the same files">shares files with fixes for ${esc(r.overlap.join(", "))}</span>`);
   if (r.combined) chips.push('<span class="lbl verdict" title="All of the issue\'s fixes together">combined</span>');
   const meta = [`<a href="https://github.com/sympy/sympy/issues/${r.n}">${highlight(String(r.n), words)}</a>`,
     titleHTML(r.title || `Issue ${r.n}`, words)];
@@ -356,7 +357,7 @@ if (typeof module !== "undefined") {
   module.exports = { HIDDEN, QUALIFIERS, SORTS, TABS, VIEWS, CLAIM_CHIPS, FIX_CHIPS, TYPE_OF, TYPE_TEXT, paneBarHTML,
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
-    fixRowHTML };
+    fixRowHTML, textNote };
 } else {
   document.documentElement.classList.add("js");
   document.addEventListener("DOMContentLoaded", () => {
@@ -382,8 +383,16 @@ function issuesList() {
   };
 }
 
+// What the fixes list says about free-text search while the long texts load, or if they could not be loaded.
+function textNote(state) {
+  if (state === "loading") return "Text search covers names, first lines and file paths only until the full text has loaded.";
+  if (state === "failed") return "The full text could not be loaded: text search covers names, first lines and file paths only.";
+  return "";
+}
+
 function fixesList() {
   const rows = JSON.parse(document.getElementById("fixdata").textContent);
+  let state = "loading";
   return {
     rows, spec: FIXES, tabs: FIX_TABS, views: [], menus: ["module", "passes", "also", "touches"], noun: ["fix", "fixes"],
     key: r => r.id, row: fixRowHTML, page: r => r.page,
@@ -392,11 +401,15 @@ function fixesList() {
     bar: r => `<div class="dbar"><span class="grow">Fix for issue ${r.n}</span><a class="btn" href="${escapeHTML(r.page)}">Open page</a>
       <button type="button" class="btn" data-close="1">Close <span class="kbd">Esc</span></button></div>`,
     local: () => null, lead: () => "",
-    // The long texts for searching: fetched from the site itself, once.
-    load: render => fetch("fixes-diffs.json").then(r => r.json()).then(texts => {
+    note: () => textNote(state),
+    // The long texts for searching: fetched from the site itself, once; `done` runs when that has settled.
+    load: done => fetch("fixes-diffs.json").then(response => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    }).then(texts => {
       for (const r of rows) { r.text = texts[r.id] || ""; delete r._hay; }
-      render();
-    }).catch(() => { /* searching then covers names, first lines and paths only */ }),
+      state = "loaded";
+    }).catch(() => { state = "failed"; }).then(done),
   };
 }
 
@@ -407,7 +420,8 @@ function start(cfg) {
   const wide = () => window.matchMedia("(min-width: 1001px)").matches;
   const now = new Date();
   let query = new URLSearchParams(location.search).get("q") || "";
-  let shown = [], selected = null, timer = null;
+  let shown = [], selected = null, timer = null, touched = false;
+  const initialHash = decodeURIComponent(location.hash.slice(1));
   let view = "roomy";
   try { view = localStorage.getItem("view") === "compact" ? "compact" : "roomy"; } catch (err) { /* private mode */ }
 
@@ -465,7 +479,8 @@ function start(cfg) {
     for (const k of open) { const d = document.querySelector(`details.menu[data-key="${k}"]`); if (d) d.open = true; }
     $("#count").innerHTML = `<b>${shown.length}</b> ${cfg.noun[shown.length === 1 ? 0 : 1]}`;
     $("#hiddenwrap").innerHTML = cfg.hidden ? `<label><input type="checkbox" id="showall"${st.all ? " checked" : ""}> ${esc(cfg.hidden.text)} (${cfg.hidden.count})</label>` : "";
-    $("#warn").textContent = st.warnings.join(" · ");
+    const note = st.text.length && cfg.note ? cfg.note() : "";
+    $("#warn").textContent = [...st.warnings, note].filter(Boolean).join(" · ");
     $("#reset").hidden = !query;
     const list = $("#list");
     list.classList.toggle("compact", view === "compact");
@@ -509,14 +524,25 @@ function start(cfg) {
     history.replaceState(null, "", location.pathname + location.search);
   }
 
-  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => setQuery(input.value, true), 150); });
-  input.addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(timer); setQuery(input.value, true); } });
+  input.addEventListener("input", () => { touched = true; clearTimeout(timer); timer = setTimeout(() => setQuery(input.value, true), 150); });
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { touched = true; clearTimeout(timer); setQuery(input.value, true); } });
   $("#helpbtn").addEventListener("click", () => {
     const help = $("#help");
     help.hidden = !help.hidden;
     $("#helpbtn").setAttribute("aria-expanded", String(!help.hidden));
   });
   document.addEventListener("click", e => {
+    // A link to a part of the page shown in the pane scrolls the pane; the address keeps the selection.
+    const inPane = e.target.closest('#detail a[href^="#"]');
+    if (inPane) {
+      e.preventDefault();
+      const pane = $("#detail"), bar = pane.querySelector(".dbar");
+      const target = pane.querySelector(`[id="${CSS.escape(inPane.getAttribute("href").slice(1))}"]`);
+      // Scroll the pane so that the target sits just under the pane's sticky bar.
+      if (target) pane.scrollTop += target.getBoundingClientRect().top - pane.getBoundingClientRect().top - (bar ? bar.offsetHeight : 0) - 8;
+      return;
+    }
+    if (e.target.closest("button, a, input, .row")) touched = true;
     const t = e.target.closest("[data-q]");
     if (t) setQuery(same(t.dataset.q, query, spec) ? "" : t.dataset.q);
   });
@@ -561,13 +587,20 @@ function start(cfg) {
     }
   });
 
+  // Open the row the address names, if it is in the list.
+  function restore() {
+    const r = byKey.get(initialHash);
+    if (r && keepSelected(initialHash, shown, cfg.key) !== null && (wide() || !cfg.page(r))) { select(initialHash, true); return true; }
+    return false;
+  }
+
   render();
-  if (cfg.load) cfg.load(render);
   const legend = $("#legend");
   if (legend && !window.matchMedia("(min-width: 601px)").matches) legend.open = false;
   document.documentElement.classList.add("ready");  // only now is the table without JavaScript hidden
-  const fromHash = decodeURIComponent(location.hash.slice(1));
-  const r = byKey.get(fromHash);
-  if (r && keepSelected(fromHash, shown, cfg.key) !== null && (wide() || !cfg.page(r))) select(fromHash, true);
-  else close();
+  const restored = restore();
+  if (!restored && !cfg.load) close();
+  // When the long texts arrive, the search runs again; the row the address named is opened then, if the
+  // reader has not changed anything meanwhile.
+  if (cfg.load) cfg.load(() => { render(); if (!touched && selected === null && !restore()) close(); });
 }

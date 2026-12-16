@@ -11,13 +11,18 @@ def e(value):
     return escape(str(value), quote=True)
 
 
+def plain_start(lines, n):
+    """Whether line n starts a plain unified diff: "--- ", then "+++ ", then a hunk header."""
+    return (lines[n].startswith("--- ") and n + 2 < len(lines) and lines[n + 1].startswith("+++ ")
+            and HUNK.match(lines[n + 2]) is not None)
+
+
 def split_fix(text):
     """(description, diff): the description is the text before the first line that starts a diff ("diff --git",
-    or "--- " followed by "+++ "); a word "diff" in the prose does not count."""
+    or "--- " and "+++ " followed by a hunk header); a word "diff" or such lines in the prose do not count."""
     lines = text.split("\n")
     for n, line in enumerate(lines):
-        starts_plain_diff = line.startswith("--- ") and n + 1 < len(lines) and lines[n + 1].startswith("+++ ")
-        if line.startswith("diff --git ") or starts_plain_diff:
+        if line.startswith("diff --git ") or plain_start(lines, n):
             return "\n".join(lines[:n]).strip(), "\n".join(lines[n:])
     return text.strip(), ""
 
@@ -46,7 +51,9 @@ def parse_diff(diff):
         files.append(f)
         return f
 
-    for line in diff.split("\n"):
+    lines = diff.split("\n")
+    header = False  # between "diff --git" and the first hunk: ---, +++ and the other header lines belong there
+    for n, line in enumerate(lines):
         if hunk is not None and (hunk["left"] > 0 or hunk["right"] > 0) and line[:1] in (" ", "+", "-", ""):
             kind = line[:1] or " "  # an empty line inside a hunk is an empty context line
             if kind == " ":
@@ -68,9 +75,9 @@ def parse_diff(diff):
         hunk = None
         if line.startswith("diff --git "):
             m = re.match(r"diff --git (\S+) (\S+)", line)
-            current = start(*(path_of(x) for x in m.groups())) if m else start()
-        elif line.startswith("--- "):
-            if current is None or current["hunks"]:
+            current, header = (start(*(path_of(x) for x in m.groups())) if m else start()), True
+        elif line.startswith("--- ") and (header or plain_start(lines, n)):
+            if not header:
                 current = start()
             current["old"] = path_of(line[4:])
             if current["old"] is None:
@@ -81,6 +88,7 @@ def parse_diff(diff):
                 current["status"] = "deleted"
         elif line.startswith("@@") and current is not None:
             m = HUNK.match(line)
+            header = False
             if m:
                 old_no, new_no = int(m.group(1)), int(m.group(3))
                 left = 1 if m.group(2) is None else int(m.group(2))
@@ -109,10 +117,25 @@ def parse_diff(diff):
     return sorted(files, key=lambda f: is_test_file(f["path"]))
 
 
-def changed_lines(diff):
-    """The added and removed lines of a diff, as text to search."""
-    return "\n".join(line[1:] for line in diff.split("\n")
-                     if line[:1] in "+-" and not line.startswith(("+++ ", "--- ")))
+def changed_lines(files):
+    """The added and removed lines of parsed files, as text to search."""
+    return "\n".join(text for f in files for h in f["hunks"] for kind, _, _, text in h["lines"] if kind in "+-")
+
+
+def paths(files):
+    """Every path a fix touches: both the old and the new path of a renamed file."""
+    return sorted({p for f in files for p in (f["old"], f["new"]) if p})
+
+
+def modules(files):
+    """The SymPy subpackages the files are in ("sympy" for a file directly in sympy/); files in tests/ folders and
+    outside sympy/ (such as doc/) are left out."""
+    areas = set()
+    for path in paths(files):
+        parts = path.split("/")
+        if parts[0] == "sympy" and "tests" not in parts[:-1]:
+            areas.add(parts[1] if len(parts) > 2 else "sympy")
+    return areas
 
 
 def file_anchor(n):

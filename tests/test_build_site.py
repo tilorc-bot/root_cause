@@ -320,7 +320,7 @@ def test_the_list_without_javascript(site):
         text(read(out, "index.html"))
     header = text(html.split("</header>")[0])
     assert "Unofficial. Written by an AI model and checked by scripts, not reviewed by a person." in header
-    assert f"Measured on SymPy master {c2[:10]} , 2026-12-16." in text(html.split("<footer")[1])
+    assert f"The catalogue's latest measurement: SymPy master {c2[:10]} , 2026-12-16." in text(html.split("<footer")[1])
     assert "claim:duplicate" in header and "samefix:yes" in header and "show:all" in header  # the search syntax
     assert ("outlined Codex's judgement same fix measured by running the tests label a label on the SymPy issue"
             in header)  # the legend
@@ -492,14 +492,20 @@ def test_a_time_out_with_a_fix_is_not_its_effect(tmp_path):
 
 
 def test_area_and_one_line_cause():
-    diff = ("diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py\n"
-            "--- a/sympy/integrals/meijerint.py\n+++ b/sympy/integrals/meijerint.py\n"
-            "--- a/sympy/core/expr.py\n+++ b/sympy/core/expr.py\n"
-            "--- /dev/null\n+++ b/sympy/core/tests/test_expr.py\n--- a/doc/src/x.rst\n+++ b/doc/src/x.rst\n"
-            "--- a/sympy/__init__.py\n+++ b/sympy/__init__.py\n")
+    def file(old, new):
+        return f"diff --git a/{old} b/{new}\n--- a/{old}\n+++ b/{new}\n@@ -1 +1 @@\n-a\n+b\n"
+
+    diff = (file("sympy/integrals/meijerint.py", "sympy/integrals/meijerint.py")
+            + file("sympy/core/expr.py", "sympy/core/expr.py") + file("sympy/core/tests/test_expr.py",
+                                                                      "sympy/core/tests/test_expr.py")
+            + file("doc/src/x.rst", "doc/src/x.rst") + file("sympy/__init__.py", "sympy/__init__.py"))
     assert fix_areas(diff) == {"integrals", "core", "sympy"}  # two packages, and a file directly in sympy/
-    assert fix_areas("--- a/sympy/solvers/tests/test_solvers.py\n+++ b/sympy/solvers/tests/test_solvers.py\n") \
+    assert fix_areas(file("sympy/solvers/tests/test_solvers.py", "sympy/solvers/tests/test_solvers.py")) \
         == set()  # only tests
+    # A removed line that looks like a file header names no module.
+    assert fix_areas("diff --git a/sympy/core/mul.py b/sympy/core/mul.py\n--- a/sympy/core/mul.py\n"
+                     "+++ b/sympy/core/mul.py\n@@ -1,2 +1,2 @@\n--- a/sympy/phantom/x.py\n+++ b/sympy/phantom/y.py\n"
+                     " c\n") == {"core"}
     report = ("# 1: title\n\n> A note.\n\n## What is wrong\n\n```python\nx = 1\n```\n\n"
               "`Expr._eval_interval` in **sympy/core/expr.py** misses a [pole](https://x.org) inside\n"
               "*erf(1/x)*. It checks the denominator only. Then a third sentence.\n\nSecond paragraph.\n")
@@ -645,18 +651,21 @@ def test_fix_page(site):
     assert "mul.diff · written by Codex, not reviewed by a person" in page
     assert "Make mul multiply. mul added its arguments and raised ValueError when the first was zero." in page
     assert f"Written for SymPy commit {c1[:10]} ." in page
-    assert "Makes 2 of the 3 failing tests of issue 102 pass. Still failing with it: add 2 3." in page
+    assert (f"Makes 2 of the 3 failing tests of issue 102 pass (measured on SymPy {c1[:10]} , 2026-12-15). "
+            "Tests it makes pass: mul 0 3, mul 2 3. Still failing with it: add 2 3.") in page
     assert "One of 3 fixes for issue 102; combined.diff is all of them together." in page
     assert 'href="fix-102-combined.html"' in html
     raw = "https://raw.githubusercontent.com/tilorc-bot/root_cause/main/entries/102/fixes/mul.diff"
-    assert f'href="{raw}"' in html and f"git checkout {c1}\ncurl -L {raw} | git apply" in html
+    assert f'href="{raw}"' in html and f"git checkout {c1} &amp;&amp; curl -L {raw} | git apply</code>" in html
     assert "Files changed 1 file, +1 −3" in page and 'href="#file-1"' in html and 'id="file-1"' in html
     assert '<tr class="del"><td class="ln">3</td><td class="ln"></td><td class="code">-    if a == 0:</td></tr>' in html
     page = text(read(out, "fix-102-combined.html"))
-    assert "Makes all 3 failing tests of issue 102 pass." in page
-    assert "Also makes the failing test of issue 120 pass (measured on SymPy master)." in page
+    assert (f"Makes all 3 failing tests of issue 102 pass (measured on SymPy {c1[:10]} , 2026-12-15). Tests it "
+            "makes pass: add 2 3, mul 0 3, mul 2 3.") in page
+    assert f"Also makes the failing test of issue 120 pass (measured on SymPy {c1[:10]} , 2026-12-15). Those " \
+           "tests: add 1 1." in page
     assert "One of 3 fixes for issue 102: this one is all of them together." in page
-    assert "Changes a file that a fix for issue 120 also changes." in page
+    assert "Shares files with fixes for issue 120 ." in page
     assert "<h1>Fix for issue 120: add(1, 1) &lt;b&gt;is&lt;/b&gt; 0</h1>" in read(titled, "fix-120-add-sign.html")
 
 
@@ -700,6 +709,28 @@ def test_results_per_example(tmp_path):
     tests = text(read(tmp_path / "site", "120.html").split('<h2 id="tests">')[1].split("</table>")[0])
     assert tests.index("example 1: 2 of 2") < tests.index("example 1: a") < tests.index("example 2: 1 of 2")
     fix_page = text(read(tmp_path / "site", "fix-102-mul.html"))
-    assert "Also makes 1 of the 3 failing tests of issue 120 pass" in fix_page  # completes no example: in part
+    # Completes no example: in part, with the example it covers partly.
+    assert ("Also makes 1 of 2 in example 1 of issue 120 pass (1 of its 3 failing tests)" in fix_page
+            and "Those tests: example 1: a." in fix_page)
     # Without prefixes, nothing is grouped.
     assert "tests fail" not in text(read(tmp_path / "site", "102.html")).split("Test results over time")[0]
+
+
+def test_example_names_are_escaped_and_split_on_the_first_colon(tmp_path):
+    """A test name is model-written: its example prefix is escaped wherever it is shown."""
+    log = [line("120/example <br>: a"), line("120/example <br>: b"), line("120/example 2:c"),
+           line("120/example 2:d"), line("102/add 2 3"),
+           line("120/example <br>: a", "ok", "102/add.diff", "cross-check"),
+           line("120/example 2:c", "ok", "102/mul.diff", "cross-check"),
+           line("120/example 2:d", "ok", "102/mul.diff", "cross-check")]
+    causes = {120: {"cause_in": "sympy", "same_cause_as": []}, 102: {"cause_in": "sympy", "same_cause_as": []}}
+    c = Catalogue(small_catalogue(tmp_path, log=log, causes=causes))
+    assert build_site.example_of("example 1:a") == "example 1" and build_site.example_of("x") is None
+    assert c.cover_detail(102, 120, "102/mul.diff")["examples"] == [("example 2", 2)]  # "example 2:c" groups
+    Site(c, tmp_path / "site").build()
+    for name in ("120.html", "fix-102-add.html", "fix-102-mul.html", "fixes.html"):
+        assert "<br>" not in read(tmp_path / "site", name), name
+    for name in ("120.html", "fix-102-add.html"):
+        assert "example &lt;br&gt;" in read(tmp_path / "site", name), name
+    page = text(read(tmp_path / "site", "fix-102-add.html"))
+    assert "Also makes 1 of 2 in example &lt;br&gt; of issue 120 pass (1 of its 4 failing tests)" in page
