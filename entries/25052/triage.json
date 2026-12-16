@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrating Abs(cos(x)) and evaluating the reported Piecewise over [-pi/2, 0] both give -1, yet cosine is nonnegative there and sin(0) - sin(-pi/2) = 1 (the solver even returns False for cos(x) > 0 with negative x despite cos(-pi/3) = 1/2). Unlike 1.11.1, master correctly integrates sin(k*(x+a))**2 from -a to 0 both by default and with meijerg=True, giving a/2 - sin(2*a*k)/(4*k) by the double-angle identity. At -1, mpmath evaluates the reported Meijer G to approximately 0.6153630305, which hyperexpand matches for a negative symbol but negates for a real symbol."
+}

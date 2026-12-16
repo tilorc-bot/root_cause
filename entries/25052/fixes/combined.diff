@@ -1,0 +1,385 @@
+Respect periodic integration bounds and Meijer G argument branches
+
+Solve periodic inequalities across finite numeric intervals for Piecewise
+and choose a negative representative period for negative symbols. Protect
+ordinary composite Meijer G arguments during polar power simplification
+in direct formulas and Slater expansions.
+
+The solver retains its default one-period limitation. Periodic Piecewise
+integrals without finite numeric limits may remain unevaluated. Other
+uses of polar denesting are unchanged.
+
+diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+index 1e270d0972..7d181ece4e 100644
+--- a/sympy/functions/elementary/piecewise.py
++++ b/sympy/functions/elementary/piecewise.py
+@@ -11,7 +11,7 @@
+ from sympy.core.sorting import ordered
+ from sympy.functions.elementary.miscellaneous import Max, Min
+ from sympy.logic.boolalg import (And, Boolean, distribute_and_over_or, Not,
+-    true, false, Or, ITE, simplify_logic, to_cnf, distribute_or_over_and)
++    true, false, Or, ITE, simplify_logic, to_dnf)
+ from sympy.utilities.iterables import uniq, sift, common_prefix
+ from sympy.utilities.misc import filldedent, func_name
+ 
+@@ -592,7 +592,7 @@ def handler(ipw):
+ 
+         # handle a Piecewise with lo <= hi and no x-independent relationals
+         # -----------------------------------------------------------------
+-        ok, abei = self._intervals(x)
++        ok, abei = self._intervals(x, bounds=(lo, hi))
+         if not ok:
+             from sympy.integrals.integrals import Integral
+             # not being able to do the interval of f(x) can
+@@ -634,7 +634,7 @@ def handler(ipw):
+                 upto = b
+         return sum
+ 
+-    def _intervals(self, sym, err_on_Eq=False):
++    def _intervals(self, sym, err_on_Eq=False, bounds=None):
+         r"""Return a bool and a message (when bool is False), else a
+         list of unique tuples, (a, b, e, i), where a and b
+         are the lower and upper bounds in which the expression e of
+@@ -647,12 +647,20 @@ def _intervals(self, sym, err_on_Eq=False):
+         routine should have removed such relationals before calling
+         this routine.
+ 
++        For periodic conditions, supply finite numeric ``bounds=(lo, hi)``.
++        In this case the returned intervals need only describe the
++        Piecewise on that range. Without bounds there may be infinitely
++        many intervals, so the decomposition fails.
++
+         The evaluated conditions will be returned as ranges.
+         Discontinuous ranges will be returned separately with
+         identical expressions. The first condition that evaluates to
+         True will be returned as the last tuple with a, b = -oo, oo.
+         """
+-        from sympy.solvers.inequalities import _solve_inequality
++        from sympy.calculus.util import periodicity
++        from sympy.sets.sets import Interval
++        from sympy.solvers.inequalities import (
++            _solve_inequality, solve_univariate_inequality)
+ 
+         assert isinstance(self, Piecewise)
+ 
+@@ -665,7 +673,22 @@ def _solve_relational(r):
+             if sym not in r.free_symbols:
+                 return nonsymfail(r)
+             try:
+-                rv = _solve_inequality(r, sym)
++                expr = r.lhs - r.rhs
++                period = None
++                if not expr.is_rational_function(sym):
++                    period = periodicity(expr, sym)
++                if period not in (None, S.Zero):
++                    # A one-period solution cannot be used as a global
++                    # condition. Only split across a known finite interval.
++                    if bounds is None or not all(
++                            b.is_number and b.is_finite for b in bounds):
++                        return False, 'Cannot determine all intervals for %s.' % r
++                    rv = solve_univariate_inequality(
++                        r, sym, domain=Interval(*bounds))
++                    if isinstance(rv, Relational) and rv.rhs == sym:
++                        rv = rv.reversed
++                else:
++                    rv = _solve_inequality(r, sym)
+             except NotImplementedError:
+                 return False, 'Unable to solve relational %s for %s.' % (r, sym)
+             if isinstance(rv, Relational):
+@@ -696,7 +719,7 @@ def _solve_relational(r):
+         for r in keys:
+             ok, s = _solve_relational(r)
+             if ok != True:
+-                return False, ok
++                return False, s
+             reps[r] = s
+         # process args individually so if any evaluate, their position
+         # in the original Piecewise will be known
+@@ -719,9 +742,9 @@ def _solve_relational(r):
+                     return False, 'encountered Eq condition: %s' % cond
+                 continue  # zero width interval
+ 
+-            cond = to_cnf(cond)
+-            if isinstance(cond, And):
+-                cond = distribute_or_over_and(cond)
++            # A union of intervals is already in disjunctive normal
++            # form. Going through CNF first can grow exponentially.
++            cond = to_dnf(cond)
+ 
+             if isinstance(cond, Or):
+                 expr_cond.extend(
+diff --git a/sympy/functions/elementary/tests/test_piecewise.py b/sympy/functions/elementary/tests/test_piecewise.py
+index 9fb6264cb2..6596fdc714 100644
+--- a/sympy/functions/elementary/tests/test_piecewise.py
++++ b/sympy/functions/elementary/tests/test_piecewise.py
+@@ -1194,8 +1194,9 @@ def test__intervals():
+         (1, True))._intervals(x) == (True, [(-oo, oo, 1, 1)])
+     assert Piecewise((1, Ne(x, I)), (0, True))._intervals(x) == (True,
+         [(-oo, oo, 1, 0)])
+-    assert Piecewise((-cos(x), sin(x) >= 0), (cos(x), True)
+-        )._intervals(x) == (True,
++    p = Piecewise((-cos(x), sin(x) >= 0), (cos(x), True))
++    assert not p._intervals(x)[0]  # infinitely many intervals
++    assert p._intervals(x, bounds=(S.Zero, 2*pi)) == (True,
+         [(0, pi, -cos(x), 0), (-oo, oo, cos(x), 1)])
+     # the following tests that duplicates are removed and that non-Eq
+     # generated zero-width intervals are removed
+@@ -1353,6 +1354,19 @@ def test_issue_14052():
+     assert integrate(abs(sin(x)), (x, 0, 2*pi)) == 4
+ 
+ 
++def test_periodic_piecewise_integrals():
++    # The sign condition must be solved over the entire integration range.
++    p = Piecewise((sin(x), cos(x) >= 0), (-sin(x), True))
++    assert p._eval_interval(x, -pi/2, 0) == 1
++    assert integrate(Abs(cos(x)), (x, -pi/2, 0)) == 1
++    assert integrate(Abs(cos(x)), (x, -pi/2, pi/2)) == 2
++    assert integrate(Abs(cos(x)), (x, 5*pi/2, 2*pi)) == -1
++    assert integrate(Abs(sin(x)), (x, 0, 7*pi)) == 14
++    indicator = Piecewise((1, sin(2*x) > 0), (0, True))
++    assert integrate(indicator, (x, -pi, pi)) == pi
++    assert integrate(indicator, x) == Integral(indicator, x)
++
++
+ def test_issue_14240():
+     assert piecewise_fold(
+         Piecewise((1, a), (2, b), (4, True)) +
+diff --git a/sympy/simplify/hyperexpand.py b/sympy/simplify/hyperexpand.py
+index 4fcd77a0c6..0dc791df86 100644
+--- a/sympy/simplify/hyperexpand.py
++++ b/sympy/simplify/hyperexpand.py
+@@ -2226,6 +2226,20 @@ def _meijergexpand(func, z0, allow_hyper=False, rewrite='default',
+     else:
+         debug('  Could not reduce order.')
+ 
++    # Denest powers of the G-function argument as a whole. If we
++    # substitute a composite argument before polar denesting, sqrt(x**2)
++    # can become x even when x is negative. Keep explicit polar factors
++    # visible during analytic continuation.
++    polar, ordinary = sift(Mul.make_args(z0), lambda f: f.is_polar is True, binary=True)
++    base = Mul(*ordinary)
++    if base.free_symbols and (base.is_Pow or base.is_Mul):
++        arg = Dummy('arg')
++        argument = Mul(arg, *polar)
++        restore = {arg: base}
++    else:
++        argument = z0
++        restore = {}
++
+     # Try to find a direct formula
+     f = _meijercollection.lookup_origin(func)
+     if f is not None:
+@@ -2238,8 +2252,8 @@ def _meijergexpand(func, z0, allow_hyper=False, rewrite='default',
+ 
+         C = C.applyfunc(make_simp(z))
+         r = C*f.B.subs(f.z, z)
+-        r = r[0].subs(z, z0)
+-        return powdenest(r, polar=True)
++        r = r[0].subs(z, argument)
++        return powdenest(r, polar=True).xreplace(restore)
+ 
+     debug("  Could not find a direct formula. Trying Slater's theorem.")
+ 
+@@ -2366,7 +2380,7 @@ def do_slater(an, bm, ap, bq, z, zfinal):
+         return res, cond
+ 
+     t = Dummy('t')
+-    slater1, cond1 = do_slater(func.an, func.bm, func.ap, func.bq, z, z0)
++    slater1, cond1 = do_slater(func.an, func.bm, func.ap, func.bq, z, argument)
+ 
+     def tr(l):
+         return [1 - x for x in l]
+@@ -2374,10 +2388,10 @@ def tr(l):
+     for op in ops:
+         op._poly = Poly(op._poly.subs({z: 1/t, _x: -_x}), _x)
+     slater2, cond2 = do_slater(tr(func.bm), tr(func.an), tr(func.bq), tr(func.ap),
+-                               t, 1/z0)
++                               t, 1/argument)
+ 
+-    slater1 = powdenest(slater1.subs(z, z0), polar=True)
+-    slater2 = powdenest(slater2.subs(t, 1/z0), polar=True)
++    slater1 = powdenest(slater1.subs(z, argument), polar=True).xreplace(restore)
++    slater2 = powdenest(slater2.subs(t, 1/argument), polar=True).xreplace(restore)
+     if not isinstance(cond2, bool):
+         cond2 = cond2.subs(t, 1/z)
+ 
+diff --git a/sympy/simplify/tests/test_hyperexpand.py b/sympy/simplify/tests/test_hyperexpand.py
+index d7a4abe7ae..19325d0625 100644
+--- a/sympy/simplify/tests/test_hyperexpand.py
++++ b/sympy/simplify/tests/test_hyperexpand.py
+@@ -24,6 +24,7 @@
+ from sympy.core.random import verify_numerically as tn
+ 
+ from sympy.core.numbers import (Rational, pi)
++from sympy.functions.elementary.complexes import Abs
+ from sympy.functions.elementary.exponential import (exp, exp_polar, log)
+ from sympy.functions.elementary.hyperbolic import atanh
+ from sympy.functions.elementary.miscellaneous import sqrt
+@@ -359,6 +360,31 @@ def can_do_meijer(a1, a2, b1, b2, numeric=True):
+     return tn(meijerg(a1, a2, b1, b2, z).subs(repl), r.subs(repl), z)
+ 
+ 
++def test_meijerg_expand_power_argument():
++    # The G-function is even in x. Polar denesting must not turn
++    # sqrt(x**2) into x inside the Slater expansion (issues 25052, 25123).
++    x = symbols('x', real=True)
++    h = S.Half
++
++    def g(arg):
++        return meijerg([-h], [0, 0, h, 1], [-h, 0, 0], [], arg)
++
++    assert hyperexpand(g(x**-2)) == (2*Abs(x) - sin(2*Abs(x)))/sqrt(pi)
++    assert hyperexpand(g(4/x**2)) == (Abs(x) - sin(Abs(x)))/sqrt(pi)
++    n = symbols('n', negative=True)
++    assert hyperexpand(g(n**-2)) == (sin(2*n) - 2*n)/sqrt(pi)
++
++    # G with a single lower parameter 1/2 is sqrt(z)*exp(-z).
++    assert hyperexpand(meijerg([], [], [h], [], x**2)) == Abs(x)*exp(-x**2)
++    for sign in (1, -1):
++        arg = exp_polar(sign*I*pi)/x**2
++        assert hyperexpand(meijerg([], [], [h], [], arg)) == sign*I*exp(x**-2)/Abs(x)
++
++    # Direct lookup also needs the principal square root for complex z.
++    direct = meijerg([0], [], [0, 0, -h], [], z)
++    assert hyperexpand(direct.subs(z, z**2)) == hyperexpand(direct).subs(z, z**2)
++
++
+ @slow
+ def test_meijerg_expand():
+     from sympy.simplify.gammasimp import gammasimp
+@@ -370,10 +396,11 @@ def test_meijerg_expand():
+         log(z + 1)
+     assert hyperexpand(meijerg([[1, 1], []], [[1], [1]], z)) == \
+         z/(z + 1)
++    # The argument is unchanged under z -> -z, even in the sine case.
+     assert hyperexpand(meijerg([[], []], [[S.Half], [0]], (z/2)**2)) \
+-        == sin(z)/sqrt(pi)
++        == sin(sqrt(z**2))/sqrt(pi)
+     assert hyperexpand(meijerg([[], []], [[0], [S.Half]], (z/2)**2)) \
+-        == cos(z)/sqrt(pi)
++        == cos(sqrt(z**2))/sqrt(pi)
+     assert can_do_meijer([], [a], [a - 1, a - S.Half], [])
+     assert can_do_meijer([], [], [a/2], [-a/2], False)  # branches...
+     assert can_do_meijer([a], [b], [a], [b, a - 1])
+@@ -423,7 +450,7 @@ def test_meijerg_expand():
+     # Test place option
+     f = meijerg(((0, 1), ()), ((S.Half,), (0,)), z**2)
+     assert hyperexpand(f) == sqrt(pi)/sqrt(1 + z**(-2))
+-    assert hyperexpand(f, place=0) == sqrt(pi)*z/sqrt(z**2 + 1)
++    assert hyperexpand(f, place=0) == sqrt(pi)*sqrt(z**2)/sqrt(z**2 + 1)
+ 
+ 
+ def test_meijerg_expand_at_one_without_continuity():
+diff --git a/sympy/solvers/inequalities.py b/sympy/solvers/inequalities.py
+index 490b17ee0c..8b14db5326 100644
+--- a/sympy/solvers/inequalities.py
++++ b/sympy/solvers/inequalities.py
+@@ -480,8 +480,9 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+     relation.
+ 
+     Currently, we cannot solve all the inequalities due to limitations in
+-    :func:`sympy.solvers.solveset.solvify`. Also, the solution returned for trigonometric inequalities
+-    are restricted in its periodic interval.
++    :func:`sympy.solvers.solveset.solvify`. For a periodic inequality, the
++    solution is restricted to one period unless the domain is a bounded
++    interval with numeric endpoints.
+ 
+     See Also
+     ========
+@@ -491,7 +492,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+     Examples
+     ========
+ 
+-    >>> from sympy import solve_univariate_inequality, Symbol, sin, Interval, S
++    >>> from sympy import solve_univariate_inequality, Symbol, sin, Interval, pi, S
+     >>> x = Symbol('x')
+ 
+     >>> solve_univariate_inequality(x**2 >= 4, x)
+@@ -507,6 +508,9 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+     >>> solve_univariate_inequality(sin(x) > 0, x, relational=False)
+     Interval.open(0, pi)
+ 
++    >>> solve_univariate_inequality(sin(x) > 0, x, False, Interval(2*pi, 3*pi))
++    Interval.open(2*pi, 3*pi)
++
+     """
+     from sympy.solvers.solvers import denoms
+ 
+@@ -515,14 +519,12 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+         Inequalities in the complex domain are
+         not supported. Try the real domain by
+         setting domain=S.Reals'''))
+-    elif domain is not S.Reals:
+-        rv = solve_univariate_inequality(
+-        expr, gen, relational=False, continuous=continuous).intersection(domain)
+-        if relational:
+-            rv = rv.as_relational(gen)
+-        return rv
+-    else:
+-        pass  # continue with attempt to solve in Real domain
++
++    # Normally solve over the reals and intersect with the requested
++    # domain at the end. For periodic relations the choice of search
++    # interval matters, since a single period may miss the domain entirely.
++    requested_domain = domain
++    domain = S.Reals
+ 
+     # This keeps the function independent of the assumptions about `gen`.
+     # `solveset` makes sure this function is called only when the domain is
+@@ -576,10 +578,18 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
+                 elif not expr.func(frange.sup, 0):
+                     rv = S.EmptySet
+ 
+-            inf, sup = domain.inf, domain.sup
+-            if sup - inf is S.Infinity:
+-                domain = Interval(0, period, False, True).intersect(_domain)
+-                _domain = domain
++            if (isinstance(requested_domain, Interval) and
++                    requested_domain.start.is_number and
++                    requested_domain.end.is_number and
++                    requested_domain.measure.is_finite):
++                domain = requested_domain
++            elif gen.is_negative:
++                # A nonnegative period would give False when the solution
++                # is expressed as inequalities in a negative symbol.
++                domain = Interval.Ropen(-period, 0)
++            else:
++                domain = Interval.Ropen(0, period)
++            _domain = domain
+ 
+         if rv is None:
+             n, d = e.as_numer_denom()
+@@ -743,6 +753,8 @@ def valid(x):
+                 rv = Intersection(
+                     (Union(*sol_sets)), make_real, _domain).subs(gen, _gen)
+ 
++    if requested_domain is not S.Reals:
++        rv = rv.intersect(requested_domain)
+     return rv if not relational else rv.as_relational(_gen)
+ 
+ 
+diff --git a/sympy/solvers/tests/test_inequalities.py b/sympy/solvers/tests/test_inequalities.py
+index 1ab0146bf0..cf8bcff7a6 100644
+--- a/sympy/solvers/tests/test_inequalities.py
++++ b/sympy/solvers/tests/test_inequalities.py
+@@ -338,6 +338,20 @@ def test_solve_univariate_inequality():
+         Eq(cos(x)**2 + sin(x)**2, 1), x))
+ 
+ 
++def test_periodic_inequality_domain():
++    # A negative symbol needs a representative period on the negative axis.
++    n = Symbol('n', negative=True)
++    result = isolve(cos(n) > 0, n)
++    assert result.subs(n, -pi/3) is S.true
++    assert result.subs(n, -pi) is S.false
++    assert isolve(sin(x) > 0, x, False, Interval(2*pi, 3*pi)) == \
++        Interval.open(2*pi, 3*pi)
++    assert isolve(cos(x) >= 0, x, False, Interval(-pi, 2*pi)) == \
++        Union(Interval(-pi/2, pi/2), Interval(3*pi/2, 2*pi))
++    assert isolve(sin(x) >= 0, x, False, Interval.open(-pi, pi)) == \
++        Interval.Ropen(0, pi)
++
++
+ def test_trig_inequalities():
+     # all the inequalities are solved in a periodic interval.
+     assert isolve(sin(x) < S.Half, x, relational=False) == \
