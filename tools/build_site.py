@@ -1508,7 +1508,8 @@ class Site:
             ("file:sympy/core/mul.py", "a file the fix changes (the start of its path)"),
             ("module:core", "the SymPy module the fix changes"),
             ("issue:31794", "the fixes for one issue"),
-            ("passes:all|some|none", "how many of its own issue's failing tests it makes pass"),
+            ("passes:all|some|none|pending", "how many of its own issue's failing tests it makes pass; pending: "
+             "no test results yet, or no failing test to measure it on"),
             ("also:yes|no", "it makes some failing tests of another issue pass, or none"),
             ("touches:tests|source-only", "it changes test files, or only source files"),
             ("combined:yes|no", "the fix that is all of an issue's fixes together, or not"),
@@ -1590,6 +1591,10 @@ class Site:
             ("samefix:yes|part|no", "measured: a fix for one issue makes all of another issue's "
              "failing tests pass, or all failing tests of one of its examples (yes); some of them (part); or none "
              "was found after comparing (no)"),
+            ("shares:measured|both|names|named-by|named|none", "how the issue is linked: a fix of it or of another "
+             "issue makes a failing test of the other pass (measured); its analysis lists an issue whose analysis "
+             "lists it back (both); its analysis lists other issues (names); another analysis lists it (named-by); "
+             "either of the two (named); no link (none)"),
             ("links:31287", "issues linked with issue 31287, by Codex or by a fix"),
             ("cites:21634", "issues whose assessment cites issue or pull request 21634"),
             ("quoted part", "a linked issue's part may end with the first words of that passage in quotation marks; "

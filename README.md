@@ -243,31 +243,37 @@ on its About page.
   analysis names it with the part "the whole issue") and the tests do not
   contradict it (every test of one of the two issues passing on master while
   a test of the other fails), those confirmed by a fix first, then newest,
-  each with a line saying its link. Matches against
-  reports that list many separate defects (`long_reports.txt`) are left out
-  of that view, with a control to show them. With no such issue the list
+  each with a line saying its link. Matches against reports that list many
+  separate defects (`long_reports.txt`) are left out of that view, with a
+  control to show them. With no such issue the list
   opens on all issues (the "All issues" tab, `show:issues`, newest first).
   Left of each title, in fixed slots: the open/closed state, a mark for a
   bug that still reproduces on master (a check) or no longer does (an X),
   the duplicate mark (two squares) and the related mark (two chain links).
-  A `duplicate` link that covers only a part of the issue, or does not say
-  how much (every analysis before `own_part`), counts as related. A mark is
-  outlined for Codex's judgement and filled when a fix confirms it. Columns
+  A `duplicate` link that covers only a part of the issue, does not say
+  how much (every analysis before `own_part`), or is contradicted by the
+  tests, counts as related. A mark is outlined for Codex's judgement and
+  filled when a fix of one issue makes the other's failing tests pass (all
+  of them, or all of one example); for a contradicted link that measures
+  the fix, not the judgement. Columns
   give the number of linked issues, the tests the fix makes pass, linked
   pull requests and comments. Feature requests and questions are hidden
   unless asked for. Search qualifiers (the "?" button lists them) include
   `type:`, `duplicate:`, `related:`, `longreport:`, `claim:`, `samefix:`,
-  `links:`, `cites:`, `fix:`, `tests:`, `fails:`, `module:`, `label:`,
+  `shares:`, `links:`, `cites:`, `fix:`, `tests:`, `fails:`, `module:` (the
+  modules the fixes change), `label:`,
   `has:pr`, `no:pr`, `state:`, `show:issues`, `show:all` and `sort:`; the
   old names (`verdict:`, `area:`, `symptom:`, `status:`, `names:`,
-  `is:all`) still work. The query is kept in the address. Selecting a row
-  shows the issue beside the list. Without JavaScript it is a plain table
-  of the likely duplicates, then of all issues.
+  `is:all`) still work. The query is kept in the address. On a wide screen
+  (1001 px and wider) selecting a row shows the issue beside the list; on a
+  narrower one it opens the issue's page. Without JavaScript it is a plain
+  table of the likely duplicates, then of all issues.
 - **The fixes list** (`fixes.html`), built like the issues list: every fix,
   with its first line, files, size, how many of its own issue's failing
   tests it makes pass, and a filled chip when it also makes another issue's
-  failing tests pass. Search covers the description and the patch's added
-  and removed lines (fetched from `fixes-diffs.json`); qualifiers `file:`,
+  failing tests pass. Search covers the issue number and title, the fix's
+  name, first line and paths, and, once fetched from `fixes-diffs.json`,
+  the description and the patch's added and removed lines; qualifiers `file:`,
   `module:`, `issue:`, `passes:`, `also:`, `touches:`, `combined:`,
   `overlap:` and `sort:`.
 - **One page per fix** (`fix-<issue>-<name>.html`): its description, what
@@ -280,9 +286,10 @@ on its About page.
   bottom, collapsed, how the analysis was produced.
 - **Duplicates and related issues**: the issues that could be closed as
   duplicates; every match between parts of two issues, with how much of
-  each issue it covers; same or related root causes (Codex's judgement),
-  same fix (measured), and issues listed in more than one analysis. Links are never chained into groups, since a
-  listed issue may report several unrelated bugs.
+  each issue it covers; the duplicate claims that the tests contradict;
+  same or related root causes (Codex's judgement), same fix (measured), and
+  issues listed in more than one analysis. Links are never chained into
+  groups, since a listed issue may report several unrelated bugs.
 - **About**: what the site is and how the analyses are made.
 
 The rules a change to the site must keep (words, marks, links, safety,

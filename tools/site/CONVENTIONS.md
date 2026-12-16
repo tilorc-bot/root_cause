@@ -11,18 +11,35 @@ answers three questions about the analysed issues:
 1. **Which issues are duplicates?** An issue that could be closed as a
    duplicate of another carries the duplicate mark, and the list opens on
    those issues.
-2. **Which issues need no more work?** Bugs that no longer reproduce on
-   SymPy master, reports judged not to be bugs (usage error, works as
-   intended, could not reproduce), and those that need a maintainer's
-   decision.
+2. **Which issues may need no fix?** Bugs that no longer reproduce on
+   SymPy master, and reports judged not to be bugs (usage error, works as
+   intended, could not reproduce). Reports that need a maintainer's decision
+   are shown too: they still need that decision.
 3. **Which bugs have a fix that works?** For each fix, how many of the
    issue's failing tests it makes pass, and which other issues' tests it
    also makes pass.
 
-Everything on the site is written by an AI model (Codex) and checked by
-scripts; nothing is reviewed by a person. Every page says so in its header
-or footer. The site is not part of the SymPy project, and it never mentions
-anything outside the public repository.
+Where the text comes from:
+
+- **Codex** (an AI model) writes the analyses: assessments and their
+  reasons, reports, root causes, the links between issues with their parts,
+  tests and fixes.
+- **Scripts** run the tests and record the measurements, and
+  `build_site.py` writes everything else on the pages: the sentences, the
+  counts, the marks and the apply command.
+- **GitHub** supplies titles, states, labels, comment counts and linked pull
+  requests (the tracker data).
+
+Nothing is reviewed by a person. Every page says so in its footer
+("Unofficial. Written by an AI model and checked by scripts; not reviewed
+by a person."), and the two lists also in their header. The site is not
+part of the SymPy project.
+
+It names and links only public things: SymPy's tracker, issues, pull
+requests and commits, the public repository, and the links that a report
+contains. It never names private infrastructure (machines, accounts, local
+paths, work that is not public). Links are followed only when the reader
+clicks them; the pages themselves load nothing from elsewhere (see Safety).
 
 ## Files
 
@@ -38,8 +55,9 @@ anything outside the public repository.
   - `fix-<issue>-<name>.html`: one page per fix.
   - `shared-causes.html`: "Duplicates and related issues".
   - `about.html`.
-  - Short stubs for old addresses (`closable.html`, `now-passing.html`,
-    `issues.html`, `cross-fixes.html`) that point to the list.
+  - Short stubs for old addresses: `closable.html`, `now-passing.html` and
+    `issues.html` point to a search on the list, `cross-fixes.html` to the
+    summary page.
 
   It also copies `app.js` and `style.css` into the output.
 - `tools/site/app.js`: the list pages' JavaScript, plain and without
@@ -59,12 +77,21 @@ anything outside the public repository.
 - `tools/diffs.py` parses fixes. It splits a fix into its description and
   the patch, reads the changed files and lines, finds the modules, and
   renders the patch file by file for the fix pages.
+  - A fix's paths are the old and the new path of every file (both, for a
+    renamed file).
+  - Its modules are the SymPy subpackages of those paths under `sympy/`
+    (`sympy` for a file directly in it), leaving out files in a `tests`
+    folder. An issue's modules (`module:` on the issues list) are those of
+    all its fixes: they come from the patches, not from the tracker.
+  - A test file (`touches:tests`) is a file in a `tests` folder or named
+    `test_*`.
 - `tools/fetch_issues.py OUT` fetches the tracker data from the GitHub
   GraphQL API, about 100 numbers per request. It covers the issues with an
   analysis, the issues their `cause.json` names, and the numbers their
-  reasons cite. For each it records title, state, opening date, labels,
-  comment count, linked pull requests, and whether the number is an issue
-  or a pull request. It also records `"fetched"` (UTC), but only when the
+  reasons cite. For each it records title, state, opening date, labels (the
+  first 30), comment count, the pull requests that close the issue (the
+  first 30, open or closed), and whether the number is an issue or a pull
+  request. It also records `"fetched"` (UTC), but only when the
   API returned data. Any token that can read public data works:
   `GITHUB_TOKEN=... python tools/fetch_issues.py OUT`.
 - `long_reports.txt` (repository root): SymPy issues that collect many
@@ -88,26 +115,57 @@ anything outside the public repository.
 
 ### Building and looking at the site locally
 
-```
-# Tracker data (optional; without it the site shows numbers only):
-GITHUB_TOKEN=$(gh auth token) python3 tools/fetch_issues.py /tmp/issues.json --root .
-python3 tools/build_site.py --root . --out /tmp/site --titles /tmp/issues.json
-python3 -m http.server 8000 -d /tmp/site   # then open http://localhost:8000/
-```
-
-`build_site.py` needs the `markdown` package for reports. Without it, a
-report is shown as preformatted text. The host has no node, so run node and
-the browser in containers:
+Build from the real catalogue, in a scratch folder (never in the clone you
+push from):
 
 ```
+git archive origin/main | tar -x -C SCRATCH/cat      # the data of main
+cp -r tools SCRATCH/cat/                              # this branch's code
+cd SCRATCH/cat
+GITHUB_TOKEN=$(gh auth token) python3 tools/fetch_issues.py SCRATCH/issues.json
+uv run --with markdown python tools/build_site.py --out SCRATCH/site --titles SCRATCH/issues.json
+```
+
+The tracker data is optional: without it the site shows numbers only.
+`build_site.py` needs the `markdown` package for reports; without it, a
+report is shown as preformatted text. The tests:
+
+```
+uv run --with markdown --with pytest python -m pytest -q --basetemp SCRATCH/pytest
 docker run --rm -v $PWD:/src:ro -w /src mcr.microsoft.com/playwright:v1.64.0-noble node --test tests/app.test.js
-docker run --rm -v /tmp/site:/site:ro -v $PWD/shots:/out mcr.microsoft.com/playwright/python:v1.48.0-noble \
-  bash -c 'pip install -q --break-system-packages playwright==1.48.0 && python3 your_script.py'
 ```
 
-A browser script serves `/site` with `python3 -m http.server` inside the
-container and drives Chromium with Playwright. It takes screenshots, and it
-collects `pageerror` events and responses with status 404.
+The host has no node, hence the container for the node tests.
+
+To look at the site, drive the Chromium that Playwright has installed on the
+host (`~/.cache/ms-playwright/chromium-1248/chrome-linux-arm64/chrome`) from
+Python, with Playwright from `uv` (`uv run --with playwright python -I
+look.py SCRATCH/site SCRATCH/shots`; version 1.66 works with that
+Chromium). The script serves the site itself and opens pages at the widths
+to check:
+
+```
+import functools, http.server, threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="SCRATCH/site")
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{server.server_port}/"
+chrome = Path.home() / ".cache/ms-playwright/chromium-1248/chrome-linux-arm64/chrome"
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=str(chrome))
+    page = browser.new_page(viewport={"width": 1300, "height": 900}, color_scheme="light")
+    page.on("pageerror", lambda err: print("page error", err))
+    page.on("response", lambda r: r.status >= 400 and print(r.status, r.url))
+    page.goto(base + "index.html")
+    page.screenshot(path="SCRATCH/shots/default-1300.png")
+    # java_script_enabled=False on new_page for the tables without JavaScript
+```
+
+Click `[data-view=compact]` for the compact view, and a `.row-title` to open
+the pane (from 1001 px). See Testing for what to check.
 
 ## Where the numbers come from
 
@@ -124,10 +182,54 @@ time from:
 - `state.json`;
 - the fetched tracker data.
 
-The latest baseline line of each test of the current run says whether it
-fails on SymPy master now. With-fix lines between current runs say what a
-fix does. A with-fix line of kind `timeout` is never shown as a fix's
-effect, since it may be the load.
+### Results
+
+The log records each test's first result and every later change, not every
+run. "Latest" means last in file order.
+
+- **On SymPy master now**: the latest line without a fix of each test of the
+  issue's current run. A test "fails now" when that line is a failure.
+- **A fix's effect**: for each test, run, fix and fix run, the latest
+  with-fix line whose run and fix run are both current. A line of kind
+  `timeout` is never an effect, since it may be the load. The effect is
+  compared with the last line without a fix before it: a failure where that
+  passed is a test the fix "makes fail".
+- **The history table** on an issue page ("Test results over time") shows
+  every line of the issue's tests, of earlier runs and time-outs too.
+
+### Two different baselines
+
+A fix's score against its own issue and its effect on another issue are
+measured against different tests, so the two numbers can differ for one fix.
+
+- **Its own issue** ("tests fixed", `fix:`, the fix rows' `passes:`): the
+  tests that failed in their **first** result, even if some pass on master
+  now. The score is the best single fix's count ("3/3"), preferring
+  `combined.diff` on a tie. The states differ:
+  - no fix file: "no fix" (`fix:none`);
+  - fixes, but no test that failed at first (no results yet, or none
+    failed): "results pending";
+  - measured: all pass (`passes`), some (`partial`), or none (`nothing`).
+- **Another issue** (the same-fix rule, the marks, `samefix:`, the chips on
+  the fixes list): only that issue's tests that fail on master **now**. For
+  the marks and `samefix:`, of each issue's fixes the single fix that covers
+  most is used: one that covers all of them first, then the one that
+  completes most examples, then the one that makes most tests pass. The
+  fixes list and the fix pages show each fix's own effect.
+
+### What is counted
+
+- **Rows** are the analysed issues and the issues their links name. A number
+  that is only cited, or only measured, makes no row.
+- **Linked issues** (the first count, `links:`, sort `links`) are the
+  distinct issues linked with this one, by Codex in either direction or by
+  a measured fix. Links are never chained.
+- One analysis may link another issue with both kinds and several parts;
+  all are kept, per kind.
+- On the summary page: "Matches between parts of two issues" and "Same or
+  related root cause" count unordered pairs of issues; the matches table has
+  one row per direction and part; "Issues that could be closed as
+  duplicates" counts distinct issues.
 
 ## Words
 
@@ -189,22 +291,26 @@ the one-line preview when that line uses these words.
   When both issues appear in one sentence, name both ("While analysing
   issue 109, Codex found a failure that issue 109 does not report (...); it
   matches part of this issue: ...").
-- Sentences that appear in more than one place are built once in
-  `Catalogue`. This covers:
-  - the incoming duplicate sentence (issue pages, and the pane of an issue
-    without an analysis);
-  - the row's second line in the duplicates view (`dup_line`), which is
-    also the "Duplicate link" column of the table without JavaScript.
-
-  `app.js` inserts that HTML and does not rebuild its wording. It builds
-  only the same-cause sentence on the pane of an issue without an analysis,
-  and a fallback duplicate sentence for data without the built one.
-- A duplicate link that the tests contradict keeps the sentence it would
-  have otherwise (direction, part, extent, quote, side finding), and adds
+- Who builds which sentence:
+  - `Catalogue` builds the sentences that appear in more than one place:
+    the incoming duplicate sentence (issue pages, and the pane of an issue
+    without an analysis), and the row's duplicate line (`dup_line`), which
+    is also the "Duplicate link" column of the table without JavaScript.
+  - `Site` builds the rest of an issue page's sentences: outgoing links,
+    same-cause links, measurements, and the contrast added to a
+    contradicted link.
+  - `app.js` inserts the HTML built in Python without changing its wording.
+    It builds only two sentences itself, both on the pane of an issue
+    without an analysis: the same-cause sentence, and a fallback duplicate
+    sentence for data without the built one.
+- A duplicate sentence says how much of each issue the link covers, so the
+  wording differs by extent: the whole issue, a part of it, a failure that
+  the issue does not report (a side finding), or an extent not recorded.
+- A duplicate link that the tests contradict keeps that sentence and adds
   the contrast: "..., but every test written for issue N passes on SymPy
   master, so the two are not the same bug as it stands; they may share a
   cause." (or "..., but every test written for this issue passes on SymPy
-  master while issue N still fails; ..."). `Site.link_sentences` adds it.
+  master while issue N still fails; ...").
 - Plain sentences and plain words: no internal terms, and no history of how
   a number came about.
 
@@ -228,60 +334,74 @@ an empty strip.
 
 Slots 3 and 4 are **outlined** for Codex's judgement, or for a fix that
 covers only part. They are **filled** (the glyph on a solid square) when a
-fix covers the whole issue or a whole example. Both use `--mark-link`.
+fix covers the other issue or a whole example of it (the same-fix rule
+below), for at least one of the links of that kind. Both use
+`--mark-link`.
+
+A mark's tooltip names at most three linked issues, strongest first (a fix
+that covers, then in part, then judgement alone), then "and N more".
 
 ### The duplicate mark
 
 The duplicate mark means "this issue could be closed as a duplicate". A row
-gets it only when a `duplicate` link covers the whole issue:
+gets it when a `duplicate` link covers the whole issue and the tests do not
+contradict that link. Every other duplicate link counts for the related
+mark. When one link covers the whole issue and another is partial, the row
+carries both marks.
+
+How much of the issue a link covers (its extent):
 
 - **A link written by the issue's own analysis** gives `own_part`, which is
   read defensively (it may be absent):
   - `"the whole issue"` (compared case-insensitively after trimming): the
-    link covers the whole issue.
+    whole issue.
   - Text beginning `not reported in this issue:`: a failure the issue does
-    not report.
+    not report (a side finding).
   - Any other text: a named part of this issue.
   - Absent: the extent is unknown. This holds for every analysis written
     before `own_part` existed.
 - **A link written by another issue's analysis** covers the whole of this
   issue when its `part` is "the whole issue" (also "whole issue" or "the
-  entire issue").
-- **A contradicted link** never counts. A link between two analysed issues
-  is contradicted when one has a test that fails on master now and every
-  test of the other passes. Its sentences say so (see Sentences), and the
-  summary page lists it under "Duplicate claims contradicted by the
-  tests", as "a likely duplicate" when it names the whole of the other
-  issue and as "matching part" when it names a part.
-  - When a fix is measured across the two, the related mark is still
-    filled, but the tooltip names the fix separately ("Codex judged a
-    duplicate, but at least one test of this issue fails on SymPy master
-    while every test of issue N passes; separately, measured: ..."). It
-    never says that a fix confirms the judgement.
-  - An issue without tests contradicts nothing.
-  - A closed issue whose tests still fail is no contradiction. It is shown
-    with "(closed)".
+  entire issue"); otherwise a part of it.
 
-Every other duplicate link counts for the related mark, with a sentence
-that says which kind it is:
+`duplicate:` searches the extents: `whole` (the mark), `part` (a named part,
+a side finding, or a part named by another analysis), `unknown` and
+`contradicted`. One row can have several.
 
-- a part of this issue;
-- a failure the issue does not report;
-- a part of this issue named by another analysis;
-- an extent not recorded;
-- contradicted by the tests.
+**Contradicted by the tests.** A duplicate link between two analysed issues
+is contradicted when one has a test that fails on master now and every test
+of the other passes. Only the tests decide: an issue without tests
+contradicts nothing, and whether an issue is open or closed changes
+nothing. Then:
 
-When one direction of a pair covers the whole issue and the other is
-partial, the row carries both marks.
+- every duplicate link between the two, in both directions, has the extent
+  `contradicted`, and none of them gives the duplicate mark;
+- other links of the row can still give either mark;
+- Codex's claim itself stays: `claim:duplicate` still finds the row (so a
+  row can match both `claim:duplicate` and `duplicate:no`);
+- the sentences add the contrast (see Sentences), and the summary page
+  lists the link under "Duplicate claims contradicted by the tests", as "a
+  likely duplicate" when it names the whole of the other issue and as
+  "matching part" when it names a part;
+- when a fix is measured across the two, the related mark is still filled,
+  but the tooltip names the fix separately ("Codex judged a duplicate, but
+  at least one test of this issue fails on SymPy master while every test of
+  issue N passes; separately, measured: ..."). It never says that a fix
+  confirms the judgement.
 
 ### The related mark
 
 The related mark is shown for:
 
 - a `same-cause` link (or an item with no kind, in entry format 1);
-- a duplicate link that does not cover the whole issue;
-- a measured same fix with an issue that no analysis links ("one fix covers
-  both").
+- a duplicate link that does not cover the whole issue, or is
+  contradicted;
+- a fix measured across two issues that no analysis links: filled when it
+  covers ("one fix covers both"), outlined when it covers only part.
+
+For such a measured link, the issue page says what Codex's reports said
+about the other issue: it discussed and ruled it out, mentioned it without
+linking it, or did not mention it.
 
 ### Filled: the same-fix rule
 
@@ -293,8 +413,14 @@ fail on master now:
 
 Tests are grouped by example: the part of the name before the first colon
 ("example 4: pole"). A test that passes on master now is not a target.
-Either direction counts. A fix that makes only some of them pass is "in
-part": the mark stays outlined and the tooltip says "in part".
+Either direction counts. Completing one example counts even when other
+tests of B still fail. A fix that makes only some of them pass is "in
+part": the mark stays outlined and the tooltip says "in part" for that
+link.
+
+`samefix:no` means that the issue's current run has been compared with the
+others (it is listed in `state.json`) and no shared fix was found. A row
+never compared matches none of `samefix:yes`, `part` or `no`.
 
 ### Controls
 
@@ -311,12 +437,16 @@ problem stops. `example 4: control, <name>` is a control inside an example.
 
 When an issue names any test as a control, the Tests table:
 
-- tags controls "control";
-- tags a test that is not a control and passed from its first result
+- tags controls "control", whatever their result;
+- tags a test that is not a control and passed in its first result
   "claimed in the issue, did not fail", or "did not fail when first
   analysed" if it fails now. The number of such tests is given above the
-  table;
-- labels a test that failed and passes now "passes now".
+  table (none at zero);
+- labels a test that is not a control, failed at first and passes now
+  "passes now".
+
+When no test is named as a control, the table shows results only, without
+these tags.
 
 Above any Tests table with a passing test is the sentence that passing
 tests are usually controls. None of this changes the "tests fixed" counts,
@@ -330,59 +460,102 @@ duplicate links are with issues in `long_reports.txt`. The control reads
 
 ## Links
 
-- **Another issue** links to `https://github.com/sympy/sympy/issues/N`, with
-  the issue's title where one is shown. When the catalogue has an analysis
-  of N, a small "(analysis)" link to `N.html` follows. "(closed)" follows
-  the number of a closed issue in Codex's judgements (the duplicates and
-  related section, the pane) and in the row's duplicate line. It does not
-  follow it in the measured sentences, "linked from" or "cites".
-  - Inside the issues list's pane on a wide screen, "(analysis)" selects
-    that row. If the query hides it, the query first adds `show:all`, or
-    switches to `show:all`.
-  - The row's duplicate line and the chips on the fixes list have only the
-    SymPy link. "linked from" and "cites" on a row's second line have the
-    "(analysis)" links.
-- **The row's own number** comes first on the title line as `#N`, with an
-  external-link glyph (accessible name "open issue N on GitHub"), linking to
-  the SymPy issue (`numHTML` in `app.js`, `num_html` in `build_site.py` for
-  the tables without JavaScript). The title opens the pane, or the issue's
-  page on a narrow screen.
-- **Fixes** link to their fix page (`fix-<issue>-<name>.html`), also from the
-  summary page's measured table.
-- **Citations in prose** are explicit references to issues or pull requests.
-  The forms are `#N`, `issue N`, `PR #N` and `pull request N` (plurals too).
-  - They are linked in reasons, reports, the parts of links and fix
-    descriptions: to `/pull/N` for a pull request, else `/issues/N`
-    (GitHub redirects).
-  - The tracker data decides whether a number is an issue or a pull request.
-    Otherwise the words decide, and a bare `#N` stays neutral.
-  - A number is cited only if it is between 1 and the largest issue number
-    the catalogue knows, and is not the issue's own number.
-  - Never cited: inside code, inside an existing link, or in a reference to
-    another repository (`owner/repo#N`, a Markdown link or a URL to anywhere
-    but `github.com/sympy/sympy`).
-  - Prose gets no "(analysis)" links. Reasons do: a cited issue with an
-    analysis gets one.
-  - A row without tests shows "cites ..." after its reason. A row with
-    tests does not.
-- **Quoted parts.** A link item may carry `quote` (the first words of the
-  part, one line, at most 200 characters) and `comment` (a comment id). The
-  part is then followed by the quote in quotation marks, or by the words
-  "this part" if there is no quote. That text links straight to the
-  passage:
-  - `#issuecomment-<id>`;
-  - `#:~:text=<the first 8 words, percent-encoded with quote(..., safe=""),
-    "-" as %2D>`;
-  - or both (`#issuecomment-<id>:~:text=...`).
+### Another issue
 
-  The URL is built only from the integer and the encoded quote. Without
-  either key, the part is shown alone.
+The rule: another issue's number or name links to
+`https://github.com/sympy/sympy/issues/N`, with the issue's title where one
+is shown. When the catalogue has an analysis of N, a small "(analysis)" link
+to `N.html` follows, and "(closed)" follows the number of a closed issue.
+
+Where the page leaves part of that out:
+
+- **No "(analysis)" link**: the row's duplicate line, the chips on the
+  fixes list, and citations in prose (see below). "linked from" and "cites"
+  on a row's second line do have it.
+- **No "(closed)"**: the measured sentences ("Same fix (measured): ..."),
+  "linked from" and "cites". It is shown in Codex's judgements (the
+  duplicates and related section and the pane) and in the row's duplicate
+  line.
+- **Inside the pane**, on a wide screen (1001 px and wider), a plain click
+  (no Ctrl, Cmd or Shift) on a link to `N.html` of a row in the list
+  selects that row instead of leaving the list. If the query hides it, the
+  query first adds `show:all`, then becomes `show:all`, then the home view.
+  Everywhere else, including "linked from" on a row, such a link opens the
+  page.
+
+### The row's own number
+
+It comes first on the title line as `#N`, with an external-link glyph
+(accessible name "open issue N on GitHub"), linking to the SymPy issue
+(`numHTML` in `app.js`, `num_html` in `build_site.py` for the tables without
+JavaScript). The title opens the pane, or the issue's page on a narrow
+screen (see The pane).
+
+### Fixes
+
+A fix links to its page (`fix-<issue>-<name>.html`), also from the summary
+page's measured table. In the history table of an issue page the fix's name
+is plain text.
+
+### Citations
+
+A citation is an explicit reference to an issue or a pull request: `#N`,
+`issue N`, `PR #N` or `pull request N` (plurals too). It links to `/pull/N`
+for a pull request, else to `/issues/N` (GitHub redirects). The tracker data
+decides whether a number is an issue or a pull request; otherwise the words
+decide, and a bare `#N` stays neutral.
+
+A number is cited only if:
+
+- it has at most seven digits, and is between 1 and the largest number the
+  catalogue knows (from the entries, the issues they name and the tracker
+  data);
+- it is not the issue's own number (where there is one, see below);
+- it is not in a reference to another repository (`owner/repo#N`, a
+  Markdown link or a URL to anywhere but `github.com/sympy/sympy`).
+
+How each kind of text is read:
+
+- **Rendered prose** (reports, fix descriptions, the parts of links): no
+  citation inside code (a code element, a block or `backquoted` text) or
+  inside an existing link. Prose gets no "(analysis)" links. The parts of
+  links have no own number, so a part may cite either issue of its link. A
+  report shown as preformatted text (without the `markdown` package) gets no
+  citation links.
+- **Reasons** are matched as raw text, backquotes included. On the issue
+  page a cited issue with an analysis gets an "(analysis)" link.
+- **A row's "cites ..."** follows the start of its reason, and only on a row
+  without a test script. A row with tests has no such text, but its
+  citations still count for `cites:` and the free-text search.
+
+### Quoted parts
+
+A link item may carry `quote` (the first words of the part, one line, at
+most 200 characters) and `comment` (a comment id). The part is then
+followed by the quote in quotation marks, or by the words "this part" if
+there is no quote. That text links straight to the passage:
+
+- `#issuecomment-<id>`;
+- `#:~:text=<the first 8 words, percent-encoded with quote(..., safe=""),
+  "-" as %2D>`;
+- or both (`#issuecomment-<id>:~:text=...`).
+
+The URL is built only from the integer and the encoded quote. Without
+either key, the part is shown alone. Where only "the whole issue" is said
+(an incoming sentence that covers the whole issue, the "that issue's part"
+column of the matches table), the quote is not shown.
 
 ## Safety
 
 - Escape all model-written text: reasons, reports, parts, quotes, own
   parts, fix descriptions, test names and details. Escape all
   tracker-written text too: titles and labels.
+- Some fields of the embedded rows are HTML built in Python, with the data
+  in them escaped there; `app.js` inserts them as they are: `dup_line`, and
+  in each item of `named_by` the part, the own part and the sentence. Every
+  other field is text, and `app.js` escapes it (`escapeHTML`, `highlight`).
+  The pane of an analysed issue is the issue's own page, fetched from the
+  site.
 - Reports are rendered from Markdown with:
   - raw HTML shown as text;
   - unsafe links dropped (`SAFE_URL`: `http`, `https` and `mailto` only);
@@ -398,8 +571,17 @@ duplicate links are with issues in `long_reports.txt`. The control reads
   and `app.js`. The favicon is an inline `data:` SVG.
 - The apply command on a fix page is
   `git checkout <commit> && curl -L <raw URL> | git apply`, so the patch is
-  applied only when the checkout worked. The raw URL is the file in the
-  public repository.
+  applied only when the checkout worked (without a recorded commit, only
+  `curl -L <raw URL> | git apply`). The raw URL is the file in the public
+  repository.
+- Fix file names and commit ids go into page names, URLs and that command
+  as they are. They are safe because they were checked when the analysis
+  was added: a fix is named like `name.diff` (lower-case letters, digits,
+  `-`; `tools/lint.py`), and a commit id is 40 hex digits
+  (`tools/tables.py`). `build_site.py` does not check them again.
+- Links in the page go to the site, SymPy's tracker and commits, the public
+  repository, and the links a report contains. Following them is the
+  reader's choice; the pages load nothing from elsewhere (above).
 
 ## The lists
 
@@ -408,24 +590,25 @@ duplicate links are with issues in `long_reports.txt`. The control reads
 - **Default view.** An empty address opens the "Likely duplicates" tab
   (`duplicate:yes longreport:no sort:confirmed`): rows with the duplicate
   mark, those confirmed by a fix first, then newest.
-  - Each row's second line states its whole-issue links, at most two
-    clauses: the outgoing one ("likely duplicate of issue N, part" or "of
-    issues A, B and C") and the incoming one ("the analysis of issue N
-    lists this issue as a likely duplicate", or "the analyses of issues A,
-    B, C, D and N more list ..."). The cap of four numbers applies to each
-    clause separately. The numbers link to SymPy only; the pane has the
-    analyses.
-  - Several parts from one analysis count as one issue (singular when there
-    is one issue). A part is named only when there is exactly one; otherwise
-    the parts are left to the pane.
-  - On a row without an analysis, that line is followed by "not analysed
-    yet" and nothing else; the full list of sources is in the pane. In the
-    other views, such a row reads "not analysed yet · linked from A, B, ...".
-  - When no row has the mark, the list shows all issues and says why.
+  - When no row has the mark (feature requests and questions not counted),
+    the list shows all issues (`show:issues`) and says why.
   - When marked rows exist but are all matches against long reports, the
     view stays and offers to show them.
-  - An old address `index.html#N` whose row the default view hides
-    switches to `show:issues` (or `show:all`) and selects the row.
+- **The duplicate line.** A row's second line states its whole-issue links
+  whenever the query asks for the mark (`duplicate:` with `yes`,
+  `confirmed` or `whole`, in any query). It has at most two clauses:
+  - the outgoing one: "likely duplicate of issue N, part" or "of issues A,
+    B and C";
+  - the incoming one: "the analysis of issue N lists this issue as a likely
+    duplicate", or "the analyses of issues A, B, C, D and N more list ...".
+
+  The cap of four numbers applies to each clause separately. The numbers
+  link to SymPy only; the pane has the analyses. Several parts from one
+  analysis count as one issue (singular when there is one issue), and a
+  part is named only when there is exactly one; otherwise the parts are left
+  to the pane. On a row without an analysis, the line is followed by "not
+  analysed yet" and nothing else. In the other views such a row reads "not
+  analysed yet · linked from A, B, ...".
 - **Tabs**:
   - All issues (`show:issues`);
   - Likely duplicates;
@@ -437,68 +620,115 @@ duplicate links are with issues in `long_reports.txt`. The control reads
   Each tab shows its count, and the link tabs show their glyph.
 - **Views menu**: reproduces on SymPy master, fix passes, no longer
   reproduces, judged not a bug, needs a maintainer's decision.
-- **Qualifiers** (the "?" help lists them with explanations):
+- **Qualifiers.** The "?" help lists every one with an explanation:
   - Assessment and marks: `type:`, `duplicate:` (`yes`, `confirmed`,
     `whole`, `part`, `unknown`, `contradicted`, `no`), `related:` (`yes`,
     `confirmed`, `no`), `longreport:`, `claim:` (the stronger kind written,
     `duplicate`, `same-cause`, `none`), `samefix:` (`yes`, `part`, `no`),
-    `shares:`.
+    `shares:` (`measured`, `both`, `names`, `named-by`, `named`, `none`).
   - Links: `links:N`, `cites:N`.
-  - Tests and fixes: `fix:`, `tests:`, `fails:`.
-  - Tracker data: `module:`, `label:`, `state:`, `has:pr`, `no:pr`.
+  - Tests and fixes: `fix:`, `tests:`, `fails:`, `module:` (from the fixes'
+    paths, see Files).
+  - Tracker data: `label:`, `state:`, `has:pr`, `no:pr`.
   - Visibility: `show:issues` and `show:all` (also feature requests and
     questions).
   - Order: `sort:` (`opened`, `comments`, `analysed`, `links`, `failing`,
     `confirmed`).
   - Rules: a comma means or, different qualifiers combine with and, and a
-    leading `-` excludes.
+    leading `-` excludes. The same qualifier given twice also means or. A
+    value in double quotes may contain spaces or commas.
   - Aliases: `verdict:`→`type:`, `area:`→`module:`, `symptom:`→`fails:`,
     `status:`→`tests:`, `names:`→`links:`, `is:`→`show:`; sorts `newest`,
     `shared`, `duplicates`, `triaged`.
-- **Free text** searches the number, title, reason, root cause, test names
-  and linked and cited numbers. The query is kept in the address.
-- **Feature requests and questions** are hidden unless asked for. The
-  control counts what the current view would add, and is hidden at zero.
+- **Free text** searches the number, title, the whole reason, the one-line
+  root cause (not the rest of the report), test names, and the numbers of
+  linked and cited issues.
+- **Feature requests and questions** are hidden unless asked for, by
+  `show:all` or by a `type:` that names them. The control counts what the
+  current view would add. Unchecked, it is hidden when that is zero;
+  checked, it stays.
 - **Roomy** shows two lines per row, the title wrapping. **Compact** shows
   the title line only (the second line is hidden): the number first and
   never clipped, then the title, cut with an ellipsis, then the chips,
   which take at most two fifths of the line and are clipped beyond it. So
   the title is truncated first, and a long set of labels never squeezes it.
-- **The counts** sit right of the row while the list is wide. When the
-  list is narrow, they move below the title, into the title's column:
+  The choice is kept in the browser (`localStorage`) and applies to both
+  lists.
+- **Right-hand columns**: linked issues, tests fixed ("4/4": Codex's fix
+  makes 4 of the issue's 4 failing tests pass; green when all pass), linked
+  pull requests, and comments. Where they go on a narrow list: see Layout.
+
+### The address, the pane and the keys
+
+- **The address** keeps the query (`?q=...`) and the selected row
+  (`#N`). Opening such an address restores both. An old address
+  `index.html#N` without a query, whose row the default view hides,
+  switches to `show:issues` (or `show:all`) first.
+- **The pane.** On a wide screen (1001 px and wider) a row's title opens
+  the issue beside the list:
+  - an analysed issue: its page, fetched from the site, with the one-line
+    root cause under the title;
+  - an issue without an analysis: a pane built from the data
+    (`namedOnlyHTML`).
+
+  The pane's bar shows the number, the X with "no longer reproduces on SymPy
+  master" when that applies, "Open page" (for an analysed issue) and
+  "Close". When a new query hides the selected row, the pane closes.
+- **On a narrow screen** (1000 px and less), an analysed issue's title opens
+  its page; an issue without an analysis opens the pane over the whole
+  screen. An address `#N` of an analysed issue then shows the row's query
+  but selects nothing.
+- **Keys**: `/` focuses the search, `j` and `k` select the next and the
+  previous row, `Esc` leaves the search box, closes an open menu, or else
+  closes the pane.
+
+### Fixes list
+
+The fixes list works the same way, with its own four tabs (all, makes all
+tests pass, makes tests of another issue pass, shares files with another
+issue's fix), qualifiers `file:` (the start of a path), `module:`, `issue:`,
+`passes:` (`all`, `some`, `none`, `pending`), `also:`, `touches:`,
+`combined:` and `overlap:` (another issue's fix changes a file this one
+changes, test files included), and sorts `newest`, `smallest`, `largest`,
+`tests` and `others`. Its columns: size, tests fixed, other issues, files.
+
+Free text searches the issue number and title, the fix's name, first line
+and paths at once. The whole description and the patch's added and removed
+lines come from `fixes-diffs.json`, loaded after the page; when they arrive
+the search runs again. While they load, or if they fail to load, a note
+says that the search covers less.
+
+### Without JavaScript
+
+`index.html` shows a table of the likely duplicates (with a column naming
+each row's link, the same combined line as the row's second line), then a
+table of all issues; both leave out feature requests and questions. When no
+row has the mark it says so instead of the first table. Matches against
+long reports are left out of that table and listed in a note after it
+(with no table when there are only such matches). `fixes.html`
+shows all fixes. The issue number is the first column of every table, as
+`#N` with its glyph, like on the list.
+
+### Layout
+
+Every page fits a 390 px screen without horizontal scrolling. Both light and
+dark themes must work. The widths that change the layout:
+
+- **1001 px and wider**: the pane sits beside the list (the list takes
+  about three fifths). Narrower, the pane covers the screen (`@media
+  (max-width: 1000px)` in `style.css`, `wide()` in `app.js`).
+- **600 px and less** (the window): smaller margins, the legend collapsed,
+  menus across the width.
+- **The counts** sit right of the row while the list is wide, and move below
+  the title, into the title's column, when the list is narrow:
   - at a list width of 600 px or less in both views (a phone, or the list
-    beside the pane), with each label under its value;
+    beside the pane at about 1100 px or less), with each label under its
+    value;
   - at 820 px or less in the compact view, whose counts are wider. With the
     pane open, the list is always that narrow.
 
   This follows the width of the list, not of the window (`#list` is a CSS
   size container), so the pane counts too.
-- **Right-hand columns**: linked issues, tests fixed ("4/4": Codex's fix
-  makes 4 of the issue's 4 failing tests pass; green when all pass), linked
-  pull requests, and comments.
-- **The pane.** On wide screens, a row's title opens the issue's page
-  beside the list. An issue without an analysis gets a pane built from the
-  data. The pane's bar shows the number, the X with "no longer reproduces
-  on SymPy master" when that applies, "Open page" (for an analysed issue)
-  and "Close". The pane sits beside the list from 1001 px; on a narrower
-  screen it covers the list.
-
-### Fixes list and no-JavaScript tables
-
-The fixes list works the same way, with qualifiers `file:`, `module:`,
-`issue:`, `passes:`, `also:`, `touches:`, `combined:` and `overlap:`, and
-sorts `newest`, `smallest`, `largest`, `tests` and `others`.
-
-Without JavaScript, `index.html` shows a table of the likely duplicates
-(with a column naming each row's link, the same combined line as the row's
-second line), then a table of all issues. `fixes.html` shows all fixes. The
-issue number is the first column of every table, as `#N` with its glyph,
-like on the list.
-
-### Layout
-
-Every page fits a 390 px screen without horizontal scrolling. Both light and
-dark themes must work.
 
 ## Testing
 
@@ -544,7 +774,7 @@ headless Chromium:
 
 - the default view at 1300 px and 390 px, roomy and compact, in light and
   dark;
-- an issue's pane;
+- an issue's pane, and the compact view with the pane open at 1001 px;
 - an issue page, a fix page and the summary page.
 
 Check that:
