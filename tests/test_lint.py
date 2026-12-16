@@ -15,6 +15,7 @@ def lint(entry_dir, stage="final", sympy=None):
     return lint_entry(entry_dir, stage, sympy, entry_format=1)
 
 
+KEYS_2 = "the keys issue, kind, part, and optionally quote, comment, own_part (entry format 2)"
 VERDICT_FIXTURES = {
     "101": "not-a-bug-report", "102": "confirmed", "103": "already-fixed", "104": "cannot-reproduce",
     "105": "user-error", "106": "expected-behaviour", "107": "missing-feature", "108": "unclear",
@@ -290,11 +291,11 @@ def test_format_1_entry_fails_as_format_2():
     assert lint(FIXTURES / "102") == []
     problems = lint_entry(FIXTURES / "102")
     assert problems == [f"cause.json: same_cause_as[{i}]: must be an object with the keys issue, kind, part, "
-                        "and optionally quote, comment (entry format 2)" for i in (0, 1)]
+                        "and optionally quote, comment, own_part (entry format 2)" for i in (0, 1)]
 
 
 @pytest.mark.parametrize("item, text", [
-    ({"issue": 5, "part": "p"}, "the keys issue, kind, part, and optionally quote, comment (entry format 2)"),
+    ({"issue": 5, "part": "p"}, KEYS_2),
     ({"issue": 5, "kind": "related", "part": "p"}, "kind must be one of duplicate, same-cause"),
     ({"issue": 5, "kind": "", "part": "p"}, "kind must be one of duplicate, same-cause"),
     ({"issue": 5, "kind": None, "part": "p"}, "kind must be one of duplicate, same-cause"),
@@ -324,7 +325,7 @@ def test_format_1_item_with_kind_fails(entry):
 def test_format_command_line(entry):
     e = entry("102")
     run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e)], capture_output=True, text=True)
-    assert run.returncode == 1 and "issue, kind, part, and optionally quote, comment (entry format 2)" in run.stdout
+    assert run.returncode == 1 and KEYS_2 in run.stdout
     run = subprocess.run([sys.executable, str(TOOLS / "lint.py"), str(e), "--format", "3"], capture_output=True,
                          text=True)
     assert run.returncode == 2
@@ -365,8 +366,8 @@ def test_optional_quote_and_comment(entry, extra):
     ({"comment": 1.0}, "comment must be a positive integer"),
     ({"comment": True}, "comment must be a positive integer"),
     ({"comment": None}, "comment must be a positive integer"),
-    ({"url": "https://example.invalid"}, "the keys issue, kind, part, and optionally quote, comment (entry format 2)"),
-    ({"quote": "q", "line": 170}, "the keys issue, kind, part, and optionally quote, comment (entry format 2)"),
+    ({"url": "https://example.invalid"}, KEYS_2),
+    ({"quote": "q", "line": 170}, KEYS_2),
 ])
 def test_bad_quote_and_comment(entry, extra, text):
     e = entry("130")
@@ -378,11 +379,48 @@ def test_optional_keys_need_the_required_ones(entry):
     e = entry("130")
     item = {"issue": 5, "part": "p", "quote": "q", "comment": 1}  # no kind
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [item]})
-    one(lint_entry(e), "the keys issue, kind, part, and optionally quote, comment (entry format 2)")
+    one(lint_entry(e), KEYS_2)
 
 
 @pytest.mark.parametrize("extra", [{"quote": "q"}, {"comment": 1}, {"quote": "q", "comment": 1}])
 def test_format_1_with_quote_or_comment_fails(entry, extra):
+    e = entry("102")
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict({"issue": 5, "part": "p"}, **extra)]})
+    one(lint(e), "must be an object with exactly the keys issue, part (entry format 1)")
+
+
+@pytest.mark.parametrize("own_part", [
+    "the whole issue",
+    "the second failure, with Rational",
+    "not reported in this issue: the direct checksol failure",
+    "o" * 200,
+])
+def test_optional_own_part(entry, own_part):
+    e = entry("130")
+    for extra in ({"own_part": own_part}, {"own_part": own_part, "quote": "q", "comment": 7}):
+        write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, **extra)]})
+        assert lint_entry(e) == []
+
+
+@pytest.mark.parametrize("own_part", ["", "  ", "o" * 201, "two\nlines", "ends with a newline\n", "a\r\nb", "a b",
+                                      5, None, True, ["the whole issue"], {"part": "x"}])
+def test_bad_own_part(entry, own_part):
+    e = entry("130")
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, own_part=own_part)]})
+    one(lint_entry(e), "own_part must be one line of 1 to 200 characters")
+
+
+def test_own_part_needs_the_required_keys_and_other_names_fail(entry):
+    e = entry("130")
+    write_json(e / "cause.json", {"cause_in": "sympy",
+                                  "same_cause_as": [{"issue": 5, "part": "p", "own_part": "the whole issue"}]})
+    one(lint_entry(e), KEYS_2)
+    write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict(GOOD_ITEM, ownpart="the whole issue")]})
+    one(lint_entry(e), KEYS_2)
+
+
+@pytest.mark.parametrize("extra", [{"own_part": "the whole issue"}, {"own_part": "x", "quote": "q", "comment": 1}])
+def test_format_1_with_own_part_fails(entry, extra):
     e = entry("102")
     write_json(e / "cause.json", {"cause_in": "sympy", "same_cause_as": [dict({"issue": 5, "part": "p"}, **extra)]})
     one(lint(e), "must be an object with exactly the keys issue, part (entry format 1)")
