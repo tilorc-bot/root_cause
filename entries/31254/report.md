@@ -1,12 +1,10 @@
-# Spurious and missing real roots of logarithmic equations
+`_solve_logarithm` treats a forced combination of principal logarithms as an equivalent equation, losing multiples of `2*pi*I` and points where the logs are undefined. The shifted sum also exposes unchecked inversion of a single log. The scaled argument fails earlier, when expansion erases a singularity.
 
-On SymPy `3de2294ddc`, seven failures pass through a forced combination of logarithms. One of those also exposes an independent range error in function inversion. The eighth failure loses a singularity during expansion before the logarithmic solver runs.
+I ran the 21 checks on SymPy `3de2294ddce7` and reproduced eight wrong results. I used Python's `sys.settrace` to capture the arguments, intermediate expressions and returns in `sympy/solvers/solveset.py`. Line numbers below refer to that file unless otherwise stated.
 
-I used `sys.settrace` to record arguments, intermediate expressions and returns in `sympy/solvers/solveset.py`. I also compared original and transformed residuals by substitution. Below, `x` is real unless stated otherwise, `T = 2*I*pi`, and the default domain for these experiments was `S.Reals`.
+## Forced combination
 
-## Forced combination changes the equation
-
-In `sympy/solvers/solveset.py`, `_transolve.add_type` dispatches logarithmic sums to `_solve_logarithm` (2380–2381). Its entire calculation (2032–2035) is
+For the four failing **Log of a square** checks, both failing **Log sum** checks and `Shifted log sum: target 2*pi*I`, the trace reaches `_solve_logarithm`. The public calls go through `_solveset` and `_transolve` (1370, 2380–2381). The docstring check calls the helper directly. Its entire computation at 2032–2035 is
 
 ```python
 new_lhs = logcombine(lhs, force=True)
@@ -15,36 +13,24 @@ new_f = new_lhs - rhs
 return _solveset(new_f, symbol, domain)
 ```
 
-The documented `force=True` behavior in `sympy/simplify/simplify.py:1015–1026` permits assuming positivity when signs are unknown. A real symbol does not establish positivity. The helper returns the solutions of the new equation without testing equivalence on the supplied domain.
-
-### Four log square failures
-
-For `A = 2*log(x) - log(x**2)`, ordinary `expand()` and unforced `logcombine(A)` left the expression intact. Forcing the combination turned `2*log(x)` into `log(x**2)` and the difference into zero. Substitution at `-1, 0, 1` gave `2*I*pi, nan, 0` before combination and `0, 0, 0` afterwards. For every negative real input the two copies of the principal logarithm each contribute `I*pi`. The logarithm of the square contributes no imaginary part.
-
-| Failing check | Traced consequence |
-| --- | --- |
-| `log square over reals` | The recursive call solved zero and returned all reals. |
-| `log square on negative domain` | It returned the entire negative half-line, where the residual is `T`. |
-| `log square on nonnegative domain` | It included zero, where both logs are singular. |
-| `log square equals 2*pi*I` | The helper received `rhs=T`, giving `new_f=-T`. The recursive call stripped the constant factor to 1 and returned `EmptySet` at line 1301, losing every negative real. |
-
-Two controls explain the passing checks. For `A/2` the forced result was `log(x/Abs(x))`, which retained the sign and the denominator. On `FiniteSet(-1, 0, 1)`, `_solve_as_rational` already returned `{1}` and the logarithmic helper never ran.
-
-### Three sum failures
-
-For `B = log(x-3) + log(x+3)`, only the forced combination gave `log((x-3)*(x+3))`. At `-sqrt(10)` both arguments are negative and their product is 1. I obtained `T` for the sum and 0 for the combined log. At `sqrt(10)` both values were 0. This accounts for the extra negative root in `sum of logs equals zero` and `_solve_logarithm docstring example`. I traced the latter directly with an assumption-free symbol, reproducing the pair printed at lines 1989–1992.
-
-For `sum of logs equals 2*pi*I`, combination removes the valid negative root from the transformed equation. The combined principal log can never equal `T`. A second step brings back both signs, including the invalid positive one. In `_invert_real` (231–239), the generic inverse branch applies
+None of the log arguments is known to be strictly positive. In `sympy/simplify/simplify.py`, `logcombine` accepts them under `force=True` (1074) and moves coefficients into powers before multiplying arguments (1134–1136).
 
 ```python
-return _invert_real(f.args[0],
-                    imageset(Lambda(n, f.inverse()(n)), g_ys),
-                    symbol)
+return a.is_positive or force and a.is_nonpositive is not False
 ```
 
-Here `log.inverse()` is `exp`. There is no check that the target lies in the principal logarithm's range. I observed `g_ys={T}` become `{1}`, exactly as for target zero. Both runs then solved `(x-3)*(x+3)-1 = 0`. In isolation, `solveset(log(x)-T, x, S.Reals)` returned `{1}` without calling `_solve_logarithm`, even though substitution gives `-T`. With target `I*pi`, the same operation correctly gave `{-1}`.
+```python
+log1[Mul(*k)] = log(logcombine(Mul(*[
+    l.args[0]**Mul(*c) for c, l in log1.pop(k)]),
+    force=force), evaluate=False)
+```
 
-The public caller sets `_check=True` (2583). Its final filter in `_solveset` (1420–1424) is
+I compared both left sides with and without forcing. Ordinary `logcombine` and `expand()` left both unchanged.
+
+* **Log of a square** — Tracing the forced rewrite showed `2*log(x)` becoming `log(x**2)`, cancelling the other term exactly. For target zero the inner `_solveset` receives zero and returns the supplied domain (1298–1299). This explains **real solutions**, **negative domain** and **nonnegative domain**. At negative inputs the original residual is `2*pi*I`, and at zero substitution gives `nan`. The positive-domain control passes because every point in that interval is a solution. For `target 2*pi*I` the helper instead passes the nonzero constant `-2*pi*I`. After removing the constant factor, `_solveset` sees `1` and returns `EmptySet` (1300–1301), losing every negative solution.
+* **Log sum** — For **real solutions** and `_solve_logarithm docstring example`, the helper gets `log((x-3)*(x+3))` and the recursive call solves `(x-3)*(x+3) = 1`. At `-sqrt(10)` I measured zero for the combined log and `2*pi*I` for the original sum because both arguments are negative. At `sqrt(10)` both expressions give zero. The two-root output printed at 1987–1992 reproduces the helper's error. The identity in the accompanying proof (2021–2027) fails at that negative root.
+
+The public call sets `_check=True` (2583). The final filter in `_solveset` (1420–1424) is
 
 ```python
 if isinstance(result, FiniteSet):
@@ -54,39 +40,51 @@ if isinstance(result, FiniteSet):
               or domain_check(fx, symbol, s)])
 ```
 
-This skips interval results. For both sum targets the trace showed `fx=B` and `domain_check` returning true at both roots. The check looks for infinities in subexpressions (`_domain_check`, 669–697). A finite nonzero residual passes.
+The interval results bypass it. For both targets of the log sum, `fx` was the symbol-dependent sum alone (1414–1416). The trace showed `domain_check` returning true at both roots. It checks for infinities in subexpressions (669–697), so a finite nonzero residual passes. Calling it directly on the square expression at zero gave false.
 
-## Expansion loses the singularity at zero
+## Inverting the shifted sum
 
-For `scaled logs cancel except at zero`, let `C = log(x) - log(2*x) + log(2)`. The first call to `_solveset` took the shortcut at 1285 and 1298–1299.
+`Shifted log sum: target 2*pi*I` involves a second loss of information. Combining the logs changes the value at the valid negative root to zero. No principal log can equal `2*pi*I`. Yet `_invert_real` applies the function's inverse to every target (231–239), with `log.inverse()` returning `exp` (`sympy/functions/elementary/exponential.py`, 721–725).
+
+```python
+return _invert_real(f.args[0],
+                    imageset(Lambda(n, f.inverse()(n)), g_ys),
+                    symbol)
+```
+
+I called `invert_real(log(P), target, x)` with `P = (x-3)*(x+3)`. Targets zero and `2*pi*I` both gave `(P, {1})`. Thus the shifted sum regains the negative root and also accepts the positive root, whose original shifted residual is `-2*pi*I`. The control target `pi*I` gave `(P, {-1})`, where exactly one argument is negative and both candidates are valid. In isolation, `solveset(log(x) - 2*pi*I, x, S.Reals)` gave `{1}` without invoking `_solve_logarithm`.
+
+## Expansion before solver dispatch
+
+**Scaled argument: real solutions** takes the early return in the outer `_solveset` at 1285 and 1298–1301.
 
 ```python
 expanded = f.expand()
-# ... handling of relations ...
-if expanded.is_zero:
-    return domain
 ```
 
-I obtained `log(2) + log(x)` from `log(2*x).expand()`. The positive factor 2 splits out in `log._eval_expand_log` (`sympy/functions/elementary/exponential.py:891–907`). This is valid for either sign of nonzero `x`. The cancellation in `C.expand()` gives 0 and erases the restriction `x != 0`. With `log=False`, expansion left `C` intact.
+```python
+if expanded.is_zero:
+    return domain
+elif not expanded.has(symbol):
+    return S.EmptySet
+```
 
-I temporarily replaced `_solve_logarithm` with a raising stub. Both targets for `A` and `B` hit the stub, while `C` still gave `Reals`. Even on the singleton domain `{0}`, solving `C` returned `{0}`, despite `C.subs(x, 0)` giving `nan` and `domain_check(C, x, 0)` giving false. The early return bypasses that check. The rational expression `(x+1)/x - 1/x - 1` took the same shortcut and also included zero.
+For `f = log(x) - log(2*x) + log(2)`, `log._eval_expand_log` extracts the positive factor 2 (`sympy/functions/elementary/exponential.py`, 891–907). I obtained `log(2) + log(x)` from `log(2*x).expand()`, zero from `f.expand()` and the original expression from `f.expand(log=False)`. Substituting zero before expansion gave `nan`. Expanding first gave zero even at that point. The early return bypasses even the finite-set check. With domain `{-1, 0, 1}` I got all three points despite `domain_check(f, x, 0)` being false. Excluding zero from the real domain gave the correct set.
+
+To separate the paths, I temporarily replaced `_solve_logarithm` in memory with a function returning the input equation as a `ConditionSet`. The square and sum cases at both targets became unevaluated. The scaled case still gave `Reals` and the single shifted log still gave `{1}`. I did not test general complex domains, symbolic parameters, arbitrary coefficients or older releases.
 
 ## Related issues
 
-I searched SymPy issue titles, bodies and comments for logarithmic equations, `logcombine`, `_solve_logarithm`, real inversion, spurious roots, singularities and whole-domain returns. I also followed references from related pull requests. Three issues had matching traces on master.
+* **#31017 W8 — duplicate.** I ran `solveset(log(x) + log(x-1) - log(2), x, S.Reals)` with a plain symbol. The trace showed the same forced combination into `log(x*(x-1))`, solution of `x*(x-1) = 2` and successful domain checks at both `-1` and `2`. Substitution gave `2*pi*I` and zero respectively. This reproduces the extra negative root from two negative log arguments. Only W8 is included.
+* **#30114 — shared cause.** I ran all ten real-domain equations with `asin`, `acos`, `atan`, `acot`, `asec`, `acsc`, `acosh` and `asech`. All reached the same generic inverse call at 237–239 with targets outside the principal range. Each returned a singleton with nonzero residual. For example, `asin(x) = 2` gave `{sin(2)}` with residual `pi - 4`, and `acosh(x) = -1` gave `{cosh(1)}` with residual 2. This shares the shifted sum's inversion error alone. Those examples involve no log combination.
 
-- **#31017 W8.** With a plain symbol, `solveset(log(x)+log(x-1)-log(2), x, S.Reals)` gave `{-1, 2}`. The helper combined the left side into `log(x*(x-1))` with target `log(2)`. Both passed the domain check. Substitution into the original residual gave `T` and 0 respectively.
-- **#31275 V271 and V272.** I ran `solveset_real(B, x)` and `solveset(log(x**y)-y*log(x), x, S.Reals)` with plain symbols. The first followed the same product calculation and returned both signs. For the second the initial expansion retained the logs, then forced combination gave zero and the helper returned `Reals`. At `x=-1, y=2` the original residual was `-T`. The two assertions occur in `sympy/solvers/tests/test_solveset.py:3232–3233,3246` on this checkout.
-- **#30114, all ten examples.** I traced each real-domain `solveset(Eq(fn(x), target), ...)` call for `asin` at ±2, `acos` at 4 and −1, `atan` and `acsc` at 2, `acot` and `asec` at 4, and `acosh` and `asech` at −1. All reached the same unchecked inverse application at line 237 and returned a singleton with numerically nonzero residual. For instance `asin(x)=2` gave `sin(2)`, with residual `pi-4`. This overlap concerns only the inversion step in the shifted sum.
+### Candidates excluded
 
-### Other candidates
+* **#7190** reports a historical `NotImplementedError` in `solve` for the same sum. I got `[sqrt(10)]` without entering the helper. **#6248** concerns an older failure of `solve` to combine logs in an implicit ODE solution.
+* **#31283 S7** concerns `logcombine` itself accepting *known negative* arguments. I reproduced `log(p*q)` with negative symbols. Here `is_nonpositive` was `None` for each argument. Forced combination for unknown signs is documented, and the solver relies on that conditional identity over the whole domain.
+* **#16648**, cited in W8, takes the product branch. At `-2`, `(x**2-4)*sqrt(x)` really is zero. **#23028** and **#23858** concern complex intermediate square roots. **#31286 V1** loses polynomial roots for a quintic in `log(x)`, while **V2** passes radical candidates through an unevaluated intersection. Neither example used the combination helper.
+* **#23611** proposes an API for multivalued inverses. **#29674** inverts `exp` in its separate branch at 226–229. **#10085** also concerns that branch, and I got an empty inverse set for target zero. **#17579** concerns intersecting an infinite image with an interval. Its log targets are real multiples of pi, within range.
+* **#23254** and **#31341** reached rational solving and correctly excluded 1 on master. **#9522** concerns cancellation across an equality with a finite candidate. **#25709** and **#25711** concern the same real-root expression involving `sign` and `Abs`. My trace reached the finite filter with zero among the candidates. None returned early on expansion to zero.
+* **#12527** and **#17324** concern trigonometric singularities in infinite solution sets. **#22186** concerns `Ne` at poles. Replacing the plain symbol with a real dummy made `Ne(1/x, 0)` true before `_solveset` ran. **#30582** and **#30584** involve symbol-independent inequalities. For **#11878**, **#12429**, **#12466** and **#12559** I tested the single-log inequalities as SymPy expressions and got the correct intervals on master.
 
-- **#7190 and #6248** concern the older `solve` interface and its ability to solve logarithmic equations. Running `solve(B, x)` with a plain symbol now gives only `[sqrt(10)]`. **#18437** concerns symbol assumptions in tests. The two-root result here occurs with either symbol choice.
-- **#31283 S7** concerns forcing a combination despite a *known* negative sign. I reproduced `log(p*q)` for negative `p, q`. Here `(x-3).is_nonpositive` is `None`, whereas `p.is_nonpositive` is true. The solver relies on a forced identity even in the documented unknown-sign case.
-- **#31275 V273** also reaches the helper. I obtained a `ConditionSet` for the hyperbolic identity and a valid positive root for the radical equation. Neither exhibited an invalid root from lost phase or cancellation.
-- **#16648 and #23858** concern nonreal intermediate square roots at real zeros. For #16648 I verified all three residuals are zero. **#23028** concerns radical inversion, and **#31286 V2** concerns radical candidates in an unevaluated intersection. Tracing their first real examples showed neither the logarithmic reduction nor the generic inverse step above.
-- **#12527 and #17324** concern trigonometric singularities. The traces for `1/tan(x)` and the derivative of `tan(x)*sin(2*x)` over the reals showed no expansion to zero. **#25709** produced an extra zero through a piecewise real-root expression, also without that shortcut.
-- **#11878, #12429, #12466 and #12559** concern inequalities with a single log. Their reported interval examples gave the correct endpoints on master. **#30584** involved a symbol-independent inequality, which now returns `Reals` through the relational branch. **#31341** involved a rational equation with a vanishing numerator. Its first example now excludes 1 and did not take the expansion shortcut.
-- **#9586** concerns inversion of periodic trig functions, and **#10085** concerns the separate exponential branch of `_invert_real`. Neither reports applying the generic inverse outside a principal range.
-
-I did not search mpmath or discussion threads, exhaustively inspect indirect solver calls, or rerun historical releases. I did not test general complex domains, classify arbitrary parameter values, or run the full SymPy suite.
+I searched the SymPy issue index, bodies and comments for the helper names, log combinations, the example expressions, and solver mentions alongside logarithms, inverse functions, cancellation, singularities and domain errors. I followed references including PR #31084 to W8. #10733 is a pull request with an empty file in this copy. I did not systematically search pull requests, discussions, attachments or mpmath, or replay every search hit.

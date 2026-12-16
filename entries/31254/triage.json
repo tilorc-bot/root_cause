@@ -1,4 +1,4 @@
 {
   "verdict": "confirmed",
-  "reason": "On master, solveset(2*log(x) - log(x**2), x, S.Reals) returns Reals, but the principal value log(-t) = log(t) + I*pi for t > 0 makes the residual zero for x > 0, 2*I*pi for x < 0 and undefined at zero. For log(x-3) + log(x+3), solveset returns both signs of sqrt(10) whether the target is 0 or 2*I*pi, although substitution gives 0 only at the positive root and 2*I*pi only at the negative one (see #7190). It also includes zero for log(x) - log(2*x) + log(2), where the logarithms cancel for every nonzero real x, including negative x as discussed in PR #31298."
+  "reason": "On master, solveset returns Reals for 2*log(x) - log(x**2), although the principal logarithm gives a residual of 0 for x > 0 and 2*pi*I for x < 0, with no value at zero. For log(x-3) + log(x+3), it returns both roots of x**2 - 9 = 1 for either target, but substitution gives 0 at sqrt(10) and 2*pi*I at -sqrt(10). It also includes zero for log(x) - log(2*x) + log(2) despite log(0) being undefined, and correctly returns {2} for log(x+1) = log(2*x-1) by equality of the arguments."
 }
