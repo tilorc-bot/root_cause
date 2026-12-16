@@ -1,0 +1,60 @@
+Reject differentiation of uncalled function classes
+
+Give class-level diff a TypeError explaining that the function needs
+arguments. This keeps both f.diff(x) and diff(f, x) from passing x as
+the receiver of Expr.diff. Applied functions still use instance methods.
+
+This change leaves matrix differentiation of applied functions alone.
+
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+index 00f7906071..6d42521f3c 100644
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -239,6 +239,16 @@ def __signature__(self):
+     def free_symbols(self):
+         return set()
+ 
++    @property
++    def diff(self):
++        # On the class, Expr.diff would take the first argument as self.
++        # On an applied function, normal instance method binding still applies.
++        def diff(*args, **kwargs):
++            raise TypeError(
++                f"Cannot differentiate the uncalled function {self.__name__}. "
++                "Apply it to its arguments first.")
++        return diff
++
+     @property
+     def xreplace(self):
+         # Function needs args so we define a property that returns
+diff --git a/sympy/core/tests/test_function.py b/sympy/core/tests/test_function.py
+index 6de78713c8..ba2da7a145 100644
+--- a/sympy/core/tests/test_function.py
++++ b/sympy/core/tests/test_function.py
+@@ -23,6 +23,7 @@
+ from sympy.functions.special.gamma_functions import loggamma, polygamma
+ from sympy.integrals import Integral
+ from sympy.matrices.dense import Matrix
++from sympy.matrices.expressions.matexpr import MatrixSymbol
+ from sympy.printing.str import sstr
+ from sympy.series.order import O
+ from sympy.tensor.indexed import Indexed
+@@ -87,6 +88,18 @@ def test_general_function_nullary():
+     assert edxdx == 0
+ 
+ 
++def test_diff_uncalled_function():
++    # An unbound Expr.diff would differentiate the first argument by itself.
++    X = MatrixSymbol("X", 3, 3)
++    raises(TypeError, lambda: f.diff(X))
++    raises(TypeError, lambda: diff(f, X))
++    raises(TypeError, lambda: f.diff(x))
++    raises(TypeError, lambda: diff(f, x, evaluate=False))
++    raises(TypeError, lambda: sin.diff(x))
++    assert f(x).diff(x) == Derivative(f(x), x)
++    assert diff(sin(x), x) == cos(x)
++
++
+ def test_derivative_subs_bug():
+     e = diff(g(x), x)
+     assert e.subs(g(x), f(x)) != e
