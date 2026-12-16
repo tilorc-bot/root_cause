@@ -1,0 +1,119 @@
+Leave gradients of undefined functions of matrices unevaluated
+
+Signal when a dependent non-scalar argument prevents the scalar chain
+rule from evaluating an undefined function. At the matrix conversion
+boundary, let Derivative retain the original expression and its shape,
+including when the unsupported function occurs inside a larger expression.
+
+Keep the low-level NotImplementedError contract and propagate unrelated
+errors. This does not implement a general matrix chain rule, determine
+the output shape of defined matrix functions, or handle uncalled classes.
+
+diff --git a/sympy/matrices/expressions/matexpr.py b/sympy/matrices/expressions/matexpr.py
+index 6ab41a64f1..071dc799b9 100644
+--- a/sympy/matrices/expressions/matexpr.py
++++ b/sympy/matrices/expressions/matexpr.py
+@@ -544,11 +544,17 @@ def _matrix_derivative(expr, x):
+         return x.applyfunc(lambda elem: expr.diff(elem)).as_immutable()
+ 
+     from sympy.tensor.array.expressions.from_matrix_to_array import convert_matrix_to_array
+-    from sympy.tensor.array.expressions.arrayexpr_derivatives import array_derive
++    from sympy.tensor.array.expressions.arrayexpr_derivatives import (
++        _UnsupportedArrayDerivative, array_derive)
+     from sympy.tensor.array.expressions.from_array_to_matrix import convert_array_to_matrix
+ 
+     array_expr = convert_matrix_to_array(expr)
+-    diff_array_expr = array_derive(array_expr, x)
++    try:
++        diff_array_expr = array_derive(array_expr, x)
++    except _UnsupportedArrayDerivative:
++        # Leave the original derivative unevaluated, even if the unsupported
++        # operation was nested inside a sum or tensor product.
++        return None
+     diff_matrix_expr = convert_array_to_matrix(diff_array_expr)
+     return diff_matrix_expr
+ 
+diff --git a/sympy/tensor/array/array_derivatives.py b/sympy/tensor/array/array_derivatives.py
+index 7f0747f0d2..545675f11f 100644
+--- a/sympy/tensor/array/array_derivatives.py
++++ b/sympy/tensor/array/array_derivatives.py
+@@ -52,7 +52,7 @@ def _call_derive_scalar_by_matrix(expr: Expr, v: MatrixBase) -> Expr:
+         return v.applyfunc(lambda x: expr.diff(x)) # type: ignore
+ 
+     @staticmethod
+-    def _call_derive_scalar_by_matexpr(expr: Expr, v: MatrixExpr) -> Expr:
++    def _call_derive_scalar_by_matexpr(expr: Expr, v: MatrixExpr) -> Expr | None:
+         if expr.has(v):
+             return _matrix_derivative(expr, v)
+         else:
+diff --git a/sympy/tensor/array/expressions/arrayexpr_derivatives.py b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+index 5d4b319298..49c75dba3f 100644
+--- a/sympy/tensor/array/expressions/arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+@@ -6,6 +6,7 @@
+ from sympy import MatrixBase, derive_by_array, Integer, Determinant, Function, MatPow, Dummy, Pow, Mul, Add
+ from sympy.tensor.array import NDimArray
+ from sympy.core.expr import Expr
++from sympy.core.function import AppliedUndef
+ from sympy.matrices.expressions.diagonal import DiagMatrix, DiagonalMatrix
+ from sympy.matrices.expressions.inverse import Inverse
+ from sympy.matrices.expressions.trace import Trace
+@@ -22,6 +23,10 @@
+ from sympy.tensor.array.expressions.from_matrix_to_array import convert_matrix_to_array
+ 
+ 
++class _UnsupportedArrayDerivative(NotImplementedError):
++    """Signal that the original derivative can be left unevaluated."""
++
++
+ @singledispatch
+ def array_derive(expr, x):
+     """
+@@ -77,7 +82,11 @@ def _(expr: Function, x: _ArrayExpr):
+         if not arg.free_symbols & x.free_symbols:
+             continue
+         if get_shape(arg) != ():
+-            raise NotImplementedError(
++            # An undefined scalar function has a formal gradient. A defined
++            # function such as exp may itself have a matrix value here.
++            error = (_UnsupportedArrayDerivative if isinstance(expr, AppliedUndef)
++                     else NotImplementedError)
++            raise error(
+                 "derivative of a function of a non-scalar argument is not supported")
+         darg = array_derive(arg, x)
+         if isinstance(darg, ZeroArray) or (darg == 0) == True:
+diff --git a/sympy/tensor/array/tests/test_array_derivatives.py b/sympy/tensor/array/tests/test_array_derivatives.py
+index 9a6ea3a223..8af23bd2a4 100644
+--- a/sympy/tensor/array/tests/test_array_derivatives.py
++++ b/sympy/tensor/array/tests/test_array_derivatives.py
+@@ -3,6 +3,7 @@
+ from sympy.core.symbol import symbols
+ from sympy.matrices.dense import Matrix
+ from sympy.matrices.expressions.matexpr import MatrixSymbol
++from sympy.matrices.expressions.special import Identity, ZeroMatrix
+ from sympy.matrices.expressions.trace import Trace
+ from sympy.tensor.array import Array
+ from sympy.tensor.array.ndim_array import NDimArray
+@@ -56,6 +57,22 @@ def test_array_derivative_construction():
+     assert expr.shape == (4, 3, 4, 3, 3, 2)
+ 
+ 
++def test_undefined_function_of_matrix():
++    f = Function("f")
++    X = MatrixSymbol("X", 3, 3)
++    v = MatrixSymbol("v", 3, 1)
++    for expr, var in [(f(X), X), (f(x, M), M), (f(v), v), (f(X.T), X),
++                      (f(X) + Trace(X), X)]:
++        d = expr.diff(var)
++        assert d == Derivative(expr, var)
++        assert d.shape == var.shape
++        assert d.doit() == d
++
++    assert f(X).diff(M) == ZeroMatrix(*M.shape)
++    assert f(Trace(X)).diff(X) == f(Trace(X)).fdiff()*Identity(3)
++    assert f(X).diff(X).subs(f(X), Trace(X)).doit() == Identity(3)
++
++
+ def test_derivative_routing_to_array_derivative():
+     # A directly constructed Derivative with matrix/array operands must be
+     # routed to ArrayDerivative regardless of the construction path, so
