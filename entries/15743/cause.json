@@ -1,0 +1,14 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 28486, "kind": "duplicate", "part": "slow complex CRootOf evaluation, especially the degree-12 root at 100 digits", "comment": 3419709989},
+    {"issue": 31017, "kind": "duplicate", "part": "section 3, the speed of N(c**5 - c - 1 - sqrt(2), 15)"},
+    {"issue": 15340, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 15487, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 20749, "kind": "same-cause", "part": "the slow primitive_element call on the roots of 2*x**3 + x + 2"},
+    {"issue": 22736, "kind": "same-cause", "part": "the Speed example with the two representations of a fifth root of unity"},
+    {"issue": 22943, "kind": "same-cause", "part": "slow numerical filtering of the lifted roots of x**3 + sqrt(2)*x + 1", "comment": 2220562152},
+    {"issue": 24942, "kind": "same-cause", "part": "the slow all_roots example with sqrt(2)*x**2 + x + 1", "comment": 2925225313},
+    {"issue": 28507, "kind": "same-cause", "part": "the slow all_roots example with x**5 + sqrt(2)*x + 1", "comment": 3451007390}
+  ]
+}
