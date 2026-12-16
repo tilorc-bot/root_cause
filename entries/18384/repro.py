@@ -1,69 +1,59 @@
-"""Check definite integrals of |sin(x) cos(x)| for SymPy issue 18384."""
-
 import signal
 
-from sympy import Integral, S, cos, integrate, pi, sin, symbols
-
-
-class CheckTimeout(BaseException):
-    pass
+from sympy import Integral, Rational, cos, integrate, pi, sin, symbols
 
 
 def timed_out(signum, frame):
-    raise CheckTimeout
+    raise TimeoutError("exceeded 4 seconds")
 
 
 def check(name, compute, expected):
-    signal.alarm(5)
+    signal.alarm(4)
     try:
-        actual = compute()
-        if actual == expected:
+        result = compute()
+        if result == expected:
             print(f"OK [{name}]")
             return True
-        kind = "wrong-result"
-        detail = f"gave {actual}, expected {expected}"
-    except CheckTimeout:
-        kind, detail = "timeout", "exceeded 5 seconds"
+        detail = f"wrong-result: gave {result}, expected {expected}"
+    except TimeoutError as exc:
+        detail = f"timeout: {exc}"
     except Exception as exc:
-        kind, detail = "exception", f"{type(exc).__name__}: {exc}"
+        detail = f"exception: {type(exc).__name__}: {exc}"
     finally:
         signal.alarm(0)
-
-    detail = " ".join(detail.split())
-    if len(detail) > 500:
-        detail = detail[:497] + "..."
-    print(f"BUG [{name}] {kind}: {detail}")
+    print(f"BUG [{name}] {' '.join(detail.split())[:500]}")
     return False
 
 
-def main():
-    signal.signal(signal.SIGALRM, timed_out)
-    phi, x = symbols("phi x", real=True)
-    results = [check(
-        "Integral.doit from pi to 2pi",
-        lambda: Integral(abs(sin(phi)*cos(phi)), (phi, pi, 2*pi)).doit(),
-        1,
-    )]
+signal.signal(signal.SIGALRM, timed_out)
+phi, x = symbols("phi x", real=True)
+product = sin(phi) * cos(phi)
+results = []
 
-    product = sin(x)*cos(x)
-    magnitude = abs(product)
-    # Each quadrant contributes 1/2 by periodicity. On the interior
-    # subinterval, sin(x)**2/2 increases from 1/8 to 3/8.
-    cases = [
-        ("first quadrant", magnitude, 0, pi/2, S.Half),
-        ("second quadrant", magnitude, pi/2, pi, S.Half),
-        ("third quadrant", magnitude, pi, 3*pi/2, S.Half),
-        ("fourth quadrant", magnitude, 3*pi/2, 2*pi, S.Half),
-        ("inside third quadrant", magnitude, 7*pi/6, 4*pi/3, S.One/4),
-        ("from 0 to pi", magnitude, 0, pi, 1),
-        ("from 0 to 2pi", magnitude, 0, 2*pi, 2),
-        ("double angle from pi to 2pi", abs(sin(2*x))/2, pi, 2*pi, 1),
-        ("signed product from pi to 2pi", product, pi, 2*pi, 0),
-    ]
-    for name, expr, a, b, expected in cases:
-        results.append(check(name, lambda: integrate(expr, (x, a, b)), expected))
-    return 0 if all(results) else 1
+for label, expr, start, end, expected in [
+    ("pi to 2*pi", abs(product), pi, 2*pi, 1),
+    ("0 to pi", abs(product), 0, pi, 1),
+    ("0 to 2*pi", abs(product), 0, 2*pi, 2),
+    ("double-angle form", abs(sin(2*phi))/2, pi, 2*pi, 1),
+    ("without absolute value", product, pi, 2*pi, 0),
+]:
+    results.append(check(
+        f"Original integral: {label}",
+        lambda: Integral(expr, (phi, start, end)).doit(), expected))
 
+# Within one quadrant the area is the absolute change in sin(x)**2/2.
+half = Rational(1, 2)
+quarter = Rational(1, 4)
+for label, start, end, expected in [
+    ("first", 0, pi/2, half),
+    ("second", pi/2, pi, half),
+    ("third", pi, 3*pi/2, half),
+    ("fourth", 3*pi/2, 2*pi, half),
+    ("third quadrant interior", 7*pi/6, 4*pi/3, quarter),
+    ("fourth quadrant interior", 5*pi/3, 11*pi/6, quarter),
+]:
+    results.append(check(
+        f"Quadrants: {label}",
+        lambda: integrate(abs(sin(x)*cos(x)), (x, start, end)), expected))
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+raise SystemExit(0 if all(results) else 1)
