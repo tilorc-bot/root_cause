@@ -1,0 +1,28 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 10006, "kind": "same-cause", "part": "the indefinite integral of Abs(sin(x)) in comment 1843359121"},
+    {"issue": 10033, "kind": "same-cause", "part": "missing periods in solveset(sin(x) <= 0, x, S.Reals) in comment 362829395"},
+    {"issue": 10140, "kind": "same-cause", "part": "the single interval for cos(x) < 0 over the reals"},
+    {"issue": 13290, "kind": "same-cause", "part": "the solveset example with cos(x) < 1/2"},
+    {"issue": 15402, "kind": "duplicate", "part": "the integral of Abs(sin(x)) from 0 to 7*pi"},
+    {"issue": 17791, "kind": "duplicate", "part": "the integral to 4 + 2*pi"},
+    {"issue": 18346, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 18384, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 19997, "kind": "same-cause", "part": "the inequality sin(x) < cos(x) over the reals"},
+    {"issue": 20745, "kind": "same-cause", "part": "only the solveset(cos(x) > 0, x, Reals) example in comment 758130795"},
+    {"issue": 20755, "kind": "same-cause", "part": "the zero expectations of Abs(cos(U)) and Abs(1/cos(U)) for U uniform on [-1, 1]"},
+    {"issue": 21387, "kind": "duplicate", "part": "the integral of Abs(cos(t))*sin(t) from -pi to pi"},
+    {"issue": 23223, "kind": "duplicate", "part": "the symmetric cosine integral and the definite absolute sine and sine-cosine product examples"},
+    {"issue": 25052, "kind": "duplicate", "part": "the original Abs(cos(x)) integral from -pi/2 to 0"},
+    {"issue": 25066, "kind": "duplicate", "part": "both definite integrals on the negative real axis"},
+    {"issue": 26068, "kind": "same-cause", "part": "the wrong branch under the square root on [pi, 2*pi]"},
+    {"issue": 27050, "kind": "duplicate", "part": "the zero integral after the substitution x = sin(u)"},
+    {"issue": 27573, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 28400, "kind": "duplicate", "part": "the definite absolute sine and cosine integrals with integer frequencies"},
+    {"issue": 29072, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 30319, "kind": "duplicate", "part": "example 1, Abs(sin(n*x)) for n = 2 and 3"},
+    {"issue": 31275, "kind": "same-cause", "part": "V83, the periodic Piecewise._intervals test and both definite integrals"},
+    {"issue": 31286, "kind": "same-cause", "part": "I3, periodic inequalities with explicit finite domains"}
+  ]
+}
