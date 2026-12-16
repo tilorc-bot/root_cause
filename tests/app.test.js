@@ -313,6 +313,9 @@ test("the links of a not-analysed issue's pane, and the parts with their passage
   assert.ok(part.includes("says the mul &lt;part&gt; duplicates part of this issue: p.</li>"));
   assert.ok(part.includes("says it duplicates part of this issue: q.</li>"));
   assert.ok(part.includes("lists this issue as a likely duplicate (Codex's judgement, not measured): the whole issue.</li>"));
+  // The sentence built by build_site.py wins when the data has it.
+  const built = app.namedOnlyHTML(Object.assign({}, ROWS[9], { named_by: [[10, "p", "duplicate", [["p", null, null, "in-part", null, "While analysing <a>issue 10</a>, Codex found x; it matches part of this issue (Codex's judgement): p."]]]] }), byN);
+  assert.ok(built.includes("<li>While analysing <a>issue 10</a>, Codex found x; it matches part of this issue (Codex's judgement): p.</li>"));
   assert.ok(!html.includes('href="10.html">issue'));
 });
 
@@ -458,12 +461,27 @@ test("the list opens on the likely duplicates", () => {
 
 test("a row's second line in the duplicates view states its link", () => {
   const now = new Date("2026-12-15T12:00:00Z");
-  const r = row(31760, { dup: "judged", dup_whole: [[30319, "out", "example 4", true, true], [31700, "in", "the whole issue", false, false]] });
+  // The statement comes built by build_site.py (direction, part as prose, links); the list joins them.
+  const r = row(31760, { dup: "judged", dup_whole: [[30319, "out", "likely duplicate of <a>issue 30319</a>, example 4"],
+    [31700, "in", "the analysis of <a>issue 31700</a> lists this issue as a likely duplicate"]] });
   const line = app.dupLineHTML(r.dup_whole);
-  assert.equal(line, 'likely duplicate of <a href="https://github.com/sympy/sympy/issues/30319">issue 30319</a> (closed) ' +
-    '<span class="analysis">(<a href="30319.html">analysis</a>)</span>, example 4; ' +
-    '<a href="https://github.com/sympy/sympy/issues/31700">issue 31700</a> is judged a duplicate of this');
+  assert.equal(line, "likely duplicate of <a>issue 30319</a>, example 4; the analysis of <a>issue 31700</a> lists this issue as a likely duplicate");
   assert.ok(app.rowHTML(r, [], now, null, { dupView: true }).includes(`<span class="dupline">${line}</span>`));
   assert.ok(!app.rowHTML(r, [], now, null).includes("dupline"));
-  assert.equal(app.dupLineHTML([[1, "out", "<b>", false, false]]), 'likely duplicate of <a href="https://github.com/sympy/sympy/issues/1">issue 1</a>, &lt;b&gt;');
+});
+
+test("the home view with only matches against long reports, old links, and the hidden kinds", () => {
+  const key = r => String(r.n);
+  // Rows with the mark, all against long reports: the home view stays on the duplicates (it says what it left out).
+  const onlyLong = [row(1, { dup: "judged", dup_long: true }), row(2, {})];
+  assert.equal(app.homeQuery(onlyLong), app.DUPLICATES);
+  assert.deepEqual(app.filterRows(onlyLong, app.DUPLICATES).map(r => r.n), []);
+  assert.equal(app.homeQuery([row(2, {})]), app.ALL_ISSUES);
+  // index.html#N with no query: the home view if it shows N, else all issues, else show:all.
+  assert.equal(app.fragmentQuery(ROWS, app.DUPLICATES, "20", app.ISSUES, key), app.DUPLICATES);
+  assert.equal(app.fragmentQuery(ROWS, app.DUPLICATES, "30", app.ISSUES, key), app.ALL_ISSUES);
+  assert.equal(app.fragmentQuery(ROWS, app.DUPLICATES, "50", app.ISSUES, key), "show:all");
+  // Feature requests and questions the query would add: none in the duplicates view, two in all issues.
+  assert.equal(app.hiddenExtra(ROWS, app.DUPLICATES, app.ISSUES), 0);
+  assert.equal(app.hiddenExtra(ROWS, "", app.ISSUES), 2);
 });

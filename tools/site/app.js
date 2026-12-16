@@ -40,7 +40,8 @@ const QUALIFIERS = {
   // "unknown" are duplicate links that cover a part of it or do not say how much (they count as related).
   duplicate: { label: "Duplicate mark", values: ["yes", "confirmed", "whole", "part", "unknown", "no"],
     test: (r, v) => (v === "whole" ? !!r.dup : v === "part" || v === "unknown" ? (r.dup_extents || []).includes(v) : markIs(r.dup, v)) },
-  // Rows whose duplicate links are all with long reports (issues not analysed here that five or more analyses link to).
+  // Rows whose whole-issue duplicate links are all matches against reports that list many separate defects
+  // (long_reports.txt in the repository).
   longreport: { label: "Long reports", values: ["yes", "no"], test: (r, v) => !!r.dup_long === (v === "yes") },
   related: { label: "Related mark", values: ["yes", "confirmed", "no"], test: (r, v) => markIs(r.rel, v) },
   cites: { label: "Cites", values: null, test: (r, v) => (r.cites || []).some(c => String(c[0]) === v) },
@@ -63,9 +64,12 @@ const markIs = (state, v) => (v === "yes" ? !!state : v === "no" ? !state : stat
 // reports, confirmed first; "All issues" is an explicit query, so that links to it keep working.
 const DUPLICATES = "duplicate:yes longreport:no sort:confirmed";
 const ALL_ISSUES = "show:issues";
-const NO_DUPLICATES = "No issue is marked as a duplicate of a whole other issue yet (the analyses do not say yet how much of an issue a duplicate covers), so all issues are shown.";
-// The query of an empty address: the likely duplicates, or all issues when there are none.
-const homeQuery = rows => (filterRows(rows, DUPLICATES).length ? DUPLICATES : ALL_ISSUES);
+const NO_DUPLICATES = "No duplicate link covers a whole issue yet, so all issues are shown.";
+const LONG_TEXT = "matches against reports that list many separate defects";
+// The query of an empty address: the likely duplicates (also when all of them are matches against reports that list
+// many separate defects: the view then says so, with the control to show them), or all issues when no row has the
+// duplicate mark.
+const homeQuery = rows => (filterRows(rows, "duplicate:yes").length ? DUPLICATES : ALL_ISSUES);
 const TABS = [
   ["All issues", ALL_ISSUES],
   ["Likely duplicates", DUPLICATES, ["dup", "judged"]],
@@ -272,6 +276,17 @@ function revealQuery(rows, query, key, spec, keyOf) {
   return [query, `${query} show:all`.trim(), "show:all", ""].find(showing) ?? "";
 }
 
+// For an address with no query that names one row: the home view when it shows the row, else all issues, else
+// all issues with feature requests and questions.
+function fragmentQuery(rows, home, key, spec, keyOf) {
+  return [home, ALL_ISSUES, "show:all"].find(q => filterRows(rows, q, spec).some(r => keyOf(r) === key)) || home;
+}
+
+// How many feature requests and questions the query would add with show:all.
+function hiddenExtra(rows, query, spec) {
+  return filterRows(rows, toggle(query, "show", "all", spec), spec).length - filterRows(rows, query, spec).length;
+}
+
 // The issue to keep open in the detail pane: the selected one while it is in the list shown, else none.
 const keepSelected = (n, shown, key) => (n !== null && shown.some(r => (key ? key(r) : r.n) === n) ? n : null);
 
@@ -311,7 +326,8 @@ function namedOnlyHTML(r, byN) {
       const ref = issueRef(a, `issue ${a}${title(a)}`, true, byN.get(a) && byN.get(a).state === "closed");
       // A duplicate covers the whole of this issue, or only a part of it (then it is not a duplicate of this one).
       if (kind !== "duplicate") return [`<li>The analysis of ${ref} lists this issue as having the same or related root cause (Codex's judgement, not measured): ${passagesHTML(items)}</li>`];
-      return items.map(it => (it[3] === "in-part" ? `<li>The analysis of ${ref} says ${it[4] || "it"} duplicates part of this issue: ${passagesHTML([it])}</li>`
+      // The sentence comes built by build_site.py (as on the issue pages); older data falls back to these.
+      return items.map(it => (it[5] ? `<li>${it[5]}</li>` : it[3] === "in-part" ? `<li>The analysis of ${ref} says ${it[4] || "it"} duplicates part of this issue: ${passagesHTML([it])}</li>`
         : `<li>The analysis of ${ref} lists this issue as a likely duplicate (Codex's judgement, not measured): ${passagesHTML([it])}</li>`));
     }).join("")}</ul>`;
 }
@@ -329,12 +345,10 @@ function citesHTML(cites) {
 }
 
 // The HTML of one row of the list; `now` is a Date, `words` the search words to mark.
-// The whole-issue duplicate links of a row, for its second line in the duplicates view.
+// The whole-issue duplicate links of a row, for its second line in the duplicates view: [n, direction, HTML], the
+// HTML built (and escaped) by build_site.py, as on the pages.
 function dupLineHTML(links) {
-  const ref = (n, closed, analysed) => `<a href="https://github.com/sympy/sympy/issues/${Number(n)}">issue ${Number(n)}</a>` +
-    (closed ? " (closed)" : "") + (analysed ? ` <span class="analysis">(<a href="${Number(n)}.html">analysis</a>)</span>` : "");
-  return links.map(([n, direction, part, closed, analysed]) => (direction === "out" ?
-    `likely duplicate of ${ref(n, closed, analysed)}, ${escapeHTML(part)}` : `${ref(n, closed, analysed)} is judged a duplicate of this`)).join("; ");
+  return links.map(link => link[2]).join("; ");
 }
 
 function rowHTML(r, words, now, selected, opts = {}) {
@@ -450,7 +464,7 @@ if (typeof module !== "undefined") {
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
     fixRowHTML, textNote, citesHTML, linkIcon, issueRef, passagesHTML,
-    revealQuery, homeQuery, dupLineHTML, DUPLICATES, ALL_ISSUES };
+    revealQuery, homeQuery, dupLineHTML, DUPLICATES, ALL_ISSUES, fragmentQuery, hiddenExtra };
 } else {
   document.documentElement.classList.add("js");
   document.addEventListener("DOMContentLoaded", () => {
@@ -575,12 +589,15 @@ function start(cfg) {
     $("#fbtns").innerHTML = viewsHTML() + cfg.menus.map(k => menuHTML(k, st)).join("") + sortHTML(st) + viewHTML();
     for (const k of open) { const d = document.querySelector(`details.menu[data-key="${k}"]`); if (d) d.open = true; }
     $("#count").innerHTML = `<b>${shown.length}</b> ${cfg.noun[shown.length === 1 ? 0 : 1]}`;
-    $("#hiddenwrap").innerHTML = cfg.hidden ? `<label><input type="checkbox" id="showall"${st.all ? " checked" : ""}> ${esc(cfg.hidden.text)} (${cfg.hidden.count})</label>` : "";
-    // The duplicates view leaves out those of items in long reports: say so, with a control to show them.
+    // Feature requests and questions: the control counts those the current view would add, and is left out at none.
+    const extra = cfg.hidden && !st.all ? hiddenExtra(ROWS, eff, spec) : 0;
+    $("#hiddenwrap").innerHTML = cfg.hidden && (st.all || extra > 0) ? `<label><input type="checkbox" id="showall"${st.all ? " checked" : ""}> ${esc(cfg.hidden.text)}${st.all ? "" : ` (${extra})`}</label>` : "";
+    // The duplicates view leaves out matches against reports that list many separate defects: say how many, with a
+    // control to show them.
     const lr = st.filters.longreport;
     if (dupView && lr && lr.inc.includes("no")) {
       const withLong = toggle(eff, "longreport", "no", spec), n = filterRows(ROWS, withLong, spec).length - shown.length;
-      if (n > 0) $("#hiddenwrap").insertAdjacentHTML("beforeend", `<span class="leftout">Left out: ${n} duplicate${n === 1 ? "" : "s"} of items in long reports (issues that five or more analyses link to). <button type="button" class="linkbtn" data-q="${esc(withLong)}">also show duplicates of items in long reports (${n})</button></span>`);
+      if (n > 0) $("#hiddenwrap").insertAdjacentHTML("beforeend", `<span class="leftout">Left out: ${n} ${LONG_TEXT}. <button type="button" class="linkbtn" data-q="${esc(withLong)}">also show ${LONG_TEXT} (${n})</button></span>`);
     }
     const note = [st.text.length && cfg.note ? cfg.note() : "", !query && home === ALL_ISSUES && cfg.home ? NO_DUPLICATES : ""].filter(Boolean).join(" ");
     $("#warn").textContent = [...st.warnings, note].filter(Boolean).join(" · ");
@@ -708,6 +725,12 @@ function start(cfg) {
     return false;
   }
 
+  // An old link to one issue (index.html#31760, no query) names a row that the home view may not show: show all
+  // issues (or also feature requests and questions) first, so that the row is selected. A search is left alone.
+  if (!query && home && byKey.has(initialHash)) {
+    const q = fragmentQuery(ROWS, home, initialHash, spec, cfg.key);
+    if (q !== home) { query = q; input.value = q; history.replaceState(null, "", `?q=${encodeURIComponent(q)}${location.hash}`); }
+  }
   render();
   const legend = $("#legend");
   if (legend && !window.matchMedia("(min-width: 601px)").matches) legend.open = false;

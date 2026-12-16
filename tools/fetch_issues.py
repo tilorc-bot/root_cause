@@ -15,7 +15,8 @@ to OUT a JSON object mapping each number to
 where "prs" are the pull requests linked to the issue as closing it (a
 merged pull request counts as closed for "state"). No authors, assignees or
 milestones. Issues the API does not return are left out. The key "fetched"
-holds when the data was fetched (UTC, "YYYY-MM-DDTHH:MM:SSZ"). This is public
+holds when the data was fetched (UTC, "YYYY-MM-DDTHH:MM:SSZ"), only when the
+API returned any. This is public
 data; any token that can read public data will do. (fetch_titles.py is the
 old name of this tool.)
 
@@ -93,9 +94,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     numbers = issues(args.root)
     titles = fetch(numbers, os.environ["GITHUB_TOKEN"]) if numbers else {}
-    titles["fetched"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if titles:  # stamped only when the API returned data (an error answer is empty)
+        titles["fetched"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     Path(args.out).write_text(json.dumps(titles, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{len(titles) - 1} of {len(numbers)} issues and pull requests")
+    print(f"{len(titles) - ('fetched' in titles)} of {len(numbers)} issues and pull requests")
     return 0
 
 

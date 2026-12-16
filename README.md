@@ -229,22 +229,31 @@ test, fix, assessment, analysed); the catalogue's own terms are explained
 on its About page.
 
 - **The list** (the front page), like SymPy's issue tracker: every entry and
-  every issue an entry names, newest first, two lines per issue (or one, in
-  the compact view), with the open/closed state, a mark for a bug that
-  still reproduces on master (or no longer does), the issue's SymPy labels,
-  and two independent chips: Codex's judgement, outlined (`likely
-  duplicate`, from `same_cause_as` items of kind `duplicate`; `related root
-  cause`, kind `same-cause` or no kind), and the measurement, filled (`same
-  fix`: a fix of one issue makes all of the other's failing tests pass;
-  `same fix (in part)`: some). Columns give the number of linked issues,
-  the fix's score, linked pull requests and comments. Feature requests and
-  questions are hidden unless asked for. Search qualifiers (the "?" button
-  lists them) include `type:`, `claim:`, `samefix:`, `links:`, `fix:`,
-  `tests:`, `fails:`, `module:`, `label:`, `has:pr`, `no:pr`, `state:`,
-  `show:all` and `sort:`; the old names (`verdict:`, `area:`, `symptom:`,
-  `status:`, `names:`, `is:all`) still work. The query is kept in the
-  address. Selecting a row shows the issue beside the list. Without
-  JavaScript it is a plain table.
+  every issue an entry names, two lines per issue (or one, in the compact
+  view). It opens on the **likely duplicates**: issues that could be closed
+  as a duplicate because a `duplicate` link covers the whole issue (the
+  issue's own analysis gives `own_part` "the whole issue", or another
+  analysis names it with the part "the whole issue"), those confirmed by a
+  fix first, then newest, each with a line saying its link. Matches against
+  reports that list many separate defects (`long_reports.txt`) are left out
+  of that view, with a control to show them. With no such issue the list
+  opens on all issues (the "All issues" tab, `show:issues`, newest first).
+  Left of each title, in fixed slots: the open/closed state, a mark for a
+  bug that still reproduces on master (a check) or no longer does (an X),
+  the duplicate mark (two squares) and the related mark (two chain links).
+  A `duplicate` link that covers only a part of the issue, or does not say
+  how much (every analysis before `own_part`), counts as related. A mark is
+  outlined for Codex's judgement and filled when a fix confirms it. Columns
+  give the number of linked issues, the tests the fix makes pass, linked
+  pull requests and comments. Feature requests and questions are hidden
+  unless asked for. Search qualifiers (the "?" button lists them) include
+  `type:`, `duplicate:`, `related:`, `longreport:`, `claim:`, `samefix:`,
+  `links:`, `cites:`, `fix:`, `tests:`, `fails:`, `module:`, `label:`,
+  `has:pr`, `no:pr`, `state:`, `show:issues`, `show:all` and `sort:`; the
+  old names (`verdict:`, `area:`, `symptom:`, `status:`, `names:`,
+  `is:all`) still work. The query is kept in the address. Selecting a row
+  shows the issue beside the list. Without JavaScript it is a plain table
+  of the likely duplicates, then of all issues.
 - **The fixes list** (`fixes.html`), built like the issues list: every fix,
   with its first line, files, size, how many of its own issue's failing
   tests it makes pass, and a filled chip when it also makes another issue's
@@ -260,9 +269,10 @@ on its About page.
   discussed and ruled out a link that a fix confirms); the assessment,
   tests, report, root cause, fixes, test results over time, and at the
   bottom, collapsed, how the analysis was produced.
-- **Duplicates and related issues**: likely duplicates and same or related
-  root causes (Codex's judgement), same fix (measured), and issues listed
-  in more than one analysis. Links are never chained into groups, since a
+- **Duplicates and related issues**: the issues that could be closed as
+  duplicates; every match between parts of two issues, with how much of
+  each issue it covers; same or related root causes (Codex's judgement),
+  same fix (measured), and issues listed in more than one analysis. Links are never chained into groups, since a
   listed issue may report several unrelated bugs.
 - **About**: what the site is and how the analyses are made.
 

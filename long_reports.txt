@@ -1,0 +1,23 @@
+# Reports that list many separate defects (one SymPy issue number per line; # starts a comment).
+#
+# The site uses this list only to leave matches against these reports out of its
+# default view of likely duplicates: an issue whose only whole-issue duplicate links
+# are with issues listed here is shown when the reader asks for them. Nothing else
+# depends on it, and an issue is listed whether or not it has an analysis here.
+31275
+31279
+31281
+31282
+31283
+31286
+31287
+31288
+31289
+31291
+31294
+31296
+31301
+30900
+30844
+31017
+30902
