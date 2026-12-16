@@ -1,11 +1,18 @@
+"""Compare binomial residues with the falling product in Python integers."""
+
+import signal
 from math import factorial, prod
-import sys
 
 from sympy import Integer, binomial
 from sympy.ntheory.residue_ntheory import binomial_mod
 
 
+def timeout(signum, frame):
+    raise TimeoutError("exceeded 2 seconds")
+
+
 def check(name, compute, expected):
+    signal.alarm(2)
     try:
         actual = compute()
         if actual == expected:
@@ -13,43 +20,48 @@ def check(name, compute, expected):
             return True
         kind = "wrong-result"
         detail = f"gave {actual}, expected {expected}"
+    except TimeoutError as exc:
+        kind, detail = "timeout", str(exc) or "timed out"
     except Exception as exc:
-        kind = "exception"
-        detail = f"{type(exc).__name__}: {exc}"
-    detail = " ".join(detail.splitlines())[:500]
-    print(f"BUG [{name}] {kind}: {detail}")
+        kind, detail = "exception", f"{type(exc).__name__}: {exc}"
+    finally:
+        signal.alarm(0)
+    print(f"BUG [{name}] {kind}: {' '.join(detail.split())[:500]}")
     return False
 
 
-def check_mod(n, m, k):
-    # Use Python integers for the falling product, including the empty product.
-    # SymPy defines the coefficient as zero for negative lower arguments.
-    r = int(m)
-    coefficient = prod(n - i for i in range(r)) // factorial(r) if r >= 0 else 0
-    lower = f"Integer({m})" if isinstance(m, Integer) else str(m)
-    name = f"binomial_mod({n}, {lower}, {k})"
+def residue(group, n, m, k):
+    # Keep the original argument type for SymPy, even for Integer(1).
+    lower = int(m)
+    if lower < 0:
+        coefficient = 0  # SymPy's documented negative-lower convention.
+    else:
+        coefficient = prod(n - i for i in range(lower)) // factorial(lower)
+    label = f"Integer({m})" if isinstance(m, Integer) else str(m)
+    name = f"{group}: binomial_mod({n}, {label}, {k})"
     return check(name, lambda: binomial_mod(n, m, k), coefficient % k)
 
 
-results = [
-    check_mod(-1, 1, 5),
-    check("binomial(-1, 1)", lambda: binomial(-1, 1), -1),
-    check("binomial(-1, 1) % 5", lambda: binomial(-1, 1) % 5, 4),
-    check_mod(-1, 0, 5),
-    check_mod(-1, 1, 10),
-    check_mod(-1, Integer(1), 5),
-    check_mod(-3, 2, 5),
-    check_mod(-3, 3, 12),
-    check_mod(-3, Integer(3), 12),
-    # Zero residues with negative n, then controls across the sign boundaries.
-    check_mod(-3, 2, 6),
-    check_mod(-1, 1, 1),
-    check_mod(-1, -2, 5),
-    check_mod(-3, -1, 5),
-    check_mod(1, -1, 10),
-    check_mod(0, 0, 5),
-    check_mod(0, 1, 5),
-    check_mod(1, 1, 5),
-    check_mod(5, 2, 7),
-]
-sys.exit(0 if all(results) else 1)
+if __name__ == "__main__":
+    signal.signal(signal.SIGALRM, timeout)
+    results = [
+        residue("modulo 5", -1, 1, 5),
+        check("modulo 5: binomial(-1, 1)", lambda: binomial(-1, 1), -1),
+        check("modulo 5: binomial(-1, 1) % 5", lambda: binomial(-1, 1) % 5, 4),
+        residue("modulo 5", -1, Integer(1), 5),
+        residue("modulo 5", 0, 1, 5),
+        residue("modulo 5", 1, 1, 5),
+        residue("zero lower argument", -1, 0, 5),
+        residue("zero lower argument", -1, Integer(0), 5),
+        residue("zero lower argument", 0, 0, 5),
+        residue("modulo 10", -1, 1, 10),
+        residue("modulo 10", 1, 1, 10),
+        residue("falling product", -3, 2, 5),
+        residue("falling product", -3, 3, 12),
+        residue("falling product", -3, Integer(3), 12),
+        residue("falling product", -4, 2, 5),
+        residue("modulus one", -1, 1, 1),
+        residue("negative lower argument", -1, -1, 5),
+        residue("negative lower argument", 1, -1, 10),
+    ]
+    raise SystemExit(0 if all(results) else 1)

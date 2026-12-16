@@ -3,7 +3,8 @@
   "same_cause_as": [
     {
       "issue": 31275,
-      "part": "V152, the assertion that binomial_mod(-1, 1, 10) equals zero in test_residue"
+      "kind": "duplicate",
+      "part": "V152, the test_residue assertion for binomial_mod(-1, 1, 10)"
     }
   ]
 }
