@@ -1,23 +1,23 @@
-# Why general Weierstrass models give incorrect torsion lists
+On general Weierstrass curves, `torsion_points()` accepts every rational point at `y = 0` and searches only positive ordinates for other inverse pairs. Separately, `order()` treats every affine point at `y = 0` as having order two.
 
-On SymPy `3de2294ddc`, all four failing enumerations finish without calling
-`order()`. The other five failures come from a separate shortcut in
-`order()`. Both methods assume properties of the short Weierstrass equation
-that need not hold in the input coordinates. The curve names follow
-the issue's table. In coefficient order `(a1, a2, a3, a4, a6)` the first
-is `(-2, 0, 2, 4, 0)`, the second `(-2, -1, 0, -5, -3)` and the third
-`(2, 0, 2, -1, 0)`.
+For fixed `x`, the two roots of the curve equation in `y` sum to
+`-a1*x - a3`. Thus `-P = (x, -y - a1*x - a3)`, as implemented in
+`EllipticCurvePoint.__neg__` in `sympy/ntheory/elliptic_curve.py` (line 358).
+An affine point is self-inverse exactly when `2*y + a1*x + a3 = 0`.
+When the linear term in `y` is present, the inverse of a zero-ordinate
+point can be distinct, and both members of an inverse pair can have
+negative ordinates. On the three reported curves, completing the square
+gives `w² = f(x)` with `w = y + (a1*x + a3)/2` and `f` an integral monic
+cubic. Negation changes the sign of `w`. The Nagell–Lutz divisibility
+condition on nonzero `w` need not hold for the original `y`.
 
-For fixed affine $x$, the two roots in $y$ sum to $-a_1x-a_3$.
-Thus $-P=(x,-y-a_1x-a_3)$, and a finite point has order two exactly when
-$2y+a_1x+a_3=0$. In particular, a point with $y=0$ can have a distinct
-inverse and can even have infinite order.
+## Four wrong torsion lists
 
-## Four failures in EllipticCurve.torsion_points
-
-In `sympy/ntheory/elliptic_curve.py`, lines 167–178 read
+In the same file at `3de2294ddc`, `EllipticCurve.torsion_points` (lines 166–179)
+applies the Nagell–Lutz search directly to the input ordinate.
 
 ```python
+l = [EllipticCurvePoint.point_at_infinity(self)]
 for xx in solve(self._poly.subs({self.y: 0, self.z: 1})):
     if xx.is_rational:
         l.append(self(xx, 0))
@@ -30,41 +30,35 @@ for i in divisors(self.discriminant, generator=True):
             p = self(xx, j)
             if p.order() != oo:
                 l.extend([p, -p])
+return l
 ```
 
-I traced the append, solve loop, order test and extension with
-`sys.settrace` on the clean checkout. I also checked each sampled cubic
-with `Poly.ground_roots()`. None of the positive ordinates below gave a
-rational root. The only affine points returned were the ones appended
-at line 169.
+I wrapped the module's `solve` and `EllipticCurvePoint.order` to log the
+ordinates tried, rational roots returned and points tested on master.
+Every positive ordinate in the table gave **no rational roots**, so all
+four lists involved **zero calls to `order()`**. I independently checked the
+roots by enumerating integers through the Cauchy bound in both directions.
+Each fixed-ordinate equation is monic in `x` with integer coefficients.
 
-| Failing check | Discriminant | Positive ordinates tried | x values appended at y = 0 |
+| Failing check | Discriminant | Rational x at y = 0 | Positive y tried |
 |---|---:|---|---|
-| `first curve torsion` | −368 | 1, 2, 4 | 0 |
-| `second curve torsion` | 4112 | 1, 2, 4 | −1, 3 |
-| `third curve torsion` | −256 | 1, 2, 4, 8, 16 | −1, 0, 1 |
-| `first torsion with Y = y + 5` | −368 | 1, 2, 4 | none |
+| example 1: torsion points | −368 | 0 | 1, 2, 4 |
+| example 1: torsion after shifting w by 2 | −368 | none | 1, 2, 4 |
+| example 2: torsion points | 4112 | −1, 3 | 1, 2, 4 |
+| example 3: torsion points | −256 | −1, 0, 1 | 1, 2, 4, 8, 16 |
 
-* **Missing inverse on the first curve.** Line 169 appends just
-  `(0, 0)`. Its inverse `(0, -2)` cannot be reached by trying positive
-  ordinates. Although 4 divides 368, the solve at **+2** finds no rational
-  point. Supplying **−2** to the same solve gives $x=0$. Translating to
-  $Y=y+1$ lets the loop find `(0, 1)` and line 178 includes its inverse.
-* **Extra points on the second and third curves.** Line 169 accepts every
-  rational root without testing finite order. All four extra points
-  listed below enter here. Only `(-1, 0)` on the third curve is self-inverse.
-* **Missing pair after translation by 5.** The square-divisor restriction
-  from Nagell–Lutz on an integral short model does not carry over to the
-  translated ordinate. The two points now have positive ordinates 3 and
-  5, but neither 9 nor 25 divides 368. Supplying each ordinate to the same
-  solve gave $x=0$. Both points returned order 3 directly.
+- In example 1 the first loop appends `(0, 0)` alone. Only the second loop adds inverses. Although `(-2)²` divides 368, the loop tries +2 and misses `(0, -2)`. Writing `w = y + 2` for the shifted check puts the same two order-three points at `y = -1` and `y = -3`. Neither is visited, and 9 does not divide 368.
+- In examples 2 and 3 the first loop admits every root unconditionally. Both roots in example 2 and the roots 0 and 1 in example 3 give infinite-order points. Only `(-1, 0)` in example 3 doubles to infinity.
 
-Replacing `order()` temporarily with a search for the first multiple
-$nP=O$ for $1\le n\le12$ left all four lists unchanged.
+As a control I ran the completed-square models in `repro.py`.
+Their discriminants stayed the same. The first
+now reached `(0, 1)` in the second loop and added both signs. The second
+returned only `O`, and the third returned `O` and `(-1, 0)`. All three
+lists passed. These models include nonzero `a2` in examples 1 and 3.
 
-## Five failures in EllipticCurvePoint.order
+## Five wrong point orders
 
-In the same file, lines 378–382 read
+`EllipticCurvePoint.order` in the same file (lines 378–382) returns before doubling.
 
 ```python
 if self.z == 0:
@@ -74,60 +68,54 @@ if self.y == 0:  # P = -P
 p = self * 2
 ```
 
-All five calls returned at line 381. I computed the doubles separately
-and reran the calls with just the `self.y == 0` branch disabled in memory.
+I traced the return line with `sys.settrace`. Each failing `order of` check
+returned 2 at line 381. Independently I added each point repeatedly until
+reaching `O` or exhausting 12 multiples, Mazur's upper bound on the order
+of a rational torsion point.
 
-| Failing check | Double on master | Order with branch disabled |
+| Example | Points checked | First multiple equal to O |
 |---|---|---|
-| `first curve order of (0, 0)` | (0, −2) | 3 |
-| `second curve order of (-1, 0)` | (3, 6) | oo |
-| `second curve order of (3, 0)` | (67/9, 722/27) | oo |
-| `third curve order of (0, 0)` | (−3/4, −7/8) | oo |
-| `third curve order of (1, 0)` | (−3/4, 3/8) | oo |
+| 1 | `(0, 0)` | 3, with double `(0, -2)` |
+| 2 | `(-1, 0)`, `(3, 0)` | none for either |
+| 3 | `(0, 0)`, `(1, 0)` | none for either |
 
-Every double is finite, ruling out order 2. As a control, doubling
-`(-1, 0)` on the third curve gave O. Independently, counting points over
-the good primes 3 and 11 gave group sizes (3, 12), (4, 9) and (6, 10)
-in curve order. Rational torsion injects at each prime, so the gcds
-3, 1 and 2 leave no room for further torsion beyond the first curve's
-inverse pair, the third curve's self-inverse point and the identities.
+Disabling just the line 380 branch in memory changed these five answers
+to 3 and four infinities. It also changed the genuine order-two point
+in example 3 from 2 to 4. Substituting the repeated-addition measurement
+for `order()` left all four failing lists unchanged.
 
 ## Related issues
 
-* **#31296, N3.** I traced `EllipticCurve(0, 0, a2=-1, a3=1)`.
-  Line 169 appended `(0, 0)` and `(1, 0)`. The only positive ordinate
-  tried was 1, with no rational root. The result stayed
-  `[O, (0, 0), (1, 0)]` with the multiple search. Solving at −1 gave
-  both missing inverses, and multiplying each by 5 gave O. As on the
-  first curve, line 169 omits the inverses of points with y = 0. N1
-  concerns finite-field cardinality and N2 concerns the free projective variable in `points_x()`.
-* **#31160, example 2a.** On that same curve, `E(0, 0).order()` returned
-  2 at line 381 despite $2P=(1,-1)$ and $5P=O$. Disabling that branch
-  gave 5. I also traced the other examples. 1a and 1b returned at the
-  order-three shortcut (lines 383–384). In 2b the double was already O and the
-  two calls returned at lines 384 and 399. Example 3 exited at line 400
-  after a fractional double. These are different failures.
+I searched SymPy and mpmath issue titles, bodies and comments for forms of
+`EllipticCurve`, `torsion_points`, Weierstrass models, Nagell–Lutz, point
+order, PARI function names and references to #31160 and #31417.
 
-I counted only causes of failing checks on master. **#28529 and #28545**
-share an older addition error with the report's now-passing order check.
-For $P=(0,-2)$ on the first curve, I got $2P=(0,0)$ on both versions.
-In 1.14.0, `EllipticCurvePoint.__add__` tested `if (y1 + y2) == 0:`
-at line 325. Adding $P+2P$ gave `(0, 0)` again and `order()` reached
-its iteration limit. Commit `1d66a54977` changed that test to
-`if (y1 + y2 + a1 * x1 + a3) == 0:` (master line 326). I got O and
-order 3 on master. I also reproduced the incorrect inverse sum in
-#28529 and both unequal sums in #28545 on 1.14.0. All three sums gave O
-on master.
+**#31296, N3 is a duplicate of the omission in example 1.** On
+`EllipticCurve(0, 0, a2=-1, a3=1)` the same trace showed roots 0 and 1 at
+`y = 0`, none at the only positive ordinate 1, and no order calls. The
+result was `[O, (0, 0), (1, 0)]`. Both omitted inverses `(0, -1)` and
+`(1, -1)` reached `O` at their fifth multiple. The same loop drops
+the inverses of zero-ordinate points in both reports.
 
-I excluded **#28546** (negating O), **#23815** and **#24517** (modular
-point membership), and **#26791** (finite-field comparisons). **#31244**
-truncates a fractional discriminant. I reproduced its conversion of
-−1/8 to 0, but all four discriminants above are exact integers.
+**#31160, example 2a shares the point-order cause.** On that same curve
+`E(0, 0).order()` returned 2 at line 381, while doubling gave `(1, -1)`
+and the first return to `O` was at 5. Bypassing the branch gave 5.
+This overlaps the supporting order checks here. #31160 explicitly
+leaves candidate generation outside its scope. The reported enumeration
+failure survives accurate orders, so I kept the two reports distinct.
+I also traced #31160's other examples. Cases 1a and 1b returned at the
+order-three test on line 384. In 1a the spurious pair disappeared with
+the repeated-addition measurement. Case 2b missed infinity after doubling
+nonzero ordinates, and case 3 exited on nonintegral coordinates. None
+explains the nine failures here.
 
-I searched SymPy and mpmath issue and PR text including comments for
-elliptic curve names, torsion points and subgroups, Weierstrass models,
-Nagell–Lutz, point orders and references to #31160 and #31417.
-Other hits concerned primality or factoring (#4888, #19683, #27509)
-and Sage or test logs (#14766, #23529, #24662, #25477). I did not search
-discussions or external trackers, rerun those incidental hits, or test
-all rational models, large discriminants or every possible torsion order.
+I excluded the following from the causes on master.
+
+- **#28529 and #28545** concern inverse addition. I reproduced both on 1.14.0 and got `O` in both operand orders on master. This explains the historical part of #31417. For `P = (0, -2)` in example 1, both versions gave `2*P = (0, 0) = -P`. In 1.14.0, `P + (-P)` returned `(0, 0)` again, so repeated addition stalled and `order()` gave `oo`. Commit `1d66a54977` changed the equal-x test in `__add__` from `if (y1 + y2) == 0:` to `if (y1 + y2 + a1 * x1 + a3) == 0:`. Master gives `3*P = O` and order 3.
+- **#28546** concerns negating infinity. The missing inverses here are affine, and direct negation succeeded.
+- **#31244** concerns truncation of fractional discriminants. The exact internal discriminants equalled the public integers in all four traces.
+- **#31296 N1 and N2** concern finite-field curve cardinality and `points_x` respectively. Neither method participates in these calls. **#23815 and #24517** concern modular point membership and **#26791** concerns finite-field comparisons. These checks use rational arithmetic.
+
+I did not search pull requests or discussions, rerun unrelated tracker
+examples, or test completeness for arbitrary rational models. The traces
+cover the stated curves and controls, with no external PARI comparison.

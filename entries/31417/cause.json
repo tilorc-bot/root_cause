@@ -2,12 +2,14 @@
   "cause_in": "sympy",
   "same_cause_as": [
     {
-      "issue": 31160,
-      "part": "Example 2a, where EllipticCurvePoint.order() returns 2 for (0, 0) of order 5"
+      "issue": 31296,
+      "kind": "duplicate",
+      "part": "N3, missing inverses in torsion_points() on a general Weierstrass curve"
     },
     {
-      "issue": 31296,
-      "part": "N3, where torsion_points() omits (0, -1) and (1, -1) on Cremona 11a3"
+      "issue": 31160,
+      "kind": "same-cause",
+      "part": "Example 2a, EllipticCurvePoint.order() returning 2 for a point with y = 0 that is not self-inverse"
     }
   ]
 }
