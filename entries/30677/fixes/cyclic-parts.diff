@@ -1,0 +1,82 @@
+Check logarithm growth throughout cyclic integration by parts
+
+The first step for #30677 replaces one log with another. The next
+step undoes it with a difference of logs, leaving six integrals for
+the other methods to retry. Apply the existing growth check to each
+step of the cyclic search before expanding the remainder.
+
+This lets integrate return an unevaluated integral. It does not add
+a closed form or address redundant retries within heurisch itself.
+
+diff --git a/sympy/integrals/manualintegrate.py b/sympy/integrals/manualintegrate.py
+index 087e57c04e..c4a0378dfe 100644
+--- a/sympy/integrals/manualintegrate.py
++++ b/sympy/integrals/manualintegrate.py
+@@ -1867,15 +1867,12 @@ def parts_rule(integral):
+         if isinstance(v, Integral):
+             return
+ 
+-        # If integration by parts produces a v * du term with multiple or nested
+-        # logarithmic factors, IBPR will increase complexity and cycle endlessly.
+-        v_du = v * du
+-        if integrand.has(TrigonometricFunction) and integrand.has(log) and v_du.has(log):
+-            # Count log occurrences before and after
+-            log_count_before = integrand.count(log)
+-            log_count_after = v_du.count(log)
+-            if log_count_after > log_count_before:
+-                return
++        # Check for growth in the number of logs in v*du. A cyclic
++        # parts step can undo a previous step with a more complicated
++        # primitive, e.g. a difference of logs in place of a single log.
++        log_count = integrand.count(log) if integrand.has(TrigonometricFunction) else 0
++        if log_count and (v * du).count(log) > log_count:
++            return
+ 
+         # Set a limit on the number of times u can be used
+         if isinstance(u, (sin, cos, exp, sinh, cosh)):
+@@ -1908,6 +1905,8 @@ def parts_rule(integral):
+                 u, dv, v, du, v_step = result
+                 u *= next_constant
+                 du *= next_constant
++                if log_count and (v * du).count(log) > log_count:
++                    return
+                 steps.append((u, dv, v, du, v_step))
+             else:
+                 break
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+index 0e73766cce..399c59a820 100644
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -2445,3 +2445,10 @@ def test_piecewise_condition_with_Ne_not_restricted_to_reals():
+     assert r.subs(y, I) == -I*exp(I*z) + I
+     r = integrate(Piecewise((x, Eq(y, I)), (2*x, True)), (x, 0, 1))
+     assert r == Piecewise((S.Half, Eq(y, I)), (1, True))
++
++
++@slow
++def test_issue_30677():
++    # Retrying the integrals left by manualintegrate used to hang.
++    f = log((1 + cos(x)/2)/(1 - cos(x)/2))/cos(x)
++    assert NS(integrate(f, (x, 0, pi))) == NS(pi**2/3)
+diff --git a/sympy/integrals/tests/test_manual.py b/sympy/integrals/tests/test_manual.py
+index 50f9e320bd..c1db1c336a 100644
+--- a/sympy/integrals/tests/test_manual.py
++++ b/sympy/integrals/tests/test_manual.py
+@@ -1466,8 +1466,13 @@ def test_mul_pow_derivative():
+                           x**3*Derivative(f(x), (x, 3)) - 3*x**2*Derivative(f(x), (x, 2)) +
+                           6*x*Derivative(f(x), x) - 6*f(x))
+ 
++
+ def test_manualintegrate_trig_log_hang():
+-    x = Symbol('x')
+-    expr = log((cos(x)/2 + 1) / (1 - cos(x)/2)) / cos(x)
+-    res = manualintegrate(expr, x)
+-    assert res is not None
++    # Issue 30677: the second parts step splits the log and leads to
++    # six harder integrals. Leave the original integral intact.
++    expr = log((1 + cos(x)/2)/(1 - cos(x)/2))/cos(x)
++    assert manualintegrate(expr, x) == Integral(expr, x)
++
++    # Exchanging one log for another can still lead to a substitution.
++    v = log(tan(x) + sec(x))
++    assert manualintegrate(v/cos(x), x) == v**2/2
