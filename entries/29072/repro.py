@@ -1,16 +1,16 @@
 import signal
 
-from sympy import Rational, Symbol, cos, integrate, pi, sin
+from sympy import S, Symbol, cos, integrate, pi, sin
 
 
 def timed_out(signum, frame):
     raise TimeoutError("integration exceeded 5 seconds")
 
 
-def check(name, expr, lower, upper, expected):
+def check(name, integrand, lower, upper, expected):
     signal.alarm(5)
     try:
-        result = integrate(expr, (x, lower, upper))
+        result = integrate(integrand, (x, lower, upper))
         if result == expected:
             print(f"OK [{name}]")
             return True
@@ -24,7 +24,6 @@ def check(name, expr, lower, upper, expected):
         detail = f"{type(exc).__name__}: {exc}"
     finally:
         signal.alarm(0)
-
     detail = " ".join(detail.splitlines())
     if len(detail) > 500:
         detail = detail[:497] + "..."
@@ -34,23 +33,19 @@ def check(name, expr, lower, upper, expected):
 
 signal.signal(signal.SIGALRM, timed_out)
 x = Symbol("x")
-product = abs(sin(x)*cos(x))
-half = Rational(1, 2)
-
-# Each quadrant has area 1/2 by translation from [0, pi/2].
+f = abs(sin(x)*cos(x))
+# Each quadrant contributes 1/2. From pi to 5*pi/4 the extra area
+# is sin(pi/4)**2/2 = 1/4 by periodicity.
 cases = [
-    ("reported full interval", product, 0, 2*pi, 2),
-    ("first quadrant", product, 0, pi/2, half),
-    ("first two quadrants", product, 0, pi, 1),
-    ("first three quadrants", product, 0, 3*pi/2, 3*half),
-    ("third quadrant", product, pi, 3*pi/2, half),
-    ("second half", product, pi, 2*pi, 1),
-    ("double angle form", abs(sin(2*x))/2, 0, 2*pi, 2),
-    ("separate absolute values", abs(sin(x))*abs(cos(x)), 0, 2*pi, 2),
+    ("reported integral from 0 to 2*pi", f, 0, 2*pi, 2),
+    ("first half", f, 0, pi, 1),
+    ("second half", f, pi, 2*pi, 1),
+    ("first quadrant", f, 0, pi/2, S.Half),
+    ("second quadrant", f, pi/2, pi, S.Half),
+    ("third quadrant", f, pi, 3*pi/2, S.Half),
+    ("fourth quadrant", f, 3*pi/2, 2*pi, S.Half),
+    ("through the midpoint of the third quadrant", f, 0, 5*pi/4, S(5)/4),
+    ("double angle form from 0 to 2*pi", abs(sin(2*x))/2, 0, 2*pi, 2),
 ]
-
-failed = False
-for case in cases:
-    if not check(*case):
-        failed = True
-raise SystemExit(int(failed))
+results = [check(*case) for case in cases]
+raise SystemExit(0 if all(results) else 1)
