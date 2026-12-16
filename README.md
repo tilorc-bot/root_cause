@@ -51,14 +51,19 @@ opinion, not a measurement. `kind` is one of:
 An item may also have two optional keys, added to format 2 on 16 December
 2026 so that a reader can find the part in a long issue: `quote`, the first
 words of the part copied from the issue (one line, at most 200 characters),
-and `comment`, the id of the issue comment the part is in. No other keys are
-allowed. Format 2 entries published before that date have neither, and stay
-valid.
+and `comment`, the id of the issue comment the part is in. A third optional
+key, `own_part`, added later the same day, says which part of this entry's
+issue the link is about (one line, at most 200 characters): `the whole
+issue`, a named part, or text beginning `not reported in this issue:` for a
+failure the model found itself; a reader takes `kind: duplicate` together
+with `own_part: the whole issue` to mean that the issue could be closed as a
+duplicate. No other keys are allowed. Format 2 entries published before
+these dates lack them, and stay valid.
 
 Entries are never edited, so both formats stay valid. Format 1 (every entry
 published before format 2) is the same except that the items of
-`same_cause_as` have no `kind`, `quote` or `comment`: exactly `issue` and
-`part`. An entry's format is the `format` of the run that wrote it.
+`same_cause_as` have no `kind`, `quote`, `comment` or `own_part`: exactly
+`issue` and `part`. An entry's format is the `format` of the run that wrote it.
 
 A fix is a patch that `git apply` accepts, optionally beginning with a
 description. It changes text files inside the SymPy tree only. Its name is

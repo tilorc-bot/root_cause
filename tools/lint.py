@@ -20,7 +20,9 @@ format 2 items have "issue", "kind" and "part", where kind is "duplicate"
 (the same bug reported again) or "same-cause" (the same code goes wrong for
 the same reason, but what is reported differs), and may also have "quote"
 (the first words of the part, copied from the issue: one line of at most
-200 characters) and "comment" (the id of the issue comment the part is in).
+200 characters), "comment" (the id of the issue comment the part is in) and
+"own_part" (which part of this entry's issue the link is about: one line of
+at most 200 characters).
 
 This file is self-contained (standard library only) so that it can be
 copied alone into another directory.
@@ -46,8 +48,9 @@ VERDICTS = (
 STAGES = ("triage", "cause", "fix", "final")
 FORMATS = (1, 2)
 SAME_CAUSE_KEYS = {1: ("issue", "part"), 2: ("issue", "kind", "part")}
-SAME_CAUSE_OPTIONAL = {1: (), 2: ("quote", "comment")}  # optional keys, added to format 2 on 2026-12-16
-QUOTE_MAX = 200
+# Optional keys, added to format 2 on 2026-12-16 (quote and comment, then own_part).
+SAME_CAUSE_OPTIONAL = {1: (), 2: ("quote", "comment", "own_part")}
+QUOTE_MAX = 200  # for quote and own_part
 SAME_CAUSE_KINDS = ("duplicate", "same-cause")
 ENTRY_FILES = ("triage.json", "repro.py", "report.md", "cause.json", "fixes")
 FIX_NAME = re.compile(r"[a-z0-9][a-z0-9-]*\.diff\Z")
@@ -206,10 +209,10 @@ def same_cause_problems(value, issue, entry_format=2):
         if not isinstance(item, dict) or not set(keys) <= set(item) <= set(keys + optional):
             problems.append(f"{where}: must be an object with {expected} (entry format {entry_format})")
             continue
-        if "quote" in item:
-            quote = item["quote"]
-            if not nonempty_str(quote) or len(quote) > QUOTE_MAX or quote.splitlines() != [quote]:
-                problems.append(f"{where}: quote must be one line of 1 to {QUOTE_MAX} characters")
+        for key in ("quote", "own_part"):
+            text = item.get(key, "x")
+            if not nonempty_str(text) or len(text) > QUOTE_MAX or text.splitlines() != [text]:
+                problems.append(f"{where}: {key} must be one line of 1 to {QUOTE_MAX} characters")
         if "comment" in item and (type(item["comment"]) is not int or item["comment"] <= 0):
             problems.append(f"{where}: comment must be a positive integer (a comment id)")
         if entry_format >= 2 and item["kind"] not in SAME_CAUSE_KINDS:
