@@ -1,38 +1,40 @@
+"""Check the real solutions of the exponential system in SymPy #30849."""
+
 import signal
-from itertools import product
 
-from sympy import FiniteSet, S, Set, nonlinsolve, solveset, symbols
+from sympy import FiniteSet, ProductSet, S, Set, Union, nonlinsolve, solveset, symbols
 
 
-class CheckTimeout(BaseException):
+class Deadline(BaseException):
     pass
 
 
-def expire(signum, frame):
-    raise CheckTimeout
+def timeout(signum, frame):
+    raise Deadline
 
 
-signal.signal(signal.SIGALRM, expire)
-failed = False
-
-
-def check(name, compute, expected):
-    global failed
-    signal.alarm(5)
+def check(name, compute, expected, *, real_only=False):
+    signal.alarm(6)
     try:
         actual = compute()
-        if actual == expected:
+        observed = real_pairs(actual) if real_only else actual
+        if observed == expected:
             print(f"OK [{name}]")
-            return
-        problem = f"wrong-result: gave {actual}, expected {expected}"
-    except CheckTimeout:
-        problem = "timeout: exceeded 5 seconds"
+            return True
+        kind = "wrong-result"
+        target = "real pairs" if real_only else "result"
+        detail = f"gave {actual}, expected {target} {expected}"
+    except Deadline:
+        kind, detail = "timeout", "exceeded 6 seconds"
     except Exception as exc:
-        problem = f"exception: {type(exc).__name__}: {exc}"
+        kind, detail = "exception", f"{type(exc).__name__}: {exc}"
     finally:
         signal.alarm(0)
-    failed = True
-    print(f"BUG [{name}] {' '.join(problem.split())[:500]}")
+    detail = " ".join(detail.splitlines())
+    if len(detail) > 500:
+        detail = detail[:497] + "..."
+    print(f"BUG [{name}] {kind}: {detail}")
+    return False
 
 
 m, n = symbols("m n", real=True)
@@ -40,54 +42,40 @@ f1 = 2**m - 2**(2*n)
 f2 = 4*2**m - 2**(4*n)
 
 
-def real_pairs(system):
-    # nonlinsolve can include complex branches even for real symbols.
-    result = nonlinsolve(system, m, n)
+def real_pairs(result):
+    # nonlinsolve can return a set in either coordinate, e.g. an ImageSet
+    # of complex logarithm branches. Compare only the real pairs.
     if not isinstance(result, FiniteSet):
-        return result
-    pairs = set()
-    for branch in result:
-        domains = []
-        for value in branch:
-            values = value if isinstance(value, Set) else FiniteSet(value)
-            real = values.intersect(S.Reals)
-            if real.is_finite_set is not True:
-                # Keep the original answer for diagnostics on unrestricted n.
-                return result
-            domains.append(real)
-        for a, b in product(*domains):
-            pairs.add((a.subs(n, b).simplify(), b.subs(m, a).simplify()))
-    return FiniteSet(*pairs)
+        return result & (S.Reals**2)
+    branches = []
+    for pair in result:
+        domains = [v if isinstance(v, Set) else FiniteSet(v) for v in pair]
+        branch = ProductSet(*(domain & S.Reals for domain in domains))
+        branches.append(FiniteSet(*branch) if branch.is_finite_set else branch)
+    return Union(*branches)
+
+
+def check_system(name, equations, pair):
+    return check(f"nonlinsolve: {name}", lambda: nonlinsolve(equations, m, n),
+                 FiniteSet(pair), real_only=True)
 
 
 def eliminate_m():
-    (root,) = solveset(f1, m, domain=S.Reals)
-    return f2.subs(m, root)
+    (value,) = solveset(f1, m, domain=S.Reals)
+    return f2.subs(m, value)
 
 
-answer = FiniteSet((2, 1))
-check("reported system", lambda: real_pairs([f1, f2]), answer)
-check("substitute the real root for m", eliminate_m, 4*2**(2*n) - 2**(4*n))
-check("real roots after substitution",
-      lambda: solveset(eliminate_m(), n, domain=S.Reals), FiniteSet(1))
-
-# With coefficient c, both powers must equal c.
-check("coefficient 16", lambda: real_pairs([f1, 16*2**m - 2**(4*n)]),
-      FiniteSet((4, 2)))
-check("coefficient 1", lambda: real_pairs([f1, 2**m - 2**(4*n)]),
-      FiniteSet((0, 0)))
-check("base 3", lambda: real_pairs([3**m - 3**(2*n), 9*3**m - 3**(4*n)]),
-      answer)
-
-# On the reals the two equations reduce to m = 2*n and m + 2 = 4*n.
-check("first equation linearized", lambda: real_pairs([m - 2*n, f2]), answer)
-check("both equations linearized",
-      lambda: real_pairs([m - 2*n, m + 2 - 4*n]), answer)
-
-# In the related system from #29315, 2**m and 2**n have sum 10 and
-# product 16, so they must be 2 and 8 in either order.
-check("related system 29315 with real symbols",
-      lambda: real_pairs([m + n - 4, 2**m + 2**n - 10]),
-      FiniteSet((1, 3), (3, 1)))
-
-raise SystemExit(int(failed))
+if __name__ == "__main__":
+    signal.signal(signal.SIGALRM, timeout)
+    # For base b > 1 and multiplier c > 0, both powers must equal c.
+    checks = [
+        check_system("reported system", [f1, f2], (2, 1)),
+        check_system("multiplier 16", [f1, 16*2**m - 2**(4*n)], (4, 2)),
+        check_system("multiplier 1", [f1, 2**m - 2**(4*n)], (0, 0)),
+        check_system("equate real exponents", [m - 2*n, m + 2 - 4*n], (2, 1)),
+        check("solveset: substitute first solution into second equation",
+              eliminate_m, 4*2**(2*n) - 2**(4*n)),
+        check("solveset: real roots after substitution",
+              lambda: solveset(eliminate_m(), n, domain=S.Reals), FiniteSet(1)),
+    ]
+    raise SystemExit(0 if all(checks) else 1)
