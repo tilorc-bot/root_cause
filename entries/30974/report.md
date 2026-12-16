@@ -1,103 +1,104 @@
-All three failures come from repeated affine changes of variable in `manualintegrate`. Integration by parts produces a linear factor multiplying a logarithm. Substituting that factor recreates an earlier integral with a much larger coefficient inside the trigonometric function. The solver treats each copy as new. Before it reaches its depth limit, formatting an argument to `debug` converts a large integer to decimal and raises `ValueError`, even with debugging off.
+Integration by parts and two affine substitutions repeatedly recreate a logarithmic integral with a larger coefficient of the variable inside the sine or cosine. The changing coefficient defeats cycle detection, and formatting a debug message eventually exceeds Python's integer conversion limit. The reported secant, the slope 3 variant and the cosecant all fail this way.
 
-## How the integral repeats
+## One trip through the cycle
 
-I wrapped `IntegrationSolver.solve` on master `3de2294ddc` to record the pending integrands and the generators requesting them. I inspected the path to the exception, using bit lengths for large integers. Line numbers below refer to `sympy/integrals/manualintegrate.py` unless indicated otherwise.
+Line numbers refer to `sympy/integrals/manualintegrate.py` at `3de2294ddc` unless otherwise indicated. I wrapped `IntegrationSolver.solve` to record its input, the requesting generator and the active depth. I also inspected the generators' substitution tuples and parts steps. The following uses different letters for successive `Dummy("u")` variables.
 
-For `x**2*sec(2*x + 1)`, the failing path starts with parts, then expansion and splitting the two logarithms. Write `S = sin(2*x + 1) - 1`. The negative logarithm term, after removing its constant multiplier, gives the following sequence. I renamed the successive dummy variables `t` and `z` and factored the numerator for readability.
+For `x**2*sec(2*x + 1)`, the initial substitution of `2*x + 1` into the original integral gives only a partial solution. The failing path starts when the solver tries parts on the original input. With `s = 2*x + 1`, it first integrates `sec(s)` to `log(tan(s) + sec(s))/2`. Differentiating the log in another parts step gives a trigonometric quotient. Integrating that quotient via `bioche_substitution` gives a difference of logs of `sin(s) ± 1`. Expanding the product with `x` and splitting off constants leads to `x*log(sin(s) - 1)` at depth 5. Calling `manualintegrate` directly on this smaller input also raised the same `ValueError`.
 
-```text
-depth   rule requesting the integral   integrand
-    5   mul_rule                       x*log(S)
-    6   parts_rule                     2*x**2*cos(2*x + 1)/(2*sin(2*x + 1) - 2)
-    7   mul_rule                       x**2*cos(2*x + 1)/(2*sin(2*x + 1) - 2)
-    8   substitution_rule              (t - 1)**2*cos(t)/(16*sin(t) - 16)
-    9   parts_rule                     (t/8 - 1/8)*log(sin(t) - 1)
-   10   substitution_rule              z*log(sin(8*z + 1) - 1)
-```
+1. For `x*log(sin(s) - 1)`, parts differentiates the log and integrates `x`. On the way back, the primitive of `cos(s)/(sin(s) - 1)` is returned as `log(2*sin(s) - 2)/2`. The scaled argument matters. The new log differs from the original by a constant locally, so the quotient of the two logs still depends on `x`. The cyclic parts test does not recognize a multiple of the original integrand.
+2. After the four local iterations, `parts_rule` requests `2*x**2*cos(s)/(2*sin(s) - 2)`. At lines 1714–1716 `mul_rule` takes out the leading 2. Substituting `t = 2*x + 1` in what remains, including `dx = dt/2`, gives `(t - 1)**2*cos(t)/(16*(sin(t) - 1))`. The actual denominator is `16*sin(t) - 16`.
+3. Parts now differentiates `(t - 1)**2/16` and integrates `cos(t)/(sin(t) - 1)`. Its eventual request is `(t/8 - 1/8)*log(sin(t) - 1)`. The substitution search takes the **linear factor itself** as `z = t/8 - 1/8`. This changes the remaining `t` inside the sine to `8*z + 1` and factors out 8. At depth 10 the solver is back at `z*log(sin(8*z + 1) - 1)`.
 
-Why does the 2 in the denominator survive? In `parts_rule` the local search for a cyclic integral compares each remainder with the starting integrand (1887–1894).
+For the positive power-of-two slopes `a` on this path, step 2 leaves `x**2*cos(s)/(a*sin(s) - a)`, where `s = a*x + 1`. The substituted polynomial is `(t - 1)**2/a**4`, so the next slope is `a**4/2`. I observed `2, 8, 2048, 8796093022208` at depths 5, 10, 15 and 20. The cosecant path uses `log(cos(s) - 1)` with a minus sign extracted by `mul_rule` and the same slopes. For slope 3 I observed `3, 81/2, 43046721/16`. Once the slope is fractional, extracting numerical factors changes the recurrence.
+
+## Why the search continues
+
+In `parts_rule` (1887–1895, 1915–1924), the four-iteration limit applies to one invocation. The last remainder goes back to the full solver via `make_second_step`.
 
 ```python
-            coefficient = ((v * du) / integrand).cancel()
-            if coefficient == 1:
-                break
-            if symbol not in coefficient.free_symbols:
+for _ in range(4):
+    ...
+    coefficient = ((v * du) / integrand).cancel()
+    if coefficient == 1:
+        break
+    if symbol not in coefficient.free_symbols:
+        ...
 ```
-
-I logged `v*du` and, in a separate run of `integral_steps` with `max_depth=13`, the ratios. Differentiating the log and integrating `x` first gives `x**2*cos(2*x + 1)/S`. Integrating the trig quotient on the next pass gives `log(2*S)/2`, so the remainder is `x*log(2*S)`. Its ratio to the starting term is `(log(2) + log(S))/log(S)`, still variable. Differentiating this scaled logarithm puts `2*S` in the denominator. The four-iteration bound applies only to one call of `parts_rule`. After the local attempts, `make_second_step` sends the remaining product back to the solver (1918–1920).
 
 ```python
-            substep = yield from make_second_step(steps[1:], v * du)
-            return PartsRule(integrand, symbol, u, dv, v_step, substep)
-        return (yield IntegralInfo(integrand, symbol))
+return (yield IntegralInfo(integrand, symbol))
 ```
 
-At depth 7 the substitution `t = 2*x + 1` contributes a factor of 1/2 from the differential and 1/4 from the square, on top of the existing 1/2. I called `_parts_rule` on the resulting quotient. It differentiates `(t - 1)**2/16` and integrates `cos(t)/(sin(t) - 1)`, giving the product at depth 9.
-
-The critical step is that `find_substitutions.possible_subterms` offers each factor of a product (1298–1303), including `t/8 - 1/8`. Direct substitution of that factor by `z` leaves `t` inside the log. For a non-rational integrand and a linear candidate, `find_substitutions.test_subterm` also replaces the remaining variable (1246–1258, excerpt).
+Both substitutions above depend on `find_substitutions.test_subterm` (1242–1260). Direct replacement leaves the old variable in the polynomial on the first pass and inside the log on the second. The fallback eliminates those occurrences.
 
 ```python
-            a = u.coeff(symbol)
-            b = u.subs(symbol, 0)
-            symbol_of_u = (u_var - b)/a
-            # avoid infinite recursion when b = 0, and avoid division by zero
-            # when a = 0
-            if b != 0 and a != 0:
-                substituted = manual_subs(substituted, symbol, symbol_of_u).cancel()
+substituted = manual_subs(substituted, u, u_var).cancel()
+
+# if the term is linear, then we can solve for u in terms of the symbol
+# and substitute that in this is useful for cases like exp(x)/(x+1)
+if (
+    substituted.has_free(symbol) and
+    # avoid redundant rational function shift
+    not integrand.is_rational_function(symbol) and
+    u.is_polynomial(symbol) and degree(u, symbol) == 1
+):
+    a = u.coeff(symbol)
+    b = u.subs(symbol, 0)
+    symbol_of_u = (u_var - b)/a
+    # avoid infinite recursion when b = 0, and avoid division by zero
+    # when a = 0
+    if b != 0 and a != 0:
+        substituted = manual_subs(substituted, symbol, symbol_of_u).cancel()
 ```
 
-Here `b = -1/8`, so the inverse is `t = 8*z + 1`. Calling `find_substitutions` directly gave `(t/8 - 1/8, 8, z*log(sin(8*z + 1) - 1))`. The solver extracts the constant multiplier 8 and leaves the 8 inside the sine.
-
-For each successive slope `k` starting at 2, the same steps give a polynomial factor `(t - 1)**2/k**4`, hence a new slope `k**4/2`. I observed 2, 8, 2048 and 8796093022208. The cosecant check follows the same sequence with cosine in the log and an extra sign removed. For `x**2*sec(3*x + 1)` the first factor is `2*t/81 - 2/81`. The next slopes are rational, `81/2` and `43046721/16`.
-
-The equality check in `find_substitutions` (1328) rejects a mere variable rename. `substitution_rule` (3634) requests `subrule = yield IntegralInfo(substituted, u_var)`. The active-path check in `IntegrationSolver.solve` (3854, 3866–3868) also normalizes only the variable name.
+The equality check at 1328 compares only with the current integrand under a variable rename. `substitution_rule` requests the child before it can test whether the child was solved (3633–3640).
 
 ```python
-        cachekey = integrand.xreplace({symbol: _cache_dummy})
-        # ...
-        if cachekey in self._active:
-            # Stop this attempt, because it leads around in a loop
-            return DontKnowRule(integrand, symbol)
+for u_func, c, substituted in substitutions:
+    subrule = yield IntegralInfo(substituted, u_var)
 ```
 
-Changing the slope changes the key. All three paths failed before the default depth limit of 100 (3819, 3861).
+`IntegrationSolver.solve` (3854–3868) also normalizes only the variable name. Every new slope yields a different key. The default depth limit is 100 (3819).
 
-## Why a string conversion fails
+```python
+cachekey = integrand.xreplace({symbol: _cache_dummy})
+...
+if cachekey in self._active:
+    # Stop this attempt, because it leads around in a loop
+    return DontKnowRule(integrand, symbol)
+```
 
-The two formatting sites in the tracebacks are in `parts_rule` (1890) and `test_subterm` (1241).
+This also explains the controls. With `sec(2*x)`, the zero offset blocks the fallback. With `sec(x + 1)` or `sec(x)`, the log returns unchanged and the same request is already active. With `x*sec(2*x + 1)`, the first differentiation of the polynomial leaves a constant, so the log lacks the `x` factor that starts the cycle.
+
+## Where the exception occurs
+
+The last integration frame was `parts_rule` line 1890 for both slope 2 failures and `test_subterm` line 1241 for slope 3.
 
 ```python
 debug("Cyclic integration {} with v: {}, du: {}, integrand: {}".format(_, v, du, integrand))
 debug("substituted: {}, u: {}, u_var: {}".format(substituted, u, u_var))
 ```
 
-Python evaluates `.format` before `debug` can check `SYMPY_DEBUG` (`sympy/utilities/misc.py`, 245–251). With that flag false and Python's limit at 4300 digits, I inspected `StrPrinter._print_Integer` at `return str(expr.p)` (`sympy/printing/str.py`, 792).
-| Check | Depth at failure | Formatting site | Integer bit length |
-| --- | ---: | --- | ---: |
-| `x**2*sec(2*x + 1)` | 40 | `parts_rule`, line 1890, in `du` | 21847 |
-| `x**2*sec(3*x + 1)` | 38 | `test_subterm`, line 1241 | 25969 |
-| `x**2*csc(2*x + 1)` | 47 | `parts_rule`, line 1890, in `du` | 21847 |
+`SYMPY_DEBUG` was false. Python evaluates `.format` before `debug` checks that flag in `sympy/utilities/misc.py` (245–251). Both paths reach `StrPrinter._print_Integer` in `sympy/printing/str.py:792`, which executes `return str(expr.p)`. I inspected the offending integers in the traceback. For slope 2 the magnitude in `du` was `2**21846` (6,577 digits), and for slope 3 the transformed denominator contained `3**16384` (7,818 digits). Python 3.13.18 allowed 4,300 digits.
 
-Suppressing just the message at 1890 in memory moved the original secant failure to 1241, again with 21847 bits.
+## Experimental checks
 
-## Isolation and controls
-
-* I instrumented the inverse substitution at 1258 to reject just candidates that were direct factors of a product containing a log. This left the trig argument substitutions enabled. All three failing checks returned partial integrals, reached depths of at most 15, and gave zero for `trigsimp((result.diff(x) - f).rewrite(cos))`. All seven checks also passed on `6856a0953e`, the parent of `ed5e2f9b47`, which introduced the inverse substitution. I reproduced the exception on `ed5e2f9b47` itself.
-* With a counter at 1258 and all candidates enabled, neither `x**2*sec(x)` nor `x**2*sec(2*x)` took that branch. For `x**2*sec(x + 1)` the second ratio in the local parts search was exactly 1. For `x*sec(2*x + 1)` the log term lacks the extra `x` needed to regenerate the quadratic. Both shifted controls used affine substitutions and returned correct derivatives.
-
-I did not run the search to completion with decimal conversion unrestricted, test other Python implementations or establish a recurrence for arbitrary symbolic slopes.
+- The reported call failed at `337a57463b`, at `ed5e2f9b47` and on master. On `6856a0953e`, the parent of `ed5e2f9b47`, all seven derivative checks passed. The intervening commit added the linear fallback along with other changes.
+- To isolate the second substitution on master, I filtered the candidates returned by `find_substitutions` only for products containing a log where the candidate was an additive linear factor and the child still contained a trig log. This removed two candidates per secant case and four for cosecant, including the opposite signs. All three returned partial integrals with `trigsimp(result.diff(x) - integrand) == 0`. The filter removed nothing for the scale-only, shift-only and linear-factor controls.
+- In a separate run I had the integer printer emit a placeholder for very large integers. The reported call continued past the first 21,847-bit integer with 41 solver frames. I stopped at a 43,693-bit integer with 44 frames. Avoiding that first conversion left the growth intact. I did not run the unrestricted search to its depth limit or establish behavior for arbitrary slopes, shifts or assumptions.
 
 ## Related issues
 
-**#31287, M7 and M10 item 4.** I traced `manualintegrate` on M7's `x**2*cot(a - x)`, `x**2*cot(x + 1)` and `4*x**2*cot(a - 3*x/2)` with ordinary symbols. All three produced the same linear-factor substitution in a cosine logarithm. The first two reached slopes 8 and 2048 and failed at 1890. The third reached `81/2` and `43046721/16` and failed at 1241. The factor experiment above stopped all three exceptions. The same derivative check left unsimplified log and trig terms for the cotangents, so I draw no conclusion about those antiderivatives. M10 item 4 specifically describes the eager formatting confirmed by the traceback and message experiment.
+**#31287, M7's trigonometric examples and M10 item 4 — duplicate.** M7 mentions the reported secant and three cotangents. I ran `manualintegrate` on `x**2*cot(x + 1)`, `x**2*cot(a - x)` and `4*x**2*cot(a - 3*x/2)` with ordinary symbols. All raised the same conversion error. The traces showed the cosine-log path with initial arguments `2*x + 2`, `2*a - 2*x` and `2*a - 3*x`. The linear factors produced slopes of magnitude 8, 8 and 81/2 respectively. Suppressing just the fallback at 1257–1258 in memory let all three return. M10 item 4 describes the eager debug formatting behind this same exception, which I verified above. The duplicate designation covers that failure in the trigonometric examples.
 
-M7's two exponential cases share the repeated inverse substitution and failure to recognize affine copies. They use exponential arguments as candidates and `combine_power_rule` to recreate them. I traced `(exp(2*x + 1) - exp(x))*exp(-x**2)` through arguments `2*x + 1`, `3*t/2 + 1/2` and `10*t/9 + 1/3` before stopping after 30 seconds at depth 20. For `exp(-x**2 + 3*x + 1)*sin(x)`, `trig_cmplx_exp_rule` led to the same process starting with `3*x + 1` and then `11*t/9 + 2*I/3`. I stopped at depth 25. Rejecting only inverse substitutions of exponential arguments in memory made both calls return error-function expressions within two seconds. I did not observe a digit-limit exception in these two runs. M5 is separate. I reproduced its `PolificationFailed` at `factor_list(denom_c)` (3649) at a maximum depth of two.
+**#31287, M7's exponential examples — same cause.** I instrumented the fallback and gave each call about 12 seconds. Both `(exp(2*x + 1) - exp(x))*exp(-x**2)` and `exp(-x**2 + 3*x + 1)*sin(x)` timed out. The first selected successive affine arguments `2*x + 1`, `3*u/2 + 1/2` and `10*u/9 + 1/3`. The second entered `trig_cmplx_exp_rule` and then the same pattern of affine substitutions. In each case, `test_subterm` eliminated a remaining variable and the transformed integrand evaded the same equality checks. Suppressing that fallback gave error-function results in under a second each. Here `combine_power_rule` creates fresh exponential arguments and the substitution candidate occurs inside an exponential. These examples need no parts step or linear factor outside a log. I did not establish an eventual exception for either one.
 
-I searched the SymPy and mpmath issue bodies and comments for the issue and commit references, substitution and parts routines, integer conversion errors, and combinations of manual integration or trig functions with hangs, recursion and performance terms. I also screened recent integration issue titles. I ruled out these candidates.
+### Candidates excluded
 
-* For #30677 and its follow-up #30869, the log-over-cosine integrand returned from `manualintegrate` without entering 1258. The interrupted traceback in #30677 mentions formatting but shows no growing affine sequence. I tested the manual stage only.
-* The manual calls for #9858 and #30071 (parts and exponential hangs), #30014 (quadratic sine), #16161 and #26587 (secant forms), #22863 (quadratic radical), #30998 (float power) and #30908 (assumptions) all returned with zero visits to 1258. #30167 likewise returned an unevaluated integral without the inverse substitution.
-* #11876 concerns a missing logarithmic substitution, #15494 a zero substitution derivative and #15498 polynomial growth in `heurisch`. Their reports describe different operations. #24033 and mpmath #716 concern the general Python conversion limit, without the integration search that creates these integers.
+- **#9841** is particularly close. I reproduced a 4,300-digit error on `(3**x + 4**x)/5**x`. The candidate was `-x`, direct substitution grew the bases, and I counted zero linear fallback calls. The conversion came from generator sorting in `cancel` at 1242.
+- **#30677** reached depth 90 in a 12-second trace of its log/trig quotient through `manualintegrate` on the reported `319ea7a618`, with zero linear fallback calls. On master that call returned at maximum depth 14, also with zero calls. For the follow-up **#30869** the full definite `integrate` was in `heurisch` at my seven-second cutoff. **#30998** was in `meijerint_indefinite` at the same cutoff. Neither trace showed this substitution cycle.
+- **#8958**, **#9858** and **#30014** returned on master without entering the fallback for the rational, nested exponential and quadratic sine examples respectively. **#8522** and **#15498** describe slow work in `heurisch`. **#22863** profiles a slow algebraic integral years before this fallback existed. **#16161** concerns an unevaluated integral with an unshifted squared secant.
+- **#31287 M5** reached `factor_list(denom_c)` at 3649 after two fallback calls and raised `PolificationFailed`. M6 reports a polynomial-domain failure in `ratint`. **#30908** concerns reuse of a cached result under different assumptions. **#24033** discusses Python's conversion limit itself, including printing a large factorial.
 
-I did not inspect every keyword hit, search discussions or external links, or rerun historical versions of the rejected reports. PR #31028 refers to this issue and is excluded from the issue list.
+I searched the mirrored SymPy and mpmath issues and comments for digit-limit errors, function names, the regression commit, affine substitution, trigonometric examples and growth or recursion symptoms. I also screened recent SymPy integration hangs. I did not search discussions or images, test omitted PRs, rerun every historical report or audit the rest of #31287.

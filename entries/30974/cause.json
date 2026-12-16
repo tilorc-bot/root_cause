@@ -3,7 +3,13 @@
   "same_cause_as": [
     {
       "issue": 31287,
-      "part": "M7, the two exponential examples and the related cotangent examples with repeated affine substitutions, and M10 item 4, eager debug formatting of the resulting large integers"
+      "kind": "duplicate",
+      "part": "M7's secant and cotangent examples and the corresponding integer conversion error in M10 item 4"
+    },
+    {
+      "issue": 31287,
+      "kind": "same-cause",
+      "part": "M7's two slow exponential integrals"
     }
   ]
 }
