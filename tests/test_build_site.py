@@ -5,7 +5,7 @@ import subprocess
 import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
-from html import unescape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -105,8 +105,9 @@ def data(out):
     return {r["n"]: r for r in json.loads(raw.group(1))}
 
 
-def small_catalogue(tmp_path, issues_=(102, 120), log=(), causes=None, reports=None):
-    """A catalogue of fixture entries with a hand-written log, for the rules of the site."""
+def small_catalogue(tmp_path, issues_=(102, 120), log=(), causes=None, reports=None, entry_format=1):
+    """A catalogue of fixture entries with a hand-written log, for the rules of the site; entry format 2 for links
+    with a kind."""
     root = tmp_path / "cat"
     for issue in issues_:
         shutil.copytree(FIXTURES / str(issue), root / "entries" / str(issue))
@@ -114,7 +115,8 @@ def small_catalogue(tmp_path, issues_=(102, 120), log=(), causes=None, reports=N
         (root / "entries" / str(issue) / "cause.json").write_text(json.dumps(cause))
     for issue, report in (reports or {}).items():
         (root / "entries" / str(issue) / "report.md").write_text(report)
-    (root / "runs.jsonl").write_text("".join(json.dumps(run_line(i, "c" * 40)) + "\n" for i in issues_))
+    (root / "runs.jsonl").write_text("".join(json.dumps(dict(run_line(i, "c" * 40), format=entry_format)) + "\n"
+                                             for i in issues_))
     (root / "measurements.jsonl").write_text("".join(json.dumps(m) + "\n" for m in log))
     return root
 
@@ -239,7 +241,8 @@ def test_rows_of_the_list(site):
     r = rows[102]
     assert (r["claim"], r["samefix"], r["repro"], r["fix_text"]) == (
         "duplicate", "yes", "yes", "fix: 3 of 3 failing tests pass")
-    assert r["named_by"] == [[120, "add 2 3", "duplicate", [["add 2 3", None, None]]]]
+    assert [[a, part, kind, [i[:5] for i in items]] for a, part, kind, items in r["named_by"]] == [
+        [120, "add 2 3", "duplicate", [["add 2 3", None, None, "in-part", None]]]]
     # 109 passes on master since mul was fixed: 102's fix made its test pass once, but covers none of its
     # current failures, so there is no same-fix link; it was compared, so "no". No fix (cause outside SymPy).
     r = rows[109]
@@ -249,8 +252,9 @@ def test_rows_of_the_list(site):
     assert r["cause"] == "mul(0, 3) raises ValueError"
     r = rows[99999]  # named by two analyses, not analysed itself
     assert (r["entry"], r["claim"], r["samefix"], r["repro"]) == (False, "same-cause", None, None)
-    assert r["named_by"] == [[109, "the zero case", "same-cause", [["the zero case", None, None]]],
-                             [120, "the same zero case", "same-cause", [["the same zero case", None, None]]]]
+    plain = [None, None, None, None, None]
+    assert r["named_by"] == [[109, "the zero case", "same-cause", [["the zero case", *plain]]],
+                             [120, "the same zero case", "same-cause", [["the same zero case", *plain]]]]
     assert (rows[103]["repro"], rows[103]["claim"]) == ("no-longer", None)
     assert all(rows[n]["claim"] is None and rows[n]["repro"] is None for n in (101, 105, 108))
 
@@ -278,12 +282,14 @@ def test_claim_and_same_fix_chips(tmp_path):
 
 
 def test_link_marks(tmp_path):
-    """Slot 3 (duplicate) and slot 4 (related): outlined for Codex's judgement or a partial confirmation, filled
-    when a fix confirms a link, filled for a same fix that no analysis links."""
-    causes = {102: {"cause_in": "sympy", "same_cause_as": [{"issue": 120, "part": "p", "kind": "duplicate"},
+    """Slot 3 (duplicate: a link covers the whole issue) and slot 4 (related): outlined for Codex's judgement or a
+    partial confirmation, filled when a fix confirms a link, filled for a same fix that no analysis links."""
+    causes = {102: {"cause_in": "sympy", "same_cause_as": [{"issue": 120, "part": "p", "kind": "duplicate",
+                                                            "own_part": "The whole issue "},
                                                            {"issue": 103, "part": "q"}]},
               120: {"cause_in": "sympy", "same_cause_as": [{"issue": 102, "part": "r", "kind": "same-cause"}]},
-              109: {"cause_in": "mpmath", "same_cause_as": [{"issue": 99999, "part": "s", "kind": "duplicate"}]}}
+              109: {"cause_in": "mpmath", "same_cause_as": [{"issue": 99999, "part": "the whole issue",
+                                                             "kind": "duplicate"}]}}
     log = [line("102/add 2 3"), line("102/mul 2 3"), line("103/add 0 0", "ok"), line("120/add 1 1"),
            line("109/mul 0 3"),
            line("109/mul 0 3", "ok", "120/add-sign.diff", "cross-check"),  # all of 109's failing tests
@@ -291,14 +297,16 @@ def test_link_marks(tmp_path):
     c = Catalogue(small_catalogue(tmp_path, (102, 103, 109, 120), log, causes))
     marks = {n: c.link_marks(n) for n in (102, 103, 109, 120, 99999)}
     assert {n: (m["dup"], m["rel"]) for n, m in marks.items()} == {
-        102: ("judged", "judged"),     # a duplicate confirmed only in part stays outlined
+        102: ("judged", "judged"),     # all of 102 duplicates 120; confirmed only in part, so outlined
         103: (None, "judged"),         # named by 102
-        109: ("judged", "confirmed"),  # a same fix with 120 that no analysis links
-        120: ("judged", "confirmed"),
-        99999: ("judged", None),       # not analysed: the link that points at it
+        109: (None, "confirmed"),      # a duplicate without own_part counts as related; a same fix with 120
+        120: (None, "confirmed"),      # 102 duplicates a part of it: related
+        99999: ("judged", None),       # not analysed: 109's link covers the whole of it
     }
     assert marks[102]["dup_tip"] == "Likely duplicate of issue 120 (Codex's judgement; a fix confirms it in part)"
-    assert marks[109]["rel_tip"] == "One fix covers this and issue 120 (measured; Codex did not link them)"
+    assert marks[109]["rel_tip"] == (
+        "Same or related root cause as 2 issues: issue 120 (one fix covers both; measured, Codex did not link them); "
+        "issue 99999 (judged a duplicate, how much of this issue is not recorded; Codex's judgement)")
     assert marks[103]["rel_tip"] == "Same or related root cause as issue 102 (Codex's judgement)"
     assert marks[99999]["dup_tip"] == "Likely duplicate of issue 109 (Codex's judgement)"
     assert marks[120]["rel_tip"] == ("Same or related root cause as 2 issues: issue 109 (one fix covers both; "
@@ -307,7 +315,7 @@ def test_link_marks(tmp_path):
     # A fix that makes all of 102's failing tests pass confirms the duplicate: filled, for both issues.
     log.append(line("102/mul 2 3", "ok", "120/add-sign.diff", "cross-check"))
     c = Catalogue(small_catalogue(tmp_path / "b", (102, 103, 109, 120), log, causes))
-    assert (c.link_marks(102)["dup"], c.link_marks(120)["dup"]) == ("confirmed", "confirmed")
+    assert (c.link_marks(102)["dup"], c.link_marks(120)["dup"]) == ("confirmed", None)
     assert c.link_marks(102)["dup_tip"] == "Likely duplicate of issue 120 (Codex's judgement; a fix confirms it)"
     # The strongest link first, and a count.
     found = [(130, "same-cause", "yes"), (103, "same-cause", "part"), (105, None, "yes"), (106, "same-cause", "no"),
@@ -324,6 +332,15 @@ def test_link_marks(tmp_path):
     assert h2.endswith("Duplicates and related issues")
     rows = data(out)
     assert (rows[109]["rel"], rows[109]["rel_tip"]) == ("confirmed", marks[109]["rel_tip"])
+
+    def ref(n):
+        return f'<a href="https://github.com/sympy/sympy/issues/{n}">issue {n}</a>' + ANALYSIS.format(n)
+
+    assert (rows[102]["dup_extents"], rows[102]["dup_whole"]) == (
+        ["whole"], [[120, "out", "likely duplicate of " + ref(120) + ", p"]])
+    assert (rows[120]["dup_extents"], rows[120]["dup_whole"]) == (["part"], [])
+    assert (rows[109]["dup_extents"], rows[99999]["dup_whole"]) == (
+        ["unknown"], [[109, "in", "the analysis of " + ref(109) + " lists this issue as a likely duplicate"]])
 
 
 def test_what_codex_said_about_a_measured_link(tmp_path):
@@ -382,7 +399,7 @@ def test_the_list_without_javascript(site):
             in page)
     assert "99999 zero case (not analysed yet) closed yes 120" in page  # Duplicate: empty; Related: yes
     assert "102 add and mul give wrong results yes 2026-12-10 Wrong Result, core &lt;b&gt; open confirmed bug " \
-           "confirmed confirmed 3 of 3 2" in page  # a duplicate and a related link, both with 120
+           "confirmed 3 of 3 2" in page  # 102's duplicate link does not say how much of 102: related only
     assert "109 analysis no longer confirmed bug yes no fix mul(0, 3) raises ValueError" in \
         text(read(out, "index.html"))
     header = text(html.split("</header>")[0])
@@ -408,7 +425,8 @@ def test_the_list_without_javascript(site):
         assert chip not in legend
 
 
-SUMMARY = ("Likely duplicates (Codex's judgement), pairs of issues 1 "
+SUMMARY = ("Issues that could be closed as duplicates (Codex's judgement) 0 "  # no link covers a whole issue
+           "Matches between parts of two issues (Codex's judgement), pairs of issues 1 "
            "Same or related root cause (Codex's judgement), pairs of issues 4 "  # 102 and 120: both kinds
            "Same fix (measured), pairs of issues 1 Same fix, in part (measured), pairs of issues 0 "
            "Issues listed in more than one report 1 Confirmed bugs whose report lists other issues 3 of 3 "
@@ -421,11 +439,16 @@ def test_summary_page(site):
     page = text(html)
     assert "some of the listed issues are analysed by Codex, OpenAI's coding agent" in page
     assert "a script ran the tests" in page
-    summary, duplicates, same_cause, same_fix, several = (text(part) for part in html.split("<h2")[1:])
+    summary, closable, duplicates, same_cause, same_fix, several = (text(part) for part in html.split("<h2")[1:])
     assert summary.startswith('id="summary">Summary') and SUMMARY in summary
-    assert duplicates.startswith('id="duplicates">Likely duplicates Codex\'s judgement, not measured: the same bug')
-    # The pair 102 and 120 is under each kind it was linked with, each direction in its own words and part.
-    assert "Issue 120 likely duplicate Issue 102 add 2 3 same fix" in duplicates
+    assert closable.startswith('id="closable">Issues that could be closed as duplicates')
+    assert "None: no duplicate link covers a whole issue yet." in closable
+    assert duplicates.startswith('id="duplicates">Matches between parts of two issues (Codex\'s judgement) Codex\'s '
+                                 "judgement, not measured: a part of one issue is the same bug as a part of the other.")
+    assert "the same bug is reported again" not in page
+    # Each match: how much of each issue it covers, and which (if any) could be closed as a duplicate.
+    assert ("Codex's analysis of its part lists as matching that issue's part Could be closed as a duplicate Same fix "
+            "(measured) Issue 120 not recorded Issue 102 add 2 3 neither same fix") in duplicates
     assert "Issue 102 related root cause" not in duplicates
     assert "Issue 102 related root cause Issue 120 add(1, 1) same fix" in same_cause
     assert same_cause.startswith('id="same-cause">Same or related root cause Codex\'s judgement, not measured')
@@ -439,10 +462,8 @@ def test_summary_page(site):
     assert "issue 109" not in same_fix  # 102's fixes cover none of 109's current failures
     # Each section counts distinct pairs, as its rows do; no Pair column (both issues are linked in their own).
     assert "Pair" not in duplicates and " and 120 " not in duplicates
-    for section, kind in ((duplicates, "duplicate"), (same_cause, "same-cause")):
-        found = re.findall(r"Issue (\d+)[^:]*? (?:likely duplicate|related root cause) Issue (\d+)", section)
-        pairs = {tuple(sorted(p)) for p in found}
-        assert len(pairs) == {"duplicate": 1, "same-cause": 4}[kind]
+    found = re.findall(r"Issue (\d+)[^:]*? related root cause Issue (\d+)", same_cause)
+    assert len({tuple(sorted(p)) for p in found}) == 4
     assert several.startswith('id="several">Issues listed in more than one report')
     assert "Issue 99999 , not analysed yet listed in the analysis of Issue 109 : the zero case" in several
 
@@ -474,7 +495,8 @@ def test_issue_page(site):
     links = text(html.split('<h2 id="duplicates">')[1].split("Fixes tried")[0])
     assert ("Same or related root cause (Codex's judgement, not measured): issue 109 , mul with a zero "
             "argument.") in links and "issue 109 pass" not in links
-    assert "The analysis of issue 120 lists this issue as a likely duplicate (Codex's judgement): add 2 3." in links
+    assert "The analysis of issue 120 says that issue 120 matches part of this issue (Codex's judgement): add 2 3." \
+        in links
     assert "Same fix (measured): the fix for issue 120 makes the failing test of this issue pass." in links
     assert "Assessment Confirmed bug, Codex judged: add subtracts and mul adds" in page
     assert f"add 2 3 fails : wrong result gave -1, expected 5 {c1[:10]}" in page
@@ -638,7 +660,8 @@ def test_untrusted_text_in_the_embedded_data(tmp_path):
 def test_an_issue_named_twice_keeps_each_part_and_kind(tmp_path):
     causes = {120: {"cause_in": "sympy", "same_cause_as": [{"issue": 102, "part": "add 2 3"},
                                                            {"issue": 99999, "part": "x"},
-                                                           {"issue": 102, "part": "add 0 0", "kind": "duplicate"}]}}
+                                                           {"issue": 102, "part": "add 0 0", "kind": "duplicate",
+                                                            "own_part": "the whole issue"}]}}
     c = Catalogue(small_catalogue(tmp_path, causes=causes))
     assert c.claims[120] == [(102, "add 2 3; add 0 0"), (99999, "x")]
     assert c.kinds[120, 102] == "duplicate"  # the stronger kind of the two
@@ -646,13 +669,14 @@ def test_an_issue_named_twice_keeps_each_part_and_kind(tmp_path):
     Site(c, tmp_path / "site").build()
     page = text(read(tmp_path / "site", "120.html")).split("Duplicates and related issues")[-1]
     assert ("Same or related root cause (Codex's judgement, not measured): issue 102 , add 2 3. "
-            "Likely duplicate (Codex's judgement, not measured): issue 102 , add 0 0.") in page
+            "Likely duplicate (Codex's judgement, not measured): issue 102 , add 0 0. It covers the whole of this "
+            "issue.") in page
     # Both marks, for the same other issue; and both directions in the pane of the issue that is linked.
     marks = c.link_marks(120)
     assert (marks["dup"], marks["rel"]) == ("judged", "judged")
     assert marks["rel_tip"] == ("Same or related root cause as 2 issues: issue 102 (Codex's judgement); issue 99999 "
                                 "(Codex's judgement)")
-    assert (c.link_marks(102)["dup"], c.link_marks(102)["rel"]) == ("judged", "judged")
+    assert (c.link_marks(102)["dup"], c.link_marks(102)["rel"]) == (None, "judged")  # 120 duplicates part of it
     named = [x[:3] for x in data(tmp_path / "site")[102]["named_by"]]
     assert named == [[120, "add 2 3", "same-cause"], [120, "add 0 0", "duplicate"]]
     assert c.claim_pairs("duplicate") == [(102, 120)]
@@ -910,7 +934,8 @@ def test_citations_of_other_repositories_and_known_types():
 
 
 def test_the_example_named_in_a_tooltip_is_of_the_issue_that_owns_it(tmp_path):
-    causes = {102: {"cause_in": "sympy", "same_cause_as": [{"issue": 120, "part": "p", "kind": "duplicate"}]}}
+    causes = {102: {"cause_in": "sympy", "same_cause_as": [{"issue": 120, "part": "p", "kind": "duplicate",
+                                                           "own_part": "the whole issue"}]}}
     log = [line("102/example 1: a"), line("102/example 1: b"), line("102/example 2: c"), line("120/add 1 1"),
            line("102/example 1: a", "ok", "120/add-sign.diff", "cross-check"),
            line("102/example 1: b", "ok", "120/add-sign.diff", "cross-check")]
@@ -918,8 +943,10 @@ def test_the_example_named_in_a_tooltip_is_of_the_issue_that_owns_it(tmp_path):
     assert c.link_marks(102)["dup"] == "confirmed"
     assert c.link_marks(102)["dup_tip"] == ("Likely duplicate of issue 120, example 1 of this issue (Codex's "
                                             "judgement; a fix confirms it)")
-    assert c.link_marks(120)["dup_tip"] == ("Likely duplicate of issue 102, example 1 of issue 102 (Codex's "
-                                            "judgement; a fix confirms it)")
+    # 120 is not a duplicate of 102 (102 duplicates a part of it): the example shows in its related mark.
+    assert c.link_marks(120)["dup"] is None
+    assert c.link_marks(120)["rel_tip"] == ("Same or related root cause as 2 issues: issue 102, example 1 of issue 102 "
+                                            "(Codex's judgement; a fix confirms it); issue 99999 (Codex's judgement)")
 
 
 def test_a_row_without_tests_shows_its_reason_and_citations(tmp_path):
@@ -1038,7 +1065,7 @@ def test_another_issue_links_to_sympy_and_then_to_its_analysis(site):
     page = read(out, "102.html")
     links = page.split('<h2 id="duplicates">')[1].split("<h2")[0]
     assert f'<a {sympy.format(109)}>issue 109</a>' + ANALYSIS.format(109) in links
-    assert f'The analysis of <a {sympy.format(120)}>issue 120</a>' + ANALYSIS.format(120) + " lists" in links
+    assert f'The analysis of <a {sympy.format(120)}>issue 120</a>' + ANALYSIS.format(120) + " says" in links
     assert 'href="109.html">issue' not in links and 'href="120.html">issue' not in links
     links = read(out, "109.html").split('<h2 id="duplicates">')[1].split("<h2")[0]
     assert f"<a {sympy.format(99999)}>issue 99999</a>," in links and 'href="99999.html"' not in links
@@ -1070,7 +1097,7 @@ def test_a_link_to_the_passage_of_a_part():
     base = "https://github.com/sympy/sympy/issues/30844#"
     claim = {"issue": 30844, "part": "the srepr section"}
     # Neither key (every analysis so far): the part alone.
-    assert passage(30844, claim) == {"part": "the srepr section", "quote": None, "url": None}
+    assert passage(30844, claim) == {"part": "the srepr section", "quote": None, "url": None, "own_part": None}
     assert passage(30844, dict(claim, quote="  ", comment="x"))["url"] is None
     # A comment only, a quote only, both.
     assert passage(30844, dict(claim, comment=123456))["url"] == base + "issuecomment-123456"
@@ -1102,16 +1129,16 @@ def test_quotes_on_the_pages_that_show_parts(tmp_path):
     Site(Catalogue(small_catalogue(tmp_path, (102, 120), causes=causes)), out).build()
     url = "https://github.com/sympy/sympy/issues/120#issuecomment-99:~:text=add%281%2C%201%29%20is%200"
     passage = f'section 2, beginning <a href="{url}">"add(1, 1) is 0"</a>'
-    assert passage + "." in read(out, "102.html")  # the pane and the issue page
-    assert f"lists this issue as a likely duplicate (Codex's judgement): {passage}." in read(out, "120.html")
+    assert passage + "; whether that covers" in read(out, "102.html")  # the pane and the issue page
+    assert f"says that issue 102 matches part of this issue (Codex's judgement): {passage}." in read(out, "120.html")
     assert f"<td>{passage}</td>" in read(out, "shared-causes.html")
     zero = 'x, beginning <a href="https://github.com/sympy/sympy/issues/99999#:~:text=zero%20%3Chere%3E">'
     assert zero + '"zero &lt;here&gt;"</a>' in read(out, "shared-causes.html")  # listed in more than one report
     assert "the zero case</li>" in read(out, "shared-causes.html")  # no quote: the part alone
     named = data(out)[99999]["named_by"]
-    assert [102, "the zero case", "same-cause", [["the zero case", None, None]]] in named
+    assert [102, "the zero case", "same-cause", [["the zero case", None, None, None, None, None]]] in named
     assert [120, "x", "same-cause", [["x", "zero <here>", "https://github.com/sympy/sympy/issues/99999#:~:text="
-                                      "zero%20%3Chere%3E"]]] in named
+                                      "zero%20%3Chere%3E", None, None, None]]] in named
     # The issue number itself still links to the top of the issue.
     assert '<a href="https://github.com/sympy/sympy/issues/120">issue 120</a>' in read(out, "102.html")
 
@@ -1143,11 +1170,12 @@ def test_prose_citations_on_the_pages(tmp_path):
     sympy = '<a href="https://github.com/sympy/sympy/{}/{}">{}</a>'
     page = read(out, "102.html")
     assert "The cause, as in " + sympy.format("issues", 109, "issue 109") + " and <code>#120</code>." in page
-    assert "the case of " + sympy.format("issues", 109, "#109") + "." in page  # a link's part
+    assert "the case of " + sympy.format("issues", 109, "#109") + "; whether" in page  # a link's part
     assert "(see " + sympy.format("pull", 110, "PR #110") + ")" in read(out, "fix-120-add-sign.html")
     assert "(see " + sympy.format("pull", 110, "PR #110") + ")" in read(out, "120.html")  # the fix's first line
     # The pane of a row: the part comes as HTML, escaped and with its citations linked.
-    assert data(out)[120]["named_by"][0][3] == [["the case of " + sympy.format("issues", 109, "#109"), None, None]]
+    assert data(out)[120]["named_by"][0][3][0][:5] == ["the case of " + sympy.format("issues", 109, "#109"), None,
+                                                       None, "in-part", None]
 
 
 def test_the_measured_table_links_each_fix_to_its_page(site):
@@ -1160,3 +1188,128 @@ def test_the_measured_table_links_each_fix_to_its_page(site):
     assert ("quoted part a linked issue's part may end with the first words of that passage in quotation marks; the "
             "link opens the issue at that passage where the browser and GitHub allow it; otherwise search the page "
             "for the quoted words") in help_
+
+
+def test_the_duplicate_mark_needs_a_link_that_covers_the_whole_issue(tmp_path):
+    dup = {"kind": "duplicate"}
+    causes = {
+        102: {"cause_in": "sympy", "same_cause_as": [dict(dup, issue=120, part="p", own_part=" The Whole Issue")]},
+        109: {"cause_in": "sympy", "same_cause_as": [dict(dup, issue=120, part="p2", own_part="the mul part"),
+                                                     dict(dup, issue=99998, part="the whole issue")]},
+        120: {"cause_in": "sympy", "same_cause_as": [
+            dict(dup, issue=99999, part="q", own_part="Not reported in this issue: a crash in add"),
+            dict(dup, issue=109, part="the whole issue", own_part="not reported in this issue: a crash on zero")]}}
+    tracker = {"120": {"title": "t", "state": "closed"}, "99998": {"title": "u", "state": "closed"}}
+    c = Catalogue(small_catalogue(tmp_path, (102, 109, 120), causes=causes, entry_format=2), tracker)
+    out = tmp_path / "site"
+    Site(c, out).build()
+    rows = data(out)
+    marks = {n: (rows[n]["dup"], rows[n]["rel"], rows[n]["dup_extents"]) for n in (102, 109, 120, 99998, 99999)}
+    assert marks == {
+        102: ("judged", None, ["whole"]),                    # own_part: the whole issue (any case, trimmed)
+        109: ("judged", "judged", ["part", "unknown", "whole"]),  # 120 names all of 109; and two partial links
+        120: (None, "judged", ["part"]),                     # 102 and 109 match parts of it; a side finding
+        99998: ("judged", None, ["whole"]),                  # incoming: 109's part is "the whole issue"
+        99999: (None, "judged", ["part"]),                   # incoming: 120's part is not the whole issue
+    }
+    ref = '<a href="https://github.com/sympy/sympy/issues/{0}">issue {0}</a>'
+    closed = ref + " (closed)"
+    page = read(out, "109.html")
+    assert ("Part of this issue duplicates " + closed.format(120) + ANALYSIS.format(120) + ": the mul part is the "
+            "same bug as p2 there (Codex's judgement).") in page
+    assert ("Codex judged this a duplicate of " + closed.format(99998) + ", the whole issue; whether that covers the "
+            "whole of this issue is not recorded.") in page
+    # Incoming, whole: the direction is the other analysis's, naming its own part.
+    assert ("The analysis of " + closed.format(120) + ANALYSIS.format(120) + " lists this issue as a likely "
+            "duplicate of one part of it: a failure that issue 120 does not report (a crash on zero) (Codex's "
+            "judgement).") in page
+    page = read(out, "120.html")
+    assert ("A failure Codex found while analysing this issue, which the issue does not report (a crash in add), "
+            "duplicates " + ref.format(99999) + ", q.") in page
+    assert "says that issue 102 matches part of this issue (Codex's judgement): p." in page
+    assert "says that a part of issue 109 (the mul part) matches part of this issue (Codex's judgement): p2." in page
+    page = read(out, "102.html")
+    assert ("Likely duplicate (Codex's judgement, not measured): " + closed.format(120) + ANALYSIS.format(120)
+            + ", p. It covers the whole of this issue.") in page
+    # The second line in the duplicates view, in the right direction.
+    assert rows[102]["dup_whole"] == [[120, "out", "likely duplicate of " + closed.format(120) + ANALYSIS.format(120)
+                                       + ", p"]]
+    assert rows[99998]["dup_whole"] == [[109, "in", "the analysis of " + ref.format(109) + ANALYSIS.format(109)
+                                         + " lists this issue as a likely duplicate"]]
+    # A row not analysed: its pane gets the same sentence.
+    assert [i[:5] for i in rows[99999]["named_by"][0][3]] == [["q", None, None, "in-part", "Not reported in this "
+                                                              "issue: a crash in add"]]
+    assert rows[99999]["named_by"][0][3][0][5] == (
+        "While analysing " + closed.format(120) + ANALYSIS.format(120) + ", Codex found a failure that issue 120 "
+        "does not report (a crash in add); it matches part of this issue (Codex's judgement): q.")
+    # The claim: qualifier keeps the stronger kind of link.
+    assert (rows[109]["claim"], rows[120]["claim"]) == ("duplicate", "duplicate")
+
+
+def test_long_reports_and_the_default_view_without_javascript(tmp_path):
+    whole = {"kind": "duplicate", "own_part": "the whole issue"}
+    causes = {102: {"cause_in": "sympy", "same_cause_as": [dict(whole, issue=99999, part="item 3")]},
+              109: {"cause_in": "sympy", "same_cause_as": [dict(whole, issue=120, part="p")]},
+              130: {"cause_in": "sympy", "same_cause_as": [dict(whole, issue=99999, part="item 4"),
+                                                           dict(whole, issue=31286, part="item 5")]}}
+    root = small_catalogue(tmp_path, (102, 109, 120, 130), causes=causes, entry_format=2)
+    (root / "long_reports.txt").write_text("# reports that list many separate defects\n99999  # a comment\n31286\n")
+    c = Catalogue(root)
+    assert c.long_reports == {99999, 31286} and c.long_report(99999) and not c.long_report(120)
+    out = tmp_path / "site"
+    Site(c, out).build()
+    rows = data(out)
+    # Left out only when every whole-issue duplicate link is with a listed report.
+    assert (rows[102]["dup_long"], rows[109]["dup_long"], rows[130]["dup_long"]) == (True, False, True)
+    static = read(out, "index.html").split('<main class="page wrap nojs">')[1].split("</main>")[0]
+    dups = static.split("<h2>Likely duplicates</h2>")[1].split("<h2>All issues</h2>")[0]
+    assert re.findall(r'<tr><td><a href="https://github.com/sympy/sympy/issues/(\d+)">', dups) == ["109"]
+    # The counterpart is named, in the right direction.
+    assert ('<td>likely duplicate of <a href="https://github.com/sympy/sympy/issues/120">issue 120</a>'
+            + ANALYSIS.format(120) + ", p</td>") in dups
+    assert "Left out: 2 matches against reports that list many separate defects (" in text(dups)
+    assert "<h2>All issues</h2>" in static and build_site.NO_DUPLICATES not in static
+    # No likely duplicate at all: all issues, and why.
+    out = tmp_path / "none"
+    Site(Catalogue(small_catalogue(tmp_path / "n", (102, 120))), out).build()
+    static = read(out, "index.html").split('<main class="page wrap nojs">')[1]
+    assert f"<p>{escape(build_site.NO_DUPLICATES, quote=True)}</p>" in static
+    assert "<h2>Likely duplicates</h2>" not in static
+    assert build_site.NO_DUPLICATES in read(out, "app.js")  # the same words when JavaScript falls back
+    assert build_site.LONG_TEXT in read(out, "app.js")
+
+
+def test_the_repository_list_of_long_reports():
+    numbers = build_site.read_long_reports(Path(TOOLS).parent)
+    assert {31275, 31286, 31287, 30900, 30844, 31017, 30902} <= numbers and len(numbers) == 17
+    header = (Path(TOOLS).parent / "long_reports.txt").read_text().split("\n3", 1)[0]
+    assert "list many separate defects" in header and "default view" in header
+
+
+def test_when_the_tracker_data_was_fetched(tmp_path):
+    root = small_catalogue(tmp_path, (102,))
+    out = tmp_path / "site"
+    Site(Catalogue(root, {"fetched": "2026-12-16T10:23:45Z", "102": {"title": "t"}}), out).build()
+    footer = read(out, "index.html").split("<footer")[1]
+    assert "Issue states, titles and labels as of 2026-12-16 10:23 UTC." in footer
+    Site(Catalogue(root, {"fetched": "yesterday"}), tmp_path / "b").build()
+    footer = read(tmp_path / "b", "index.html").split("<footer")[1]
+    assert "as of" not in footer
+    assert "The issues' states, titles and labels could not be fetched for this build." in footer
+    workflow = (Path(TOOLS).parent / ".github" / "workflows" / "site.yml").read_text()
+    assert '- cron: "23 */6 * * *"' in workflow and "group: pages" in workflow
+
+
+def test_fetch_issues_records_when(tmp_path, monkeypatch):
+    import fetch_issues
+    root = small_catalogue(tmp_path, (102,))
+    monkeypatch.setattr(fetch_issues, "fetch", lambda numbers, token: {str(n): {"title": "t"} for n in numbers})
+    monkeypatch.setenv("GITHUB_TOKEN", "x")
+    fetch_issues.main([str(tmp_path / "out.json"), "--root", str(root)])
+    written = json.loads((tmp_path / "out.json").read_text())
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", written["fetched"]) and written["102"] == {"title": "t"}
+    assert Catalogue(root, written).fetched == written["fetched"]
+    # An answer with nothing in it (an error): no time stamp, so the footer does not claim fresh data.
+    monkeypatch.setattr(fetch_issues, "fetch", lambda numbers, token: {})
+    fetch_issues.main([str(tmp_path / "empty.json"), "--root", str(root)])
+    assert json.loads((tmp_path / "empty.json").read_text()) == {}

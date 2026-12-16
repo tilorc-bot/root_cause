@@ -36,7 +36,13 @@ const QUALIFIERS = {
   no: { label: "No", values: ["pr"], test: (r) => r.prs === 0 },
   links: { label: "Linked with", values: null, test: (r, v) => (r.linked || []).some(n => String(n) === v) },
   // The marks left of the title: shown at all (yes), filled (confirmed), or absent (no).
-  duplicate: { label: "Duplicate mark", values: ["yes", "confirmed", "no"], test: (r, v) => markIs(r.dup, v) },
+  // The duplicate mark means the issue could be closed as a duplicate (a link covers all of it); "part" and
+  // "unknown" are duplicate links that cover a part of it or do not say how much (they count as related).
+  duplicate: { label: "Duplicate mark", values: ["yes", "confirmed", "whole", "part", "unknown", "no"],
+    test: (r, v) => (v === "whole" ? !!r.dup : v === "part" || v === "unknown" ? (r.dup_extents || []).includes(v) : markIs(r.dup, v)) },
+  // Rows whose whole-issue duplicate links are all matches against reports that list many separate defects
+  // (long_reports.txt in the repository).
+  longreport: { label: "Long reports", values: ["yes", "no"], test: (r, v) => !!r.dup_long === (v === "yes") },
   related: { label: "Related mark", values: ["yes", "confirmed", "no"], test: (r, v) => markIs(r.rel, v) },
   cites: { label: "Cites", values: null, test: (r, v) => (r.cites || []).some(c => String(c[0]) === v) },
 };
@@ -50,13 +56,25 @@ const SORTS = {
   analysed: ["Recently analysed", (a, b) => (b.time || "").localeCompare(a.time || "") || b.n - a.n],
   links: ["Most linked", (a, b) => b.dups - a.dups || STRENGTH(b) - STRENGTH(a) || b.n - a.n],
   failing: ["Most failing tests", (a, b) => (b.failing || 0) - (a.failing || 0) || b.n - a.n],
+  confirmed: ["Confirmed by a fix first", (a, b) => (b.dup === "confirmed") - (a.dup === "confirmed") || b.n - a.n],
 };
 const SORT_ALIASES = { newest: "opened", shared: "links", duplicates: "links", triaged: "analysed" };
 const markIs = (state, v) => (v === "yes" ? !!state : v === "no" ? !state : state === v);
+// The list opens on the likely duplicates (issues that could be closed as one), without those of items in long
+// reports, confirmed first; "All issues" is an explicit query, so that links to it keep working.
+const DUPLICATES = "duplicate:yes longreport:no sort:confirmed";
+const ALL_ISSUES = "show:issues";
+const NO_DUPLICATES = "No duplicate link covers a whole issue yet, so all issues are shown.";
+const LONG_TEXT = "matches against reports that list many separate defects";
+// The query of an empty address: the likely duplicates (also when all of them are matches against reports that list
+// many separate defects: the view then says so, with the control to show them), or all issues when no row has the
+// duplicate mark.
+const homeQuery = rows => (filterRows(rows, "duplicate:yes").length ? DUPLICATES : ALL_ISSUES);
 const TABS = [
+  ["All issues", ALL_ISSUES],
+  ["Likely duplicates", DUPLICATES, ["dup", "judged"]],
   ["Open", "state:open"],
   ["Closed", "state:closed"],
-  ["Likely duplicates", "duplicate:yes", ["dup", "judged"]],
   ["Same or related root cause", "related:yes", ["rel", "judged"]],
   ["Same fix", "samefix:yes", ["rel", "confirmed"]],
 ];
@@ -94,7 +112,7 @@ function parseQuery(q, spec) {
       for (const raw of vals) {
         const v = (spec.valueAliases[key] && spec.valueAliases[key][raw]) || raw;
         if (key === "show") {
-          if (v === "all") st.all = !neg; else st.warnings.push(`Unknown value "${v}" for show:`);
+          if (v === "all") st.all = !neg; else if (v === "issues") st.issues = !neg; else st.warnings.push(`Unknown value "${v}" for show:`);
         } else if (key === "sort") {
           const s = spec.sortAliases[v] || v;
           if (spec.sorts[s]) st.sort = s; else st.warnings.push(`Unknown sort "${v}"`);
@@ -126,6 +144,7 @@ function serialize(st, spec) {
     if (f.inc.length) parts.push(`${key}:${f.inc.map(quoteValue).join(",")}`);
     if (f.exc.length) parts.push(`-${key}:${f.exc.map(quoteValue).join(",")}`);
   }
+  if (st.issues) parts.push("show:issues");
   if (st.all) parts.push("show:all");
   if (st.sort !== spec.defaultSort) parts.push(`sort:${st.sort}`);
   for (const t of st.text) parts.push((t.neg ? "-" : "") + (/\s/.test(t.s) ? `"${t.s}"` : t.s));
@@ -257,6 +276,17 @@ function revealQuery(rows, query, key, spec, keyOf) {
   return [query, `${query} show:all`.trim(), "show:all", ""].find(showing) ?? "";
 }
 
+// For an address with no query that names one row: the home view when it shows the row, else all issues, else
+// all issues with feature requests and questions.
+function fragmentQuery(rows, home, key, spec, keyOf) {
+  return [home, ALL_ISSUES, "show:all"].find(q => filterRows(rows, q, spec).some(r => keyOf(r) === key)) || home;
+}
+
+// How many feature requests and questions the query would add with show:all.
+function hiddenExtra(rows, query, spec) {
+  return filterRows(rows, toggle(query, "show", "all", spec), spec).length - filterRows(rows, query, spec).length;
+}
+
 // The issue to keep open in the detail pane: the selected one while it is in the list shown, else none.
 const keepSelected = (n, shown, key) => (n !== null && shown.some(r => (key ? key(r) : r.n) === n) ? n : null);
 
@@ -268,9 +298,10 @@ function paneBarHTML(r) {
 }
 
 // The detail of an issue that has no analysis of its own; `byN` maps numbers to rows.
-// Another issue: its text linked to the SymPy issue, then a small link to its analysis here when there is one.
-function issueRef(n, html, analysed) {
-  return `<a href="https://github.com/sympy/sympy/issues/${Number(n)}">${html}</a>` +
+// Another issue: its text linked to the SymPy issue, "(closed)" when asked, then a small link to its analysis
+// here when there is one.
+function issueRef(n, html, analysed, closed) {
+  return `<a href="https://github.com/sympy/sympy/issues/${Number(n)}">${html}</a>` + (closed ? " (closed)" : "") +
     (analysed ? ` <span class="analysis">(<a href="${Number(n)}.html">analysis</a>)</span>` : "");
 }
 
@@ -290,7 +321,15 @@ function namedOnlyHTML(r, byN) {
   return `<h1>Issue ${r.n}${r.title ? ": " + esc(r.title) : ""}</h1>
     <p><a href="${issueUrl}">SymPy issue ${r.n}</a> on GitHub${r.state ? ` (${esc(r.state)})` : ""}. Not analysed yet.</p>
     <h2>Duplicates and related issues</h2>
-    <ul class="links">${r.named_by.map(([a, part, kind, items]) => `<li>The analysis of ${issueRef(a, `issue ${a}${title(a)}`, true)} lists this issue ${kind === "duplicate" ? "as a likely duplicate" : "as having the same or related root cause"} (Codex's judgement, not measured): ${passagesHTML(items || [[escapeHTML(part), null, null]])}</li>`).join("")}</ul>`;
+    <ul class="links">${r.named_by.flatMap(([a, part, kind, items]) => {
+      items = items || [[esc(part), null, null, kind === "duplicate" ? "whole" : null, null]];
+      const ref = issueRef(a, `issue ${a}${title(a)}`, true, byN.get(a) && byN.get(a).state === "closed");
+      // A duplicate covers the whole of this issue, or only a part of it (then it is not a duplicate of this one).
+      if (kind !== "duplicate") return [`<li>The analysis of ${ref} lists this issue as having the same or related root cause (Codex's judgement, not measured): ${passagesHTML(items)}</li>`];
+      // The sentence comes built by build_site.py (as on the issue pages); older data falls back to these.
+      return items.map(it => (it[5] ? `<li>${it[5]}</li>` : it[3] === "in-part" ? `<li>The analysis of ${ref} says ${it[4] || "it"} duplicates part of this issue: ${passagesHTML([it])}</li>`
+        : `<li>The analysis of ${ref} lists this issue as a likely duplicate (Codex's judgement, not measured): ${passagesHTML([it])}</li>`));
+    }).join("")}</ul>`;
 }
 
 // "issue 123, 456 and pull request 21634 and #789", each number a link to SymPy's tracker, built from the numbers
@@ -306,7 +345,13 @@ function citesHTML(cites) {
 }
 
 // The HTML of one row of the list; `now` is a Date, `words` the search words to mark.
-function rowHTML(r, words, now, selected) {
+// The whole-issue duplicate links of a row, for its second line in the duplicates view: [n, direction, HTML], the
+// HTML built (and escaped) by build_site.py, as on the pages.
+function dupLineHTML(links) {
+  return links.map(link => link[2]).join("; ");
+}
+
+function rowHTML(r, words, now, selected, opts = {}) {
   const esc = escapeHTML, sep = '<span class="sep">·</span>';
   const issueUrl = `https://github.com/sympy/sympy/issues/${r.n}`;
   const chips = [];
@@ -316,6 +361,7 @@ function rowHTML(r, words, now, selected) {
   const opened = r.created ? `<span title="${esc(r.created.slice(0, 10))}">opened ${esc(relativeDate(r.created, now))}</span>` : "";
   const meta = [`<a href="${issueUrl}">${highlight(String(r.n), words)}</a>`];
   if (opened) meta.push(opened);
+  if (opts.dupView && r.dup_whole && r.dup_whole.length) meta.push(`<span class="dupline">${dupLineHTML(r.dup_whole)}</span>`);
   // A row without tests says why the issue is worth reading, and what the reason cites.
   if (r.gist) meta.push(`<span class="gist">${highlight(r.gist, words)}</span>`);
   if (r.gist && r.cites && r.cites.length) meta.push(`<span class="cites">cites ${citesHTML(r.cites)}</span>`);
@@ -418,7 +464,7 @@ if (typeof module !== "undefined") {
     namedOnlyHTML, splitValues, keepSelected, parseQuery, serialize, matches, filterRows, toggle, same,
     tokenize, highlight, escapeHTML, titleHTML, relativeDate, labelStyle, rowHTML, ISSUES, FIXES, FIX_TABS,
     fixRowHTML, textNote, citesHTML, linkIcon, issueRef, passagesHTML,
-    revealQuery };
+    revealQuery, homeQuery, dupLineHTML, DUPLICATES, ALL_ISSUES, fragmentQuery, hiddenExtra };
 } else {
   document.documentElement.classList.add("js");
   document.addEventListener("DOMContentLoaded", () => {
@@ -434,7 +480,7 @@ function issuesList() {
   const rows = JSON.parse(document.getElementById("data").textContent);
   const byN = new Map(rows.map(r => [r.n, r]));
   return {
-    rows, spec: ISSUES, tabs: TABS, views: VIEWS, menus: MENUS, noun: ["issue", "issues"],
+    rows, spec: ISSUES, tabs: TABS, views: VIEWS, menus: MENUS, noun: ["issue", "issues"], home: homeQuery(rows),
     key: r => String(r.n), row: rowHTML, page: r => (r.entry ? `${r.n}.html` : null),
     values: key => (key === "module" ? [...new Set(rows.flatMap(r => r.area))].sort()
       : key === "label" ? [...new Set(rows.flatMap(r => r.labels.map(l => l[0])))].sort((a, b) => a.localeCompare(b)) : null),
@@ -481,6 +527,9 @@ function start(cfg) {
   const wide = () => window.matchMedia("(min-width: 1001px)").matches;
   const now = new Date();
   let query = new URLSearchParams(location.search).get("q") || "";
+  // An empty query means the list's home view.
+  const home = cfg.home || "";
+  const effective = () => query || home;
   let shown = [], selected = null, timer = null, touched = false;
   const initialHash = decodeURIComponent(location.hash.slice(1));
   let view = "roomy";
@@ -512,9 +561,9 @@ function start(cfg) {
 
   function viewsHTML() {
     if (!cfg.views.length) return "";
-    const on = cfg.views.some(([, q]) => same(q, query, spec));
+    const on = cfg.views.some(([, q]) => same(q, effective(), spec));
     return `<details class="menu${on ? " on" : ""}" data-key="views"><summary>Views</summary><div class="pop">${
-      cfg.views.map(([label, q]) => `<button type="button" data-q="${esc(q)}" aria-pressed="${same(q, query, spec)}"><span>${esc(label)}</span>
+      cfg.views.map(([label, q]) => `<button type="button" data-q="${esc(q)}" aria-pressed="${same(q, effective(), spec)}"><span>${esc(label)}</span>
         <span class="n">${filterRows(ROWS, q, spec).length}</span></button>`).join("")}</div></details>`;
   }
 
@@ -530,23 +579,33 @@ function start(cfg) {
   }
 
   function render() {
-    const st = parseQuery(query, spec);
+    const eff = effective(), st = parseQuery(eff, spec);
     shown = filterRows(ROWS, st, spec);
+    const dupView = !!(st.filters.duplicate && st.filters.duplicate.inc.some(v => ["yes", "confirmed", "whole"].includes(v)));
     const words = st.text.filter(t => !t.neg).map(t => t.s);
     const open = [...document.querySelectorAll("details.menu[open]")].map(d => d.dataset.key);
-    $("#tabs").innerHTML = cfg.tabs.map(([label, q, icon]) => `<button type="button" class="tab" data-q="${esc(q)}" aria-pressed="${same(q, query, spec)}">${icon ? linkIcon(icon[0], icon[1], "") : ""}${esc(label)}
+    $("#tabs").innerHTML = cfg.tabs.map(([label, q, icon]) => `<button type="button" class="tab" data-q="${esc(q)}" aria-pressed="${same(q, eff, spec)}">${icon ? linkIcon(icon[0], icon[1], "") : ""}${esc(label)}
       <span class="counter">${filterRows(ROWS, q, spec).length}</span></button>`).join("");
     $("#fbtns").innerHTML = viewsHTML() + cfg.menus.map(k => menuHTML(k, st)).join("") + sortHTML(st) + viewHTML();
     for (const k of open) { const d = document.querySelector(`details.menu[data-key="${k}"]`); if (d) d.open = true; }
     $("#count").innerHTML = `<b>${shown.length}</b> ${cfg.noun[shown.length === 1 ? 0 : 1]}`;
-    $("#hiddenwrap").innerHTML = cfg.hidden ? `<label><input type="checkbox" id="showall"${st.all ? " checked" : ""}> ${esc(cfg.hidden.text)} (${cfg.hidden.count})</label>` : "";
-    const note = st.text.length && cfg.note ? cfg.note() : "";
+    // Feature requests and questions: the control counts those the current view would add, and is left out at none.
+    const extra = cfg.hidden && !st.all ? hiddenExtra(ROWS, eff, spec) : 0;
+    $("#hiddenwrap").innerHTML = cfg.hidden && (st.all || extra > 0) ? `<label><input type="checkbox" id="showall"${st.all ? " checked" : ""}> ${esc(cfg.hidden.text)}${st.all ? "" : ` (${extra})`}</label>` : "";
+    // The duplicates view leaves out matches against reports that list many separate defects: say how many, with a
+    // control to show them.
+    const lr = st.filters.longreport;
+    if (dupView && lr && lr.inc.includes("no")) {
+      const withLong = toggle(eff, "longreport", "no", spec), n = filterRows(ROWS, withLong, spec).length - shown.length;
+      if (n > 0) $("#hiddenwrap").insertAdjacentHTML("beforeend", `<span class="leftout">Left out: ${n} ${LONG_TEXT}. <button type="button" class="linkbtn" data-q="${esc(withLong)}">also show ${LONG_TEXT} (${n})</button></span>`);
+    }
+    const note = [st.text.length && cfg.note ? cfg.note() : "", !query && home === ALL_ISSUES && cfg.home ? NO_DUPLICATES : ""].filter(Boolean).join(" ");
     $("#warn").textContent = [...st.warnings, note].filter(Boolean).join(" · ");
     $("#reset").hidden = !query;
     const list = $("#list");
     list.classList.toggle("compact", view === "compact");
     if (selected !== null && keepSelected(selected, shown, cfg.key) === null) close();
-    list.innerHTML = shown.length ? shown.map(r => cfg.row(r, words, now, selected)).join("") :
+    list.innerHTML = shown.length ? shown.map(r => cfg.row(r, words, now, selected, { dupView })).join("") :
       `<li class="list-empty"><b>No ${cfg.noun[1]} match.</b> Remove a filter, or <button type="button" class="linkbtn" data-reset="1">go back to the default view</button>.</li>`;
   }
 
@@ -609,14 +668,14 @@ function start(cfg) {
       /^(\d+)\.html$/.exec(toRow.getAttribute("href"));
     if (m && byKey.has(m[1]) && wide()) {
       e.preventDefault();
-      const q = revealQuery(ROWS, query, m[1], spec, cfg.key);
-      if (q !== query) setQuery(q);
+      const q = revealQuery(ROWS, effective(), m[1], spec, cfg.key);
+      if (q !== effective()) setQuery(q);
       select(m[1], true);
       return;
     }
     if (e.target.closest("button, a, input, .row")) touched = true;
     const t = e.target.closest("[data-q]");
-    if (t) setQuery(same(t.dataset.q, query, spec) ? "" : t.dataset.q);
+    if (t) setQuery(same(t.dataset.q, effective(), spec) ? "" : t.dataset.q);
   });
   document.addEventListener("click", e => {
     const v = e.target.closest("[data-view]");
@@ -627,7 +686,7 @@ function start(cfg) {
       return;
     }
     const t = e.target.closest("[data-toggle]");
-    if (t) { const [k, val] = t.dataset.toggle.split(/:(.*)/); setQuery(toggle(query, k, val, spec)); return; }
+    if (t) { const [k, val] = t.dataset.toggle.split(/:(.*)/); setQuery(toggle(effective(), k, val, spec)); return; }
     if (e.target.closest("[data-reset]")) { setQuery(""); return; }
     if (e.target.closest("[data-close]")) { close(); return; }
     for (const d of document.querySelectorAll("details.menu[open]")) if (!d.contains(e.target)) d.open = false;
@@ -640,7 +699,7 @@ function start(cfg) {
       else if (!link) location.href = page;  // a tap anywhere on a row opens its page
     }
   });
-  document.addEventListener("change", e => { if (e.target.id === "showall") setQuery(toggle(query, "show", "all", spec)); });
+  document.addEventListener("change", e => { if (e.target.id === "showall") setQuery(toggle(effective(), "show", "all", spec)); });
   document.addEventListener("keydown", e => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     if (e.key === "Escape") {
@@ -666,6 +725,12 @@ function start(cfg) {
     return false;
   }
 
+  // An old link to one issue (index.html#31760, no query) names a row that the home view may not show: show all
+  // issues (or also feature requests and questions) first, so that the row is selected. A search is left alone.
+  if (!query && home && byKey.has(initialHash)) {
+    const q = fragmentQuery(ROWS, home, initialHash, spec, cfg.key);
+    if (q !== home) { query = q; input.value = q; history.replaceState(null, "", `?q=${encodeURIComponent(q)}${location.hash}`); }
+  }
   render();
   const legend = $("#legend");
   if (legend && !window.matchMedia("(min-width: 601px)").matches) legend.open = false;

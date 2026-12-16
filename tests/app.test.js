@@ -150,9 +150,10 @@ test("toggling a value, the tabs and the views", () => {
   const counts = app.TABS.map(([label, q]) => [label, app.filterRows(ROWS, q).length]);
   // The link tabs follow the marks: the related tab includes a link found only by a fix (85), and "Same fix" is the
   // filled state only (not 10's partial one).
-  assert.deepEqual(counts, [["Open", 7], ["Closed", 1], ["Likely duplicates", 2], ["Same or related root cause", 2],
+  assert.deepEqual(counts, [["All issues", 8], ["Likely duplicates", 2], ["Open", 7], ["Closed", 1], ["Same or related root cause", 2],
     ["Same fix", 2]]);
-  assert.deepEqual(app.TABS.slice(2).map(t => t[1]), ["duplicate:yes", "related:yes", "samefix:yes"]);
+  assert.deepEqual(app.TABS.map(t => t[1]), ["show:issues", "duplicate:yes longreport:no sort:confirmed", "state:open",
+    "state:closed", "related:yes", "samefix:yes"]);
   assert.deepEqual(ns("related:yes"), [99, 85]);
   assert.deepEqual(ns("related:confirmed"), [85]);
   assert.deepEqual(ns("duplicate:confirmed"), [20]);
@@ -212,7 +213,7 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
     for (const chip of ["likely duplicate", "related root cause", "same fix"]) assert.ok(!visible.includes(chip), `${r.n}: ${chip}`);
     assert.doesNotMatch(app.rowHTML(r, [], now, null), /lbl (claim|measured)/);
   }
-  assert.deepEqual(app.TABS.slice(2).map(t => t[2]), [["dup", "judged"], ["rel", "judged"], ["rel", "confirmed"]]);
+  assert.deepEqual(app.TABS.filter(t => t[2]).map(t => t[2]), [["dup", "judged"], ["rel", "judged"], ["rel", "confirmed"]]);
   assert.match(app.linkIcon("rel", "judged", ""), /^<svg class="mark rel judged"[^>]* aria-hidden="true"><g fill="none"/);
   assert.equal(app.linkIcon("dup", null, "x"), '<span class="mark"></span>');
   // A SymPy label is drawn as a tracker label, with a tag mark, unlike our chips.
@@ -300,8 +301,21 @@ test("the links of a not-analysed issue's pane, and the parts with their passage
   const html = app.namedOnlyHTML(r, byN);
   assert.ok(html.includes('<li>The analysis of <a href="https://github.com/sympy/sympy/issues/10">issue 10: title 10</a> <span class="analysis">(<a href="10.html">analysis</a>)</span> lists this issue as having the same or related root cause'));
   assert.ok(html.includes(`not measured): the zero case, beginning <a href="${url}">"a &lt;b&gt; &quot;c&quot;"</a>.</li>`));
-  assert.ok(html.includes('not measured): x (<a href="https://github.com/sympy/sympy/issues/99#issuecomment-6">this part</a>); y.</li>'));
+  // Each part of a duplicate link is its own sentence (each says how much of this issue it covers).
+  assert.ok(html.includes('not measured): x (<a href="https://github.com/sympy/sympy/issues/99#issuecomment-6">this part</a>).</li>'));
+  assert.ok(html.includes("not measured): y.</li>"));
   assert.ok(html.includes("not measured): old.</li>"));  // older data: the part alone
+  // A duplicate of a part of this issue is said so, with the other analysis's own part; "(closed)" when closed.
+  const closedTen = new Map(byN); closedTen.set(10, Object.assign({}, byN.get(10), { state: "closed" }));
+  const part = app.namedOnlyHTML(Object.assign({}, ROWS[9], { named_by: [[10, "p", "duplicate", [["p", null, null, "in-part", "the mul &lt;part&gt;"]]],
+    [20, "q", "duplicate", [["q", null, null, "in-part", null], ["the whole issue", null, null, "whole", null]]]] }), closedTen);
+  assert.ok(part.includes('issue 10: title 10</a> (closed) <span class="analysis">'));
+  assert.ok(part.includes("says the mul &lt;part&gt; duplicates part of this issue: p.</li>"));
+  assert.ok(part.includes("says it duplicates part of this issue: q.</li>"));
+  assert.ok(part.includes("lists this issue as a likely duplicate (Codex's judgement, not measured): the whole issue.</li>"));
+  // The sentence built by build_site.py wins when the data has it.
+  const built = app.namedOnlyHTML(Object.assign({}, ROWS[9], { named_by: [[10, "p", "duplicate", [["p", null, null, "in-part", null, "While analysing <a>issue 10</a>, Codex found x; it matches part of this issue (Codex's judgement): p."]]]] }), byN);
+  assert.ok(built.includes("<li>While analysing <a>issue 10</a>, Codex found x; it matches part of this issue (Codex's judgement): p.</li>"));
   assert.ok(!html.includes('href="10.html">issue'));
 });
 
@@ -419,4 +433,55 @@ test("while the long texts load, or if they fail, text search says what it cover
   assert.match(app.textNote("loading"), /names, first lines and file paths only until the full text has loaded/);
   assert.match(app.textNote("failed"), /could not be loaded/);
   assert.equal(app.textNote("loaded"), "");
+});
+
+test("the list opens on the likely duplicates", () => {
+  const key = r => r.n;
+  // An empty address means the likely duplicates, or all issues when there are none.
+  assert.equal(app.homeQuery(ROWS), app.DUPLICATES);
+  assert.equal(app.homeQuery(ROWS.map(r => Object.assign({}, r, { dup: null }))), app.ALL_ISSUES);
+  assert.deepEqual(app.filterRows(ROWS, app.ALL_ISSUES).map(key), app.filterRows(ROWS, "").map(key));
+  assert.equal(app.serialize(app.parseQuery("show:issues")), "show:issues");
+  // Confirmed by a fix first, then newest.
+  const rows = [row(1, { dup: "confirmed" }), row(2, { dup: "judged" }), row(3, { dup: "confirmed" }), row(4, {})];
+  assert.deepEqual(app.filterRows(rows, app.DUPLICATES).map(key), [3, 1, 2]);
+  // Duplicates of items in long reports are left out, and come back without longreport:no.
+  rows.push(row(5, { dup: "judged", dup_long: true }));
+  assert.deepEqual(app.filterRows(rows, app.DUPLICATES).map(key), [3, 1, 2]);
+  const withLong = app.toggle(app.DUPLICATES, "longreport", "no");
+  assert.equal(withLong, "duplicate:yes sort:confirmed");
+  assert.deepEqual(app.filterRows(rows, withLong).map(key), [3, 1, 5, 2]);
+  // duplicate:whole|part|unknown
+  const ext = [row(6, { dup: "judged", dup_extents: ["whole"] }), row(7, { dup_extents: ["part", "unknown"] }), row(8, {})];
+  assert.deepEqual(app.filterRows(ext, "duplicate:whole").map(key), [6]);
+  assert.deepEqual(app.filterRows(ext, "duplicate:part").map(key), [7]);
+  assert.deepEqual(app.filterRows(ext, "duplicate:unknown").map(key), [7]);
+  assert.deepEqual(app.filterRows(ext, "duplicate:no").map(key), [8, 7]);
+});
+
+test("a row's second line in the duplicates view states its link", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+  // The statement comes built by build_site.py (direction, part as prose, links); the list joins them.
+  const r = row(31760, { dup: "judged", dup_whole: [[30319, "out", "likely duplicate of <a>issue 30319</a>, example 4"],
+    [31700, "in", "the analysis of <a>issue 31700</a> lists this issue as a likely duplicate"]] });
+  const line = app.dupLineHTML(r.dup_whole);
+  assert.equal(line, "likely duplicate of <a>issue 30319</a>, example 4; the analysis of <a>issue 31700</a> lists this issue as a likely duplicate");
+  assert.ok(app.rowHTML(r, [], now, null, { dupView: true }).includes(`<span class="dupline">${line}</span>`));
+  assert.ok(!app.rowHTML(r, [], now, null).includes("dupline"));
+});
+
+test("the home view with only matches against long reports, old links, and the hidden kinds", () => {
+  const key = r => String(r.n);
+  // Rows with the mark, all against long reports: the home view stays on the duplicates (it says what it left out).
+  const onlyLong = [row(1, { dup: "judged", dup_long: true }), row(2, {})];
+  assert.equal(app.homeQuery(onlyLong), app.DUPLICATES);
+  assert.deepEqual(app.filterRows(onlyLong, app.DUPLICATES).map(r => r.n), []);
+  assert.equal(app.homeQuery([row(2, {})]), app.ALL_ISSUES);
+  // index.html#N with no query: the home view if it shows N, else all issues, else show:all.
+  assert.equal(app.fragmentQuery(ROWS, app.DUPLICATES, "20", app.ISSUES, key), app.DUPLICATES);
+  assert.equal(app.fragmentQuery(ROWS, app.DUPLICATES, "30", app.ISSUES, key), app.ALL_ISSUES);
+  assert.equal(app.fragmentQuery(ROWS, app.DUPLICATES, "50", app.ISSUES, key), "show:all");
+  // Feature requests and questions the query would add: none in the duplicates view, two in all issues.
+  assert.equal(app.hiddenExtra(ROWS, app.DUPLICATES, app.ISSUES), 0);
+  assert.equal(app.hiddenExtra(ROWS, "", app.ISSUES), 2);
 });
