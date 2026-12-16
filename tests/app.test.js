@@ -248,11 +248,16 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
   // A number not known to be an issue or a pull request: a neutral #N.
   assert.equal(app.citesHTML([[7, null], [8, "issue"], [9, null]]), 'issue <a href="https://github.com/sympy/sympy/issues/8">8</a> and <a href="https://github.com/sympy/sympy/issues/7">#7</a>, <a href="https://github.com/sympy/sympy/issues/9">#9</a>');
   assert.doesNotMatch(app.rowHTML(ROWS[0], [], now, null), /gist|cites/);
+  // "cites" only on a row without tests; a cited issue analysed here gets its analysis link.
+  const tested = Object.assign({}, ROWS[0], { cites: [[5, "issue", true]] });
+  assert.doesNotMatch(app.rowHTML(tested, [], now, null), /cites/);
+  assert.equal(app.citesHTML([[5, "issue", true], [6, null, false]]), 'issue <a href="https://github.com/sympy/sympy/issues/5">5</a> <span class="analysis">(<a href="5.html">analysis</a>)</span> and <a href="https://github.com/sympy/sympy/issues/6">#6</a>');
   assert.doesNotMatch(fixed, /class="lbl verdict"/);
   assert.match(app.rowHTML(ROWS[3], [], now, null), /<span class="lbl verdict">usage error<\/span>/);
   const ghost = app.rowHTML(ROWS[9], [], now, null);
   assert.match(ghost, /class="row ghost"/);
-  assert.match(ghost, /not analysed yet<span class="sep">·<\/span>linked from 10/);
+  // Another issue links to SymPy, then to its analysis here.
+  assert.match(ghost, /not analysed yet<span class="sep">·<\/span>linked from <a href="https:\/\/github.com\/sympy\/sympy\/issues\/10">10<\/a> <span class="analysis">\(<a href="10\.html">analysis<\/a>\)<\/span><\/div>/);
   assert.match(ghost, /aria-label="open"/);
   for (const r of ROWS) {
     const visible = app.rowHTML(r, [], now, null).replace(/<[^>]+>/g, " ").toLowerCase();
@@ -285,6 +290,31 @@ test("the pane is closed when its issue leaves the list", () => {
   assert.equal(app.keepSelected(10, app.filterRows(ROWS, "type:usage-error")), null);
   assert.equal(app.keepSelected(null, ROWS), null);
   assert.equal(app.keepSelected(12345, ROWS), null);  // a fragment for a row that is not shown is not restored
+});
+
+test("the links of a not-analysed issue's pane, and the parts with their passages", () => {
+  const byN = new Map(ROWS.map(r => [r.n, r]));
+  const url = "https://github.com/sympy/sympy/issues/99#issuecomment-5:~:text=a%20%3Cb%3E";
+  const r = Object.assign({}, ROWS[9], { named_by: [[10, "the zero case", "same-cause", [["the zero case", 'a <b> "c"', url]]],
+    [20, "x", "duplicate", [["x", null, "https://github.com/sympy/sympy/issues/99#issuecomment-6"], ["y", null, null]]], [10, "old", "duplicate"]] });
+  const html = app.namedOnlyHTML(r, byN);
+  assert.ok(html.includes('<li>The analysis of <a href="https://github.com/sympy/sympy/issues/10">issue 10: title 10</a> <span class="analysis">(<a href="10.html">analysis</a>)</span> lists this issue as having the same or related root cause'));
+  assert.ok(html.includes(`not measured): the zero case, beginning <a href="${url}">"a &lt;b&gt; &quot;c&quot;"</a>.</li>`));
+  assert.ok(html.includes('not measured): x (<a href="https://github.com/sympy/sympy/issues/99#issuecomment-6">this part</a>); y.</li>'));
+  assert.ok(html.includes("not measured): old.</li>"));  // older data: the part alone
+  assert.ok(!html.includes('href="10.html">issue'));
+});
+
+test("a link to a row that the query hides reveals it first", () => {
+  const key = r => String(r.n);
+  // Shown already: the query stays.
+  assert.equal(app.revealQuery(ROWS, "state:open", "10", app.ISSUES, key), "state:open");
+  // A feature request (50) is hidden by default: show:all is added to the query when that suffices.
+  assert.equal(app.revealQuery(ROWS, "", "50", app.ISSUES, key), "show:all");
+  assert.equal(app.revealQuery(ROWS, "state:open", "50", app.ISSUES, key), "state:open show:all");
+  // Otherwise the query is cleared (show:all alone, which also shows the hidden kinds).
+  assert.equal(app.revealQuery(ROWS, "state:closed", "50", app.ISSUES, key), "show:all");
+  assert.equal(app.revealQuery(ROWS, "state:closed", "10", app.ISSUES, key), "show:all");
 });
 
 test("the pane and the help use the tracker's words", () => {
@@ -361,8 +391,11 @@ test("a fix row", () => {
   const html = app.fixRowHTML(FIXROWS[0], ["mul"], null, "31794/product-subs.diff");
   assert.match(html, /class="row fixrow sel" data-key="31794\/product-subs.diff"/);
   assert.match(html, /<a class="row-title" href="fix-31794-product-subs.html"><code>product-subs.diff<\/code> Match products before substituting<\/a>/);
-  assert.match(html, /<span class="lbl measured"[^>]*>makes tests of 31761 pass<\/span>/);
-  assert.match(html, /shares files with fixes for 31761/);
+  // In a chip, the issue number links to the SymPy issue only (no analysis link: unreadable on the filled chip).
+  const ref = '<a href="https://github.com/sympy/sympy/issues/31761">31761</a>';
+  assert.doesNotMatch(html, /class="analysis"/);
+  assert.ok(html.includes(`title="Measured by running the tests">makes tests of ${ref} pass</span>`));
+  assert.ok(html.includes(`shares files with fixes for ${ref}</span>`));
   assert.match(html, /3 files in core, simplify/);
   assert.match(html, /\+93 −30<small>lines<\/small>/);
   assert.match(html, /<span class="col pass"[^>]*>18\/18<small>tests fixed<\/small>/);
