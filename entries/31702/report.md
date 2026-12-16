@@ -1,14 +1,12 @@
-# SymPy #31702 — missing roots of a nested radical equation
+`_solve` loses the positive root because it substitutes into only the first inverse of the change of variable returned by `unrad`. In the perturbed equation, `unrad` also selects one inverse while constructing the auxiliary equation, which excludes the true positive root even before back-substitution. Separately, `checksol` accepts the exact nonzero residual at 3 because it is smaller than the absolute numerical tolerance.
 
-I reproduced eight failures at `3de2294ddce790c550e4439ec7a61b4a0c094bfd`. Six come from choosing one inverse in `_solve`. The perturbed equation exposes an earlier choice of sign in `unrad` and an incomplete polynomial solve. The remaining failure is a false positive from a direct call to `checksol`.
+All line numbers refer to `sympy/solvers/solvers.py` at `3de2294ddce7`. I traced calls and return values on master and used temporary Python wrappers to reverse the list returned by `_vsolve` at individual call sites.
 
-I used Python wrappers around `_vsolve`, `_solve`, `roots` and `checksol` to record inputs and results. I also traced local values and exceptions with `sys.settrace`. The experiments that changed return values ran in memory. Line numbers below refer to `sympy/solvers/solvers.py` unless otherwise indicated.
+## Back-substitution loses one branch
 
-## One inverse survives back-substitution
+This accounts for `real x: nested roots`, `assumptions: positive x`, both `check=False` failures and `real x: shifted square gives two positive roots`.
 
-This accounts for **real x**, **positive x**, **real x unchecked includes 3**, **positive x unchecked includes 3**, **shifted centre** and **irrational roots**.
-
-Write `f = sqrt(u) + sqrt(sqrt(u)) - 6`. For `u = x**2 + 7`, the call to `unrad` at line 1716 returns the equation `p**2 + p - 6` and the relation `p**4 - x**2 - 7`. The trace showed that the recursive solve gives both auxiliary values, 2 and −3, and that `_vsolve` returns both inverses, in the order `[-sqrt(p**4 - 7), sqrt(p**4 - 7)]`. In `_solve`, lines 1720–1724 read
+In `_solve`, lines 1720–1724 consume the result of `unrad`.
 
 ```python
 eq, cov = u
@@ -18,23 +16,24 @@ if cov:
     rv = {inv.subs(xi) for xi in _solve(eq, isym, **flags)}
 ```
 
-Both substitutions therefore use the minus sign. The only candidates I saw entering the original equation's check at lines 1769–1772 were `-3` and `-sqrt(74)`. Their residuals are 0 and 6. The latter comes from the inadmissible auxiliary value −3, since the principal fourth root of 81 is 3. For a positive symbol, `_solve` still returned `[{x: -3}]` and the assumption filter in `solve` (1266–1279) then removed it. With checking disabled both symbol declarations gave `[-3, -sqrt(74)]`. The missing 3 never reached either filter.
+Writing the dummy as `p`, I observed `eq = p**2 + p - 6` and `ieq = p**4 - x**2 - 7`. The recursive solve returned `p = 2` and `p = -3`. For both real and positive symbols, `_vsolve` returned `[-sqrt(p**4 - 7), sqrt(p**4 - 7)]`. Indexing this list before substitution gave only `-3` and `-sqrt(74)`. These are exactly the unchecked results.
 
-I reversed the list returned by `_vsolve` **only when called from line 1723**. This exchanged the retained and missing solutions.
+With checking enabled, I logged the calls at lines 1769–1772.
 
-| Input | Master | Reversed order |
-|---|---|---|
-| Real `x` | `[-3]` | `[3]` |
-| Positive `x` | `[]` | `[3]` |
-| Either, `check=False` | `[-3, -sqrt(74)]` | `[3, sqrt(74)]` |
-| `u = (x - 5)**2 + 7` | `[2]` | `[8]` |
-| `u = x**2 + 14` | `[-sqrt(2)]` | `[sqrt(2)]` |
+```python
+if check:
+    # keep only results if the check is not False
+    result = [r for r in result if
+              checksol(f_num, r, **flags) is not False]
+```
 
-For `x**2 + 16` both inverses give zero at `p = 2`. For `x + 7` there is only one inverse. The single square root control never called line 1723. All three results stayed unchanged.
+Only `-3` passed. The principal fourth root at `-sqrt(74)` is 3, giving residual 6. For a positive symbol, `_solve` still returned `[{x: -3}]`, then the assumption filter in `solve` (1266–1279) discarded it. Neither filter saw 3.
+
+Reversing the inverse list **only at line 1723** gave `[3]` for both checked calls and `[3, sqrt(74)]` for both unchecked calls. For the shifted square the inverses were `4 ± sqrt(p**4 - 7)`. Reversing the list changed `[1]` to `[7]` even though both roots are positive. The passing controls with a linear radicand or coincident roots have just one distinct inverse value at `p = 2`.
 
 ## The perturbation changes the auxiliary equation
 
-**perturbed solve finds root just below 3** also encounters line 1723, but the problem starts earlier. Let `d = (3 - 2*sqrt(2))**14`, `h = f + d*(x + 3)`, `R = sqrt(p**4 - 7)` and `B = p**2 + p - 6 + 3*d`. In the common-base case, `unrad` (3592–3597) does the following.
+`perturbed: solve finds the nearby positive root` also encounters an earlier branch choice. In `unrad`, the single-base case at lines 3592–3597 reads
 
 ```python
 inv = _vsolve(covsym**lcm - b, x, **uflags)
@@ -45,48 +44,17 @@ _cov(covsym, covsym**lcm - b)
 return _canonical(eq, cov)
 ```
 
-For `f`, replacing the base leaves no free `x`. Reversing the inverses at 3592 alone had no effect on the six examples above. For `h`, the term `d*x` survives. I verified by expansion that the returned equation is `B - d*R`, which describes `x = -R`. The positive branch requires `B + d*R = 0`.
+For the original equation, replacing `b = x**2 + 7` by `p**4` removes all occurrences of `x`. With `d = (3 - 2*sqrt(2))**14` and the extra term `d*(x + 3)`, one `x` survives. Let `A = p**2 + p - 6 + 3*d` and `B = sqrt(p**4 - 7)`. I verified by expansion that the returned equation is exactly `A - d*B = 0`. The positive branch requires `A + d*B = 0`. At a positive solution `r` the returned expression therefore equals `-2*d*r`, violating the superset property documented at lines 3383–3392.
 
-At 60 digits, `nsolve(h, x, 3, prec=60)` gave `2.9999999998774083798855…`. Solving `B + d*R` near 2 independently gave `p = 1.9999999999770140712286…`, with the same positive `R`. At that point `B - d*R = -2*d*R` is about `-1.1493e-10`. Thus this value of `p` does not solve the auxiliary equation passed to line 1724.
+The perturbed residual changes sign between 2.99999999987740 and 2.99999999987742. Running `nsolve(h, x, 3, prec=65)` on the perturbed expression `h` gave `r ≈ 2.99999999987740838`. At `p = (r**2 + 7)**(1/4) ≈ 1.99999999997701407`, I measured `-1.14929643854e-10` for the returned expression and about `5e-66` for the positive branch.
 
-There is a further reason the trace shows only `p = 2`, even with `check=False`. Recursive radical elimination squares away the sign. After expansion, `unrad` saw two radical terms involving `sqrt(2*p**4 - 14)` and `sqrt(p**4 - 7)`. It squared twice (3716–3719, 3731, then 3578–3580). I obtained the same degree-eight polynomial from either sign and verified exact divisibility by `B**2 - d**2*(p**4 - 7)` over `QQ<sqrt(2)>`. The polynomial therefore contains the nearby root as well.
+Further squaring can reintroduce candidates. I checked that the degree-eight polynomial produced by a recursive `unrad` is divisible by `A**2 - d**2*B**2` over the field generated by `sqrt(2)`. In the actual call, `_solve` (1661–1681) got only `{2: 1}` from `roots`. Its fallback `soln = poly.all_roots()` raised `NotImplementedError: sorted roots not supported over ZZ[sqrt(2)]`. The handler retained the partial result. Thus line 1724 received only `p = 2`. Even a complete list there would map to the nonpositive branch for real admissible `p`.
 
-In `_solve` the relevant lines are 1652, 1661–1662 and 1668–1671, with the default exception path at 1680–1681.
-
-```python
-poly = Poly(f_num, gens[0], composite=True)
-# ...
-soln = roots(poly, **solvers)
-if sum(soln.values()) < deg:
-    # ...
-    try:
-        soln = poly.all_roots()
-    except NotImplementedError:
-        if not flags.get('incomplete', True):
-            ...
-        else:
-            pass
-```
-
-The traced domain was `ZZ[sqrt(2)]`. Factor degrees were 1 and 7 there, versus 1, 3 and 4 with `Poly(..., extension=True)`. I observed `roots` return `{2: 1}` and `all_roots` raise `NotImplementedError: sorted roots not supported over ZZ[sqrt(2)]` at `sympy/polys/rootoftools.py`, `ComplexRootOf._preprocess_roots`, lines 765–767. The default path retained the partial result. No nearby candidate reached checking. The polynomial observations can be reproduced from `h` directly.
-
-```python
-from sympy import Poly, roots
-from sympy.solvers.solvers import unrad
-
-aux, (p, relation) = unrad(h, x)
-polynomial, cov = unrad(aux, p)
-P = Poly(polynomial, p, composite=True)
-print(P.domain, P.degree(), roots(P))
-print([g.degree() for g, m in P.factor_list()[1]])
-P.all_roots()  # raises outside _solve
-```
-
-Reversing only 3592 changed the auxiliary sign but still gave only `p = 2`. Reversing only 1723 gave **exactly** `[3]`, which became `[]` with `numerical=False, force=False`. As a separate probe I added the 80-digit approximation of the nearby `p` to the degree-eight `roots` result. With `check=False` it mapped to `-2.999999999877408…` in the original order and to `+2.999999999877408…` with 1723 reversed. This separates the incomplete candidate list from the sign used to recover `x`.
+Reversing the list at line 3592 changed the sign in the auxiliary equation, but the recursive solve still returned only 2. Reversing at line 1723 alone gave the spurious `[3]`. Neither experiment produced the nearby positive root. On unmodified master `solve(h, x, numerical=False)` still returned only `[-3]`.
 
 ## An exact nonzero residual passes the numerical check
 
-**perturbed default checksol at 3** fails independently of root generation. After `val = f.subs(sol)` (283), `checksol` reaches lines 350–358 on the first pass.
+For `perturbed: default checksol at 3`, substitution gives `6*d`, an exact positive irrational number. In `checksol`, `numerical` defaults to true (279). Lines 350–358 return on the first attempt.
 
 ```python
 if val.is_Rational:
@@ -100,25 +68,28 @@ if numerical and val.is_number:
     return (abs(val_n) < 1e-9) is S.true
 ```
 
-The residual `6*d` is exact and irrational, with `is_zero == False`. I traced `val_n = 1.14929643859e-10` at line 358. It remains nonzero after chopping but passes the absolute threshold. With `force=False` alone the result stayed `True`. With `numerical=False` alone it became `False`. Lowering the exponent from 14 to 12 raised the residual to `3.90422467836e-9` and the same line returned `False`. This false positive explains why the order-reversal experiment returned exactly 3. On unmodified master `solve(h, x)` only checked `-3` against `h`. The nearby solution was already missing.
+I recorded `val_n = 1.14929643859e-10` at line 358. It retained a nonzero value. The comparison returned `True`. Multiplying `h` by 10 left its roots unchanged and made the check return `False`. Setting only `force=False` still gave `True`, whereas `numerical=False` alone gave `False`. This explains why the reversed inverse can pass checking at 3. The ordinary perturbed solve never submits 3 for checking.
 
 ## Related issues
 
-I found two matches for the numerical check and no verified duplicate of the inverse selection.
+I searched SymPy issue titles, bodies and comments for `unrad`, `_vsolve`, `checksol`, inverse branches, nested radicals, fractional powers, missing roots, `check=False`, small denominators and numerical tolerances. I also searched for references to candidate issues and polynomial root errors.
 
-* **#27548, the larger integer example.** I ran `solve(K/a - 1/(100000000*a*x**2), x)`. For `K = 11000000000`, `_reject_by_denominator` (378–379) called `checksol` on the factor `x`. At both roots `±sqrt(110)/11000000000`, line 358 called the factor zero because its magnitude was `9.53462589245e-10`. Both roots disappeared. With `numerical=False` both returned. For `K = 1100000000` the magnitude was `3.01511344578e-9` and both survived by default.
-* **#31286, S12.** I ran `checksol(x - 1, x, 1 + exp(-30))`, `checksol(x - 1, x, 1 + pi/10**12)` and `checksol(exp(x) - 1, x, Rational(1, 10**12))`. All three exact residuals had `is_zero == False`. All returned `True` at line 358 and `False` with `numerical=False`.
+### Matches
 
-### Candidates excluded
+- **#31286 S12 is a duplicate of the direct `checksol` failure only.** I ran its checks of `x - 1` at `1 + exp(-30)` and `1 + pi/10**12`, and of `exp(x) - 1` at `Rational(1, 10**12)`. All returned `True` at line 358 with nonzero residuals of about `9.36e-14`, `3.14e-12` and `1e-12`. All returned `False` with `numerical=False`. This is the same exact-input false positive.
+- **#10391 shares the tolerance cause.** I got `[]` from `solve((2*x + 8)*exp(-6*x), x)` and `[-4]` with `numerical=False`. At `-4`, the denominator `exp(6*x)` gave `exp(-24) ≈ 3.78e-11`. Line 358 returned `True` to `_reject_by_denominator` (378–379), which discarded a valid solution.
+- **#27548 shares the tolerance cause.** I ran `solve(N/a - 1/(100000000*a*x**2), x)`. For `N = 11000000000` the denominator check on the base `x` reached line 358 with values about `±9.53e-10`. Both were classified as zero, giving `[]`. With `numerical=False` both roots `±sqrt(110)/11000000000` survived. For `N = 1100000000`, both magnitudes exceeded the threshold and both survived by default. As in #10391, the symptom is rejection through a denominator check. Neither issue involves inversion of radicals.
 
-* **#31286 S5 and S7.** I ran `unrad` on all three S5 examples. Each retained `x` in the auxiliary equation and had a single inverse for `x`. This is the two-base substitution at 3625–3626. In S7, `checksol(x*y - 2*sqrt(y**2), {x: 2})` changed from `True` to `None` with `force=False`, a free-symbol assumption problem.
-* **#8679 and #21026.** The change of variable in each has one inverse for `x`. I got `[0]` for the former and `[1, 2]` for the latter. The proposed 10 in #21026 gives a nonzero complex residual under principal cube roots.
-* **#8622, #21852 and #11184.** I got empty change-of-variable lists from `unrad` in all three. They concern a sign during exponentiation, a single radical and a spurious `solveset` result, respectively.
-* **#10226 and #22584.** Both hit the unsupported sorted-root operation. I got a `ConditionSet` for the former's quintic in `solveset`. For the latter, a single radical led directly to a parametric quintic over `ZZ[T_i]` with no change of variable and no roots found. I treated the shared fallback limitation as insufficient for a match. Neither lost one of two inverses or split an algebraic coefficient into two radical terms.
-* **#10462 and #23510.** These reject genuine solutions after loss of precision. I traced #10462 at 1873 to a computed residual of `1.86264514923e-9` for an exact zero. #23510 describes a floating-point candidate above the threshold. Here a correctly evaluated nonzero exact residual falls below it.
-* **#10398 and #27381.** Both concern candidates with free parameters. The former depends on the principal branch at different parameter values. I got `None` from `checksol` on the latter’s disputed candidate, `-3*a/(4*sqrt(1-a**2)+5)`. Neither establishes a small nonzero numeric residual accepted as zero.
-* **#7116 and #31730.** The former concerns conversion of a floating-point coefficient and now gave `[9.0e-16*a]` with renamed symbols. For the latter's inconsistent system the three checks on `{y: 0}` gave `[None, None, True]`. The contradictions remained symbolic.
+### Candidates ruled out
 
-### Scope
+- **#31286 S3, S5, S7 and S8** use different code. I traced `(x + exp(x))**2 - 3` to the principal power in `_tsolve` (2756), and `sin(x) + log(sin(x))` to a separate first-inverse selection at 1610. S5's `unrad(sqrt(x) + root(x + 1, 3) - x, x)` left `x` in the auxiliary expression at 3625 with a single inverse. S7's `checksol(x*y - 2*sqrt(y**2), {x: 2})` returned `True` even with numerical checking off and `None` with `force=False`.
+- **#8679 and #21026** gave relations linear in `x` when I ran `unrad`. The former now returns `[0]`. In the latter I saw 10 reach checking, where the principal cube root of `-8` differs from the real cube root.
+- **#8622, #8716 and #21852** gave empty change-of-variable lists in my runs. They concern a sign when raising to a power, reduction to the identity zero, and a quadratic that now yields the valid root, respectively.
+- **#10462 and #21157** reached line 358 with numerical errors of about `1.86e-9` and `-4.00e497` for valid logarithmic solutions of `500*1.02**x - 1872` and `1.03**x - 12000`. Cancellation in large powers makes a zero residual appear too large. Here the numerical value accurately represents a small nonzero residual.
+- **#11184** gave `(400*y**2 - 3519, [])` from `unrad`, with no inverse to select. **#23510** reports rejection of a rounded floating-point root with residual above the tolerance. In **#27381**, checking the disputed symbolic solution for `b` returned `None`, so the solver retained an undecided candidate.
+- **#22584, #10226, #15413 and #22943** concern polynomial solving limitations. The first gave a symbolic quintic with no change of variable. The others concern unsupported coefficient domains in root finding. I reproduced the sorting exception for `Poly(x**5 + x - sqrt(2), x).all_roots()` and the construction error for `rootof(Poly(sqrt(2)*x**3 + x, x), 0)`. The fallback limitation is visible here too, but the positive root already fails the auxiliary equation and the inverse selection independently excludes it.
+- **#31275 V257 and #10398** concern validity of a symbolic fifth-root expression with free parameters. **#24060** concerns a system passed to `solveset` and `nonlinsolve`. **#29140** still gave no solutions for its system with `check=False`. I found no evidence of either branch loss or acceptance of a tiny exact residual in these reports.
 
-I searched SymPy issue bodies and comments for `unrad`, `_vsolve`, nested and fourth roots, `checksol`, tolerances, `all_roots` and incomplete polynomial results, and screened titles for missing solutions. I excluded pull requests, including #31705, #31736 and #31373. I did not search mpmath, discussions or attachments, rerun every keyword hit, or test older releases. I did not run the full solver suite, classify all complex roots of the perturbed polynomial or test other choices of radical branches in general.
+### Limits
+
+I tested master only. I did not bisect, run the full test suite, or assess arbitrary complex branches or completeness of polynomial solvers in general. I screened search hits by relevance and did not run every example or inspect external attachments. I did not search mpmath issues or discussions. The traced decisions occur in SymPy, and independent high-precision evaluation agreed with the small nonzero residual.
