@@ -80,3 +80,26 @@ def test_command_line(tmp_path):
     run = subprocess.run([sys.executable, str(TOOLS / "backfill_analyses.py"), "--root", str(root)],
                          capture_output=True, text=True)
     assert (run.returncode, run.stdout) == (0, "3 run(s) recovered, 0 problem(s)\n")
+
+
+def test_a_later_publication_keeps_its_run_json(tmp_path, capsys):
+    """A run published with its analysis folder and its run.json, here indented while runs.jsonl has the line on one
+    line (the same JSON object), is recovered as published, byte for byte: --check finds nothing changed."""
+    root = catalogue(tmp_path)
+    assert main(["--root", str(root)]) == 0
+    commit_all(root, "analyses")
+    run = dict(LATER, id="101-20261219-120000", date="2026-12-19")
+    pretty = json.dumps(run, indent=2) + "\n"
+    shutil.rmtree(root / "entries" / "101")
+    shutil.copytree(FIXTURES / "101", root / "entries" / "101")
+    (root / "entries" / "101" / "run.json").write_text(pretty)
+    shutil.copytree(root / "entries" / "101", root / "analyses" / "101" / run["id"])
+    with open(root / "runs.jsonl", "a") as f:
+        f.write(json.dumps(run) + "\n")
+    commit_all(root, "Entry for issue 101, with its analysis folder")
+    assert validate(root) == []
+    recovered, problems = recover(root)
+    assert problems == [] and recovered[run["id"]][1]["run.json"] == (pretty.encode(), False)
+    capsys.readouterr()
+    assert main(["--root", str(root), "--check"]) == 0
+    assert capsys.readouterr().out == "4 run(s) recovered, 0 problem(s)\n"

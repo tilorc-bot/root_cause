@@ -1,3 +1,4 @@
+import html
 import json
 import re
 import shutil
@@ -553,6 +554,15 @@ def test_other_analyses_and_the_engine(tmp_path):
     assert ("Other analyses of this issue (not shown on this site): 2026-12-15 : is it a "
             "bug: gpt-other, reasoning level low; root cause: gpt-test, reasoning level high (Codex) 2026-12-14 : "
             "gpt-test, reasoning level high (Codex)") in text(produced)
+    # What the reader sees first names the tool too: the assessment, and each fix's page; About names every tool.
+    assert "Assessment Confirmed bug, Claude Code judged: add subtracts" in text(read(out, "102.html"))
+    assert "Codex judged" not in text(read(out, "102.html"))
+    assert "add.diff · written by Claude Code, not reviewed by a person" in text(read(out, "fix-102-add.html"))
+    assert "written by Codex" in text(read(out, "fix-120-add-sign.html"))
+    about = html.unescape(text(read(out, "about.html")))
+    assert ("Each analysis is made by an AI coding agent: Codex, OpenAI's coding agent, or Claude Code, Anthropic's "
+            "coding agent; each issue's page says which.") in about
+    assert "Codex's judgement" not in about and "the Codex version" not in about
     links = re.findall(r'<a href="([^"]+)">', produced.split("Other analyses")[1])
     assert links == ["https://github.com/tilorc-bot/root_cause/tree/main/analyses/102/102-20261215-120100",
                      "https://github.com/tilorc-bot/root_cause/tree/main/analyses/102/102-20261214-090000"]
@@ -564,6 +574,8 @@ def test_other_analyses_and_the_engine(tmp_path):
     Site(Catalogue(root), tmp_path / "site2").build()
     produced = text(read(tmp_path / "site2", "102.html").split('<details class="produced">')[1].split("</details>")[0])
     assert "Record id: 102-20261215-120100" in produced and "Codex version" in produced
+    assert "Assessment Confirmed bug, Codex judged" in text(read(tmp_path / "site2", "102.html"))
+    assert "add.diff · written by Codex" in text(read(tmp_path / "site2", "fix-102-add.html"))
     assert ("Other analyses of this issue (not shown on this site): 2026-12-20 : claude-opus-5-6, reasoning level "
             "medium (Claude Code) 2026-12-14 : gpt-test, reasoning level high (Codex)") in produced
 

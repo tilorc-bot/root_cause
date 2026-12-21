@@ -9,8 +9,9 @@ entries/<issue>/. For every line of runs.jsonl this finds the commit that
 appended it, and takes entries/<issue>/ as that commit left it, provided
 the run is the last line for its issue there (so the folder is that run's);
 for a run published with its analysis folder, that folder.
-To that it adds run.json, the run's line from runs.jsonl as it is written
-there. It also writes run.json into each entries/<issue>/ that has none
+To a folder without run.json it adds one, the run's line from runs.jsonl
+as it is written there; a run.json published with the folder is kept as
+published, byte for byte, when it holds the run's line. It also writes run.json into each entries/<issue>/ that has none
 (the line of the issue's last run, whose entry it is, since before run.json
 a publication always replaced the default entry).
 
@@ -34,7 +35,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tables import ANALYSES, ROOT, RUN_FILE, current_runs, folder_files, read_jsonl  # noqa: E402
+from tables import ANALYSES, ROOT, RUN_FILE, current_runs, folder_files, read_jsonl, run_problems  # noqa: E402
 
 
 def git(root, *args, binary=False):
@@ -83,7 +84,7 @@ def entry_at(root, commit, prefix):
 
 def recover(root, rev="HEAD"):
     """Return ({run id: (issue, {path: (bytes, executable)})}, problems), one item per recoverable run of
-    runs.jsonl, with run.json added (the run's line as written in runs.jsonl)."""
+    runs.jsonl, with run.json: as published with the folder, or else the run's line as written in runs.jsonl."""
     root = Path(root)
     lines = raw_lines((root / "runs.jsonl").read_text(encoding="utf-8"))
     found, problems = publications(root, rev)
@@ -109,11 +110,17 @@ def recover(root, rev="HEAD"):
         if "triage.json" not in files:
             problems.append(f"{run_id}: commit {commit[:10]} has no entries/{issue}/triage.json")
             continue
-        line = (text + "\n").encode("utf-8")
-        if RUN_FILE in files and json.loads(files[RUN_FILE][0]) != run:
-            problems.append(f"{run_id}: the {RUN_FILE} published with it differs from its line")
-            continue
-        files[RUN_FILE] = (line, False)
+        if RUN_FILE in files:
+            # Published with its run.json: kept as published (its bytes and mode), when it holds the run's line.
+            try:
+                published = json.loads(files[RUN_FILE][0])
+            except ValueError:
+                published = None
+            if run_problems(published) or published != run:
+                problems.append(f"{run_id}: the {RUN_FILE} published with it differs from its line")
+                continue
+        else:  # published before run.json: the line as runs.jsonl has it
+            files[RUN_FILE] = ((text + "\n").encode("utf-8"), False)
         out[run_id] = (issue, files)
     return out, problems
 

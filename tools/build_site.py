@@ -1553,13 +1553,17 @@ class Site:
                 '<aside class="box" id="detail" aria-label="Details" hidden></aside>\n</main>\n'), \
             f'<script id="{data_id}" type="application/json">{json_for_html(data)}</script>\n'
 
+    def tool(self, issue):
+        """The name of the tool that made the issue's default analysis: Codex or Claude Code."""
+        return ENGINE_TEXT[engine(self.c.run(issue) or {})][0]
+
     def fix_page(self, r):
         c = self.c
         description, diff = split_fix(dict(c.entries[r["n"]]["fixes"])[r["name"]])
         files = parse_diff(diff)
         title = self.title(r["n"])
         body = (f'<h1>Fix for issue {r["n"]}{": " + title_html(title) if title else ""}</h1>\n'
-                f'<p><code>{e(r["name"])}</code> · written by Codex, not reviewed by a person · '
+                f'<p><code>{e(r["name"])}</code> · written by {e(self.tool(r["n"]))}, not reviewed by a person · '
                 f'<a href="{r["n"]}.html">the issue\'s page</a> · <a href="{e(issue_url(r["n"]))}">SymPy issue '
                 f'{r["n"]}</a> on GitHub</p>\n')
         paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", description) if p.strip()]
@@ -2082,8 +2086,9 @@ class Site:
                 f'GitHub{f" ({e(state)})" if state else ""}. Assessment: '
                 f'<span class="label">{e(VERDICT_TEXT[verdict])}</span></p>\n')
         body += self.shared_section(issue)
-        body += (f'<h2 id="assessment">Assessment</h2>\n<p>{e(VERDICT_TEXT[verdict].capitalize())}, Codex '
-                 f'judged: {cite_html(entry["triage"]["reason"], issue, c.largest(), c.types, c.entries)}</p>\n')
+        reason = cite_html(entry["triage"]["reason"], issue, c.largest(), c.types, c.entries)
+        body += (f'<h2 id="assessment">Assessment</h2>\n<p>{e(VERDICT_TEXT[verdict].capitalize())}, '
+                 f'{e(self.tool(issue))} judged: {reason}</p>\n')
         checks = c.checks(issue)
         if entry["script"]:
             body += '<h2 id="tests">Tests</h2>\n' + (self.tests_table(issue) if checks else "<p>Results pending.</p>\n")
@@ -2329,12 +2334,17 @@ class Site:
                   who="Suggested and checked by AI models")
 
     def about(self):
+        # The tools that made the analyses: the sentences on all analyses name each one, and no single one.
+        present = {engine(r) for r in self.c.runs} or set(ENGINE_TEXT)
+        tools = [ENGINE_TEXT[name][1].rstrip(",") for name in ENGINE_TEXT if name in present]
+        made = (f"by {tools[0]}" if len(tools) == 1 else
+                "by an AI coding agent: " + ", or ".join(tools) + "; each issue's page says which")
         body = (
             "<p>This site suggests SymPy issues that could probably be closed (the front page), and lists SymPy "
             "issues together with an analysis of each one. It is unofficial: it is not part of the SymPy project, "
             "and nobody reviews the suggestions or the analyses before they appear here. Only some of the listed "
             "issues have an analysis; the others appear because an analysis links to them.</p>\n"
-            "<p>Each analysis is made by Codex, OpenAI's coding agent. First it decides whether the report describes "
+            f"<p>Each analysis is made {e(made)}. First it decides whether the report describes "
             "a bug (the triage; its outcome is the assessment), and for a bug it writes tests that show it. Only for "
             "a confirmed bug does it go on: it looks for the root cause and lists other issues that it judges to be "
             "duplicates or to have the same or a related root cause, and then it writes fixes.</p>\n"
@@ -2343,10 +2353,11 @@ class Site:
             "and every later change of a result, not every run.</p>\n"
             "<p>\"Measured\" always means that a script ran the tests: for example, a \"same fix\" link means that "
             "a fix written for one issue makes some or all of the other issue's currently failing tests pass. "
-            "\"Likely duplicate\" and \"related root cause\" are Codex's judgement and are not measured.</p>\n"
+            "\"Likely duplicate\" and \"related root cause\" are the judgement of the agent that made the analysis, "
+            "and are not measured.</p>\n"
             "<p>Each issue's page ends with a collapsed section on how its analysis was produced: the steps that "
-            "were run, the model and reasoning level of each, the Codex version, and the SymPy commit (the "
-            "provenance).</p>\n"
+            "were run, the model and reasoning level of each, the tool that ran them and its version, and the SymPy "
+            "commit (the provenance).</p>\n"
             f'<p>The analyses, the tests, the fixes and the log of results are in the <a href="{REPO_URL}">'
             "repository</a>.</p>\n"
             '<h2 id="suggestions">The suggestions on the front page</h2>\n'

@@ -16,6 +16,9 @@
    one of them): each must apply and run, with the same check names. What a
    fix does to the checks is recorded, not judged.
 
+RUN_ID must be the run that wrote the folder: the folder's run.json, when
+it has one, must name it, and an analysis folder is named by it.
+
 Prints the problems (exit status 1), or when there are none, the
 measurement lines for this entry as JSON lines on stdout or into --out: a
 baseline line for every check, and a with-fix line where a fix changes a
@@ -36,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lint import format_option, lint  # noqa: E402
 from run_checks import DEFAULT_TIMEOUT, run_checks  # noqa: E402
-from tables import JOBS, lines_to_append  # noqa: E402
+from tables import JOBS, RUN_FILE, lines_to_append, read_run_file  # noqa: E402
 
 
 def measure(entry, sympy, timeout=DEFAULT_TIMEOUT, log=print, entry_format=2):
@@ -108,6 +111,12 @@ def verify(entry, sympy, run, commit=None, date=None, job="check", timeout=DEFAU
         return [f"run {run} is not a run of issue {issue}"], [], []
     if issue != entry.name and entry.name != run:
         return [f"{entry.name} is the analysis folder of another run than {run}"], [], []
+    # A published folder names its run in run.json (a folder of a session that is still running has none yet).
+    if (entry / RUN_FILE).exists():
+        named = read_run_file(entry)
+        named = named.get("id") if isinstance(named, dict) else None
+        if named != run:
+            return [f"{RUN_FILE} names run {named!r}, not {run}"], [], []
     if commit is None:
         r = subprocess.run(["git", "-C", str(sympy), "rev-parse", "HEAD"], capture_output=True, text=True)
         if r.returncode:

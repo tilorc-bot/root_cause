@@ -335,3 +335,29 @@ def test_a_new_default_from_the_analyses(pr, sympy_git):
     commit_all(root, "edit the default")
     failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
     assert failures == [f"entries/102/: differs from analyses/102/{second['id']}/, the analysis its run.json names"]
+
+
+def test_a_symbolic_link_in_a_default_fails(pr, sympy_git):
+    """A default that only gains a link (here to another folder's fixes) is no longer a byte copy of its analysis,
+    even though the files the link leads to are the same."""
+    root, add_entry, _, _ = pr
+    add_entry()
+    base = git(root, "rev-parse", "HEAD")
+    elsewhere = root / "elsewhere"
+    shutil.copytree(root / "entries" / "102" / "fixes", elsewhere)
+    shutil.rmtree(root / "entries" / "102" / "fixes")
+    (root / "entries" / "102" / "fixes").symlink_to("../../elsewhere")
+    commit_all(root, "the fixes as a link")
+    failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+    assert failures == ["entries/102/: fixes: a symbolic link (an entry holds regular files only)"]
+
+
+def test_compare_checks_the_fix_run():
+    """A check line with a fix is of the run's own fix: a line naming another run's fix of the same name fails."""
+    base = {"check": "1/a", "run": "1-20261215-120000", "result": "bug", "kind": "exception", "detail": "E"}
+    fixed = {"check": "1/a", "run": base["run"], "with_fix": "1/f.diff", "fix_run": base["run"], "result": "ok"}
+    assert compare([base, fixed], [base, fixed]) == ([], [])
+    other = dict(fixed, fix_run="1-20261214-120000")
+    assert compare([base, other], [base, fixed])[0] == [
+        "1/a with 1/f.diff of run 1-20261214-120000: published, but verify measured no such check or fix",
+        "1/a with 1/f.diff: measured ok (baseline bug), but no line was published"]

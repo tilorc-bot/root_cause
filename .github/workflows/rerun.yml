@@ -3,7 +3,7 @@ name: rerun
 # Re-runs every entry's script on the current SymPy master (tools/rerun.py),
 # appends the results that changed to measurements.jsonl, and rebuilds the
 # site. It stops early when master is still the commit of the last re-run
-# (state.json) and no entry was added since.
+# (state.json) and no entry was added or made the default since.
 #
 # The scripts are untrusted code. They run in the measure job, with a
 # read-only token that is never in their environment and no credentials in
@@ -39,8 +39,10 @@ jobs:
           head=$(git ls-remote https://github.com/sympy/sympy.git refs/heads/master | cut -f1)
           last=$(python3 -c 'import json; print(json.load(open("state.json"))["rerun_commit"] or "")')
           since=$(git log -1 --format=%H --grep='^Re-run the scripts on SymPy ')
-          if [ "$head" = "$last" ] && [ -n "$since" ] && git diff --quiet "$since" HEAD -- runs.jsonl; then
-            echo "SymPy master is still $head, and no entry was added since the last re-run"
+          # An added analysis changes runs.jsonl; a new default of an issue (tools/set_default.py) only its run.json.
+          if [ "$head" = "$last" ] && [ -n "$since" ] && git diff --quiet "$since" HEAD -- runs.jsonl \
+              'entries/*/run.json'; then
+            echo "SymPy master is still $head, and no entry was added or made the default since the last re-run"
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"

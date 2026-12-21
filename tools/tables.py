@@ -11,7 +11,9 @@ its folder analyses/<issue>/<run id>/, every folder there belongs to a run,
 each such folder's run.json equals its run's line and the folder passes
 lint.py in its run's entry format; and each entries/<issue>/ (the default
 entry) has a run.json naming a run of the issue and is the same, byte for
-byte, as that run's analysis folder, run.json included. The issue's current
+byte, as that run's analysis folder, run.json included. Neither kind of
+folder is, or holds, a symbolic link. A run.json must itself be a valid run
+line before it is compared with the log's. The issue's current
 run is the one its entries/<issue>/run.json names, not necessarily its last
 line in runs.jsonl.
 
@@ -187,11 +189,16 @@ def measurement_problems(line):
         problems.append("check and run are for different issues")
     if "with_fix" in line and line["with_fix"].split("/")[0] != line["fix_run"].split("-")[0]:
         problems.append("with_fix and fix_run are for different issues")
+    # A check line measures an entry with its own fixes; a cross-check, an entry with another issue's fixes.
+    if "with_fix" in line and line["job"] == "check" and line["fix_run"] != line["run"]:
+        problems.append("a check line with a fix must have fix_run equal to run")
+    if "with_fix" in line and line["job"] == "cross-check" and line["fix_run"] == line["run"]:
+        problems.append("a cross-check line must have a fix_run other than run")
     return problems
 
 
 def validate(root=ROOT):
-    """Return the problems with runs.jsonl, measurements.jsonl and their links to entries/."""
+    """Return the problems with runs.jsonl, measurements.jsonl and their links to entries/ and analyses/."""
     root = Path(root)
     problems = []
     tables = {}
@@ -244,6 +251,27 @@ def folder_files(path):
             for p in sorted(path.rglob("*")) if p.is_file()}
 
 
+def links(path):
+    """The symbolic links among `path` and everything below it, relative to `path` ("." for `path` itself), without
+    following any: links to folders and dangling links included."""
+    path = Path(path)
+    if path.is_symlink():
+        return ["."]
+    found = []
+    for top, dirs, files in os.walk(path):  # os.walk does not descend into a link to a folder
+        for name in sorted(dirs + files):
+            p = Path(top) / name
+            if p.is_symlink():
+                found.append(p.relative_to(path).as_posix())
+    return sorted(found)
+
+
+def link_problems(path):
+    """Problems for the symbolic links of an entry or analysis folder, which holds regular files only."""
+    return [f"{'the folder itself' if p == '.' else p}: a symbolic link (an entry holds regular files only)"
+            for p in links(path)]
+
+
 def analysis_folder(root, run):
     """analyses/<issue>/<run id>/: the entry as `run` wrote it."""
     return Path(root) / ANALYSES / str(run["issue"]) / run["id"]
@@ -265,6 +293,10 @@ def run_file_problems(folder, run):
     if not isinstance(data, dict) or data.get("id") != run["id"]:
         return [f"{RUN_FILE}: must be the line of run {run['id']}, but its id is "
                 f"{data.get('id') if isinstance(data, dict) else None!r}"]
+    # A valid run line first: Python's == takes true for 1 and 1.0 for 1, which a run line may not hold.
+    found = run_problems(data)
+    if found:
+        return [f"{RUN_FILE}: {p}" for p in found]
     if data != run:
         return [f"{RUN_FILE}: differs from the line of run {run['id']} in runs.jsonl"]
     return []
@@ -281,7 +313,7 @@ def analysis_problems(root, runs, linted=()):
     present = {}
     top = root / ANALYSES
     for issue_dir in sorted(top.iterdir()) if top.is_dir() else []:
-        if not issue_dir.is_dir() or not issue_dir.name.isdigit():
+        if issue_dir.is_symlink() or not issue_dir.is_dir() or not issue_dir.name.isdigit():
             problems.append(f"{ANALYSES}/{issue_dir.name}: not a folder named by an issue number")
             continue
         for folder in sorted(issue_dir.iterdir()):
@@ -296,7 +328,7 @@ def analysis_problems(root, runs, linted=()):
         if run["id"] not in present:
             problems.append(f"runs.jsonl: run {run['id']} has no {where} folder")
             continue
-        found = run_file_problems(present[run["id"]], run)
+        found = link_problems(present[run["id"]]) or run_file_problems(present[run["id"]], run)
         if not found and run["id"] not in linted:
             found = lint(present[run["id"]], entry_format=run["format"])
         problems += [f"{where}: {p}" for p in found]
@@ -304,6 +336,10 @@ def analysis_problems(root, runs, linted=()):
     for entry in sorted(entries.iterdir(), key=lambda p: p.name) if entries.is_dir() else []:
         if not entry.is_dir() or not entry.name.isdigit() or int(entry.name) not in {r["issue"] for r in runs}:
             continue  # reported by validate
+        found = link_problems(entry)  # folder_files below would read through a link
+        if found:
+            problems += [f"entries/{entry.name}/: {p}" for p in found]
+            continue
         if not (entry / RUN_FILE).is_file():
             problems.append(f"entries/{entry.name}/: {RUN_FILE}: missing")
             continue

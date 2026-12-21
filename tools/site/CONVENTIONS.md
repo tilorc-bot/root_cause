@@ -34,9 +34,10 @@ analysed issues (`issues.html`) answers three questions about them:
 
 Where the text comes from:
 
-- **Codex** (an AI model) writes the analyses: assessments and their
-  reasons, reports, root causes, the links between issues with their parts,
-  tests and fixes.
+- **Codex** or **Claude Code** (AI coding agents; the run line's `engine`,
+  absent for Codex) writes each analysis: assessments and their reasons,
+  reports, root causes, the links between issues with their parts, tests
+  and fixes.
 - **Two models** write the suggestions (`suggestions.jsonl`): the first
   model's reason, evidence and doubts, the second model's note and the issues
   it kept open, and each record's summary and note before closing. Their
@@ -344,7 +345,7 @@ pipeline's. The internal words and what the reader sees instead:
 | cross-check | with another issue's fix |
 | check, checks | test, tests |
 | named by, named back | the analysis of issue N lists this issue; linked back |
-| the model | Codex |
+| the model | Codex, or Claude Code (see Sentences) |
 | confirmed | confirmed bug |
 | already-fixed | already fixed |
 | cannot-reproduce | could not reproduce |
@@ -383,6 +384,15 @@ the one-line preview when that line uses these words.
 - Say who did what. "Codex judged" or "(Codex's judgement)" marks something
   the model said. "Measured" means a script ran the tests. Never write "this
   entry says".
+- Name the tool that made the analysis spoken of. Where a sentence is about
+  one issue's analysis, it names the tool of that issue's default analysis
+  (its run line's `engine`, `Site.tool`): the assessment ("Confirmed bug,
+  Claude Code judged: ..."), a fix's page ("written by Claude Code, not
+  reviewed by a person") and "How this was produced". Where it is about all
+  analyses (the About page), it names every tool that made one in the
+  catalogue, or speaks of "the agent that made the analysis". The sentences
+  on links between issues, the legends and the summary page still say
+  Codex.
 - State a link from the analysis that made it. If issue A's analysis lists
   issue B, then:
   - on A's page, the sentence speaks of A's judgement about B;

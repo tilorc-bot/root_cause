@@ -197,7 +197,8 @@ def test_validate(tmp_path):
     bad = make_catalogue(
         tmp_path / "bad",
         [RUN, RUN, dict(RUN, id="5-20261214-172449", issue=5), dict(RUN, format=4)],
-        [line(run="31760-20990101-000000"), dict(ok(with_fix="a.diff"), fix_run="31760-20990101-000000"),
+        [line(run="31760-20990101-000000"),
+         dict(ok(with_fix="a.diff"), job="cross-check", fix_run="31760-20990101-000000"),
          dict(ok(), result="pass")],
         [31760, 7, "notes"])
     assert validate(bad) == [
@@ -285,6 +286,65 @@ def test_engine():
     assert run_problems(dict(RUN, engine="gemini")) == ["engine must be one of codex, claude"]
     assert run_problems(dict(RUN, extra=1)) == [
         "keys must be exactly " + ", ".join(RUN) + ", and optionally engine"]
+
+
+def test_symbolic_links_are_rejected(tmp_path):
+    """An entry or analysis folder holds regular files only: a link, to a file or a folder or nowhere, at the folder
+    itself or anywhere below it, would let a copy of the analysis read another issue's files."""
+    root = make_catalogue(tmp_path / "cat", [RUN, RUN2], [], [31760])
+    entry, analysis = root / "entries" / "31760", root / "analyses" / "31760" / RUN2["id"]
+    other = tmp_path / "elsewhere" / "fixes"
+    other.mkdir(parents=True)
+    (other / "f.diff").write_text("x\n")
+    assert validate(root) == []
+    link = "a symbolic link (an entry holds regular files only)"
+    for folder in (entry, analysis):  # the same link in both: the byte comparison alone would pass it
+        (folder / "fixes").symlink_to(other)
+    assert validate(root) == [f"analyses/31760/{RUN2['id']}/: fixes: {link}", f"entries/31760/: fixes: {link}"]
+    for folder in (entry, analysis):
+        (folder / "fixes").unlink()
+        (folder / "sub").mkdir()
+        (folder / "sub" / "gone").symlink_to(tmp_path / "nowhere")  # dangling, below the top
+    assert validate(root) == [f"analyses/31760/{RUN2['id']}/: sub/gone: {link}", f"entries/31760/: sub/gone: {link}"]
+    for folder in (entry, analysis):
+        shutil.rmtree(folder / "sub")
+    (entry / "run.json").unlink()
+    (entry / "run.json").symlink_to(analysis / "run.json")  # a file link
+    assert validate(root) == [f"entries/31760/: run.json: {link}"]
+    shutil.rmtree(entry)
+    entry.symlink_to(analysis)  # the folders themselves
+    assert validate(root) == [f"entries/31760/: the folder itself: {link}"]
+    entry.unlink()
+    shutil.copytree(analysis, entry)
+    moved = analysis.rename(tmp_path / "moved")
+    analysis.symlink_to(moved)
+    assert validate(root) == [f"analyses/31760/{RUN2['id']}/: the folder itself: {link}"]
+
+
+def test_run_json_must_be_a_valid_run_line(tmp_path):
+    """true equals 1 in Python, but a run line's format, issue and token counts are integers."""
+    root = make_catalogue(tmp_path / "cat", [RUN, RUN2], [], [31760])
+    for name, bad in (("format", dict(RUN2, format=True)), ("tokens", copy.deepcopy(RUN2))):
+        if name == "tokens":
+            bad["steps"]["triage"]["tokens"]["output"] = 2.0
+        assert bad == RUN2
+        for folder in (root / "entries" / "31760", root / "analyses" / "31760" / RUN2["id"]):
+            (folder / "run.json").write_text(json.dumps(bad) + "\n")
+        problem = run_problems(bad)[0]
+        assert validate(root) == [f"analyses/31760/{RUN2['id']}/: run.json: {problem}",
+                                  f"entries/31760/: run.json: {problem}"]
+
+
+def test_fix_run_of_check_and_cross_check_lines():
+    """A check line measures an entry with its own fixes, a cross-check line with another run's."""
+    own = line(with_fix="a.diff")
+    assert measurement_problems(own) == []
+    assert measurement_problems(dict(own, fix_run=RUN2["id"])) == ["a check line with a fix must have fix_run equal "
+                                                                    "to run"]
+    across = dict(own, job="cross-check", fix_run=RUN2["id"])
+    assert measurement_problems(across) == []
+    assert measurement_problems(dict(across, fix_run=RUN["id"])) == ["a cross-check line must have a fix_run other "
+                                                                     "than run"]
 
 
 def test_repository_tables_are_valid():

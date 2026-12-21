@@ -224,7 +224,8 @@ One JSON object per line: `commit` (the SymPy commit measured), `date`, `job`
 `cross-check` with another entry's fix), `check`, `run` (the run that wrote
 the check's entry), `result` (`ok` or `bug`) and, for `bug`, `kind` and
 `detail`. A line measured with a fix applied also has `with_fix` (the fix's
-name) and `fix_run` (the run that wrote the fix's entry).
+name) and `fix_run` (the run that wrote the fix's entry): for a `check`
+line its own run, for a `cross-check` line another run.
 
 A line is added only when something changed:
 
@@ -268,7 +269,8 @@ otherwise.
 
 The whole check of one entry: lint; run the script, which must keep the
 contract; `confirmed` needs a BUG and `already-fixed` none; each fix must
-apply and the script must still run with it. Prints the problems, or the
+apply and the script must still run with it. When the folder has a
+`run.json`, it must name `RUN_ID`. Prints the problems, or the
 measurement lines for the entry. It does not change `measurements.jsonl`.
 
     python tools/tables.py validate
@@ -281,12 +283,23 @@ and every analysis folder its run; each analysis folder's `run.json` is its
 run's line, and the folder passes `lint.py` in that run's format; each
 `entries/<issue>/` has a `run.json` naming a run of the issue and is
 identical, byte for byte, to that run's analysis folder, `run.json`
-included. CI runs it on every pull request and every push to main.
+included; no entry or analysis folder is, or holds, a symbolic link. CI
+runs it on every pull request and every push to main.
 
     python tools/set_default.py ISSUE RUN_ID
 
 Makes another analysis the issue's default: replaces `entries/<issue>/`
 with a copy of `analyses/<issue>/<run id>/`. Nothing else changes.
+
+**Known gaps**, when a default is switched to an analysis other than the
+latest: if the switch happens while a cross-check is running, some pairs of
+issues can be recorded as cross-checked without having been, and are then
+never checked. Switching back to an analysis with many fixes can take more
+time than one cross-check run has, which holds up the cross-checks after
+it. The re-run notices a new default, but one made while a re-run is
+running waits until SymPy master moves or the catalogue changes again. And
+an issue's page does not say which analysis of another issue a fix in its
+test results came from.
 
     python tools/backfill_analyses.py [--check]
 
@@ -323,8 +336,8 @@ appends the entry's `check` lines to `measurements.jsonl`. Three workflows
 then work over the whole catalogue. They use no model and no secret.
 
 - **rerun** (daily): when SymPy master has moved since the last re-run, or
-  an entry was added, runs every `repro.py` on master and appends the results
-  that changed (job `rerun`). A script that no longer completes records every
+  an analysis was added or made the default, runs every `repro.py` on
+  master and appends the results that changed (job `rerun`). A script that no longer completes records every
   check it had as `bug`, with kind `timeout` or `exception`.
 - **cross-check** (when entries are added, and daily): tries each entry's
   fixes on every other entry's checks on master and appends a line where a

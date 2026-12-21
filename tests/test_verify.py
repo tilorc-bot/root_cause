@@ -66,6 +66,21 @@ def test_run_must_belong_to_the_entry(entry, sympy_git):
         "run 103-20261215-120000 is not a run of issue 102"]
 
 
+def test_run_must_be_the_one_run_json_names(entry, sympy_git):
+    """A default entry is named by its issue only: its run.json says which run wrote it, so the lines are not
+    labelled with another analysis's id. A folder without run.json (a session's, before publication) is accepted."""
+    e = entry("102")
+    other = "102-20261215-120100"
+    (e / "run.json").write_text(json.dumps({"id": RUN, "issue": 102}) + "\n")
+    assert verify(e, sympy_git, other, log=quiet)[0] == [f"run.json names run '{RUN}', not {other}"]
+    problems, measured, _ = verify(e, sympy_git, RUN, log=quiet)
+    assert problems == [] and {m["run"] for m in measured} == {RUN}
+    (e / "run.json").write_text("[]\n")
+    assert verify(e, sympy_git, RUN, log=quiet)[0] == [f"run.json names run None, not {RUN}"]
+    (e / "run.json").unlink()
+    assert verify(e, sympy_git, other, log=quiet)[0] == []
+
+
 def test_fix_that_fixes_nothing_is_not_an_error(entry, sympy_git):
     e = entry("102")
     for name in ("add.diff", "mul.diff", "combined.diff"):

@@ -29,8 +29,9 @@ Each analysis to measure is checked with SymPy checked out at its run's
 sympy_commit (one blobless clone in --work, shared by all) and
 tools/verify.py, in the entry format of its run line; its problems fail.
 When the pull request also adds "check" job lines for that run (it need
-not: they may be appended later), their (check, with_fix, result) are
-compared with what was measured. A different result fails; a different kind
+not: they may be appended later), their (check, with_fix, fix_run, result) are
+compared with what was measured (a with-fix line also by its fix_run, which
+for a check line is the run itself). A different result fails; a different kind
 or detail is only reported, since timings vary. A missing line fails too:
 every check needs a baseline line, and every fix that changes a check's
 result needs a with-fix line.
@@ -111,32 +112,35 @@ def analysis_changes(root, base, added_ids, base_ids):
 
 def compare(published, measured):
     """Compare published lines with measured ones for one run. Return (failures, notes)."""
-    got = {(m["check"], m.get("with_fix")): m for m in measured}
+    # A with-fix line is keyed by its fix and the run the fix is of, so that a line naming another run's fix of the
+    # same name does not stand for the measured one.
+    got = {(m["check"], m.get("with_fix"), m.get("fix_run")): m for m in measured}
     baseline = {m["check"]: m for m in measured if "with_fix" not in m}
     failures, notes, seen = [], [], set()
 
-    def name(key):
-        return key[0] + (f" with {key[1]}" if key[1] else "")
+    def name(key, run):
+        return (key[0] + (f" with {key[1]}" if key[1] else "")
+                + (f" of run {key[2]}" if key[2] and key[2] != run else ""))
 
     for line in published:
-        key = line["check"], line.get("with_fix")
+        key = line["check"], line.get("with_fix"), line.get("fix_run")
         seen.add(key)
         m = got.get(key)
         if m is None:
-            failures.append(f"{name(key)}: published, but verify measured no such check or fix")
+            failures.append(f"{name(key, line.get('run'))}: published, but verify measured no such check or fix")
         elif m["result"] != line["result"]:
-            failures.append(f"{name(key)}: published {line['result']}, measured {m['result']}")
+            failures.append(f"{name(key, line.get('run'))}: published {line['result']}, measured {m['result']}")
         elif (m.get("kind"), m.get("detail")) != (line.get("kind"), line.get("detail")):
-            notes.append(f"{name(key)}: published {line.get('kind')}: {line.get('detail')}; "
+            notes.append(f"{name(key, line.get('run'))}: published {line.get('kind')}: {line.get('detail')}; "
                          f"measured {m.get('kind')}: {m.get('detail')}")
     for key, m in got.items():
         if key in seen:
             continue
         if key[1] is None:
-            failures.append(f"{name(key)}: measured {m['result']}, but no line was published")
+            failures.append(f"{name(key, m.get('run'))}: measured {m['result']}, but no line was published")
         elif m["result"] != baseline[key[0]]["result"]:
-            failures.append(f"{name(key)}: measured {m['result']} (baseline {baseline[key[0]]['result']}), "
-                            "but no line was published")
+            failures.append(f"{name(key, m.get('run'))}: measured {m['result']} (baseline "
+                            f"{baseline[key[0]]['result']}), but no line was published")
     return failures, notes
 
 
