@@ -6775,3 +6775,7 @@
 {"commit": "cbe4241ccf5f18d5e598ef3fd16f20a7a9219da7", "date": "2026-12-20", "job": "cross-check", "check": "15402/abs(sin): from 2*pi to 3*pi", "run": "15402-20261216-030846", "with_fix": "17791/periodic-conditions.diff", "fix_run": "17791-20261216-025924", "result": "ok"}
 {"commit": "cbe4241ccf5f18d5e598ef3fd16f20a7a9219da7", "date": "2026-12-20", "job": "cross-check", "check": "15402/abs(cos): from 0 to 7*pi", "run": "15402-20261216-030846", "with_fix": "17791/periodic-conditions.diff", "fix_run": "17791-20261216-025924", "result": "ok"}
 {"commit": "cbe4241ccf5f18d5e598ef3fd16f20a7a9219da7", "date": "2026-12-20", "job": "cross-check", "check": "15402/Piecewise: _eval_interval from 0 to 7*pi", "run": "15402-20261216-030846", "with_fix": "17791/periodic-conditions.diff", "fix_run": "17791-20261216-025924", "result": "ok"}
+{"commit": "25840cae62b70c4f3cd5ed6f534f0d377718a561", "date": "2026-12-21", "job": "rerun", "check": "31799/identity axis", "run": "31799-20261215-193119", "result": "ok"}
+{"commit": "25840cae62b70c4f3cd5ed6f534f0d377718a561", "date": "2026-12-21", "job": "rerun", "check": "31799/identity rotation via axis and angle", "run": "31799-20261215-193119", "result": "ok"}
+{"commit": "25840cae62b70c4f3cd5ed6f534f0d377718a561", "date": "2026-12-21", "job": "rerun", "check": "31799/negative identity axis", "run": "31799-20261215-193119", "result": "ok"}
+{"commit": "25840cae62b70c4f3cd5ed6f534f0d377718a561", "date": "2026-12-21", "job": "rerun", "check": "31799/scaled identity axis", "run": "31799-20261215-193119", "result": "ok"}
