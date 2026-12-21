@@ -1,0 +1,9 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 17224,
+      "part": "The symbolic formula for Sum(KroneckerDelta(m, n), (m, -M, M)) with unrestricted M in comment 515191494, specifically its missing values for negative integer M"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On clean master with Python ground types, Poly(x**7 + a*x**3 + b*x**2 + c, x).count_roots() took 10.65 seconds to raise DomainError. Rejection is appropriate (#26787) since setting b = c = 0 gives x**3*(x**4 + a), with one distinct real root for a = 1 and three for a = -1. The delay is avoidable because sign counting rejects the field ZZ(a,b,c) independently of the coefficients, which I verified in under a millisecond on the list [1, -1]."
+}

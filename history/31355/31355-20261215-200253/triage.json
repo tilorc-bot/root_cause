@@ -1,0 +1,4 @@
+{
+  "verdict": "missing-feature",
+  "reason": "On master, Determinant(M).doit() left both the lower and upper block triangular examples unevaluated. Expanding M.as_explicit().det() confirmed det(A)*det(D) even with either diagonal block set to zero, so the request is for an additional symbolic simplification (see the maintainer's distinction between unevaluated and incorrect results in #15437). The private hook's return of Determinant(self) matches the default fallback in MatrixExpr._eval_determinant()."
+}

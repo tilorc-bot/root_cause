@@ -1,0 +1,62 @@
+Print matrix symbols and array derivatives with public constructors
+
+Use the string form of a MatrixSymbol name and the Derivative dispatch
+for matrix and array operands. Preserve non-string name objects and
+the representation of special subclasses outside that dispatch.
+This does not export internal classes or change other printers.
+
+diff --git a/sympy/printing/repr.py b/sympy/printing/repr.py
+--- a/sympy/printing/repr.py
++++ b/sympy/printing/repr.py
+@@ -217,6 +217,23 @@
+         return "Sum2(%s, (%s, %s, %s))" % (self._print(expr.f), self._print(expr.i),
+                                            self._print(expr.a), self._print(expr.b))
+ 
++    def _print_MatrixSymbol(self, expr):
++        from sympy.core.symbol import Str
++        name, rows, cols = expr.args
++        if isinstance(name, Str):
++            name = name.name
++        return "%s(%s)" % (expr.__class__.__name__, self.reprify((name, rows, cols), ", "))
++
++    def _print_ArrayDerivative(self, expr):
++        # Derivative reconstructs the array subclass for array operands.
++        from sympy.matrices import MatrixBase, MatrixExpr
++        from sympy.tensor.array import NDimArray
++        array_types = (MatrixBase, MatrixExpr, NDimArray)
++        if isinstance(expr.expr, array_types) or any(
++                isinstance(v, array_types) for v, _ in expr.variable_count):
++            return "Derivative(%s)" % self.reprify(expr.args, ", ")
++        return self.emptyPrinter(expr)
++
+     def _print_Str(self, s):
+         return "%s(%s)" % (s.__class__.__name__, self._print(s.name))
+ 
+diff --git a/sympy/printing/tests/test_repr.py b/sympy/printing/tests/test_repr.py
+--- a/sympy/printing/tests/test_repr.py
++++ b/sympy/printing/tests/test_repr.py
+@@ -342,9 +342,9 @@
+     n = symbols('n', integer=True)
+     A = MatrixSymbol("A", n, n)
+     B = MatrixSymbol("B", n, n)
+-    sT(A, "MatrixSymbol(Str('A'), Symbol('n', integer=True), Symbol('n', integer=True))")
+-    sT(A*B, "MatMul(MatrixSymbol(Str('A'), Symbol('n', integer=True), Symbol('n', integer=True)), MatrixSymbol(Str('B'), Symbol('n', integer=True), Symbol('n', integer=True)))")
+-    sT(A + B, "MatAdd(MatrixSymbol(Str('A'), Symbol('n', integer=True), Symbol('n', integer=True)), MatrixSymbol(Str('B'), Symbol('n', integer=True), Symbol('n', integer=True)))")
++    sT(A, "MatrixSymbol('A', Symbol('n', integer=True), Symbol('n', integer=True))")
++    sT(A*B, "MatMul(MatrixSymbol('A', Symbol('n', integer=True), Symbol('n', integer=True)), MatrixSymbol('B', Symbol('n', integer=True), Symbol('n', integer=True)))")
++    sT(A + B, "MatAdd(MatrixSymbol('A', Symbol('n', integer=True), Symbol('n', integer=True)), MatrixSymbol('B', Symbol('n', integer=True), Symbol('n', integer=True)))")
+ 
+ 
+ def test_Cycle():
+@@ -392,3 +392,11 @@
+ 
+ def test_AppliedPredicate():
+     sT(Q.even(Symbol('z')), "AppliedPredicate(Q.even, Symbol('z'))")
++
++
++def test_matrix_derivative_public_repr():
++    from sympy import Derivative
++    A = MatrixSymbol("A'1", 2, 3)
++    B = MatrixSymbol("B", 3, 2)
++    for expr in [A, Derivative(A*B, A, evaluate=False)]:
++        assert sympify(srepr(expr)) == expr

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrating Sum(DiracDelta(x - y), (y, 1, 3)) over [0, 5] gives 3, but integrating half that sum gives 0. Each of the three interior point masses contributes one unit, so linearity gives 3/2 for the scaled integral. Master also returns 0 for P(U - G <= -1) with independent U uniform on [0, 2] and G geometric with p = 1/2, but on the equally likely intervals (0, 1) and (1, 2) the event requires G >= 2 and G >= 3 respectively, giving (1/2 + 1/4)/2 = 3/8."
+}

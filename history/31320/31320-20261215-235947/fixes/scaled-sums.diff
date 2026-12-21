@@ -1,0 +1,70 @@
+Integrate constant multiples of finite sums term by term
+
+Extend the existing Sum path to products with independent scalar
+factors. Keep the factor outside the sum and check both sets of limits
+before interchanging the operations. This does not interchange infinite
+series or evaluate the mixed distribution in the probability example.
+
+diff --git a/sympy/integrals/integrals.py b/sympy/integrals/integrals.py
+index c8e6356a30..a832d787b9 100644
+--- a/sympy/integrals/integrals.py
++++ b/sympy/integrals/integrals.py
+@@ -689,17 +689,26 @@ def doit(self, **hints):
+         if self.is_zero:
+             return S.Zero
+ 
+-        # hacks to handle integrals of
+-        # nested summations
++        # Integrate finite sums term by term. Leave constant factors
++        # outside the sum since they may contain the index as a free symbol.
+         from sympy.concrete.summations import Sum
+-        if isinstance(self.function, Sum):
+-            if any(v in self.function.limits[0] for v in self.variables):
++        coeff, series = S.One, self.function
++        if series.is_Mul and any(isinstance(f, Sum) for f in series.args):
++            coeff, series = series.as_independent(*self.variables)
++        if isinstance(series, Sum) and coeff.is_commutative:
++            if (isinstance(self.function, Sum) and
++                    any(v in series.limits[0] for v in self.variables)):
+                 raise ValueError('Limit of the sum cannot be an integration variable.')
+-            if any(l.is_infinite for l in self.function.limits[0][1:]):
++            # Interchanging the operations must preserve the scope of the
++            # variables in both sets of limits.
++            if (series.has_finite_limits is not False and
++                    all(l.free_symbols.isdisjoint(self.variables) for l in series.limits) and
++                    all(l.free_symbols.isdisjoint(series.variables) for l in self.limits)):
++                term = self.func(series.function, *self.limits).doit()
++                return coeff * series.func(term, *series.limits).doit()
++            if isinstance(self.function, Sum) or not deep:
+                 return self
+-            _i = self
+-            _sum = self.function
+-            return _sum.func(_i.func(_sum.function, *_i.limits).doit(), *_sum.limits).doit()
++            # Deep evaluation may still be able to sum the series first.
+ 
+         # now compute and check the function
+         function = self.function
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+index 0e73766cce..a70fca47b6 100644
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -1875,6 +1875,19 @@ def test_issue_7827():
+     raises(ValueError, lambda: integrate(Sum(x, (x, 1, y)), x))
+ 
+ 
++def test_integrate_scaled_sum():
++    f = Sum(DiracDelta(x - y), (y, 1, 3))
++    assert integrate(f/2, (x, 0, 5)) == Rational(3, 2)
++    assert integrate(2*f, (x, 0, Rational(5, 2))) == 4
++    assert integrate(y*f, (x, 0, 5)) == 3*y
++
++    # Do not interchange an integral with a moving or infinite sum.
++    for upper in (floor(x), oo):
++        g = Sum(DiracDelta(x - y), (y, 1, upper))/2
++        assert integrate(g, (x, 0, 5)) == Integral(g, (x, 0, 5))
++    assert Integral(2*Sum(x/2**n, (n, 1, oo)), (x, 0, 1)).doit() == 1
++
++
+ def test_issue_4231():
+     f = (1 + 2*x + sqrt(x + log(x))*(1 + 3*x) + x**2)/(x*(x + sqrt(x + log(x)))*sqrt(x + log(x)))
+     assert integrate(f, x) == 2*sqrt(x + log(x)) + 2*log(x + sqrt(x + log(x)))

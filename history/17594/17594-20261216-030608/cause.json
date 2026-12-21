@@ -1,0 +1,48 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 19814,
+      "kind": "duplicate",
+      "part": "the whole issue",
+      "own_part": "The exponential system and the AttributeError in comment 771992282"
+    },
+    {
+      "issue": 30849,
+      "kind": "duplicate",
+      "part": "the whole issue",
+      "own_part": "The unrestricted second coordinate in the exponential system"
+    },
+    {
+      "issue": 29315,
+      "kind": "duplicate",
+      "part": "the whole issue",
+      "own_part": "The unrestricted second coordinate in the exponential system"
+    },
+    {
+      "issue": 31275,
+      "kind": "duplicate",
+      "part": "V277, the wrong nonlinsolve result asserted in test_issue_19814",
+      "own_part": "The unrestricted second coordinate in the exponential system"
+    },
+    {
+      "issue": 27191,
+      "kind": "same-cause",
+      "part": "the exception with complex entries in U and the constraint U*U.H = I",
+      "own_part": "Loss of the conditions on y when extracting solutions from a union"
+    },
+    {
+      "issue": 17566,
+      "kind": "same-cause",
+      "part": "the family reported in the 2021 comment, specifically its missing complex x branches",
+      "comment": 903165581,
+      "own_part": "not reported in this issue: missing solutions shifted by an x period"
+    },
+    {
+      "issue": 31275,
+      "kind": "same-cause",
+      "part": "V275, the missing complex x branches of the family asserted in test_issue_17566_actual",
+      "own_part": "not reported in this issue: missing solutions shifted by an x period"
+    }
+  ]
+}

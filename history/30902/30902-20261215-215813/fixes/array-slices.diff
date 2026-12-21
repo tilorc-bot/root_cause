@@ -1,0 +1,53 @@
+Select explicit slices of array expressions with concrete extents
+
+Use Python slice bounds on each sliced dimension and construct just
+the selected entries in axis order. Integer indices still drop their
+axes. Slicing a symbolic extent is left unsupported.
+
+diff --git a/sympy/tensor/array/expressions/array_expressions.py b/sympy/tensor/array/expressions/array_expressions.py
+--- a/sympy/tensor/array/expressions/array_expressions.py
++++ b/sympy/tensor/array/expressions/array_expressions.py
+@@ -73,6 +73,25 @@
+     def __getitem__(self, item):
+         if not isinstance(item, collections.abc.Iterable):
+             item = (item,)
++        item = tuple(item)
++        if any(isinstance(i, slice) for i in item):
++            if len(item) != len(self.shape):
++                raise IndexError("number of indices does not match shape of the array")
++            axes = []
++            shape = []
++            for i, dim in zip(item, self.shape):
++                if isinstance(i, slice):
++                    if not isinstance(dim, (int, Integer)):
++                        raise ValueError("cannot slice an axis of symbolic length")
++                    axis = range(*i.indices(int(dim)))
++                    axes.append(axis)
++                    shape.append(len(axis))
++                else:
++                    if (i < 0) == True or (i >= dim) == True:
++                        raise ValueError("shape is out of bounds")
++                    axes.append((i,))
++            entries = [self._get(index) for index in itertools.product(*axes)]
++            return ImmutableDenseNDimArray(entries, shape)
+         ArrayElement._check_shape(self, item)
+         return self._get(item)
+ 
+diff --git a/sympy/tensor/array/expressions/tests/test_array_expressions.py b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+--- a/sympy/tensor/array/expressions/tests/test_array_expressions.py
++++ b/sympy/tensor/array/expressions/tests/test_array_expressions.py
+@@ -1198,3 +1198,14 @@
+     expr = ArrayAdd(A3, B3)
+     assert expr[i, j] == ArrayElement(expr, (i, j))
+     raises(IndexError, lambda: expr[i])
++
++
++def test_array_symbol_slices():
++    T = ArraySymbol("T", (2, 3, 4))
++    assert T[:, 0, 1] == Array([T[0, 0, 1], T[1, 0, 1]])
++    assert T[::-1, 1, 1::2] == Array([[T[1, 1, 1], T[1, 1, 3]],
++                                      [T[0, 1, 1], T[0, 1, 3]]])
++    assert T[1:1, :, 0].shape == (0, 3)
++    raises(IndexError, lambda: T[:, 0])
++    raises(ValueError, lambda: T[:, 3, 0])
++    raises(ValueError, lambda: A[:, 0])

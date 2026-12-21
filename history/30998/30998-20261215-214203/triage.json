@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master with real y, integrate(1/(y**0.5 + 1), y) exceeded a 60-second limit, while the exact half power returned promptly. For y > 0, substituting t = sqrt(y) gives 2*t/(1+t) dt and hence the antiderivative 2*sqrt(y) - 2*log(1+sqrt(y)). Even if the float exponent prevents evaluation, SymPy's calculus tutorial specifies that integrate returns an unevaluated Integral, a fallback also accepted for float exponents in #22154."
+}

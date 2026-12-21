@@ -1,0 +1,52 @@
+Handle vanishing upper parameters inside the hypergeometric disk
+
+Use the terminating value 1 at a regular parameter point when an
+upper parameter vanishes. Avoid the scalar function heuristics on
+parameter tuples. Singular and boundary cases remain undecided.
+
+diff --git a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
+--- a/sympy/functions/special/hyper.py
++++ b/sympy/functions/special/hyper.py
+@@ -257,8 +257,28 @@
+         return Piecewise((Sum(coeff * z**n / factorial(n), (n, 0, oo)),
+                          self.convergence_statement), (self, True))
+ 
++    def _eval_is_meromorphic(self, x, a):
++        # Function's univariate test expects a scalar first argument.
++        if self.ap.has(x) or self.bq.has(x):
++            return None
++        return super()._eval_is_meromorphic(x, a)
++
+     def _eval_as_leading_term(self, x, logx, cdir):
+         arg = self.args[2]
++        if self.ap.has(x) or self.bq.has(x):
++            direction = '-' if re(cdir).is_negative else '+'
++            ap = self.args[0].limit(x, 0, direction)
++            bq = self.args[1].limit(x, 0, direction)
++            z = arg.limit(x, 0, dir=direction)
++            # Strictly inside the disk the series is locally analytic
++            # in the parameters away from poles of the lower factors.
++            if (all(a.is_finite for a in ap + bq) and z.is_finite
++                    and all(b.is_integer is False or b.is_positive for b in bq)
++                    and (len(ap) <= len(bq) or
++                         len(ap) == len(bq) + 1 and (1 - Abs(z)).is_positive)
++                    and (z.is_zero or any(a.is_zero for a in ap))):
++                return S.One
++            raise NotImplementedError("Leading term with variable hyper parameters")
+         x0 = arg.subs(x, 0)
+         if x0 is S.NaN:
+             x0 = arg.limit(x, 0, dir='-' if re(cdir).is_negative else '+')
+diff --git a/sympy/functions/special/tests/test_hyper.py b/sympy/functions/special/tests/test_hyper.py
+--- a/sympy/functions/special/tests/test_hyper.py
++++ b/sympy/functions/special/tests/test_hyper.py
+@@ -406,3 +406,10 @@
+         1 - x + x**2/4 - 3*x**3/4 - 15*x**4/64 - 93*x**5/64 + O(x**6)
+     assert (pi/2*hyper((-S(1)/2, S(1)/2), (1,), 4*x/(x + 1))).nseries(x) == \
+         pi/2 - pi*x/2 + pi*x**2/8 - 3*pi*x**3/8 - 15*pi*x**4/128 - 93*pi*x**5/128 + O(x**6)
++
++
++def test_hyper_variable_parameter():
++    h = hyper([x], [2], 1)
++    assert h.as_leading_term(x) == 1
++    assert limit(h, x, 0) == 1
++    assert hyper([x], [x - 1], 1).is_meromorphic(x, 0) is None

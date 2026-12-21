@@ -1,0 +1,43 @@
+Avoid inverse-based differentiation of constant and rank-deficient products
+
+A square matrix product factoring through a smaller dimension has
+identically zero determinant. Handle these and independent arguments
+before inversion. Other symbolic singularities remain undetected.
+
+diff --git a/sympy/tensor/array/expressions/arrayexpr_derivatives.py b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+@@ -149,7 +149,15 @@
+ 
+ @array_derive.register(Determinant)
+ def _(expr: Determinant, x: Expr):
++    from sympy.matrices.expressions.matmul import MatMul
++
+     arg = expr.arg
++    if not arg.free_symbols.intersection(x.free_symbols):
++        return ZeroArray(*get_shape(x))
++    if isinstance(arg, MatMul):
++        # The rank of the product is at most each internal dimension.
++        if any((factor.cols < arg.rows) == True for factor in arg.args if factor.is_Matrix):
++            return ZeroArray(*get_shape(x))
+     arg_inverse = arg.inv()
+     darg = array_derive(arg, x)
+     rank_x = len(get_shape(x))
+diff --git a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+@@ -332,3 +332,14 @@
+     assert res[0, 0, 0, 0] == exp(A2[0, 0] + 1)
+     assert res[1, 1, 1, 1] == exp(A2[1, 1] + 1)
+     assert res[0, 0, 1, 1] == 0
++
++
++def test_singular_determinant_derivatives():
++    M = MatrixSymbol('M', 2, 2)
++    singular = ImmutableMatrix([[1, 2], [2, 4]])
++    assert (Determinant(singular)*Trace(M)).diff(M) == ZeroMatrix(2, 2)
++    H = MatrixSymbol('H', 2, 3)
++    v = MatrixSymbol('v', 3, 1)
++    assert Determinant(H.T*H).diff(H) == ZeroMatrix(2, 3)
++    assert Determinant(v*v.T).diff(v) == ZeroMatrix(3, 1)
++    assert Determinant(H*H.T).diff(H) != ZeroMatrix(2, 3)

@@ -1,0 +1,44 @@
+Distinguish the torr from the conventional millimeter of mercury
+
+Define the torr as exactly 1/760 of a standard atmosphere. The public
+names torr and mmHg now compare unequal. Keep the existing mercury
+pressure calculation and test both conversions. This addresses only
+the pressure discrepancy in #30810.
+
+diff --git a/sympy/physics/units/definitions/unit_definitions.py b/sympy/physics/units/definitions/unit_definitions.py
+index 0ae7274edf..775d50d6e5 100644
+--- a/sympy/physics/units/definitions/unit_definitions.py
++++ b/sympy/physics/units/definitions/unit_definitions.py
+@@ -324,9 +324,11 @@
+ psi = Quantity("psi")
+ 
+ dHg0 = 13.5951  # approx value at 0 C
+-mmHg = torr = Quantity("mmHg")
++mmHg = Quantity("mmHg")
++torr = Quantity("torr", abbrev="Torr")
+ 
+ atmosphere.set_global_relative_scale_factor(101325, pascal)
++torr.set_global_relative_scale_factor(Rational(1, 760), atmosphere)
+ bar.set_global_relative_scale_factor(100, kPa)
+ pound.set_global_relative_scale_factor(Rational(45359237, 100000000), kg)
+ 
+diff --git a/sympy/physics/units/tests/test_quantities.py b/sympy/physics/units/tests/test_quantities.py
+index a5254eb92e..3dc958d28c 100644
+--- a/sympy/physics/units/tests/test_quantities.py
++++ b/sympy/physics/units/tests/test_quantities.py
+@@ -260,6 +260,15 @@ def test_units():
+     assert (t * m/s).integrate((t, 1*s, 5*s)) == 12*m*s
+ 
+ 
++def test_torr_and_mmHg():
++    from sympy.physics.units import atmosphere, mmHg, pascal, torr
++
++    assert torr != mmHg
++    assert convert_to(760*torr, atmosphere) == atmosphere
++    assert convert_to(torr, pascal) == Rational(101325, 760)*pascal
++    assert abs(convert_to(mmHg, pascal)/pascal - 133.322387415) < 1e-12
++
++
+ def test_issue_quart():
+     assert convert_to(4 * quart / inch ** 3, meter) == 231
+     assert convert_to(4 * quart / inch ** 3, millimeter) == 231

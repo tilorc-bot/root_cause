@@ -9,8 +9,17 @@ With --base (the target branch, e.g. origin/main):
     merge base, and the entries of the issues whose run lines this pull
     request adds (a new run replaces the entry's run even when its files are
     unchanged); each one's run (the last line for its issue in runs.jsonl)
-    must be one this pull request adds.
+    must be one this pull request adds;
+  * history/ only gains folders, each one the folder of a run that this
+    pull request adds: no file of an existing history folder is changed or
+    deleted, and none is added to it.
 Without --base every entry is checked against every line.
+
+Always: every run has its history/<issue>/<run id>/ folder, whose run.json
+is that run's line and which passes lint.py in that run's entry format, and
+each entries/<issue>/ (run.json included) is identical to the history folder
+of its current run (tables.history_problems; also part of tables.py
+validate).
 
 For each changed entry, SymPy is checked out at its run's sympy_commit (one
 blobless clone in --work, shared by all entries) and tools/verify.py checks
@@ -33,7 +42,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_checks import DEFAULT_TIMEOUT  # noqa: E402
-from tables import ROOT, current_runs, read_jsonl  # noqa: E402
+from tables import ROOT, current_runs, history_problems, read_jsonl, run_problems  # noqa: E402
 from verify import verify  # noqa: E402
 
 SYMPY_URL = "https://github.com/sympy/sympy.git"
@@ -55,6 +64,29 @@ def changed_issues(root, base):
     """Issue numbers of the entries/<issue>/ folders that differ between `base` and HEAD."""
     names = git("diff", "--name-only", base, "HEAD", "--", "entries/", cwd=root).split("\n")
     return sorted({int(p.split("/")[1]) for p in names if p.count("/") >= 2 and p.split("/")[1].isdigit()})
+
+
+def history_changes(root, base, added_ids):
+    """Failures for history/ between `base` and HEAD: only new folders, each of a run in `added_ids`."""
+    failures = []
+    lines = git("diff", "--name-status", "--no-renames", base, "HEAD", "--", "history/", cwd=root).split("\n")
+    folders = set()
+    for line in filter(None, lines):
+        status, path = line.split("\t", 1)
+        parts = path.split("/")
+        if status != "A":
+            failures.append(f"{path}: a file of history/ was changed or deleted (history folders are never changed)")
+        elif len(parts) < 4:
+            failures.append(f"{path}: not inside a folder history/<issue>/<run id>/")
+        else:
+            folders.add("/".join(parts[:3]))
+    for folder in sorted(folders):
+        if git("ls-tree", "--name-only", base, "--", folder + "/", cwd=root).strip():
+            failures.append(f"{folder}/: files were added to an existing history folder (history folders are "
+                            "never changed)")
+        elif folder.split("/")[2] not in added_ids:
+            failures.append(f"{folder}/: added, but its run is not one this pull request adds")
+    return failures
 
 
 def compare(published, measured):
@@ -122,6 +154,11 @@ def check(root, base=None, work=None, url=SYMPY_URL, timeout=DEFAULT_TIMEOUT, lo
     current = current_runs(runs)
     by_id = {r["id"]: r for r in runs}
     added_ids = {r["id"] for r in added_runs}
+    if base is not None:
+        failures += history_changes(root, base, added_ids)
+    # The history folder of a run whose entry is verified below is not linted again: it must equal the entry.
+    verified = {current[i] for i in issues if i in current and (root / "entries" / str(i)).is_dir()}
+    failures += history_problems(root, [r for r in runs if not run_problems(r)], linted=verified)
     todo = []
     for issue in issues:
         if not (root / "entries" / str(issue)).is_dir():

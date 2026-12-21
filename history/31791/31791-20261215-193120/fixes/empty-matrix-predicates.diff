@@ -1,0 +1,310 @@
+Respect zero and unknown dimensions in matrix predicates
+
+Recognize the empty identity for ZeroMatrix and OneMatrix and retain
+uncertainty when symbolic dimensions can change the answer. Use the
+same shape tests for orthogonality, unitarity and the triangular
+predicates. For square matrices, derive full rank from invertibility.
+
+Keep block inversion from treating an undecided zero or all-ones block
+as a generic pivot. Its inverse may exist only at exceptional sizes.
+
+This leaves general rectangular full-rank inference and symbolic
+determinant and inverse evaluation outside the change.
+
+diff --git a/sympy/assumptions/handlers/matrices.py b/sympy/assumptions/handlers/matrices.py
+index b2ad0685da..f135872395 100644
+--- a/sympy/assumptions/handlers/matrices.py
++++ b/sympy/assumptions/handlers/matrices.py
+@@ -16,7 +16,8 @@
+ from sympy.matrices.expressions.blockmatrix import reblock_2x2
+ from sympy.matrices.expressions.factorizations import Factorization
+ from sympy.matrices.expressions.fourier import DFT
+-from sympy.core.logic import fuzzy_and
++from sympy.matrices.expressions.special import GenericZeroMatrix
++from sympy.core.logic import fuzzy_and, fuzzy_bool, fuzzy_or
+ from sympy.utilities.iterables import sift
+ from sympy.core import Basic
+ 
+@@ -32,6 +33,34 @@ def _Factorization(predicate, expr, assumptions):
+         return True
+ 
+ 
++# The only invertible zero and all-ones matrices are identities.
++# Test both dimensions since either one can be symbolic.
++
++def _is_0x0(expr):
++    return fuzzy_and(dim.is_zero for dim in expr.shape)
++
++
++@InvertiblePredicate.register(ZeroMatrix)
++@OrthogonalPredicate.register(ZeroMatrix)
++@UnitaryPredicate.register(ZeroMatrix)
++@PositiveDefinitePredicate.register(ZeroMatrix)
++def _(expr, assumptions):
++    if isinstance(expr, GenericZeroMatrix):
++        return None
++    return _is_0x0(expr)
++
++
++@InvertiblePredicate.register(OneMatrix)
++@OrthogonalPredicate.register(OneMatrix)
++@UnitaryPredicate.register(OneMatrix)
++@PositiveDefinitePredicate.register(OneMatrix)
++@DiagonalPredicate.register(OneMatrix)
++@UpperTriangularPredicate.register(OneMatrix)
++@LowerTriangularPredicate.register(OneMatrix)
++def _(expr, assumptions):
++    return fuzzy_or([_is_0x0(expr), fuzzy_bool(expr._is_1x1())])
++
++
+ # SquarePredicate
+ 
+ @SquarePredicate.register(MatrixExpr)
+@@ -144,14 +173,6 @@ def _(expr, assumptions):
+ def _(expr, assumptions):
+     return True
+ 
+-@InvertiblePredicate.register(ZeroMatrix)
+-def _(expr, assumptions):
+-    return False
+-
+-@InvertiblePredicate.register(OneMatrix)
+-def _(expr, assumptions):
+-    return expr.shape[0] == 1 and expr.shape[1] == 1
+-
+ @InvertiblePredicate.register_many(Transpose, Adjoint, Conjugate)
+ def _(expr, assumptions):
+     return _ask_recursive(Q.invertible(expr.arg), assumptions)
+@@ -248,10 +269,6 @@ def _(expr, assumptions):
+ def _(expr, assumptions):
+     return True
+ 
+-@OrthogonalPredicate.register(ZeroMatrix)
+-def _(expr, assumptions):
+-    return False
+-
+ @OrthogonalPredicate.register_many(Inverse, Transpose)
+ def _(expr, assumptions):
+     return _ask_recursive(Q.orthogonal(expr.arg), assumptions)
+@@ -312,10 +329,6 @@ def _(expr, assumptions):
+ def _(expr, assumptions):
+     return True
+ 
+-@UnitaryPredicate.register(ZeroMatrix)
+-def _(expr, assumptions):
+-    return False
+-
+ @UnitaryPredicate.register(Factorization)
+ def _(expr, assumptions):
+     return _Factorization(Q.unitary, expr, assumptions)
+@@ -341,13 +354,17 @@ def _(expr, assumptions):
+ def _(expr, assumptions):
+     return True
+ 
+-@FullRankPredicate.register(ZeroMatrix)
++@FullRankPredicate.register_many(ZeroMatrix, OneMatrix)
+ def _(expr, assumptions):
+-    return False
+-
+-@FullRankPredicate.register(OneMatrix)
+-def _(expr, assumptions):
+-    return expr.shape[0] == 1 and expr.shape[1] == 1
++    if isinstance(expr, GenericZeroMatrix):
++        return None
++    if expr.is_square:
++        return _ask_recursive(Q.invertible(expr), assumptions)
++    # A rectangular matrix can be full rank without being invertible.
++    # Rule it out only if both dimensions exceed the rank bound.
++    bound = 0 if expr.is_ZeroMatrix else 1
++    if all((dim - bound).is_positive for dim in expr.shape):
++        return False
+ 
+ @FullRankPredicate.register_many(Inverse, Transpose, Adjoint, Conjugate)
+ def _(expr, assumptions):
+@@ -396,14 +413,6 @@ def _(expr, assumptions):
+ def _(expr, assumptions):
+     return True
+ 
+-@PositiveDefinitePredicate.register(ZeroMatrix)
+-def _(expr, assumptions):
+-    return False
+-
+-@PositiveDefinitePredicate.register(OneMatrix)
+-def _(expr, assumptions):
+-    return expr.shape[0] == 1 and expr.shape[1] == 1
+-
+ @PositiveDefinitePredicate.register_many(Inverse, Transpose)
+ def _(expr, assumptions):
+     return _ask_recursive(Q.positive_definite(expr.arg), assumptions)
+@@ -451,10 +460,6 @@ def _(expr, assumptions):
+ def _(expr, assumptions):
+     return True
+ 
+-@UpperTriangularPredicate.register(OneMatrix)
+-def _(expr, assumptions):
+-    return expr.shape[0] == 1 and expr.shape[1] == 1
+-
+ @UpperTriangularPredicate.register(Transpose)
+ def _(expr, assumptions):
+     return _ask_recursive(Q.lower_triangular(expr.arg), assumptions)
+@@ -509,10 +514,6 @@ def _(expr, assumptions):
+ def _(expr, assumptions):
+     return True
+ 
+-@LowerTriangularPredicate.register(OneMatrix)
+-def _(expr, assumptions):
+-    return expr.shape[0] == 1 and expr.shape[1] == 1
+-
+ @LowerTriangularPredicate.register(Transpose)
+ def _(expr, assumptions):
+     return _ask_recursive(Q.upper_triangular(expr.arg), assumptions)
+@@ -571,10 +572,6 @@ def _(expr, assumptions):
+     if Q.diagonal(expr) in conjuncts(assumptions):
+         return True
+ 
+-@DiagonalPredicate.register(OneMatrix)
+-def _(expr, assumptions):
+-    return expr.shape[0] == 1 and expr.shape[1] == 1
+-
+ @DiagonalPredicate.register_many(Inverse, Transpose, Adjoint, Conjugate)
+ def _(expr, assumptions):
+     return _ask_recursive(Q.diagonal(expr.arg), assumptions)
+diff --git a/sympy/assumptions/tests/test_matrices.py b/sympy/assumptions/tests/test_matrices.py
+index cdcedce734..06e8794a7e 100644
+--- a/sympy/assumptions/tests/test_matrices.py
++++ b/sympy/assumptions/tests/test_matrices.py
+@@ -4,7 +4,8 @@
+ from sympy.matrices.expressions.diagonal import (DiagMatrix, DiagonalMatrix)
+ from sympy.matrices.dense import Matrix
+ from sympy.matrices.expressions import (MatrixSymbol, Identity, ZeroMatrix,
+-        OneMatrix, Trace, MatrixSlice, Determinant, BlockMatrix, BlockDiagMatrix)
++        OneMatrix, Trace, MatAdd, MatrixSlice, Determinant, BlockMatrix,
++        BlockDiagMatrix)
+ from sympy.matrices.expressions.factorizations import LofLU
+ from sympy.testing.pytest import XFAIL
+ 
+@@ -22,6 +23,42 @@ def test_square():
+     assert _ask_recursive(Q.square(Y)) is False
+     assert _ask_recursive(Q.square(Y*Y.T)) is True
+ 
++def test_zero_matrix_size():
++    n = Symbol('n', integer=True, nonnegative=True)
++    p = Symbol('p', integer=True, positive=True)
++    for pred in (Q.invertible, Q.orthogonal, Q.unitary, Q.fullrank,
++                 Q.positive_definite):
++        assert ask(pred(ZeroMatrix(0, 0))) is True
++        assert ask(pred(ZeroMatrix(n, n))) is None
++        assert ask(pred(ZeroMatrix(p, p))) is False
++        assert ask(pred(MatAdd())) is None  # Zero with unspecified shape
++
++
++def test_one_matrix_size():
++    n = Symbol('n', integer=True, nonnegative=True)
++    p = Symbol('p', integer=True, positive=True)
++    for pred in (Q.invertible, Q.orthogonal, Q.unitary, Q.fullrank,
++                 Q.positive_definite, Q.diagonal, Q.upper_triangular,
++                 Q.lower_triangular):
++        assert ask(pred(OneMatrix(0, 0))) is True
++        assert ask(pred(OneMatrix(1, 1))) is True
++        assert ask(pred(OneMatrix(2, 2))) is False
++        assert ask(pred(OneMatrix(n, n))) is None
++        assert ask(pred(OneMatrix(p, p))) is None
++        assert ask(pred(OneMatrix(p + 1, p + 1))) is False
++
++
++def test_special_matrix_shapes():
++    n = Symbol('n', integer=True, nonnegative=True)
++    for cls in (ZeroMatrix, OneMatrix):
++        for pred in (Q.invertible, Q.orthogonal, Q.unitary, Q.positive_definite):
++            assert ask(pred(cls(0, 1))) is False
++            assert ask(pred(cls(0, n))) is None
++            assert ask(pred(cls(n, 2))) is False
++        assert ask(Q.fullrank(cls(0, n))) is None
++        assert ask(Q.fullrank(cls(2, 3))) is False
++
++
+ def test_invertible():
+     assert _ask_recursive(Q.invertible(X), Q.invertible(X)) is True
+     assert _ask_recursive(Q.invertible(Y)) is False
+diff --git a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py
+index 18a55704d2..93f2cde178 100644
+--- a/sympy/matrices/expressions/blockmatrix.py
++++ b/sympy/matrices/expressions/blockmatrix.py
+@@ -17,7 +17,7 @@
+ from sympy.matrices.expressions.matmul import MatMul
+ from sympy.matrices.expressions.matpow import MatPow
+ from sympy.matrices.expressions.slice import MatrixSlice
+-from sympy.matrices.expressions.special import ZeroMatrix, Identity
++from sympy.matrices.expressions.special import ZeroMatrix, OneMatrix, Identity
+ from sympy.matrices.expressions.trace import trace
+ from sympy.matrices.expressions.transpose import Transpose, transpose
+ 
+@@ -879,30 +879,18 @@ def _choose_2x2_inversion_formula(A, B, C, D):
+     of the given argument or None if the matrix cannot be inverted using
+     any of those formulas.
+     """
+-    # Try to find a known invertible matrix.  Note that the Schur complement
+-    # is currently not being considered for this
+-    A_inv = ask(Q.invertible(A))
+-    if A_inv == True:
+-        return 'A'
+-    B_inv = ask(Q.invertible(B))
+-    if B_inv == True:
+-        return 'B'
+-    C_inv = ask(Q.invertible(C))
+-    if C_inv == True:
+-        return 'C'
+-    D_inv = ask(Q.invertible(D))
+-    if D_inv == True:
+-        return 'D'
+-    # Otherwise try to find a matrix that isn't known to be non-invertible
+-    if A_inv != False:
+-        return 'A'
+-    if B_inv != False:
+-        return 'B'
+-    if C_inv != False:
+-        return 'C'
+-    if D_inv != False:
+-        return 'D'
+-    return None
++    # Prefer a known invertible block to the first possible pivot.
++    fallback = None
++    for name, block in zip('ABCD', (A, B, C, D)):
++        invertible = ask(Q.invertible(block))
++        if invertible:
++            return name
++        # Zero and all-ones blocks are invertible only at exceptional
++        # sizes. Their inverses are invalid for generic symbolic sizes.
++        if (invertible is None and fallback is None
++                and not isinstance(block, (ZeroMatrix, OneMatrix))):
++            fallback = name
++    return fallback
+ 
+ 
+ def deblock(B):
+diff --git a/sympy/matrices/expressions/tests/test_blockmatrix.py b/sympy/matrices/expressions/tests/test_blockmatrix.py
+index 349aa14f10..e867809619 100644
+--- a/sympy/matrices/expressions/tests/test_blockmatrix.py
++++ b/sympy/matrices/expressions/tests/test_blockmatrix.py
+@@ -204,14 +204,15 @@ def test_BlockMatrix_2x2_inverse_symbolic():
+ 
+     # test code path where only C is invertible
+     A = MatrixSymbol('A', n, m)
+-    B = ZeroMatrix(n, n)
+     C = MatrixSymbol('C', m, m)
+     D = MatrixSymbol('D', m, n)
+-    X = BlockMatrix([[A, B], [C, D]])
+-    assert block_collapse(X.inverse()) == BlockMatrix([
+-        [-C.I * D * X.schur('C').I, C.I + C.I * D * X.schur('C').I * A * C.I],
+-        [X.schur('C').I, -X.schur('C').I * A * C.I],
+-    ])
++    # B is invertible only for special values of n.
++    for B in (ZeroMatrix(n, n), OneMatrix(n, n)):
++        X = BlockMatrix([[A, B], [C, D]])
++        assert block_collapse(X.inverse()) == BlockMatrix([
++            [-C.I * D * X.schur('C').I, C.I + C.I * D * X.schur('C').I * A * C.I],
++            [X.schur('C').I, -X.schur('C').I * A * C.I],
++        ])
+ 
+     # test code path where only D is invertible
+     A = ZeroMatrix(n, n)

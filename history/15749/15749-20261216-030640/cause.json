@@ -1,0 +1,23 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 13850,
+      "kind": "duplicate",
+      "part": "the whole issue",
+      "own_part": "The log(x)/(x + 1) term in the expanded definite integral in comment 453302068"
+    },
+    {
+      "issue": 30842,
+      "kind": "duplicate",
+      "part": "The log(x)/(x+1) and log(x+1)/(x+2) examples under Scope",
+      "own_part": "The log(x)/(x + 1) term in the expanded definite integral in comment 453302068"
+    },
+    {
+      "issue": 30842,
+      "kind": "same-cause",
+      "part": "The dilogarithm contribution for log(x)/(x+2), log(x)/(x+3) and log(x)/(2*x+1)",
+      "own_part": "The log(x)/(x + 1) term in the expanded definite integral in comment 453302068"
+    }
+  ]
+}

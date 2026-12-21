@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrating the reported Sum from 0 to 5 gives 3, but integrating half the Sum gives 0. The deltas at 1, 2 and 3 each have unit mass inside the interval, so the scaled integral is 3/2. For the reported independent U and G, P(U - G <= -1) also returns 0, yet for 0 < U < 1 the event is G >= 2 and for 1 < U < 2 it is G >= 3, giving equally weighted geometric tails (1/2 + 1/4)/2 = 3/8."
+}

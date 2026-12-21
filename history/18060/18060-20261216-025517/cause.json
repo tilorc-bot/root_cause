@@ -1,0 +1,83 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 10453,
+      "kind": "duplicate",
+      "part": "Example 1 in the comment comparing inverse functions, the antiderivative of 1/(x*sqrt(x**2 - y**2)) for x < -y with y positive",
+      "comment": 174288117,
+      "quote": "1.>>> integrate(1 / (x*sqrt(x**2 - y ** 2)),x)",
+      "own_part": "The antiderivative on x < -1"
+    },
+    {
+      "issue": 10453,
+      "kind": "same-cause",
+      "part": "Example 2 in the same comment, the acosh branch of the antiderivative of 1/sqrt(x**2 - y**2)",
+      "comment": 174288117,
+      "quote": "2.>>>integrate(1 /sqrt(x**2 - y ** 2),x)"
+    },
+    {
+      "issue": 23566,
+      "kind": "same-cause",
+      "part": "The remaining meijerg=True antiderivative of 1/sqrt(x**2 - 1)",
+      "quote": ">>> integrate(1/sqrt(x**2 - 1), x, meijerg=True)"
+    },
+    {
+      "issue": 25052,
+      "kind": "same-cause",
+      "part": "The standalone hyperexpand(Y) example with a real symbol evaluated at a negative value",
+      "comment": 1540886537,
+      "quote": "print(sp.hyperexpand(Y))"
+    },
+    {
+      "issue": 25123,
+      "kind": "same-cause",
+      "part": "The sign of hyperexpand(Y) for real y at y = -1",
+      "comment": 1542042525,
+      "quote": "In [6]: hyperexpand(Y).subs(y, -1).n()"
+    },
+    {
+      "issue": 30231,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30234,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30236,
+      "kind": "same-cause",
+      "part": "The opening example x**2/sqrt(a**2 - x**2) at x = -3 and a = 2",
+      "quote": "In [2]: f = x**2 / sqrt(a**2 - x**2)"
+    },
+    {
+      "issue": 30236,
+      "kind": "duplicate",
+      "part": "The antiderivative of 1/(x*sqrt(x**2 - a**2)) for positive a and x < -a",
+      "comment": 5352598498,
+      "quote": "In [3]: g = 1/(x*sqrt(x**2 - a**2))",
+      "own_part": "The antiderivative on x < -1"
+    },
+    {
+      "issue": 30319,
+      "kind": "duplicate",
+      "part": "Item 5, first antiderivative, 1/(x*sqrt(x**2 - 2))",
+      "quote": ">>> integrate(1/(x*sqrt(x**2 - 2)), x)",
+      "own_part": "The antiderivative on x < -1"
+    },
+    {
+      "issue": 30319,
+      "kind": "same-cause",
+      "part": "Item 5, second and third antiderivatives, sqrt(x**2 - 1)/x and x**2*cos(acsc(x))",
+      "quote": ">>> integrate(sqrt(x**2 - 1)/x, x)"
+    },
+    {
+      "issue": 30430,
+      "kind": "same-cause",
+      "part": "The complex shifted radical 1/sqrt((x - I)**2 - 1)",
+      "quote": "## Complex shifted radical still has an incorrect antiderivative"
+    }
+  ]
+}

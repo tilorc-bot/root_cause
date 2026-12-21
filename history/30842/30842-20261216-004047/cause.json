@@ -1,0 +1,15 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 13850,
+      "kind": "duplicate",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 15749,
+      "kind": "duplicate",
+      "part": "the spurious -I*pi*log(2) in the partial-fraction integral over [0, 1] in comment 453302068"
+    }
+  ]
+}

@@ -6,7 +6,12 @@
 
 validate checks every line of both tables, that every run and fix_run id
 exists in runs.jsonl, that every run's issue has an entries/<issue>/ folder
-and that every folder has a run.
+and that every folder has a run. It also checks the history: every run has
+its folder history/<issue>/<run id>/, every folder there belongs to a run,
+each such folder's run.json equals its run's line and the folder passes
+lint.py in its run's entry format; and entries/<issue>/ is the same, byte
+for byte, as the history folder of the issue's current run (the last line
+for the issue), run.json included.
 
 append validates the lines in FILE (JSON lines) and appends them to the
 table. For measurements only the lines the append rules select are added:
@@ -24,6 +29,7 @@ table. For measurements only the lines the append rules select are added:
 import argparse
 import datetime
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -31,6 +37,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RUN_KEYS = ("id", "issue", "format", "steps", "codex", "image", "python",
             "pipeline_commit", "sympy_commit", "cache_commit", "date")
+OPTIONAL_RUN_KEYS = ("engine",)  # absent means "codex"
+ENGINES = ("codex", "claude")  # the tool that ran the session; "codex" holds that tool's version
+RUN_FILE = "run.json"  # in every entry folder: that folder's run line, written by the publisher
 FORMATS = (1, 2, 3)  # entry format versions; see tools/lint.py
 STEP_NAMES = ("triage", "cause", "fix")
 STEP_KEYS = ("model", "effort", "prompt", "seconds", "tokens")
@@ -92,9 +101,11 @@ def run_problems(run):
     """Problems with one runs.jsonl line, on its own."""
     if not isinstance(run, dict):
         return ["not a JSON object"]
-    if set(run) != set(RUN_KEYS):
-        return [f"keys must be exactly {', '.join(RUN_KEYS)}"]
+    if not set(RUN_KEYS) <= set(run) <= set(RUN_KEYS + OPTIONAL_RUN_KEYS):
+        return [f"keys must be exactly {', '.join(RUN_KEYS)}, and optionally {', '.join(OPTIONAL_RUN_KEYS)}"]
     problems = []
+    if "engine" in run and run["engine"] not in ENGINES:
+        problems.append(f"engine must be one of {', '.join(ENGINES)}")
     m = RUN_ID.match(run["id"]) if isinstance(run["id"], str) else None
     if not m:
         problems.append("id must look like <issue>-<YYYYMMDD>-<HHMMSS>")
@@ -211,6 +222,83 @@ def validate(root=ROOT):
     for name in sorted(folders):
         if not name.isdigit() or int(name) not in run_issues:
             problems.append(f"entries/{name}/: no run for this folder in runs.jsonl")
+    good = [r for r in tables["runs.jsonl"] if not run_problems(r)]
+    problems += history_problems(root, good)
+    return problems
+
+
+def engine(run):
+    """The engine that ran the session of a run line: "codex" or "claude"."""
+    return run.get("engine", "codex")
+
+
+def folder_files(path):
+    """{path relative to `path`: (bytes, executable)} for every file below the folder ({} when it is none)."""
+    path = Path(path)
+    if not path.is_dir():
+        return {}
+    return {p.relative_to(path).as_posix(): (p.read_bytes(), os.access(p, os.X_OK))
+            for p in sorted(path.rglob("*")) if p.is_file()}
+
+
+def history_folder(root, run):
+    return Path(root) / "history" / str(run["issue"]) / run["id"]
+
+
+def run_file_problems(folder, run):
+    """Problems with folder/run.json, which must hold the line of `run`."""
+    try:
+        data = json.loads((Path(folder) / RUN_FILE).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return [f"{RUN_FILE}: missing"]
+    except (OSError, ValueError):
+        return [f"{RUN_FILE}: not a JSON file"]
+    if not isinstance(data, dict) or data.get("id") != run["id"]:
+        return [f"{RUN_FILE}: must be the line of run {run['id']}, but its id is "
+                f"{data.get('id') if isinstance(data, dict) else None!r}"]
+    if data != run:
+        return [f"{RUN_FILE}: differs from the line of run {run['id']} in runs.jsonl"]
+    return []
+
+
+def history_problems(root, runs, linted=()):
+    """Problems with history/ and the run.json files, for the valid run lines `runs` (see validate). The history
+    folders of the runs in `linted` are not linted here (the caller checks them otherwise)."""
+    from lint import lint  # lint.py is in this folder; imported here, as only validate needs it
+
+    root = Path(root)
+    problems = []
+    by_id = {r["id"]: r for r in runs}
+    present = {}
+    history = root / "history"
+    for issue_dir in sorted(history.iterdir()) if history.is_dir() else []:
+        if not issue_dir.is_dir() or not issue_dir.name.isdigit():
+            problems.append(f"history/{issue_dir.name}: not a folder named by an issue number")
+            continue
+        for folder in sorted(issue_dir.iterdir()):
+            run = by_id.get(folder.name)
+            if not folder.is_dir() or run is None or str(run["issue"]) != issue_dir.name:
+                problems.append(f"history/{issue_dir.name}/{folder.name}: no run of issue {issue_dir.name} "
+                                "with this id in runs.jsonl")
+            else:
+                present[folder.name] = folder
+    for run in runs:
+        where = f"history/{run['issue']}/{run['id']}/"
+        if run["id"] not in present:
+            problems.append(f"runs.jsonl: run {run['id']} has no {where} folder")
+            continue
+        found = run_file_problems(present[run["id"]], run)
+        if not found and run["id"] not in linted:
+            found = lint(present[run["id"]], entry_format=run["format"])
+        problems += [f"{where}: {p}" for p in found]
+    for issue, run_id in sorted(current_runs(runs).items()):
+        entry = root / "entries" / str(issue)
+        if not entry.is_dir():
+            continue  # reported by validate
+        found = run_file_problems(entry, by_id[run_id])
+        problems += [f"entries/{issue}/: {p}" for p in found]
+        if not found and run_id in present and folder_files(entry) != folder_files(present[run_id]):
+            problems.append(f"entries/{issue}/: differs from history/{issue}/{run_id}/, the entry its run wrote")
     return problems
 
 

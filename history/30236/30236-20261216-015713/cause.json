@@ -1,0 +1,70 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 10453,
+      "kind": "same-cause",
+      "part": "the two Piecewise antiderivatives in comment 174288117"
+    },
+    {
+      "issue": 18060,
+      "kind": "duplicate",
+      "part": "the antiderivative on x < -1 and its integral from -oo to -2"
+    },
+    {
+      "issue": 23566,
+      "kind": "duplicate",
+      "part": "the remaining meijerg=True result for 1/sqrt(x**2 - 1)"
+    },
+    {
+      "issue": 25052,
+      "kind": "same-cause",
+      "part": "the hyperexpand comparison for real y in comment 1540886537"
+    },
+    {
+      "issue": 25123,
+      "kind": "same-cause",
+      "part": "hyperexpand of the Meijer G with argument y**(-2) for real y"
+    },
+    {
+      "issue": 28485,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30231,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30234,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30319,
+      "kind": "duplicate",
+      "part": "item 5, the first integral, 1/(x*sqrt(x**2 - 2))"
+    },
+    {
+      "issue": 30319,
+      "kind": "same-cause",
+      "part": "item 5, the second and third integrals, sqrt(x**2 - 1)/x and x**2*cos(acsc(x))"
+    },
+    {
+      "issue": 30430,
+      "kind": "same-cause",
+      "part": "negative parameter in the line-charge integrals, negative h in the nested integral, and the complex shifted radical"
+    },
+    {
+      "issue": 31275,
+      "kind": "same-cause",
+      "part": "V119 and V122, the asserted antiderivatives with acosh"
+    },
+    {
+      "issue": 31287,
+      "kind": "same-cause",
+      "part": "G5 and the forward Fourier transform in T7 with a negative frequency symbol"
+    }
+  ]
+}

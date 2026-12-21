@@ -1,0 +1,4 @@
+{
+  "verdict": "missing-feature",
+  "reason": "On master, .doit() leaves both reported PermutationMatrix traces and the MatrixPermute determinants for rows and columns of a 3×3 MatrixSymbol A unevaluated. Explicit expansion confirms traces 0 and 1 from the fixed points of the 3-cycle and transposition, respectively, and determinants det(A) and -det(A) because the cycle takes two swaps and the transposition takes one. Both requests are for additional simplifications, consistent with the distinction a SymPy collaborator drew in #29781 between an unevaluated expression and a wrong result."
+}

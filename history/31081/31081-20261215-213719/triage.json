@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, dmp_zz_wang returned [f] within 16 ms for 18 of seeds 0–19, while seeds 5 and 7 exceeded 10 s on the same input and also timed out at 1 s in factor and factor_list. The polynomial is irreducible because it is linear in x2 and I verified that its two coefficients have gcd 1 in ZZ[x0,x1,x3,x4]. For the Kerr component, simplify also stalled depending on the seed, with 1 and 4 timing out here and 0, 2 and 3 finishing."
+}

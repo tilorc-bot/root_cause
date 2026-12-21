@@ -1,0 +1,99 @@
+Keep reciprocal beam parameters compact through consecutive thin lenses
+
+For a real thin-lens matrix, each lens adds C to the reciprocal of the
+complex beam parameter. Retain the common denominator when inverting
+the beam so it cancels on the next step without polynomial expansion.
+Handle the focal plane directly to avoid numerical cancellation.
+
+Covers #31775 with float and exact inputs. General transfer matrices
+and beams whose reality or nonzero Rayleigh range cannot be established
+still use the original expansion and may exhibit expression growth.
+
+diff --git a/sympy/physics/optics/gaussopt.py b/sympy/physics/optics/gaussopt.py
+index d905755555..ad3cba2659 100644
+--- a/sympy/physics/optics/gaussopt.py
++++ b/sympy/physics/optics/gaussopt.py
+@@ -50,6 +50,7 @@
+ from sympy.functions.elementary.trigonometric import atan2
+ from sympy.matrices.dense import Matrix, MutableDenseMatrix
+ from sympy.polys.rationaltools import together
++from sympy.simplify.radsimp import fraction
+ from sympy.utilities.misc import filldedent
+ 
+ ###
+@@ -133,6 +134,28 @@ def __mul__(self, other):
+         elif isinstance(other, GeometricRay):
+             return GeometricRay(Matrix(self)*Matrix(other))
+         elif isinstance(other, BeamParameter):
++            z, z_r = other.z, other.z_r
++            is_lens = (self.A == self.D == 1 and self.B == 0
++                       and self.C.is_nonzero)
++            # Plain numbers have no symbolic denominators to expand.
++            if (is_lens and z.is_real and z_r.is_nonzero
++                    and not (z.is_Number and z_r.is_Number)):
++                # At the focal plane avoid subtracting nearly equal floats
++                # in the real part of 1/q' for a small Rayleigh range.
++                if (1 + self.C*z).is_zero:
++                    return BeamParameter(other.wavelen, -z, z_r=z**2/z_r)
++
++                # For thin lenses 1/q' = 1/q + C. Write q = (x + I*y)/d
++                # without expanding d. This lets the previous lens's norm
++                # cancel in scale, even with Float coefficients.
++                x, d = fraction(z)
++                y = z_r*d
++                scale = d/(x**2 + y**2)
++                # 1/q' = u - I*v
++                u = x*scale + self.C
++                v = y*scale
++                norm = u**2 + v**2
++                return BeamParameter(other.wavelen, u/norm, z_r=v/norm)
+             temp = Matrix(self)*Matrix(((other.q,), (1,)))
+             q = (temp[0]/temp[1]).expand(complex=True)
+             return BeamParameter(other.wavelen,
+diff --git a/sympy/physics/optics/tests/test_gaussopt.py b/sympy/physics/optics/tests/test_gaussopt.py
+index cc6803cf21..cafb7cbcd4 100644
+--- a/sympy/physics/optics/tests/test_gaussopt.py
++++ b/sympy/physics/optics/tests/test_gaussopt.py
+@@ -1,11 +1,11 @@
+ from __future__ import annotations
+ from sympy.core.evalf import N
+-from sympy.core.numbers import (Float, I, oo, pi)
++from sympy.core.numbers import (Float, I, oo, pi, Rational)
+ from sympy.core.symbol import symbols
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.trigonometric import atan2
+ from sympy.matrices.dense import Matrix
+-from sympy.polys.polytools import factor
++from sympy.polys.polytools import cancel, factor
+ 
+ from sympy.physics.optics import (BeamParameter, CurvedMirror,
+   CurvedRefraction, FlatMirror, FlatRefraction, FreeSpace, GeometricRay,
+@@ -101,3 +101,28 @@ def test_gauss_opt():
+     assert streq(p.q, 1 + 3.77358490566038*I*pi)
+     assert streq(N(p.z_r), Float(11.8550666173200))
+     assert streq(N(p.w_0), Float(0.00100000000000000))
++
++
++def test_consecutive_thin_lenses():
++    # Issue 31775: expansion after the second lens made the third stall.
++    p = BeamParameter(530e-9, 1, w=1e-3)
++    expected = 1/(1/p.q - Rational(17, 6))
++    for f in (0.5, 2, 3):
++        p = ThinLens(f)*p
++        assert p.q.count_ops() < 100
++    assert p.z.has(pi) and p.z_r.has(pi)
++    assert abs(complex(p.q) - complex(expected)) < 1e-14
++
++    p = BeamParameter(Rational(53, 10**8), 1, w=Rational(1, 1000))
++    q = p.q
++    for f in (Rational(1, 2), 2, 3):
++        p = ThinLens(f)*p
++        assert p.q.count_ops() < 100
++    assert cancel(1/p.q - 1/q + Rational(17, 6)) == 0
++
++
++def test_thin_lens_at_focus():
++    p = BeamParameter(1, 1.2, z_r=1e-10*pi)
++    out = ThinLens(1.2)*p
++    assert out.z == -p.z
++    assert out.z_r == p.z**2/p.z_r

@@ -55,6 +55,33 @@ def test_folder_name(entry):
     one(lint(entry("101", "0101")), "not an issue number")
 
 
+def test_history_folder_named_by_run_id(entry):
+    assert lint(entry("102", "102-20261215-120000")) == []
+    one(lint(entry("102", "102-2026121-120000")), "not an issue number (or a run id, for a history folder)")
+
+
+@pytest.mark.parametrize("stage", ["triage", "final"])
+def test_run_json_is_allowed_at_every_stage(entry, stage):
+    e = entry("101")
+    write_json(e / "run.json", {"id": "101-20261215-120000", "issue": 101})
+    assert lint(e, stage) == []
+    h = entry("102", "102-20261215-120000")
+    write_json(h / "run.json", {"id": "102-20261215-120000", "issue": 102})
+    assert lint(h, stage) == lint(FIXTURES / "102", stage)  # the same problems as without run.json
+
+
+@pytest.mark.parametrize("content, text", [
+    ("[1]", "run.json: must be a JSON object"),
+    ("{", "run.json: is not valid JSON"),
+    ('{"id": "102-20261215-120000", "issue": 103}', "run.json: its issue must be 102"),
+    ('{"id": "102-20261216-120000", "issue": 102}', "run.json: its id must be 102-20261215-120000"),
+])
+def test_bad_run_json(entry, content, text):
+    h = entry("102", "102-20261215-120000")
+    (h / "run.json").write_text(content)
+    one(lint(h), text)
+
+
 def test_unexpected_files(entry):
     e = entry("102")
     (e / "notes.txt").write_text("x")

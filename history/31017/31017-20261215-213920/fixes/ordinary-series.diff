@@ -1,0 +1,266 @@
+Match each Taylor coefficient in ordinary second order ODEs
+
+Use the coefficient of degree j to determine the next unknown of
+degree j+2. Include only terms already active at j and stop before
+the requested order. Keep the expansion point on the remainder.
+Keep Order opaque during CSE reconstruction so a repeated displacement
+does not destroy the series. The regular singular solver is unchanged.
+
+diff --git a/sympy/solvers/ode/ode.py b/sympy/solvers/ode/ode.py
+--- a/sympy/solvers/ode/ode.py
++++ b/sympy/solvers/ode/ode.py
+@@ -2422,112 +2422,32 @@
+ 
+     """
+     x = func.args[0]
+-    f = func.func
+     C0, C1 = get_numbered_constants(eq, num=2)
+-    n = Dummy("n", integer=True)
+-    s = Wild("s")
+-    k = Wild("k", exclude=[x])
+     x0 = match['x0']
+     terms = match['terms']
+-    p = match[match['a3']]
+-    q = match[match['b3']]
+-    r = match[match['c3']]
+-    seriesdict = {}
+-    recurr = Function("r")
+-
+-    # Generating the recurrence relation which works this way:
+-    # for the second order term the summation begins at n = 2. The coefficients
+-    # p is multiplied with an*(n - 1)*(n - 2)*x**n-2 and a substitution is made such that
+-    # the exponent of x becomes n.
+-    # For example, if p is x, then the second degree recurrence term is
+-    # an*(n - 1)*(n - 2)*x**n-1, substituting (n - 1) as n, it transforms to
+-    # an+1*n*(n - 1)*x**n.
+-    # A similar process is done with the first order and zeroth order term.
+-
+-    coefflist = [(recurr(n), r), (n*recurr(n), q), (n*(n - 1)*recurr(n), p)]
+-    for index, coeff in enumerate(coefflist):
+-        if coeff[1]:
+-            f2 = powsimp(expand((coeff[1]*(x - x0)**(n - index)).subs(x, x + x0)))
+-            if f2.is_Add:
+-                addargs = f2.args
+-            else:
+-                addargs = [f2]
+-            for arg in addargs:
+-                powm = arg.match(s*x**k)
+-                term = coeff[0]*powm[s]
+-                if not powm[k].is_Symbol:
+-                    term = term.subs(n, n - powm[k].as_independent(n)[0])
+-                startind = powm[k].subs(n, index)
+-                # Seeing if the startterm can be reduced further.
+-                # If it vanishes for n lesser than startind, it is
+-                # equal to summation from n.
+-                if startind:
+-                    for i in reversed(range(startind)):
+-                        if not term.subs(n, i):
+-                            seriesdict[term] = i
+-                        else:
+-                            seriesdict[term] = i + 1
+-                            break
+-                else:
+-                    seriesdict[term] = S.Zero
+-
+-    # Stripping of terms so that the sum starts with the same number.
+-    teq = S.Zero
+-    suminit = seriesdict.values()
+-    rkeys = seriesdict.keys()
+-    req = Add(*rkeys)
+-    if any(suminit):
+-        maxval = max(suminit)
+-        for term in seriesdict:
+-            val = seriesdict[term]
+-            if val != maxval:
+-                for i in range(val, maxval):
+-                    teq += term.subs(n, val)
+-
+-    finaldict = {}
+-    if teq:
+-        fargs = teq.atoms(AppliedUndef)
+-        if len(fargs) == 1:
+-            finaldict[fargs.pop()] = 0
+-        else:
+-            maxf = max(fargs, key = lambda x: x.args[0])
+-            sol = solve(teq, maxf)
+-            if isinstance(sol, list):
+-                sol = sol[0]
+-            finaldict[maxf] = sol
+-
+-    # Finding the recurrence relation in terms of the largest term.
+-    fargs = req.atoms(AppliedUndef)
+-    maxf = max(fargs, key = lambda x: x.args[0])
+-    minf = min(fargs, key = lambda x: x.args[0])
+-    if minf.args[0].is_Symbol:
+-        startiter = 0
+-    else:
+-        startiter = -minf.args[0].as_independent(n)[0]
+-    lhs = maxf
+-    rhs =  solve(req, maxf)
+-    if isinstance(rhs, list):
+-        rhs = rhs[0]
+-
+-    # Checking how many values are already present
+-    tcounter = len([t for t in finaldict.values() if t])
+-
+-    for _ in range(tcounter, terms - 3):  # Assuming c0 and c1 to be arbitrary
+-        check = rhs.subs(n, startiter)
+-        nlhs = lhs.subs(n, startiter)
+-        nrhs = check.subs(finaldict)
+-        finaldict[nlhs] = nrhs
+-        startiter += 1
+-
+-    # Post processing
+-    series = C0 + C1*(x - x0)
+-    for term in finaldict:
+-        if finaldict[term]:
+-            fact = term.args[0]
+-            series += (finaldict[term].subs([(recurr(0), C0), (recurr(1), C1)])*(
+-                x - x0)**fact)
+-    series = collect(expand_mul(series), [C0, C1]) + Order(x**terms)
+-    return Eq(f(x), series)
++    p, q, r = (match[match[key]] for key in ('a3', 'b3', 'c3'))
++
++    # Normalize at an ordinary point before expanding. This also cancels
++    # any common factor that vanishes at the expansion point.
++    def coefficients(expr):
++        expr = cancel(expr/p).subs(x, x + x0)
++        if not expr.is_polynomial(x):
++            expr = expr.series(x, 0, terms - 2).removeO()
++        return Poly(expr, x).as_dict()
++
++    coeffs = [C0, C1]
++    if terms > 2:
++        first = coefficients(q)
++        zeroth = coefficients(r)
++        # Match degree j in y'' + (q/p)*y' + (r/p)*y = 0.
++        for j in range(terms - 2):
++            rhs = Add(*(c*(j-k+1)*coeffs[j-k+1] for (k,), c in first.items() if k <= j))
++            rhs += Add(*(c*coeffs[j-k] for (k,), c in zeroth.items() if k <= j))
++            coeffs.append((-rhs/((j + 1)*(j + 2))).expand())
++
++    series = Add(*(c*(x - x0)**j for j, c in enumerate(coeffs[:terms])))
++    series = collect(expand_mul(series), [C0, C1])
++    return Eq(func, series + Order((x - x0)**terms, (x, x0)))
+ 
+ 
+ def ode_2nd_power_series_regular(eq, func, order, match):
+diff --git a/sympy/solvers/ode/tests/test_ode.py b/sympy/solvers/ode/tests/test_ode.py
+--- a/sympy/solvers/ode/tests/test_ode.py
++++ b/sympy/solvers/ode/tests/test_ode.py
+@@ -27,7 +27,6 @@
+ from sympy.solvers.ode.single import LinearCoefficients
+ from sympy.solvers.deutils import ode_order
+ from sympy.testing.pytest import XFAIL, raises, slow, SKIP
+-from sympy.utilities.misc import filldedent
+ 
+ 
+ C0, C1, C2, C3, C4, C5, C6, C7, C8, C9, C10 = symbols('C0:11')
+@@ -951,11 +950,10 @@
+     assert dsolve(eq, hint='2nd_power_series_ordinary') == sol
+     assert checkodesol(eq, sol) == (True, 0)
+ 
+-    sol = Eq(f(x), C2*((x + 2)**4/6 + (x + 2)**3/6 - (x + 2)**2 + 1)
+-        + C1*(x + (x + 2)**4/12 - (x + 2)**3/3 + S(2))
+-        + O(x**6))
++    sol = Eq(f(x), C2*(1 - (x + 2)**2 + (x + 2)**3/6 + (x + 2)**4/6 - (x + 2)**5/15)
++        + C1*(x + (x + 2)**4/12 - (x + 2)**3/3 + (x + 2)**5/30 + S(2))
++        + O((x + 2)**6, (x, -2)))
+     assert dsolve(eq, hint='2nd_power_series_ordinary', x0=-2) == sol
+-    # FIXME: Solution should be O((x+2)**6)
+     # assert checkodesol(eq, sol) == (True, 0)
+ 
+     sol = Eq(f(x), C2*x + C1 + O(x**2))
+@@ -972,18 +970,16 @@
+ 
+     eq = f(x).diff(x, 2) + x*(f(x).diff(x)) + f(x)
+     assert classify_ode(eq) == ('2nd_power_series_ordinary',)
+-    sol = Eq(f(x), C2*(x**4/8 - x**2/2 + 1) + C1*x*(-x**2/3 + 1) + O(x**6))
++    sol = Eq(f(x), C2*(x**4/8 - x**2/2 + 1) + C1*x*(x**4/15 - x**2/3 + 1) + O(x**6))
+     assert dsolve(eq) == sol
+-    # FIXME: checkodesol fails for this solution...
+-    # assert checkodesol(eq, sol) == (True, 0)
++    assert checkodesol(eq, sol) == (True, 0)
+ 
+     eq = f(x).diff(x, 2) + f(x).diff(x) - x*f(x)
+     assert classify_ode(eq) == ('2nd_power_series_ordinary',)
+-    sol = Eq(f(x), C2*(-x**4/24 + x**3/6 + 1)
+-            + C1*x*(x**3/24 + x**2/6 - x/2 + 1) + O(x**6))
++    sol = Eq(f(x), C2*(x**5/120 - x**4/24 + x**3/6 + 1)
++            + C1*x*(-x**4/30 + x**3/24 + x**2/6 - x/2 + 1) + O(x**6))
+     assert dsolve(eq) == sol
+-    # FIXME: checkodesol fails for this solution...
+-    # assert checkodesol(eq, sol) == (True, 0)
++    assert checkodesol(eq, sol) == (True, 0)
+ 
+     eq = f(x).diff(x, 2) + x*f(x)
+     assert classify_ode(eq) == ('2nd_linear_airy', '2nd_linear_bessel_transform', '2nd_power_series_ordinary')
+@@ -1096,15 +1092,15 @@
+     assert match['2nd_power_series_ordinary']['terms'] == 5
+     C1, C2 = symbols('C1,C2')
+     sol = dsolve(eqn, hint='2nd_power_series_ordinary')
+-    # there is no r(2.0) in this result
+-    assert filldedent(sol) == filldedent(str('''
+-        Eq(rho(s), C2*(1 - 4.0*s**4*sqrt(N - 1.0)/N + 0.666666666666667*s**4/N
+-        - 2.66666666666667*s**3*sqrt(N - 1.0)/N - 2.0*s**2*sqrt(N - 1.0)/N +
+-        9.33333333333333*s**4*sqrt(N - 1.0)/N**2 - 0.666666666666667*s**4/N**2
+-        + 2.66666666666667*s**3*sqrt(N - 1.0)/N**2 -
+-        5.33333333333333*s**4*sqrt(N - 1.0)/N**3) + C1*s*(1.0 -
+-        1.33333333333333*s**3*sqrt(N - 1.0)/N - 0.666666666666667*s**2*sqrt(N
+-        - 1.0)/N + 1.33333333333333*s**3*sqrt(N - 1.0)/N**2) + O(s**6))'''))
++    # All coefficients, including the fifth, are determined by C1, C2.
++    p = sol.rhs.removeO().expand()
++    assert p.free_symbols == {N, s, C1, C2}
++    assert not p.has(Function)
++    assert p.coeff(s, 5) != 0
++    residual = eqn.subs(rho(s), p).doit().subs(N, 2).expand()
++    for i in range(4):
++        for c in (C1, C2):
++            assert abs(residual.coeff(s, i).coeff(c)) < 1e-12
+ 
+ 
+ def test_issue_22604():
+@@ -1199,3 +1195,14 @@
+ 
+     ode = Eq(Derivative(f(x), x), f(x)*(1 - f(x)))
+     assert dsolve(ode, f(x), ics={f(0): 0}) == Eq(f(x), 0)
++
++
++def test_ordinary_series_delayed_terms():
++    y = f(x)
++    linear = dsolve(y.diff(x, 2), hint='2nd_power_series_ordinary')
++    assert linear.rhs == C1 + C2*x + O(x**6)
++    eq = (1 + x**2)*y.diff(x, 2) + x*y.diff(x) + (2 + x**3)*y
++    p = dsolve(eq, hint='2nd_power_series_ordinary').rhs.removeO().expand()
++    a, b = p.coeff(x, 0), p.coeff(x, 1)
++    assert {a, b} == set(symbols('C1 C2'))
++    assert p == a + b*x - a*x**2 - b*x**3/2 + a*x**4/2 + 11*b*x**5/40 - a*x**5/20
+diff --git a/sympy/simplify/cse_main.py b/sympy/simplify/cse_main.py
+--- a/sympy/simplify/cse_main.py
++++ b/sympy/simplify/cse_main.py
+@@ -792,7 +792,9 @@
+         if not isinstance(expr, (Basic, Unevaluated)):
+             return expr
+ 
+-        if not expr.args:
++        # Match _find_repeated: a temporary independent of the
++        # expansion variable can turn O((x - a)**n) into O(1).
++        if not expr.args or (isinstance(expr, Basic) and expr.is_Order):
+             return expr
+ 
+         if iterable(expr):
+diff --git a/sympy/simplify/tests/test_cse.py b/sympy/simplify/tests/test_cse.py
+--- a/sympy/simplify/tests/test_cse.py
++++ b/sympy/simplify/tests/test_cse.py
+@@ -939,3 +939,11 @@
+         MatAdd(Sigma, MatMul(S.NegativeOne, Sigma, x0, x1, H, Sigma)),
+     ]
+     assert cse_expr == (replacements_expected, reduced_exprs_expected)
++
++
++def test_cse_preserves_order():
++    x = Symbol('x')
++    t = x + 2
++    remainder = O(t**6, (x, -2))
++    _, reduced = cse([t**2, t**3, remainder])
++    assert reduced[-1] == remainder

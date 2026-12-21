@@ -1,0 +1,71 @@
+Preserve the logarithm branch in the Slater expansion at infinity
+
+Negate the logarithm of the argument before substituting its reciprocal
+in the residue terms. This preserves the principal value on the negative
+axis in item 6 of #30319. Leave the positive-real simplification alone.
+This does not remove the unreachable Piecewise branch or address other
+types of branch cuts.
+
+Co-authored-by: OpenAI Codex <noreply@openai.com>
+
+diff --git a/sympy/simplify/hyperexpand.py b/sympy/simplify/hyperexpand.py
+index 4fcd77a0c6..e7572cb28f 100644
+--- a/sympy/simplify/hyperexpand.py
++++ b/sympy/simplify/hyperexpand.py
+@@ -2377,6 +2377,11 @@ def tr(l):
+                                t, 1/z0)
+ 
+     slater1 = powdenest(slater1.subs(z, z0), polar=True)
++    # A repeated pole contributes log(t) through the residue of t**s.
++    # Inversion negates the argument on the logarithm surface. Taking
++    # the principal log after inversion loses 2*pi*I on the negative axis.
++    if slater2.has(log(t)) and not z0.is_positive:
++        slater2 = slater2.xreplace({log(t): -log(z0)})
+     slater2 = powdenest(slater2.subs(t, 1/z0), polar=True)
+     if not isinstance(cond2, bool):
+         cond2 = cond2.subs(t, 1/z)
+diff --git a/sympy/simplify/tests/test_hyperexpand.py b/sympy/simplify/tests/test_hyperexpand.py
+index d7a4abe7ae..7f959c3db6 100644
+--- a/sympy/simplify/tests/test_hyperexpand.py
++++ b/sympy/simplify/tests/test_hyperexpand.py
+@@ -570,9 +570,11 @@ def t(m, a, b):
+     assert t(meijerg([], [3, 1], [-1, 0], [], z),
+              z**2/12 - z/2 + log(z)/2 + Rational(1, 4) + 1/(6*z), 0)
+     assert t(meijerg([], [1, 1, 1, 1], [0, 0, 0, 0], [], z), -log(z)**3/6, 0)
+-    assert t(meijerg([1, 1], [], [], [0, 0], z), 0, -log(1/z))
++    g = meijerg([1, 1], [], [], [0, 0], z)
++    assert t(g, 0, log(z))
++    assert hyperexpand(g).subs(z, -2) == log(2) + I*pi
+     assert t(meijerg([1, 1], [2, 2], [1, 1], [0, 0], z),
+-             -z*log(z) + 2*z, -log(1/z) + 2)
++             -z*log(z) + 2*z, log(z) + 2)
+     assert t(meijerg([S.Half], [1, 1], [0, 0], [Rational(3, 2)], z), log(z)/2 - 1, 0)
+ 
+     def u(an, ap, bm, bq):
+diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
+--- a/sympy/integrals/tests/test_meijerint.py
++++ b/sympy/integrals/tests/test_meijerint.py
+@@ -655,7 +655,7 @@
+ 
+     # where should the logs be simplified?
+     assert laplace_transform(Chi(x), x, s, simplify=True) == (
+-        (log(s**(-2)) - log(1 - 1/s**2))/(2*s), -oo, s**2 > 1)
++        (-log(s**2) - log(1 - 1/s**2))/(2*s), -oo, s**2 > 1)
+ 
+     # TODO maybe simplify the inequalities? when the simplification
+     # allows for generators instead of symbols this will work
+@@ -682,6 +682,14 @@
+ def test_issue_6122():
+     assert integrate(exp(-I*x**2), (x, -oo, oo), meijerg=True) == \
+         -I*sqrt(pi)*exp(I*pi/4)
++
++
++def test_log_outer_branch():
++    f = x**Rational(1, 4)*log(x)
++    F = meijerint_indefinite(f, x)
++    assert not F.has(Integral)
++    for point in (-2, -S.Half, S.Half, 2):
++        assert simplify((F.diff(x) - f).subs(x, point)) == 0
+ 
+ 
+ def test_issue_6252():

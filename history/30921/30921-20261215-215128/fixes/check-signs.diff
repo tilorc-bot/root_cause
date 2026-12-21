@@ -1,0 +1,130 @@
+Check for supported sign tests before computing a Sturm sequence
+
+Select the sign predicate once for the coefficient field and reuse it
+at both endpoints of a real root count. Unsupported fields now raise
+DomainError before any Sturm computation. Constants still return zero.
+
+This does not add parametric root counts or change standalone Sturm
+sequences. The regression test checks for unnecessary work directly
+without imposing a timing threshold.
+
+diff --git a/sympy/polys/densetools.py b/sympy/polys/densetools.py
+index 79157b6885..7d249e48e8 100644
+--- a/sympy/polys/densetools.py
++++ b/sympy/polys/densetools.py
+@@ -1291,6 +1291,18 @@ def dup_sign_variations(f, K):
+     2
+ 
+     """
++    return _sign_variations(f, K, _get_is_negative(K))
++
++
++def _get_is_negative(K):
++    """Return the predicate for counting sign variations over K."""
++    # XXX: There should be a way to check for real numeric domains and
++    # Domain.is_negative should be fixed to handle all real numeric domains.
++    # It should not be necessary to special case all these different domains
++    # in this otherwise generic function.
++    if K.is_ZZ or K.is_QQ or K.is_RR:
++        return K.is_negative
++
+     def is_negative_sympy(a):
+         if not a:
+             # XXX: requires zero equivalence testing in the domain
+@@ -1303,23 +1315,19 @@ def is_negative_sympy(a):
+             # elements though.
+             return bool(K.to_sympy(a) < 0)
+ 
+-    # XXX: There should be a way to check for real numeric domains and
+-    # Domain.is_negative should be fixed to handle all real numeric domains.
+-    # It should not be necessary to special case all these different domains
+-    # in this otherwise generic function.
+-    if K.is_ZZ or K.is_QQ or K.is_RR:
+-        is_negative = K.is_negative
+-    elif K.is_AlgebraicField and K.ext.is_comparable:
+-        is_negative = is_negative_sympy
++    if K.is_AlgebraicField and K.ext.is_comparable:
++        return is_negative_sympy
+     elif ((K.is_PolynomialRing or K.is_FractionField) and len(K.symbols) == 1 and
+           (K.dom.is_ZZ or K.dom.is_QQ or K.is_AlgebraicField) and
+           K.symbols[0].is_transcendental and K.symbols[0].is_comparable):
+         # We can handle a polynomial ring like QQ[E] if there is a single
+         # transcendental generator because then zero equivalence is assured.
+-        is_negative = is_negative_sympy
++        return is_negative_sympy
+     else:
+         raise DomainError("sign variation counting not supported over %s" % K)
+ 
++
++def _sign_variations(f, K, is_negative):
+     prev, k = K.zero, 0
+ 
+     for coeff in f:
+diff --git a/sympy/polys/rootisolation.py b/sympy/polys/rootisolation.py
+index 5a812a00f3..427f4054f8 100644
+--- a/sympy/polys/rootisolation.py
++++ b/sympy/polys/rootisolation.py
+@@ -16,7 +16,7 @@
+     dup_transform,
+     dup_diff,
+     dup_eval, dmp_eval_in,
+-    dup_sign_variations,
++    dup_sign_variations, _get_is_negative, _sign_variations,
+     dup_real_imag)
+ from sympy.polys.euclidtools import (
+     dup_discriminant)
+@@ -780,18 +780,22 @@ def dup_count_real_roots(f, K, inf=None, sup=None):
+         R, K = K, K.get_field()
+         f = dup_convert(f, R, K)
+ 
++    # Reject unsupported fields before computing a costly Sturm sequence.
++    is_negative = _get_is_negative(K)
+     sturm = dup_sturm(f, K)
+ 
+     if inf is None:
+-        signs_inf = dup_sign_variations([ dup_LC(s, K)*(-1)**dup_degree(s) for s in sturm ], K)
++        at_inf = (dup_LC(s, K)*(-1)**dup_degree(s) for s in sturm)
+     else:
+-        signs_inf = dup_sign_variations([ dup_eval(s, inf, K) for s in sturm ], K)
++        at_inf = (dup_eval(s, inf, K) for s in sturm)
+ 
+     if sup is None:
+-        signs_sup = dup_sign_variations([ dup_LC(s, K) for s in sturm ], K)
++        at_sup = (dup_LC(s, K) for s in sturm)
+     else:
+-        signs_sup = dup_sign_variations([ dup_eval(s, sup, K) for s in sturm ], K)
++        at_sup = (dup_eval(s, sup, K) for s in sturm)
+ 
++    signs_inf = _sign_variations(at_inf, K, is_negative)
++    signs_sup = _sign_variations(at_sup, K, is_negative)
+     count = abs(signs_inf - signs_sup)
+ 
+     if inf is not None and not dup_eval(f, inf, K):
+diff --git a/sympy/polys/tests/test_polytools.py b/sympy/polys/tests/test_polytools.py
+index 236f5ec199..ddc8f566dc 100644
+--- a/sympy/polys/tests/test_polytools.py
++++ b/sympy/polys/tests/test_polytools.py
+@@ -3220,6 +3220,23 @@ def test_count_roots():
+     raises(PolynomialError, lambda: count_roots(1))
+ 
+ 
++def test_count_roots_symbolic_domain():
++    from unittest.mock import patch
++    from sympy.polys import rootisolation
++
++    # gh-30921: a Sturm sequence exists, but its signs cannot be counted.
++    p = Poly(x**2 + a, x)
++    assert [q.as_expr() for q in p.sturm()] == [x**2 + a, 2*x, -a]
++    assert Poly(a, x).count_roots() == 0
++    assert Poly(x**2 - pi, x).count_roots(0, 2) == 1
++
++    with patch.object(rootisolation, 'dup_sturm',
++                      wraps=rootisolation.dup_sturm) as sturm:
++        raises(DomainError, p.count_roots)
++        raises(DomainError, p.to_field().count_roots)
++        sturm.assert_not_called()
++
++
+ def test_count_roots_extension():
+ 
+     p1 = Poly(sqrt(2)*x**2 - 2, x, extension=True)

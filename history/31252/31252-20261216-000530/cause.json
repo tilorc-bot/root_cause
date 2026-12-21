@@ -1,0 +1,10 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 7086,
+      "kind": "same-cause",
+      "part": "The reversed symbolic bounds discussed in the first comment for the first two deltaproduct tests, specifically their inner delta sums"
+    }
+  ]
+}

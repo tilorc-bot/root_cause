@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, solve(Ne(Matrix([x, -x]), zeros(2, 1)), x) returns {x: 0}, which makes the original condition false. With x >= 0, putting the matrix condition first gives False and putting it last excludes x = 1, while the equivalent scalar system gives 0 < x. The two entries vanish together exactly at zero, so the vectors differ for every nonzero real x and the constrained solution is x > 0 in either order."
+}

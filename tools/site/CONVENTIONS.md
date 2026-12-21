@@ -224,7 +224,9 @@ time from:
 - `suggestions.jsonl`, for the front page, with the tracker data;
 
 - the entries: `entries/<issue>/`, with `triage.json`, `repro.py`,
-  `report.md`, `cause.json` and `fixes/*.diff`;
+  `report.md`, `cause.json` and `fixes/*.diff` (and `run.json`, the run
+  line, which the site does not read: it reads `runs.jsonl`); the folders
+  of `history/` are only linked;
 - the two append-only tables:
   - `runs.jsonl`: one line per analysis; the latest per issue is current;
   - `measurements.jsonl`: one line per test result, with commit, date, job
@@ -611,6 +613,22 @@ screen (see The pane).
 A fix links to its page (`fix-<issue>-<name>.html`), also from the summary
 page's measured table. In the history table of an issue page the fix's name
 is plain text.
+
+### Earlier analyses
+
+The collapsed "How this was produced" section at the bottom of an issue
+page says which tool ran the analysis, from the run line's `engine`
+(absent: Codex): "Codex, OpenAI's coding agent," or "Claude Code,
+Anthropic's coding agent,", and the tool's version as "Codex version" or
+"Claude Code version" (the run line's `codex`, which holds the version of
+either tool). When the issue was analysed before, the section ends with
+"Earlier analyses of this issue", newest first: each one's date, linking to
+its folder `history/<issue>/<run id>` on GitHub
+(`https://github.com/tilorc-bot/root_cause/tree/main/history/...`, built
+from the issue number and the URL-encoded run id), then its model and
+reasoning level (per step when they differ) and the tool in parentheses.
+Earlier analyses are not read or shown otherwise: their links, tests and
+fixes count for nothing on the site. An issue analysed once has no list.
 
 ### Citations
 

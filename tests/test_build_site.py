@@ -531,6 +531,35 @@ def test_issue_page(site):
     assert "Root cause Outside SymPy, in mpmath ." in text(read(out, "109.html"))
 
 
+def test_earlier_analyses_and_the_engine(tmp_path):
+    """The collapsed section names the tool that ran the session, and lists the earlier analyses of the issue, each
+    linking to its folder in history/ on GitHub; an issue analysed once has no such list."""
+    root = small_catalogue(tmp_path, (102, 120))
+    first = dict(run_line(102, "c" * 40), id="102-20261214-090000", date="2026-12-14")
+    second = dict(run_line(102, "c" * 40, n=1), date="2026-12-15",
+                  steps={"triage": dict(run_line(102, "c" * 40)["steps"]["triage"], model="gpt-other", effort="low"),
+                         "cause": run_line(102, "c" * 40)["steps"]["cause"]})
+    current = dict(run_line(102, "c" * 40, n=2), date="2026-12-20", engine="claude", codex="2.1.354 (Claude Code)")
+    current["steps"] = {k: dict(v, model="claude-opus-5-6", effort="medium") for k, v in current["steps"].items()}
+    (root / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in (
+        first, run_line(120, "c" * 40), second, current)))
+    out = tmp_path / "site"
+    Site(Catalogue(root), out).build()
+    produced = read(out, "102.html").split('<details class="produced">')[1].split("</details>")[0]
+    assert text(produced).startswith("How this was produced Claude Code, Anthropic's coding agent, analysed the issue")
+    assert "Claude Code version 2.1.354 (Claude Code)" in text(produced) and "Codex" not in text(produced).split(
+        "Earlier analyses")[0]
+    assert ("Earlier analyses of this issue, kept as they were written (not shown on this site): 2026-12-15 : is it a "
+            "bug: gpt-other, reasoning level low; root cause: gpt-test, reasoning level high (Codex) 2026-12-14 : "
+            "gpt-test, reasoning level high (Codex)") in text(produced)
+    links = re.findall(r'<a href="([^"]+)">', produced.split("Earlier analyses")[1])
+    assert links == ["https://github.com/tilorc-bot/root_cause/tree/main/history/102/102-20261215-120100",
+                     "https://github.com/tilorc-bot/root_cause/tree/main/history/102/102-20261214-090000"]
+    produced = text(read(out, "120.html").split('<details class="produced">')[1].split("</details>")[0])
+    assert "Earlier analyses" not in produced and produced.startswith(
+        "How this was produced Codex, OpenAI's coding agent, analysed the issue") and "Codex version" in produced
+
+
 def test_fix_states(tmp_path):
     """A fix makes every failing test pass, some of them (the best fix counts), or there is no fix."""
     log = [line("102/add 2 3"), line("102/mul 2 3"), line("102/add 0 0", "ok"),

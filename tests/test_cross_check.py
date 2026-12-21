@@ -56,9 +56,9 @@ def test_pairs(tmp_path):
 
 def test_fixes_that_change_other_entries_checks(tmp_path):
     root, sympy, _ = setup(tmp_path)
-    # 120's fix now also breaks add(0, 0), which passes on master.
-    (root / "entries" / "120" / "fixes" / "add-sign.diff").write_text(
-        (root / "entries" / "120" / "fixes" / "add-sign.diff").read_text().replace(
+    # 120's fix now also breaks add(0, 0), which passes on master (as published: the entry and its history folder).
+    for folder in (root / "entries" / "120", root / "history" / "120" / R120):
+        (folder / "fixes" / "add-sign.diff").write_text((folder / "fixes" / "add-sign.diff").read_text().replace(
             "+    return a + b", "+    return (a + b) or 7"))
     c2 = fix_mul(sympy)  # 102's mul.diff and combined.diff no longer apply
     messages = []

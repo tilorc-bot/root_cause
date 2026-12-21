@@ -4,7 +4,7 @@ import subprocess
 import sys
 
 import pytest
-from conftest import FIXTURES, TOOLS, commit_all, git
+from conftest import FIXTURES, TOOLS, commit_all, git, write_history
 
 from check_pr import check, compare
 from verify import verify
@@ -47,6 +47,7 @@ def pr(tmp_path, sympy_git):
         if run:
             with open(root / "runs.jsonl", "a") as f:
                 f.write(json.dumps(run_line(RUN, 102, commit, entry_format)) + "\n")
+            write_history(root, run_line(RUN, 102, commit, entry_format))
         with open(root / "measurements.jsonl", "a") as f:
             f.write("".join(json.dumps(m) + "\n" for m in lines))
         commit_all(root, "add 102")
@@ -74,10 +75,11 @@ def test_entry_without_measurement_lines_is_verified_only(pr):
 def test_entry_without_measurement_lines_must_pass_verify(pr):
     root, add_entry, run_check, _ = pr
     add_entry([])
-    (root / "entries" / "102" / "triage.json").write_text('{"verdict": "already-fixed", "reason": "r"}')
-    shutil.rmtree(root / "entries" / "102" / "fixes")
-    for name in ("report.md", "cause.json"):
-        (root / "entries" / "102" / name).unlink()
+    for folder in (root / "entries" / "102", root / "history" / "102" / RUN):  # the entry, and its copy
+        (folder / "triage.json").write_text('{"verdict": "already-fixed", "reason": "r"}')
+        shutil.rmtree(folder / "fixes")
+        for name in ("report.md", "cause.json"):
+            (folder / name).unlink()
     commit_all(root, "make 102 already-fixed")
     assert run_check()[0] == ["entries/102/: verdict is already-fixed but 3 check(s) print BUG on the clean tree"]
 
@@ -128,11 +130,13 @@ def test_entry_needs_a_new_run(pr):
     add_entry(run=False)
     assert run_check()[0] == ["entries/102/: no run for this issue in runs.jsonl"]
     write_lines(root / "runs.jsonl", [run_line(RUN, 102, "0" * 40)])
+    write_history(root, run_line(RUN, 102, "0" * 40))
     base = commit_all(root, "a run in the base")
     (root / "entries" / "102" / "report.md").write_text("changed\n")
     commit_all(root, "change the entry only")
     failures, _ = check(root, base, log=quiet)
-    assert failures == [f"entries/102/ changed, but its run {RUN} is not added by this pull request"]
+    assert failures == [f"entries/102/: differs from history/102/{RUN}/, the entry its run wrote",
+                        f"entries/102/ changed, but its run {RUN} is not added by this pull request"]
 
 
 def test_tables_are_append_only(pr):
@@ -205,7 +209,8 @@ def test_new_run_for_an_unchanged_entry_is_verified(pr, sympy_git):
     new_run = run_line("102-20261216-120000", 102, git(sympy_git, "rev-parse", "HEAD"), entry_format=2)
     with open(root / "runs.jsonl", "a") as f:
         f.write(json.dumps(new_run) + "\n")
-    commit_all(root, "a format 2 run for 102, with the entry unchanged")
+    write_history(root, new_run)
+    commit_all(root, "a format 2 run for 102, with the entry unchanged (but its run.json)")
     failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
     assert failures == [f"entries/102/: lint: cause.json: same_cause_as[{i}]: must be an object with the keys "
                         "issue, kind, part, and optionally quote, comment, own_part (entry format 2)" for i in (0, 1)]
@@ -226,3 +231,53 @@ def test_format_3_entry_with_a_format_2_run_fails(pr):
     add_entry([], source="140", entry_format=2)
     assert run_check()[0] == [
         "entries/102/: lint: cause.json: keys must be exactly cause_in, same_cause_as; found candidates"]
+
+
+def test_history_folder_must_come_with_the_entry(pr):
+    root, add_entry, run_check, _ = pr
+    add_entry()
+    shutil.rmtree(root / "history")
+    commit_all(root, "no history folder")
+    assert run_check()[0] == [f"runs.jsonl: run {RUN} has no history/102/{RUN}/ folder"]
+
+
+def test_history_folder_must_equal_the_entry(pr):
+    root, add_entry, run_check, _ = pr
+    add_entry()
+    (root / "history" / "102" / RUN / "report.md").write_text("another report\n")
+    commit_all(root, "a different history folder")
+    assert run_check()[0] == [f"entries/102/: differs from history/102/{RUN}/, the entry its run wrote"]
+
+
+def test_history_is_never_changed(pr, sympy_git):
+    root, add_entry, _, _ = pr
+    add_entry()
+    base = git(root, "rev-parse", "HEAD")
+    folder = root / "history" / "102" / RUN
+    (folder / "report.md").write_text("changed\n")
+    (folder / "repro.py").unlink()
+    (folder / "notes.txt").write_text("x")
+    commit_all(root, "change a history folder")
+    failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+    assert failures[:3] == [
+        f"history/102/{RUN}/report.md: a file of history/ was changed or deleted (history folders are never changed)",
+        f"history/102/{RUN}/repro.py: a file of history/ was changed or deleted (history folders are never changed)",
+        f"history/102/{RUN}/: files were added to an existing history folder (history folders are never changed)"]
+    git(root, "reset", "-q", "--hard", base)
+    shutil.rmtree(root / "history" / "102")
+    commit_all(root, "delete a history folder")
+    failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+    assert f"history/102/{RUN}/run.json: a file of history/ was changed or deleted (history folders are never " \
+        "changed)" in failures
+
+
+def test_history_folder_of_a_run_not_added(pr, sympy_git):
+    root, add_entry, _, _ = pr
+    add_entry()
+    base = git(root, "rev-parse", "HEAD")
+    shutil.copytree(root / "history" / "102" / RUN, root / "history" / "102" / "102-20261216-120000")
+    commit_all(root, "a history folder without its run")
+    failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+    assert failures == [
+        "history/102/102-20261216-120000/: added, but its run is not one this pull request adds",
+        "history/102/102-20261216-120000: no run of issue 102 with this id in runs.jsonl"]

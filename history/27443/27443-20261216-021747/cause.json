@@ -1,0 +1,20 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 29480,
+      "kind": "same-cause",
+      "part": "The third query, ask(Q.imaginary(n*I), Q.zero(n))"
+    },
+    {
+      "issue": 31017,
+      "kind": "duplicate",
+      "part": "W11, Q.imaginary(x*y) with real x and imaginary y, including the zero case"
+    },
+    {
+      "issue": 31275,
+      "kind": "duplicate",
+      "part": "V22 and V23, the test_imaginary assertions for I*x and x*y"
+    }
+  ]
+}

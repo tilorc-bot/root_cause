@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master with `from sympy import *` and `b = AccumBounds(-1, 1)`, `eval(srepr(b))` raises NameError for AccumulationBounds and `S(srepr(b))` returns an undefined function application unequal to b, while `S(str(b))` restores b. The printing documentation specifies `eval(srepr(expr)) == expr`, and a maintainer in #13158 explicitly required both str and srepr to allow reconstruction of AccumBounds. I reproduced the same failures on the bounds returned by `limit(sin(1/x), x, 0)` and verified the separate NameErrors for ExprCondPair in Piecewise and for FourierSeries."
+}

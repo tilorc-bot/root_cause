@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, SymPy 1.14.0 and bcf9f79, for integer i and n and s = Sum(KroneckerDelta(i, 1), (i, 2, n)), s.doit().subs(n, 0) gave 0 while s.subs(n, 0).doit() gave -1. Under the Karr convention documented for Sum, reversing the bounds 2 and 0 negates the sum over the integers strictly between them, so both orders must give -KroneckerDelta(1, 1) = -1."
+}

@@ -1,0 +1,81 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 10006,
+      "kind": "duplicate",
+      "part": "the incorrect real antiderivative of abs(sin(x)) in the discussion of solvify",
+      "comment": 1843359121
+    },
+    {
+      "issue": 15402,
+      "kind": "duplicate",
+      "part": "the integral of abs(sin(x)) from 0 to 7*pi"
+    },
+    {
+      "issue": 17791,
+      "kind": "duplicate",
+      "part": "the integral of Abs(sin(x)) from 0 to 4 + 2*pi"
+    },
+    {
+      "issue": 18384,
+      "kind": "duplicate",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 20755,
+      "kind": "same-cause",
+      "part": "the zero expectations of Abs(cos(U)) and Abs(1/cos(U)) for U uniform on [-1, 1]"
+    },
+    {
+      "issue": 23223,
+      "kind": "duplicate",
+      "part": "the Abs(cos(theta)) integral and antiderivative, the Abs(sin(theta)) integrals to 3*pi and 4*pi, and the Abs(sin(x)*cos(x)) integral"
+    },
+    {
+      "issue": 25052,
+      "kind": "duplicate",
+      "part": "the original Abs(cos(x)) integral from -pi/2 to 0"
+    },
+    {
+      "issue": 25066,
+      "kind": "duplicate",
+      "part": "both negative-interval examples"
+    },
+    {
+      "issue": 26068,
+      "kind": "duplicate",
+      "part": "the wrong split of the integral of sqrt(Abs(cos(2*x))) on [0, 2*pi] and [-10, 10]"
+    },
+    {
+      "issue": 27050,
+      "kind": "duplicate",
+      "part": "the zero result after substituting x = sin(u) and integrating from -pi/2 to pi/2"
+    },
+    {
+      "issue": 27379,
+      "kind": "duplicate",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 28400,
+      "kind": "duplicate",
+      "part": "the definite integrals of absolute sines and cosines with integer frequencies 2 and 3"
+    },
+    {
+      "issue": 29072,
+      "kind": "duplicate",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30319,
+      "kind": "duplicate",
+      "part": "example 1, including the manual=True repeat for n = 3"
+    },
+    {
+      "issue": 31275,
+      "kind": "same-cause",
+      "part": "V83, the test__intervals assertion for sin(x) >= 0 and the two Piecewise integrals"
+    }
+  ]
+}

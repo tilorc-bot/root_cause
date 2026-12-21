@@ -1,0 +1,64 @@
+Check polynomial root scaling on the actual monomials
+
+A substitution y = x**k*t removes x only when each monomial has
+the same total x exponent after substitution. Measure exponent
+differences from the leading term instead of reversing a sequence
+with possibly missing powers. This retains integral scalings only.
+
+diff --git a/sympy/polys/polyroots.py b/sympy/polys/polyroots.py
+--- a/sympy/polys/polyroots.py
++++ b/sympy/polys/polyroots.py
+@@ -797,31 +797,14 @@
+         base, strips = strips[0], strips[1:]
+ 
+         for gen, strip in zip(list(gens), strips):
+-            reverse = False
+-
+-            if strip[0] < strip[-1]:
+-                strip = reversed(strip)
+-                reverse = True
+-
+-            ratio = None
+-
+-            for a, b in zip(base, strip):
+-                if not a and not b:
+-                    continue
+-                if not a or not b or b % a != 0:
+-                    break
+-
+-                _ratio = b // a
+-                if ratio is None:
+-                    ratio = _ratio
+-                elif ratio != _ratio:
+-                    break
+-            else:
+-                if reverse:
+-                    ratio = -ratio
+-
++            # For y**a * gen**b, y = gen**k*t must give the
++            # same exponent b + a*k for every term, including gaps.
++            degree, power = base[0], strip[0]
++            k, rem = divmod(strip[-1] - power, degree - base[-1])
++            if not rem and all(b + a*k == power + degree*k
++                               for a, b in zip(base, strip)):
+                 poly = poly.eval(gen, 1)
+-                coeff *= gen**(-ratio)
++                coeff *= gen**k
+                 gens.remove(gen)
+ 
+         if gens:
+diff --git a/sympy/polys/tests/test_polyroots.py b/sympy/polys/tests/test_polyroots.py
+--- a/sympy/polys/tests/test_polyroots.py
++++ b/sympy/polys/tests/test_polyroots.py
+@@ -798,3 +798,11 @@
+         (1 - sqrt(3)*I)*(a + 1)**(S(5)/3)/(2*a**(S(1)/3)): 1,
+         (1 + sqrt(3)*I)*(a + 1)**(S(5)/3)/(2*a**(S(1)/3)): 1,
+     }
++
++
++def test_preprocess_sparse_scaling():
++    x, y = symbols('x y')
++    p = Poly(y**3 - x*y + x**3, y)
++    assert preprocess_roots(p) == (1, p)
++    assert preprocess_roots(Poly(y**3 - x**2*y + x**3, y)) == (
++        x, Poly(y**3 - y + 1, y))

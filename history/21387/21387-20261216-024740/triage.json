@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrating abs(cos(t))*sin(t) from -pi to pi gives 1 with either a default or a real symbol, while the reported Piecewise form gives 0. Both integrals must vanish because abs(cos(t)) is even and sin(t) is odd, and the Piecewise form agrees except at finitely many omitted points. For real t, the returned antiderivative has derivative 1/2 at -pi/4, where abs(cos(t))*sin(t) equals -1/2."
+}

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, Poly.is_irreducible raises DomainError for both x**2 + 1 and x**2 - 1 over CC, and factor leaves both quadratics unsplit. Both should give False because (x - I)*(x + I) and (x - 1)*(x + 1) are factorizations with exactly representable coefficients. Specifying QQ_I directly gives False for both, and degree alone cannot decide irreducibility there since x**2 - 2 has no root in the Gaussian rationals."
+}

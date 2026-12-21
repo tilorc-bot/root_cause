@@ -1,0 +1,66 @@
+Search at infinity for Riccati equations with polynomial normal form
+
+Nonconstant polynomials have no finite poles but the choices at
+infinity can still yield rational particular solutions. Avoid building
+a general solution from an empty list. The finite pole search still
+requires explicit roots.
+
+diff --git a/sympy/solvers/ode/riccati.py b/sympy/solvers/ode/riccati.py
+--- a/sympy/solvers/ode/riccati.py
++++ b/sympy/solvers/ode/riccati.py
+@@ -553,7 +553,7 @@
+     N = -val_inf//2
+     # Multiplicity of oo as a pole
+     mul = -val_inf if val_inf < 0 else 0
+-    ser = rational_laurent_series(num, den, x, oo, mul, 1)
++    ser = rational_laurent_series(num, den, x, oo, mul, max(2, N + 2))
+ 
+     # Case 4
+     if val_inf < 0:
+@@ -821,7 +821,7 @@
+     poles, muls = list(poles.keys()), list(poles.values())
+     val_inf = val_at_inf(num, den, x)
+ 
+-    if len(poles):
++    if not presol and (poles or den.degree() == 0):
+         # Check necessary conditions (outlined in the module docstring)
+         if not check_necessary_conds(val_inf, muls):
+             raise ValueError("Rational Solution doesn't exist")
+@@ -886,7 +886,7 @@
+     bp = -b2.diff(x)/(2*b2**2) - b1/(2*b2)
+ 
+     # If general solution is required, compute it from the particular solutions
+-    if gensol:
++    if gensol and sols:
+         for expr, is_general in sols:
+             if is_general:
+                 sols = [expr]
+diff --git a/sympy/solvers/ode/single.py b/sympy/solvers/ode/single.py
+--- a/sympy/solvers/ode/single.py
++++ b/sympy/solvers/ode/single.py
+@@ -1027,7 +1027,10 @@
+         b0, b1, b2 = self.wilds_match()
+         fx = self.ode_problem.func
+         x = self.ode_problem.sym
+-        return solve_riccati(fx, x, b0, b1, b2, gensol=True)
++        solutions = solve_riccati(fx, x, b0, b1, b2, gensol=True)
++        if not solutions:
++            raise NotImplementedError("No rational particular solution found")
++        return solutions
+ 
+ 
+ class SecondNonlinearAutonomousConserved(SinglePatternODESolver):
+diff --git a/sympy/solvers/ode/tests/test_riccati.py b/sympy/solvers/ode/tests/test_riccati.py
+--- a/sympy/solvers/ode/tests/test_riccati.py
++++ b/sympy/solvers/ode/tests/test_riccati.py
+@@ -896,3 +896,10 @@
+     )]
+     for eq, sol in tests:
+         check_dummy_sol(eq, sol, C0)
++
++
++def test_polynomial_normal_form():
++    eq = f(x).diff(x) + f(x)**2 - x**2 + 5
++    sols = solve_riccati(f(x), x, x**2 - 5, S.Zero, -S.One)
++    assert sols and all(checkodesol(eq, sol) == (True, 0) for sol in sols)
++    assert solve_riccati(f(x), x, x**2, S.Zero, -S.One, gensol=True) == []

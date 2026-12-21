@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master with f = fps(a*exp(x), x), f.truncate(4) is correct and diff(f, a).function is exp(x), but diff(f, a).truncate(4) gives 1 + a + a*x + a*x**2/2 + a*x**3/6 + O(x**4). Differentiating each Taylor coefficient a/n! in a gives 1/n! and then zero, yet the first derivative has constant term a + 1 and the second still has nonzero terms. The polynomial, additive, product and mixed examples raise TypeError, and differentiating the x**y*exp(x) series in y omits the factor log(x) required on each higher power x**(y+n)."
+}

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, solve with real (x, y) and dict=True returns [] for each contradictory pair alone, but adding y*exp(x) = 0 gives [{y: 0}] in both cases. Since exp(x) = 2 forces exp(2*x) = 4, neither exp(x) = 3 nor exp(2*x) = 3 is possible, so solve's documented result for both systems is []. The floor example correctly returns x = exp(-a)/2 because for a > 0 this lies strictly between 0 and 1/2, making both floors and the sine zero."
+}

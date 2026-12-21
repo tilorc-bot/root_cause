@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, dsolve for y' = x² − y² raises TypeError (unary minus on a list) with default, 1st_rational_riccati and all, although 1st_power_series returns a valid local solution. The ODE module documents NotImplementedError for an unsuccessful hint, and dsolve documents that default uses the first hint, so automatic fallback is a feature request. In the comments’ polynomial example, default and factorable each exceeded 14 seconds while 1st_exact succeeded, and in the square-root example lie_group exceeded 7 seconds while the 1st_exact solutions after t = √x satisfied the original equation."
+}

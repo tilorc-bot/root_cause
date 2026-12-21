@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, conditioning a six-sided die on D > 6 gave 0 for both reported probabilities, the mean and the variance, 10 for the mean of D + 10, and {} for the density. For a standard normal given N > oo, both P(N > 0, N > oo) and E(N, N > oo) gave 0. Although test_issue_10052 expects 0 for analogous probabilities, both conditioning events are empty, so P(A ∩ B)/P(B) is 0/0 and there is no normalized conditional distribution from which to compute moments."
+}

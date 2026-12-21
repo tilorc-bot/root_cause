@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master at x = -3 and a = 2, the first antiderivative has real-axis derivative -i√5, whereas the principal square root √(-5) = i√5 gives the integrand -9i/√5, so the reported difference is -4i/√5 ≈ -1.78885i. Setting a = 2 before integration or declaring a positive gives the correct derivative there. For the second integral with a > 0 and x < -a, the returned -asin(a/x)/a differentiates to 1/(|x|√(x² - a²)) since √(x²) = |x|, giving the opposite sign to the integrand even for a = √2 as in #30319 item 5."
+}

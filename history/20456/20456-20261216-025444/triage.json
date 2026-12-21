@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, dmp_zz_wang took under 6 ms per seed from 0 through 704, including 4 and 16, but replaying the 2020 draws for either seed exceeded one second. With seed 1020 the same call took 16 s and factor(expr) took 10 s, versus milliseconds for adjacent seeds, even though the quartic is monic linear in a0 and therefore irreducible for every seed. For the 2023 quartic ODE, classify_ode recognized the separable equation in about a second with seed 0 but exceeded 90 s with seed 177."
+}

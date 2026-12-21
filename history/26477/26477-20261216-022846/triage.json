@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, Integral(...).doit().simplify() gives the correct beta values for symbolic y with and without the 0.5 shift, although I reproduced the extra factor in the shifted case on SymPy 1.12. With sqrt(1-z) supplied before integration, both x-0.5 and x-1/2 give the negative of B(x+1/2, 3/2), as do the endpoint differences for meijerint_indefinite and the candidate centered at one, while the candidate centered at zero is correct. Euler's beta integral gives B(a,b) = gamma(a)*gamma(b)/gamma(a+b) for positive a and b, and at x = 1/2 the square-root integral is simply 2/3."
+}

@@ -1,0 +1,202 @@
+Preserve dilogarithm branches and endpoint cancellations in #15749
+
+Use a HyperRep basis and the dilogarithm inversion formula to retain
+the side of the cut. Evaluate ordinary and piecewise terms together
+at each endpoint, handling inequalities solved in either orientation.
+This addresses both forms of the definite integral. It leaves the
+unevaluated trigonometric examples and the separate scaling error in
+#30842 unchanged.
+
+diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+index 1e270d0972..d122fd3b4d 100644
+--- a/sympy/functions/elementary/piecewise.py
++++ b/sympy/functions/elementary/piecewise.py
+@@ -669,8 +669,10 @@ def _solve_relational(r):
+             except NotImplementedError:
+                 return False, 'Unable to solve relational %s for %s.' % (r, sym)
+             if isinstance(rv, Relational):
+-                free = rv.args[1].free_symbols
+-                if rv.args[0] != sym or sym in free:
++                # Rational inequalities can return a bound such as 1 < x.
++                if rv.rhs == sym:
++                    rv = rv.reversed
++                if rv.lhs != sym or sym in rv.rhs.free_symbols:
+                     return False, 'Unable to solve relational %s for %s.' % (r, sym)
+                 if rv.rel_op == '==':
+                     # this equality has been affirmed to have the form
+diff --git a/sympy/functions/elementary/tests/test_piecewise.py b/sympy/functions/elementary/tests/test_piecewise.py
+index 9fb6264cb2..4e30db9987 100644
+--- a/sympy/functions/elementary/tests/test_piecewise.py
++++ b/sympy/functions/elementary/tests/test_piecewise.py
+@@ -1187,6 +1187,10 @@ def test_issue_4313():
+ 
+ 
+ def test__intervals():
++    # The solution of 1/p < 1 can have the variable on the right.
++    p = Symbol('p', positive=True)
++    assert Piecewise((1, 1/p < 1), (0, True))._intervals(p) == (
++        True, [(1, oo, 1, 0), (-oo, oo, 0, 1)])
+     assert Piecewise((x + 2, Eq(x, 3)))._intervals(x) == (True, [])
+     assert Piecewise(
+         (1, x > x + 1),
+diff --git a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
+index 2157558d4a..b73203c57a 100644
+--- a/sympy/functions/special/hyper.py
++++ b/sympy/functions/special/hyper.py
+@@ -24,6 +24,7 @@
+ from sympy.functions.elementary.exponential import exp_polar
+ from sympy.functions.elementary.integers import ceiling
+ from sympy.functions.elementary.piecewise import Piecewise
++from sympy.functions.special.zeta_functions import polylog
+ from sympy.logic.boolalg import (And, Or)
+ from sympy import ordered
+ 
+@@ -945,6 +946,30 @@ def _expr_big_minus(cls, x, n):
+         return log(1 + x) + 2*n*pi*I
+ 
+ 
++class HyperRep_dilog(HyperRep):
++    """Represent z*hyper([1, 1, 1], [2, 2], z) == polylog(2, z)."""
++
++    @classmethod
++    def _expr_small(cls, x):
++        return polylog(2, x)
++
++    @classmethod
++    def _expr_small_minus(cls, x):
++        return polylog(2, -x)
++
++    # Use the inversion formula for Li2 outside the unit disk. The
++    # logarithm of -z must be continued from the negative real axis.
++    @classmethod
++    def _expr_big(cls, x, n):
++        return -polylog(2, 1/x) - pi**2/6 - (log(x) + (2*n - 1)*pi*I)**2/2
++
++    @classmethod
++    def _expr_big_minus(cls, x, n):
++        if n == 0:
++            return polylog(2, -x)
++        return -polylog(2, -1/x) - pi**2/6 - (log(x) + 2*n*pi*I)**2/2
++
++
+ class HyperRep_atanh(HyperRep):
+     """ Represent hyper([1/2, 1], [3/2], z) == atanh(sqrt(z))/sqrt(z). """
+     @classmethod
+diff --git a/sympy/functions/special/tests/test_hyper.py b/sympy/functions/special/tests/test_hyper.py
+index 0a1761385a..aaf58a2300 100644
+--- a/sympy/functions/special/tests/test_hyper.py
++++ b/sympy/functions/special/tests/test_hyper.py
+@@ -248,7 +248,7 @@ def test_hyperrep():
+     from sympy.functions.special.hyper import (HyperRep, HyperRep_atanh,
+         HyperRep_power1, HyperRep_power2, HyperRep_log1, HyperRep_asin1,
+         HyperRep_asin2, HyperRep_sqrts1, HyperRep_sqrts2, HyperRep_log2,
+-        HyperRep_cosasin, HyperRep_sinasin)
++        HyperRep_cosasin, HyperRep_sinasin, HyperRep_dilog)
+     # First test the base class works.
+     from sympy.functions.elementary.exponential import exp_polar
+     from sympy.functions.elementary.piecewise import Piecewise
+@@ -323,6 +323,7 @@ def dosubs(func, a, b):
+     assert t(HyperRep_power1(a, z), hyper([-a], [], z), z)
+     assert t(HyperRep_power2(a, z), hyper([a, a - S.Half], [2*a], z), z)
+     assert t(HyperRep_log1(z), -z*hyper([1, 1], [2], z), z)
++    assert t(HyperRep_dilog(z), z*hyper([1, 1, 1], [2, 2], z), z)
+     assert t(HyperRep_asin1(z), hyper([S.Half, S.Half], [Rational(3, 2)], z), z)
+     assert t(HyperRep_asin2(z), hyper([1, 1], [Rational(3, 2)], z), z)
+     assert t(HyperRep_sqrts1(a, z), hyper([-a, S.Half - a], [S.Half], z), z)
+diff --git a/sympy/integrals/integrals.py b/sympy/integrals/integrals.py
+index c8e6356a30..eb95e8ccb4 100644
+--- a/sympy/integrals/integrals.py
++++ b/sympy/integrals/integrals.py
+@@ -951,9 +951,13 @@ def eval_factored(f, x, a, b):
+                         uneval = Add(*[eval_factored(f, x, a, b)
+                                        for f in integrals])
+                         try:
+-                            evalued = Add(*others)._eval_interval(x, a, b)
+-                            evalued_pw = piecewise_fold(Add(*piecewises))._eval_interval(x, a, b)
+-                            function = uneval + evalued + evalued_pw
++                            # Take endpoint limits on the full primitive in each
++                            # interval. Terms outside a Piecewise can cancel
++                            # singularities in individual branches.
++                            primitive = Add(*others, *piecewises)
++                            if piecewises:
++                                primitive = piecewise_fold(primitive)
++                            function = uneval + primitive._eval_interval(x, a, b)
+                         except NotImplementedError:
+                             # This can happen if _eval_interval depends in a
+                             # complicated way on limits that cannot be computed
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+index 0e73766cce..2ac02cd4c8 100644
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -108,6 +108,13 @@ def test_improper_integral():
+     assert integrate(1/(1 + exp(x)), (x, 0, oo)) == log(2)
+ 
+ 
++@slow
++def test_piecewise_endpoint_cancellation():
++    # Issue 15749: the log(x) divergences in the ordinary and piecewise
++    # terms of the primitive cancel before taking the limit at zero.
++    assert integrate(log(x)/(x**2 - 1), (x, 0, 1)) == pi**2/8
++
++
+ def test_constructor():
+     # this is shared by Sum, so testing Integral's constructor
+     # is equivalent to testing Sum's
+@@ -378,6 +385,10 @@ def test_transcendental_functions():
+ 
+ 
+ def test_log_polylog():
++    # Issues 13850 and 15749: the shifted dilogarithm lies on its cut.
++    assert integrate(log(x)/(1 + x), (x, 0, 1)) == -pi**2/12
++    fractions = log(x)/(2*x - 2) - log(x)/(2*x + 2)
++    assert integrate(fractions, (x, 0, 1)) == pi**2/8
+     assert integrate(log(1 - x)/x, (x, 0, 1)) == -pi**2/6
+     assert integrate(log(x)*(1 - x)**(-1), (x, 0, 1)) == -pi**2/6
+ 
+diff --git a/sympy/simplify/hyperexpand.py b/sympy/simplify/hyperexpand.py
+index 4fcd77a0c6..f6764d035d 100644
+--- a/sympy/simplify/hyperexpand.py
++++ b/sympy/simplify/hyperexpand.py
+@@ -75,7 +75,7 @@
+ from sympy.functions.special.hyper import (hyper, HyperRep_atanh,
+         HyperRep_power1, HyperRep_power2, HyperRep_log1, HyperRep_asin1,
+         HyperRep_asin2, HyperRep_sqrts1, HyperRep_sqrts2, HyperRep_log2,
+-        HyperRep_cosasin, HyperRep_sinasin, meijerg)
++        HyperRep_cosasin, HyperRep_sinasin, HyperRep_dilog, meijerg)
+ from sympy.matrices import Matrix, eye, zeros
+ from sympy.polys import apart, poly, Poly
+ from sympy.series import residue
+@@ -167,6 +167,10 @@ def addb(ap, bq, B, C, M):
+                  [Rational(-1, 2), S.Half]]))
+ 
+     # 3F2
++    addb([1, 1, 1], [2, 2],
++         Matrix([HyperRep_dilog(z), HyperRep_log1(z), 1]),
++         Matrix([[1/z, 0, 0]]),
++         Matrix([[0, -1, 0], [0, 0, z/(z - 1)], [0, 0, 0]]))
+     addb([Rational(-1, 2), 1, 1], [S.Half, 2],
+          Matrix([z*HyperRep_atanh(z), HyperRep_log1(z), 1]),
+          Matrix([[Rational(-2, 3), -S.One/(3*z), Rational(2, 3)]]),
+diff --git a/sympy/simplify/tests/test_hyperexpand.py b/sympy/simplify/tests/test_hyperexpand.py
+index d7a4abe7ae..70e364bb14 100644
+--- a/sympy/simplify/tests/test_hyperexpand.py
++++ b/sympy/simplify/tests/test_hyperexpand.py
+@@ -426,6 +426,18 @@ def test_meijerg_expand():
+     assert hyperexpand(f, place=0) == sqrt(pi)*z/sqrt(z**2 + 1)
+ 
+ 
++def test_meijerg_dilog_cut():
++    # The branches agree inside the unit disk but approach opposite
++    # sides of the dilogarithm cut outside it (issues 13850 and 15749).
++    x = symbols('x', positive=True)
++    for sign in (-1, 1):
++        g = meijerg([1, 1, 1], [], [1], [0, 0], x*exp_polar(sign*I*pi))
++        result = hyperexpand(g)
++        assert result.subs(x, S.Half) == log(2)**2/2 - pi**2/12
++        assert result.subs(x, 1) == -pi**2/6
++        assert result.subs(x, 2).expand() == -pi**2/4 + sign*I*pi*log(2)
++
++
+ def test_meijerg_expand_at_one_without_continuity():
+     for parameter in [S.Half, S.One]:
+         expr = meijerg([], [parameter], [0], [], 1)

@@ -1,0 +1,52 @@
+Integrate rational powers times log(x) by parts
+
+Use the elementary primitive for x**p*log(x) in the usual term-wise
+integrator. Keeping log(x) avoids both overlapping branch products
+and an invalid reciprocal logarithm on the negative real axis.
+This leaves explicit Meijer G integration and general folding unchanged.
+
+diff --git a/sympy/integrals/integrals.py b/sympy/integrals/integrals.py
+index c8e6356a30..471920856a 100644
+--- a/sympy/integrals/integrals.py
++++ b/sympy/integrals/integrals.py
+@@ -1278,6 +1278,20 @@ def _eval_integral(self, f, x, meijerg=None, risch=None, manual=None,
+                     parts.append(coeff * h / M[a])
+                     continue
+ 
++            # Integrate x**p*log(x) by parts. Keeping log(x) intact
++            # avoids the branch change in -log(1/x) for negative x.
++            if (g.is_Mul and not (manual or meijerg or risch or heurisch)
++                    and log(x) in g.args):
++                base, power = (g/log(x)).as_base_exp()
++                if base == x and power.is_Rational:
++                    k = power + 1
++                    if k == 0:
++                        h = log(x)**2/2
++                    else:
++                        h = x**k*(log(x) - 1/k)/k
++                    parts.append(coeff*h)
++                    continue
++
+             #        poly(x)
+             # g(x) = -------
+             #        poly(x)
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+index 0e73766cce..b0ac0649b0 100644
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -1414,6 +1414,15 @@ def test_powers():
+     assert integrate(2**x + 3**x, x) == 2**x/log(2) + 3**x/log(3)
+ 
+ 
++def test_power_times_log():
++    for p in (Rational(1, 4), -S.Half, Rational(-5, 3), -1):
++        integrand = 3*x**p*log(x)
++        F = integrate(integrand, x)
++        assert not F.has(Piecewise, Integral)
++        assert simplify(F.diff(x) - integrand) == 0
++        assert simplify((F.diff(x) - integrand).subs(x, -16)) == 0
++
++
+ def test_manual_option():
+     raises(ValueError, lambda: integrate(1/x, x, manual=True, meijerg=True))
+     # an example of a function that manual integration cannot handle

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, solveset(log(x) + log(x - 1) - log(2), x, S.Reals) includes -1, where the two principal logarithms give a residual of 2*pi*I, and substituting dsolve's W3 answer y = C1*x gives a nonzero residual at C1 = 1. The C1 integral exceeded 90 seconds and the C2 ODE raised TypeError on master, whereas SymPy 1.14.0 returned the integral and a power series respectively. W1, W4, W12, W13, C4, C6, C13 and C14 now pass, and a maintainer in #5555 confirms that computing the W15 basis over a field with the result expressed over ZZ is intended."
+}

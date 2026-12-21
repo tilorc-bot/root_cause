@@ -1,0 +1,25 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 10567,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 17988,
+      "kind": "same-cause",
+      "part": "conversion of the sympified matrix to polynomial coefficients in the discussion of Poly.__mul__ (comment 560483111)"
+    },
+    {
+      "issue": 18445,
+      "kind": "same-cause",
+      "part": "the Poly(Matrix([[1, 2]]), x) example in comment 584401323"
+    },
+    {
+      "issue": 26519,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    }
+  ]
+}

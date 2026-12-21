@@ -1,0 +1,4 @@
+{
+  "verdict": "expected-behaviour",
+  "reason": "On master, integrate(1/(x*sqrt(1 - log(x)**2)), (x, 1, E)) returned the same integral with the radicand factored, and evalf(16) gave 1.570796326794897. An antiderivative on 1 < x < E is asin(log(x)), which goes from 0 at 1 to pi/2 as x approaches E from below. The SymPy calculus tutorial documents an unevaluated Integral as the fallback when integrate cannot find a result, and a maintainer confirmed in #15437 that this is valid."
+}

@@ -1,0 +1,145 @@
+Enumerate rational torsion on an integral model with the square completed
+
+Clear denominators by weighted scaling, enumerate the Nagell-Lutz
+candidates exactly, then return the points in the input coordinates.
+Reject singular cubics. This leaves EllipticCurvePoint.order() unchanged,
+so its false positives on integral models remain possible in isolation.
+
+diff --git a/sympy/ntheory/elliptic_curve.py b/sympy/ntheory/elliptic_curve.py
+index 062a430c0f..bd7fcb7dfd 100644
+--- a/sympy/ntheory/elliptic_curve.py
++++ b/sympy/ntheory/elliptic_curve.py
+@@ -1,4 +1,8 @@
+ from __future__ import annotations
++
++from itertools import chain
++from math import lcm, prod
++
+ from sympy.core.numbers import oo
+ from sympy.core.symbol import symbols
+ from sympy.polys.domains import FiniteField, QQ, RationalField, FF
+@@ -6,7 +10,7 @@
+ from sympy.solvers.solvers import solve
+ from sympy.utilities.iterables import is_sequence
+ from sympy.utilities.misc import as_int
+-from .factor_ import divisors
++from .factor_ import divisors, factorint
+ from .residue_ntheory import polynomial_congruence
+ 
+ 
+@@ -144,13 +148,14 @@ def points_x(self, x):
+ 
+     def torsion_points(self):
+         """
+-        Return torsion points of curve over Rational number.
++        Return all rational points of finite order, including the point
++        at infinity.
+ 
+-        Return point objects those are finite order.
+-        According to Nagell-Lutz theorem, torsion point p(x, y)
+-        x and y are integers, either y = 0 or y**2 is divisor
+-        of discriminent. According to Mazur's theorem, there are
+-        at most 15 points in torsion collection.
++        The Nagell-Lutz theorem applies after completing the square
++        and scaling to an integral equation ``Y**2 = f(X)``. A torsion
++        point on this model has integral coordinates and either
++        ``Y = 0`` or ``Y**2`` divides the discriminant of the cubic ``f``.
++        The returned points use the original coordinates.
+ 
+         Examples
+         ========
+@@ -163,20 +168,36 @@ def torsion_points(self):
+         """
+         if self.characteristic > 0:
+             raise ValueError("No torsion point for Finite Field.")
+-        l = [EllipticCurvePoint.point_at_infinity(self)]
+-        for xx in solve(self._poly.subs({self.y: 0, self.z: 1})):
+-            if xx.is_rational:
+-                l.append(self(xx, 0))
+-        for i in divisors(self.discriminant, generator=True):
+-            j = int(i**.5)
+-            if j**2 == i:
+-                for xx in solve(self._poly.subs({self.y: j, self.z: 1})):
+-                    if not xx.is_rational:
+-                        continue
+-                    p = self(xx, j)
+-                    if p.order() != oo:
+-                        l.extend([p, -p])
+-        return l
++        if not self._discrim:
++            raise ValueError("Expected a nonsingular elliptic curve.")
++
++        # X = d**2*x, Y = d**3*(y + (a1*x + a3)/2). Choose the least d
++        # that clears the denominators of the three coefficients of f.
++        a, b, c = self._b2/4, self._b4/2, self._b6/4
++        d = 1
++        for coeff, weight in ((a, 2), (b, 4), (c, 6)):
++            for p, e in factorint(int(coeff.denominator)).items():
++                d = lcm(d, p**((e + weight - 1)//weight))
++        a, b, c = a*d**2, b*d**4, c*d**6
++        f = Poly.from_list([1, a, b, c], self.x, domain='ZZ')
++        integral = EllipticCurve(b, c, a2=a)
++
++        # The possible positive Y are the divisors of the square root
++        # of the largest square dividing the cubic discriminant.
++        factors = factorint(abs(f.discriminant()))
++        square_root = prod(p**(e//2) for p, e in factors.items())
++        points = [EllipticCurvePoint.point_at_infinity(self)]
++        for Y in chain([0], divisors(square_root, generator=True)):
++            for X in (f - Y**2).ground_roots():
++                if Y and integral(X, Y).order() == oo:
++                    continue
++                x = QQ.convert(X) / d**2
++                y = QQ(Y, d**3) - (self._a1*x + self._a3)/2
++                point = self(x, y)
++                points.append(point)
++                if Y:
++                    points.append(-point)
++        return points
+ 
+     @property
+     def characteristic(self):
+diff --git a/sympy/ntheory/tests/test_elliptic_curve.py b/sympy/ntheory/tests/test_elliptic_curve.py
+index e9edde6841..202116d03d 100644
+--- a/sympy/ntheory/tests/test_elliptic_curve.py
++++ b/sympy/ntheory/tests/test_elliptic_curve.py
+@@ -1,5 +1,7 @@
+ from __future__ import annotations
+ from sympy.ntheory.elliptic_curve import EllipticCurve, EllipticCurvePoint
++from sympy.polys.domains import QQ
++from sympy.testing.pytest import raises
+ 
+ 
+ def test_elliptic_curve():
+@@ -25,3 +27,31 @@ def test_elliptic_curve():
+     # Issue 28529
+     curv = EllipticCurve(0, 0, 0, 1, 1, 0)
+     assert (curv(0,0,1) + -curv(0,0,1)).z == 0
++
++
++def test_torsion_points():
++    def check(curve, *affine):
++        points = curve.torsion_points()
++        assert len(points) == len(affine) + 1
++        assert sum(p.z == 0 for p in points) == 1
++        assert {(p.x, p.y) for p in points if p.z} == set(affine)
++
++    # The two inverses can both have nonpositive y (issue 31417).
++    check(EllipticCurve(4, 0, a1=-2, a3=2), (0, 0), (0, -2))
++    check(EllipticCurve(2, -3, a2=1, a3=4), (0, -1), (0, -3))
++    check(EllipticCurve(0, 0, a2=-1, a3=1),
++          (0, 0), (0, -1), (1, 0), (1, -1))
++
++    # Points with y = 0 can have infinite order.
++    check(EllipticCurve(-5, -3, a1=-2, a2=-1))
++    check(EllipticCurve(-1, 0, a1=2, a3=2), (-1, 0))
++
++    # A self-inverse point with fractional coordinates on an integral model.
++    check(EllipticCurve(4, 1, a1=1), (QQ(-1, 4), QQ(1, 8)))
++
++    # Scale y**2 = x**3 + 1 by x -> x/4 and y -> y/8.
++    check(EllipticCurve(0, QQ(1, 64)),
++          (QQ(-1, 4), 0), (0, QQ(1, 8)), (0, QQ(-1, 8)),
++          (QQ(1, 2), QQ(3, 8)), (QQ(1, 2), QQ(-3, 8)))
++
++    raises(ValueError, lambda: EllipticCurve(0, 0).torsion_points())

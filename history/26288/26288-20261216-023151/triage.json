@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, for independent n×1 MatrixSymbols, diff(X, Y) stays unevaluated while diff(X + Y, Y) gives Identity(n). Every ∂Xᵢ/∂Yⱼ is zero, so SymPy's documented reduction of singleton axes gives ZeroMatrix(n, n), consistent with the collaborator's comments in #26288. For a*X + b*Y, expand().coeff(Y) correctly gives b with symbolic n but raises NonSquareMatrixError at n=3, and for (a+b)*(X+Y) with symbolic n it gives 0 until a second expansion yields the coefficient a+b required by distributivity."
+}

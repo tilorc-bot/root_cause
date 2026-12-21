@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "At π/7, minimal_polynomial raised NotAlgebraic for sec, csc and cot on 1.14.0 and 4cecfa416, but master returns the coefficient reversals of the cos, sin and tan polynomials, up to sign. On master all five reported sums exceeded nine seconds each with the default method and raised NotAlgebraic with compose=False. Clearing denominators and reducing modulo Φ₂ₙ for angles kπ/n, with interval bounds to select the signs after squaring away √11 or √7, verifies that each sum is zero and hence has minimal polynomial x."
+}

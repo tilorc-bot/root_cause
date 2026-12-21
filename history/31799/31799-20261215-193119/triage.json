@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, Quaternion(1, 0, 0, 0).to_axis_angle() returns ((nan, nan, nan), 0). For any real unit axis u, the rotation quaternion (cos(t/2), u sin(t/2)) equals the identity at t = 0, so the angle is correct and any such axis would work. Using the returned pair as in the Quaternion.rotate_point documentation gives (nan, nan, nan) for (1, 2, 3), which the identity must leave unchanged."
+}

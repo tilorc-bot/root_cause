@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, evalf of unevaluated Mul(-1, oo) and Mul(-1, -oo) returns oo and -oo respectively, although multiplication by -1 reverses each extended-real sign. Under evaluate(False), evalf raises RecursionError for zoo*zoo and log(2, 3), whose values are zoo by the ComplexInfinity documentation and ln(2)/ln(3) by change of base, and TypeError for Product(n, (n, 1, 4)), whose numerical value is 1*2*3*4 = 24. In the same context Abs(1 + I) and log(1 + I) evaluate correctly to approximations of sqrt(2) and ln(2)/2 + I*pi/4."
+}

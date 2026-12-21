@@ -1,5 +1,6 @@
 import copy
 import json
+import shutil
 import subprocess
 import sys
 
@@ -150,7 +151,12 @@ def test_baseline_status_and_current_runs():
     assert baseline_status(lines, runs) == {"31760/Gaussian": line(run=RUN2["id"])}
 
 
+TRIAGE = json.dumps({"verdict": "user-error", "reason": "r"})
+
+
 def make_catalogue(root, runs, measurements, folders):
+    """A catalogue whose entries/<issue>/ folders are `folders`; an issue with runs gets a one-file entry, written
+    as the publisher does by each of its runs (the history folder of each, and run.json)."""
     root.mkdir(exist_ok=True)
     (root / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs))
     (root / "measurements.jsonl").write_text("".join(json.dumps(m) + "\n" for m in measurements))
@@ -158,7 +164,21 @@ def make_catalogue(root, runs, measurements, folders):
     (root / "entries" / ".gitkeep").write_text("")
     for f in folders:
         (root / "entries" / str(f)).mkdir()
+    for run in runs:
+        if run.get("issue") in folders and not run_problems(run):
+            write_entry(root, run)
     return root
+
+
+def write_entry(root, run):
+    """A one-file entry written by `run`, with its run.json and history folder, as the publisher writes them."""
+    entry = root / "entries" / str(run["issue"])
+    entry.mkdir(exist_ok=True)
+    (entry / "triage.json").write_text(TRIAGE)
+    (entry / "run.json").write_text(json.dumps(run) + "\n")
+    folder = root / "history" / str(run["issue"]) / run["id"]
+    if not folder.exists():
+        shutil.copytree(entry, folder)
 
 
 def test_validate(tmp_path):
@@ -181,9 +201,74 @@ def test_validate(tmp_path):
         "runs.jsonl: issue 5 has a run but no entries/5/ folder",
         "entries/7/: no run for this folder in runs.jsonl",
         "entries/notes/: no run for this folder in runs.jsonl",
+        "runs.jsonl: run 5-20261214-172449 has no history/5/5-20261214-172449/ folder",
     ]
     (bad / "runs.jsonl").write_text("{\n")
     assert validate(bad)[0] == "runs.jsonl line 1: not valid JSON: " + validate(bad)[0].split(": ", 2)[2]
+
+
+def test_history(tmp_path):
+    root = make_catalogue(tmp_path / "cat", [RUN, RUN2], [], [31760])
+    old, new = root / "history" / "31760" / RUN["id"], root / "history" / "31760" / RUN2["id"]
+    entry = root / "entries" / "31760"
+    assert validate(root) == [] and (old / "run.json").is_file() and (entry / "run.json").read_text() == \
+        (new / "run.json").read_text()
+    # The entry is a copy of its current run's history folder, run.json included.
+    (entry / "run.json").write_text(json.dumps(RUN) + "\n")
+    assert validate(root) == [f"entries/31760/: run.json: must be the line of run {RUN2['id']}, but its id is "
+                              f"'{RUN['id']}'"]
+    (entry / "run.json").write_text(json.dumps(dict(RUN2, date="2026-12-21")) + "\n")
+    assert validate(root) == [f"entries/31760/: run.json: differs from the line of run {RUN2['id']} in runs.jsonl"]
+    (entry / "run.json").write_text(json.dumps(RUN2, indent=1) + "\n")  # equal as JSON, but not the same bytes
+    assert validate(root) == [f"entries/31760/: differs from history/31760/{RUN2['id']}/, the entry its run wrote"]
+    shutil.copy(new / "run.json", entry / "run.json")
+    (entry / "repro.py").write_text("print('OK [x]')\n")
+    assert validate(root) == [f"entries/31760/: differs from history/31760/{RUN2['id']}/, the entry its run wrote"]
+    (entry / "repro.py").unlink()
+    (entry / "run.json").unlink()
+    assert validate(root) == ["entries/31760/: run.json: missing"]
+    shutil.copy(new / "run.json", entry / "run.json")
+    # Every run has its folder, whose run.json is its line, and every folder has a run.
+    (old / "run.json").write_text(json.dumps(RUN2) + "\n")
+    assert validate(root) == [f"history/31760/{RUN['id']}/: run.json: must be the line of run {RUN['id']}, but "
+                              f"its id is '{RUN2['id']}'"]
+    shutil.rmtree(old)
+    assert validate(root) == [f"runs.jsonl: run {RUN['id']} has no history/31760/{RUN['id']}/ folder"]
+    shutil.copytree(new, old)
+    shutil.copytree(new, root / "history" / "31760" / "31760-20990101-000000")
+    shutil.copytree(new, root / "history" / "5" / RUN2["id"])
+    (root / "history" / "notes.txt").write_text("x")
+    (old / "run.json").write_text(json.dumps(RUN) + "\n")
+    assert validate(root) == [
+        "history/31760/31760-20990101-000000: no run of issue 31760 with this id in runs.jsonl",
+        f"history/5/{RUN2['id']}: no run of issue 5 with this id in runs.jsonl",
+        "history/notes.txt: not a folder named by an issue number",
+    ]
+
+
+def test_history_folders_are_linted_in_their_run_format(tmp_path):
+    root = make_catalogue(tmp_path / "cat", [RUN, dict(RUN2, format=3)], [], [31760])
+    old = root / "history" / "31760" / RUN["id"]
+    triage = {"verdict": "confirmed", "reason": "r"}
+    for folder in (old, root / "entries" / "31760", root / "history" / "31760" / RUN2["id"]):
+        (folder / "triage.json").write_text(json.dumps(triage))
+        (folder / "repro.py").write_text("print('BUG [x] wrong-result: 1')\n")
+        (folder / "report.md").write_text("cause\n")
+        (folder / "fixes").mkdir()
+        (folder / "fixes" / "f.diff").write_text("--- a/sympy/x.py\n+++ b/sympy/x.py\n@@ -1 +1 @@\n-a\n+b\n")
+    (old / "cause.json").write_text(json.dumps({"cause_in": "sympy", "same_cause_as": [{"issue": 5, "part": "p"}]}))
+    for folder in (root / "entries" / "31760", root / "history" / "31760" / RUN2["id"]):
+        (folder / "cause.json").write_text(json.dumps({"candidates": [{"issue": 5, "why": "w"}]}))
+    assert validate(root) == []
+    (old / "notes.txt").write_text("x")
+    assert validate(root) == [f"history/31760/{RUN['id']}/: notes.txt: unexpected file"]
+
+
+def test_engine():
+    assert run_problems(dict(RUN, engine="claude")) == [] and run_problems(dict(RUN, engine="codex")) == []
+    assert run_problems(dict(RUN, engine="gemini")) == ["engine must be one of codex, claude"]
+    assert run_problems(dict(RUN, extra=1)) == [
+        "keys must be exactly " + ", ".join(RUN) + ", and optionally engine"]
 
 
 def test_repository_tables_are_valid():
@@ -203,6 +288,10 @@ def test_command_line(tmp_path):
     assert r.returncode == 0 and r.stdout == "appended 1 line(s) to runs.jsonl\n"
     r = tables_tool(root, "append", "runs", tmp_path / "run.jsonl")
     assert r.returncode == 1 and "already in runs.jsonl" in r.stdout
+    r = tables_tool(root, "validate")
+    assert r.returncode == 1 and r.stdout == (f"runs.jsonl: run {RUN['id']} has no history/31760/{RUN['id']}/ "
+                                              "folder\nentries/31760/: run.json: missing\n")
+    write_entry(root, RUN)
     assert tables_tool(root, "validate").returncode == 0
     (tmp_path / "m.jsonl").write_text("".join(json.dumps(m) + "\n" for m in [line(), ok("left half")]))
     assert tables_tool(root, "append", "measurements", tmp_path / "m.jsonl").stdout == \

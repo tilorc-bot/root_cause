@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, with L = Function('L') and X = MatrixSymbol('X', 3, 3), L.diff(X) returns the rank-four identity X.diff(X), although a collaborator in #21655 says an uncalled function should be rejected because it is not an expression. L(X).diff(X) raises NotImplementedError, but X is the sole argument, so the result should agree with L(X).fdiff(), which gives the unevaluated Derivative(L(X), X). SymPy treats L(X) as a scalar, so the documented matrix derivative convention gives a 3×3 gradient with one partial derivative per entry of X."
+}

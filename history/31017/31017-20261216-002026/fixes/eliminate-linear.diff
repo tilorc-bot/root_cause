@@ -1,0 +1,78 @@
+Recover algebraic roots by eliminating an explicit polynomial graph
+
+When radical solving fails for two rational polynomial equations,
+look for a relation y = h(x) or x = h(y). Substitution gives a
+univariate polynomial with rational coefficients and back-substitution
+is single valued. This covers either generator order without treating
+an unresolved variable as free. General triangular systems with
+algebraic coefficients can still be incomplete.
+
+diff --git a/sympy/solvers/polysys.py b/sympy/solvers/polysys.py
+--- a/sympy/solvers/polysys.py
++++ b/sympy/solvers/polysys.py
+@@ -20,7 +20,8 @@
+     PolificationFailed,
+     CoercionFailed,
+     GeneratorsNeeded,
+-    DomainError
++    DomainError,
++    UnsolvableFactorError
+ )
+ from sympy.simplify import rcollect
+ from sympy.utilities import postfixes
+@@ -97,7 +98,39 @@
+             except SolveFailed:
+                 pass
+ 
++        if opt.domain.is_ZZ or opt.domain.is_QQ:
++            try:
++                return solve_generic(polys, opt, strict=True)
++            except UnsolvableFactorError:
++                result = _solve_by_elimination(f, g)
++                if result is not None:
++                    return result
++                if strict:
++                    raise
++
+     return solve_generic(polys, opt, strict=strict)
++
++
++def _solve_by_elimination(f, g):
++    """Solve two rational equations when one gives a polynomial graph."""
++    x, y = f.gens
++    for p, q in ((f, g), (g, f)):
++        for u, v in ((x, y), (y, x)):
++            # A nonzero constant coefficient of u avoids exceptional
++            # fibres and keeps the eliminant over the rationals.
++            if p.degree(u) != 1:
++                continue
++            coeff = p.diff(u).as_expr()
++            if not coeff.is_Rational:
++                continue
++            h = -p.eval(u, 0).as_expr()/coeff
++            eliminant = Poly(q.as_expr().subs(u, h), v)
++            if eliminant.is_zero:
++                continue
++            values = eliminant.sqf_part().all_roots(radicals=False)
++            pairs = [(h.subs(v, r), r) if u == x else (r, h.subs(v, r))
++                     for r in values]
++            return sorted(pairs, key=default_sort_key)
+ 
+ 
+ def solve_biquadratic(f, g, opt):
+diff --git a/sympy/solvers/tests/test_polysys.py b/sympy/solvers/tests/test_polysys.py
+--- a/sympy/solvers/tests/test_polysys.py
++++ b/sympy/solvers/tests/test_polysys.py
+@@ -461,3 +461,12 @@
+     for _ in range(100):
+         system = generate_random_system()
+         assert _factor_sets(system) == _factor_sets_slow(system)
++
++
++def test_polynomial_graph_elimination():
++    h = x**5 - x - 1
++    system = [h - y, y**2 - 2]
++    roots = Poly(h**2 - 2, x).all_roots(radicals=False)
++    expected = {(r, h.subs(x, r)) for r in roots}
++    assert set(solve_poly_system(system, x, y, strict=True)) == expected
++    assert set(solve_poly_system(system, y, x)) == {(b, a) for a, b in expected}

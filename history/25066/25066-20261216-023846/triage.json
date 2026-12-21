@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "With real x, master integrates Abs(cos(x)) over [-1, 0] to -sin(1) (about -0.84147), although cos(x) is positive throughout and integrating it directly gives sin(1). For Abs(sin(x)), master gives 0 on [-2*pi, 0] and 4 on [0, 2*pi]. Both intervals span two periods of length pi, each with area 2 from integrating sin(x) on [0, pi]."
+}

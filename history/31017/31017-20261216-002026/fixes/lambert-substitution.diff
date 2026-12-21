@@ -1,0 +1,36 @@
+Bound recursive monomial changes of variable in the Lambert solver
+
+Apply a power substitution once before trying Lambert patterns.
+Reciprocal substitutions can otherwise alternate with freshly named
+unknowns, evading cycle detection. This does not introduce additional
+Lambert inversions.
+
+diff --git a/sympy/solvers/ode/tests/test_ode.py b/sympy/solvers/ode/tests/test_ode.py
+--- a/sympy/solvers/ode/tests/test_ode.py
++++ b/sympy/solvers/ode/tests/test_ode.py
+@@ -1199,3 +1199,10 @@
+ 
+     ode = Eq(Derivative(f(x), x), f(x)*(1 - f(x)))
+     assert dsolve(ode, f(x), ics={f(0): 0}) == Eq(f(x), 0)
++
++
++def test_homogeneous_reciprocal_substitution():
++    a = Symbol('a')
++    eq = a*sqrt(x**2 + f(x)**2) + x*f(x).diff(x) - f(x)
++    sol = dsolve(eq)
++    assert checkodesol(eq, sol, solve_for_func=False)[0]
+diff --git a/sympy/solvers/solvers.py b/sympy/solvers/solvers.py
+--- a/sympy/solvers/solvers.py
++++ b/sympy/solvers/solvers.py
+@@ -2875,7 +2875,10 @@
+         spow = min(
+             {i.exp for j in logs for i in j.atoms(Pow)
+              if i.base == sym} or {1})
+-        if spow != 1:
++        # Reciprocals can alternate forever with fresh Dummies, so
++        # permit only one normalization along this recursion path.
++        if spow != 1 and flags.get('bivariate_power', True):
++            flags['bivariate_power'] = False
+             p = sym**spow
+             u = Dummy('bivariate-cov')
+             ueq = eq.subs(p, u)

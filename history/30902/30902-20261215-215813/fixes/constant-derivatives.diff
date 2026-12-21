@@ -1,0 +1,48 @@
+Canonicalize array product rules and recognize zero matrix gradients
+
+Discard zero summands before conversion and accept the ZeroMatrix
+produced by scalar powers in the constant-exponent test. This does
+not differentiate a variable matrix exponent.
+
+diff --git a/sympy/tensor/array/expressions/arrayexpr_derivatives.py b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/arrayexpr_derivatives.py
+@@ -55,8 +55,8 @@
+ @array_derive.register(Mul)
+ def _(expr: Mul, x: _ArrayExpr):
+     args = expr.args
+-    return ArrayAdd.fromiter([
+-        _array_tensor_product(Mul.fromiter(args[:i]), array_derive(arg, x), Mul.fromiter(args[(i+1):]))
++    return _array_add(*[
++        _array_tensor_product(Mul.fromiter(args[:i]), array_derive(arg, x), Mul.fromiter(args[i+1:]))
+         for i, arg in enumerate(args)
+     ])
+ 
+@@ -253,7 +253,7 @@
+     base = expr.base
+     exponent = expr.exp
+     dexponent = array_derive(exponent, x)
+-    if not isinstance(dexponent, ZeroArray) or (dexponent == 0) == True:
++    if not isinstance(dexponent, (ZeroArray, ZeroMatrix)) and dexponent != 0:
+         raise NotImplementedError()
+     if (exponent == 0) == True:
+         # ``base**0`` is the identity matrix, a constant:
+diff --git a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+--- a/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
++++ b/sympy/tensor/array/expressions/tests/test_arrayexpr_derivatives.py
+@@ -332,3 +332,15 @@
+     assert res[0, 0, 0, 0] == exp(A2[0, 0] + 1)
+     assert res[1, 1, 1, 1] == exp(A2[1, 1] + 1)
+     assert res[0, 0, 1, 1] == 0
++
++
++def test_constant_product_and_power_exponents():
++    M = MatrixSymbol('M', 2, 2)
++    assert array_derive(2*k, M) == ZeroArray(2, 2)
++    assert (2*k*Trace(M)).diff(M) == 2*k*Identity(2)
++    explicit = M.as_explicit()
++    for exponent, value in [(2*k, 1), (-k, -2), (k**2, 2)]:
++        result = MatPow(M, exponent).diff(M).subs(k, value)
++        expected = derive_by_array(explicit**exponent.subs(k, value), explicit)
++        assert (result.as_explicit() - expected).applyfunc(lambda e: e.expand()) == Array.zeros(2, 2, 2, 2)
++    raises(NotImplementedError, lambda: array_derive(MatPow(M, Trace(M)), M))

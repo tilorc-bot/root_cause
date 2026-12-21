@@ -1,0 +1,8 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 7540, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 20456, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 23713, "kind": "duplicate", "part": "the whole issue"}
+  ]
+}

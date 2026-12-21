@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On [−π/2, π/2], |cos θ| equals cos θ, yet on master Integral.doit() gives 0 instead of 2, the primitive has negative slope at −π/4, and the bounded solution of cos θ > 0 omits that point. Each period of |sin θ| has length π and area 2, so the integrals from 0 to nπ should give 2, 4, 6, 8 (master gives 2, 4, 2, 4), and |sin x cos x| = |sin(2x)|/2 integrates to 2 on [0, 2π] (N gives 2 but doit gives 1). Both symbolic phase examples raised TypeError here on SymPy 1.10, while master returns an equivalent unevaluated integral for the absolute cosine and a valid ConditionSet for solveset."
+}

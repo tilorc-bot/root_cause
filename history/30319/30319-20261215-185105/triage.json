@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrate gives 2 and 2/3 for the absolute sines despite n² arches of area 2/n, and meijerint_definite gives 4/3 − 2π where integrating 2(cos x + cos 3x) gives 4/3. Evaluating the primitive −atan(cos x/(x³ − 4x)) separately across −2, 0 and 2 gives −3π (master gives 0), and integrating 3 atan x with π subtracted beyond 1/√3 gives π/√3 − 3 log 2 (master gives −3 log 2). At −333/64 all three default antiderivatives in item 5 differentiate to the negatives of their integrands, and while item 6’s impossible branch is harmless, the derivative along the real axis at −2 uses −log(−1/2) in place of log(−2), differing by −2πi in the logarithmic factor."
+}

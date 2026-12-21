@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master all three indefinite integrals finished locally without timing out and returned unevaluated Integral objects, a valid fallback according to a maintainer in #15749. For the integral of log(x)/(x**2 - 1) from 0 to 1 in the comments, integrate returned a sum containing oo*I, and Integral.doit() on the expanded partial fractions gave pi**2/8 - I*pi*log(2). Expanding 1/(1 - x**2) as a geometric series and integrating each nonnegative term against -log(x) gives the sum of the reciprocal odd squares, pi**2/8, in agreement with evalf and nsimplify."
+}

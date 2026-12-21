@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, Integral(abs(sin(phi)*cos(phi)), (phi, pi, 2*pi)).doit() returns 0 for real phi, and integrate gives 1/2, 1/2, -1/2 and 1/2 for the four successive quadrants from 0 to 2*pi. The product has constant sign within each quadrant, so the integral of its absolute value equals the absolute change in sin(phi)**2/2, which is 1/2 in every quadrant and gives 1 in total from pi to 2*pi."
+}

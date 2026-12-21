@@ -1,0 +1,170 @@
+Reject impossible Wang lifts at the degree bound of each variable
+
+A Taylor coefficient of a genuine factor cannot exceed the input's
+degree in any remaining variable. Check the residual modulo p at each
+of these bounds and after each lift. A mismatch proves the split cannot
+lift, so Wang can retry before building more dense products (#31081).
+
+Keep truncated solutions for standalone Diophantine calls. This leaves
+the selection of evaluation points unchanged. Dense lifting can still
+be costly when the degree bounds are large or the factors are genuine.
+
+diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py
+index d2d852a869..8d0a46c375 100644
+--- a/sympy/polys/factortools.py
++++ b/sympy/polys/factortools.py
+@@ -883,7 +883,13 @@ def dup_zz_diophantine(F, m, p, K):
+ 
+ 
+ def dmp_zz_diophantine(F, c, A, d, p, u, K):
+-    """Wang/EEZ: Solve multivariate Diophantine equations. """
++    """Wang/EEZ: Solve multivariate Diophantine equations to order d. """
++    bounds = (d,) * len(A)
++    return _dmp_zz_diophantine(F, c, A, bounds, p, u, K, exact=False)
++
++
++def _dmp_zz_diophantine(F, c, A, bounds, p, u, K, exact):
++    """Lift to the given orders, optionally requiring equality modulo p."""
+     if not A:
+         S = [ [] for _ in F ]
+         n = dup_degree(c)
+@@ -912,7 +918,7 @@ def dmp_zz_diophantine(F, c, A, d, p, u, K):
+ 
+         v = u - 1
+ 
+-        S = dmp_zz_diophantine(G, C, A, d, p, v, K)
++        S = _dmp_zz_diophantine(G, C, A, bounds, p, v, K, exact)
+         S = [ dmp_raise(s, 1, v, K) for s in S ]
+ 
+         for s, b in zip(S, B):
+@@ -923,7 +929,7 @@ def dmp_zz_diophantine(F, c, A, d, p, u, K):
+         m = dmp_nest([K.one, -a], n, K)
+         M = dmp_one(n, K)
+ 
+-        for k in range(0, d):
++        for k in range(bounds[n - 1]):
+             if dmp_zero_p(c, u):
+                 break
+ 
+@@ -932,7 +938,7 @@ def dmp_zz_diophantine(F, c, A, d, p, u, K):
+ 
+             if not dmp_zero_p(C, v):
+                 C = dmp_quo_ground(C, K.factorial(K(k) + 1), v, K)
+-                T = dmp_zz_diophantine(G, C, A, d, p, v, K)
++                T = _dmp_zz_diophantine(G, C, A, bounds, p, v, K, exact)
+ 
+                 for i, t in enumerate(T):
+                     T[i] = dmp_mul(dmp_raise(t, 1, v, K), M, u, K)
+@@ -945,6 +951,12 @@ def dmp_zz_diophantine(F, c, A, d, p, u, K):
+ 
+                 c = dmp_ground_trunc(c, p, u, K)
+ 
++        # In Wang lifting each correction is a Taylor coefficient of a
++        # factor. Once its degree bound is exhausted, a nonzero residual
++        # rules out this factorization, even in a recursive subproblem.
++        if exact and not dmp_zero_p(c, u):
++            raise ExtraneousFactors
++
+         S = [ dmp_ground_trunc(s, p, u, K) for s in S ]
+ 
+     return S
+@@ -960,7 +972,8 @@ def dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K):
+         s = dmp_eval_in(S[0], a, n - i, u - i, K)
+         S.insert(0, dmp_ground_trunc(s, p, v - i, K))
+ 
+-    d = max(dmp_degree_list(f, u)[1:])
++    # A factor cannot have higher degree than f in any variable.
++    bounds = dmp_degree_list(f, u)[1:]
+ 
+     for j, s, a in zip(range(2, n + 2), S, A):
+         G, w = list(H), j - 1
+@@ -975,6 +988,7 @@ def dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K):
+         M = dmp_one(w, K)
+ 
+         c = dmp_sub(s, dmp_expand(H, w, K), w, K)
++        c = dmp_ground_trunc(c, p, w, K)
+ 
+         dj = dmp_degree_in(s, w, w)
+ 
+@@ -987,7 +1001,8 @@ def dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K):
+ 
+             if not dmp_zero_p(C, w - 1):
+                 C = dmp_quo_ground(C, K.factorial(K(k) + 1), w - 1, K)
+-                T = dmp_zz_diophantine(G, C, I, d, p, w - 1, K)
++                T = _dmp_zz_diophantine(G, C, I, bounds, p, w - 1, K,
++                                        exact=True)
+ 
+                 for i, (h, t) in enumerate(zip(H, T)):
+                     h = dmp_add_mul(h, dmp_raise(t, 1, w - 1, K), M, w, K)
+@@ -996,6 +1011,10 @@ def dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K):
+                 h = dmp_sub(s, dmp_expand(H, w, K), w, K)
+                 c = dmp_ground_trunc(h, p, w, K)
+ 
++        # Later lifts specialize back to this product at the chosen point.
++        if not dmp_zero_p(c, w):
++            raise ExtraneousFactors
++
+     if dmp_expand(H, u, K) != f:
+         raise ExtraneousFactors  # pragma: no cover
+     else:
+diff --git a/sympy/polys/tests/test_factortools.py b/sympy/polys/tests/test_factortools.py
+index 2d1d983360..ce763bf50d 100644
+--- a/sympy/polys/tests/test_factortools.py
++++ b/sympy/polys/tests/test_factortools.py
+@@ -5,7 +5,7 @@
+ from sympy.polys.domains import FF, ZZ, QQ, ZZ_I, QQ_I, RR, EX
+ 
+ from sympy.polys import polyconfig as config
+-from sympy.polys.polyerrors import DomainError
++from sympy.polys.polyerrors import DomainError, ExtraneousFactors
+ from sympy.polys.polyclasses import ANP
+ from sympy.polys.specialpolys import f_polys, w_polys
+ 
+@@ -324,6 +324,47 @@ def test_dmp_zz_wang_fail():
+     assert R.dmp_zz_diophantine(H_3, c_3, [ZZ(-14)], 5, p) == [0, 0, -1]
+ 
+ 
++def test_issue_31081():
++    R, x, y, z, t, w = ring("x,y,z,t,w", ZZ)
++    _, X = ring("x", ZZ)
++    H = [X, X + 1]
++    LC = [R[1:].one]*2
++    A = [ZZ(0)]*4
++
++    # At w = 0 the factors lift to x and g. The first correction in w
++    # would require a polynomial inverse of 1 + y + z + t at x = 0.
++    # Expanding that inverse to order 8 in every variable is very slow.
++    g = x + 1 + y + z + t
++    f = x*g + w + w**8
++    p = ZZ(nextprime(R.dmp_zz_mignotte_bound(f)))
++    raises(ExtraneousFactors,
++           lambda: R.dmp_zz_wang_hensel_lifting(f, H, LC, A, p))
++
++    # The same image can also have a genuine high-degree correction in y.
++    h = x + w*(y**8 + z*t)
++    p = ZZ(nextprime(R.dmp_zz_mignotte_bound(h*g)))
++    assert R.dmp_zz_wang_hensel_lifting(h*g, H, LC, A, p) == [h, g]
++
++
++def test_dmp_zz_wang_lift_mod_p():
++    # At z = 20 the first stage needs no corrections in y. Its target
++    # has been reduced modulo p, but the product of the images has not.
++    R, x, y, z = ring("x,y,z", ZZ)
++    _, X = ring("x", ZZ)
++    f, g = x + z + y*(z - 20), x + z + 1
++    H = [X + 20, X + 21]
++    LC = [R[1:].one]*2
++    A = [ZZ(0), ZZ(20)]
++    assert R.dmp_zz_wang_hensel_lifting(f*g, H, LC, A, ZZ(101)) == [f, g]
++
++
++def test_dmp_zz_diophantine_truncated():
++    # Outside Wang lifting a solution modulo y**2 is sufficient.
++    R, x, y = ring("x,y", ZZ)
++    F = [x, x + y + 1]
++    assert R.dmp_zz_diophantine(F, R.one, [ZZ(0)], 1, ZZ(101)) == [1 - y, y - 1]
++
++
+ def test_issue_6355():
+     # This tests a bug in the Wang algorithm that occurred only with a very
+     # specific set of random numbers.

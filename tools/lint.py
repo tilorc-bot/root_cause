@@ -29,6 +29,13 @@ the same reason, but what is reported differs), and may also have "quote"
 "own_part" (which part of this entry's issue the link is about: one line of
 at most 200 characters).
 
+The folder is named by the issue number, or, for a folder of history/, by
+the run id (<issue>-<YYYYMMDD>-<HHMMSS>). run.json, which the publisher adds
+(the line of the run that wrote the entry), is allowed at every stage and in
+every format, and is not required here: it must be a JSON object of this
+issue, and in a history folder its id must be the folder's name. Whether it
+equals the line in runs.jsonl is checked by tables.py validate.
+
 This file is self-contained (standard library only) so that it can be
 copied alone into another directory.
 """
@@ -61,6 +68,7 @@ SAME_CAUSE_KINDS = ("duplicate", "same-cause")
 CANDIDATE_KEYS = ("issue", "why")
 WHY_MAX = 600  # for a candidate's why
 ENTRY_FILES = ("triage.json", "repro.py", "report.md", "cause.json", "fixes")
+RUN_FILE = "run.json"  # the run line, added by the publisher; allowed at every stage, in every format
 FIX_NAME = re.compile(r"[a-z0-9][a-z0-9-]*\.diff\Z")
 HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
 GIT_HEADERS = (
@@ -77,12 +85,16 @@ def lint(entry_dir, stage="final", sympy=None, entry_format=2):
         return [f"{entry}: not a directory"]
     problems = []
     issue = None
-    if re.fullmatch(r"[1-9][0-9]*", entry.name):
-        issue = int(entry.name)
+    m = re.fullmatch(r"([1-9][0-9]*)(-[0-9]{8}-[0-9]{6})?", entry.name)
+    if m:
+        issue = int(m.group(1))
     else:
-        problems.append(f"folder name {entry.name!r} is not an issue number")
+        problems.append(f"folder name {entry.name!r} is not an issue number (or a run id, for a history folder)")
 
     present = {p.name for p in entry.iterdir()}
+    if RUN_FILE in present:
+        present.discard(RUN_FILE)
+        problems += run_file_problems(entry / RUN_FILE, issue, entry.name if m and m.group(2) else None)
     for name in sorted(present - set(ENTRY_FILES)):
         problems.append(f"{name}: unexpected file")
     for name in ENTRY_FILES:
@@ -169,6 +181,25 @@ def lint(entry_dir, stage="final", sympy=None, entry_format=2):
                 problems.append(f"{name}: not allowed for verdict {verdict!r} at stage {stage!r}")
     elif "triage.json" not in present:
         problems.append("triage.json: missing")
+    return problems
+
+
+def run_file_problems(path, issue, run_id):
+    """run.json, which the publisher adds to an entry folder: the run line (a JSON object) of the run that
+    wrote the entry, of this issue and, in a history folder (named by the run id), of that run."""
+    if path.is_symlink() or not path.is_file():
+        return [f"{RUN_FILE}: must be a regular file"]
+    try:
+        run = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return [f"{RUN_FILE}: is not valid JSON"]
+    if not isinstance(run, dict):
+        return [f"{RUN_FILE}: must be a JSON object"]
+    problems = []
+    if issue is not None and (type(run.get("issue")) is not int or run["issue"] != issue):
+        problems.append(f"{RUN_FILE}: its issue must be {issue}")
+    if run_id is not None and run.get("id") != run_id:
+        problems.append(f"{RUN_FILE}: its id must be {run_id}, the folder's name")
     return problems
 
 
@@ -379,7 +410,8 @@ def format_option(parser):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("entry_dir", metavar="ENTRY_DIR", help="the entry folder, named by issue number")
+    parser.add_argument("entry_dir", metavar="ENTRY_DIR",
+                        help="the entry folder, named by issue number (or by run id, in history/)")
     parser.add_argument("--stage", choices=STAGES, default="final",
                         help="which step's files to require (default: final)")
     format_option(parser)

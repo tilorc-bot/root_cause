@@ -1,0 +1,118 @@
+Condition mixed linear inequalities on the integer variate
+
+Split the continuous CDF into ranges and weight each range by the
+independent discrete law. This computes the probabilities in #31320
+without integrating a mixture of Dirac deltas. The new path requires
+a bounded continuous law with an explicit piecewise CDF and integer
+ranges of unit step. General density computation is unchanged.
+
+diff --git a/sympy/stats/rv.py b/sympy/stats/rv.py
+index d5b7820be9..08093c1c8d 100644
+--- a/sympy/stats/rv.py
++++ b/sympy/stats/rv.py
+@@ -479,6 +479,10 @@ def probability(self, condition, **kwargs):
+             return Add(*[self.probability(arg) for arg in condition.args])
+         expr = condition.lhs - condition.rhs
+         rvs = random_symbols(expr)
++        if len(rvs) == 2 and not isinstance(condition, Eq):
++            result = self._mixed_probability(condition, *rvs)
++            if result is not None:
++                return result
+         dens = self.compute_density(expr)
+         if any(pspace(rv).is_Continuous for rv in rvs):
+             from sympy.stats.crv import SingleContinuousPSpace
+@@ -502,6 +506,61 @@ def probability(self, condition, **kwargs):
+             result = space.probability(condition.__class__(space.value, 0))
+         return result if not cond_inv else S.One - result
+ 
++    @staticmethod
++    def _mixed_probability(condition, x, y):
++        """Condition a linear inequality on an independent integer variate.
++
++        For a bounded continuous X with a piecewise CDF, split the support
++        of Y into ranges before summing P(X <= a*Y + b | Y). This avoids
++        integrating an infinite mixture of Dirac deltas.
++        """
++        from sympy.concrete.summations import Sum
++        from sympy.sets.fancysets import Range
++        from sympy.sets.sets import Interval
++        from sympy.stats.crv import SingleContinuousDistribution, SingleContinuousPSpace
++        from sympy.stats.drv import SingleDiscretePSpace
++
++        if isinstance(x.pspace, SingleDiscretePSpace):
++            x, y = y, x
++        if not (isinstance(x.pspace, SingleContinuousPSpace)
++                and isinstance(y.pspace, SingleDiscretePSpace)):
++            return None
++        dist = x.pspace.distribution
++        if not (isinstance(dist, SingleContinuousDistribution)
++                and isinstance(dist.set, Interval)
++                and dist.set.inf.is_finite and dist.set.sup.is_finite):
++            return None
++
++        # Strict and weak inequalities coincide here since X is continuous.
++        poly = (condition.lts - condition.gts).as_poly(x, y, expand=False)
++        if poly is None or poly.total_degree() != 1:
++            return None
++        slope = poly.coeff_monomial(x)
++        if not (slope.is_positive or slope.is_negative):
++            return None
++        k = Dummy('k', integer=True)
++        threshold = -(poly.coeff_monomial(y)*k + poly.TC())/slope
++        if threshold.is_real is not True or threshold.free_symbols != {k}:
++            return None
++
++        # Only use an explicit CDF here. Computing one by integration
++        # would defeat the purpose of this path.
++        cdf = dist._cdf(threshold)
++        if cdf is None or not cdf.is_Piecewise or cdf.free_symbols != {k}:
++            return None
++
++        terms = []
++        for value, region in cdf.as_expr_set_pairs():
++            indices = region.intersect(y.pspace.set)
++            if indices is S.EmptySet or value is S.Zero:
++                continue
++            if not isinstance(indices, Range) or indices.step != 1:
++                return None
++            terms.append(Sum(value*y.pspace.distribution.pdf(k),
++                             (k, indices.inf, indices.sup)))
++        prob = Add(*terms)
++        return prob if slope.is_positive else S.One - prob
++
+     def compute_density(self, expr, **kwargs):
+         rvs = random_symbols(expr)
+         if any(pspace(rv).is_Continuous for rv in rvs):
+diff --git a/sympy/stats/tests/test_rv.py b/sympy/stats/tests/test_rv.py
+index 67c5362c54..c4215b08ed 100644
+--- a/sympy/stats/tests/test_rv.py
++++ b/sympy/stats/tests/test_rv.py
+@@ -19,7 +19,7 @@
+ from sympy.stats import (Die, Normal, Exponential, FiniteRV, P, E, H, variance,
+         density, given, independent, dependent, where, pspace, GaussianUnitaryEnsemble,
+         random_symbols, sample, Geometric, factorial_moment, Binomial, Hypergeometric,
+-        DiscreteUniform, Poisson, characteristic_function, moment_generating_function,
++        DiscreteUniform, Uniform, Poisson, characteristic_function, moment_generating_function,
+         BernoulliProcess, Variance, Expectation, Probability, Covariance, covariance, cmoment,
+         moment, median)
+ from sympy.stats.rv import (IndependentProductPSpace, rs_swap, Density, NamedArgsMixin,
+@@ -187,6 +187,19 @@ def test_IndependentProductPSpace():
+     assert pspace(X + Y) == IndependentProductPSpace(py, px)
+ 
+ 
++def test_mixed_probability():
++    u = Uniform('U', 0, 2)
++    g = Geometric('G', S.Half)
++    # For U in (0, 1) and (1, 2) we need G >= 2 and G >= 3.
++    assert P(u - g <= -1) == Rational(3, 8)
++    assert P(u - g <= 0) == Rational(3, 4)
++    assert P(g - u < 1) == Rational(5, 8)
++    assert P(u + g < 3) == Rational(5, 8)
++    # A different integer support, including zero.
++    n = Poisson('N', 1)
++    assert P(u + n < 3) == 9*exp(-1)/4
++
++
+ def test_E():
+     assert E(5) == 5
+ 

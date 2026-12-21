@@ -1,0 +1,59 @@
+Reject small, provably nonzero exact residuals in checksol
+
+When the numerical check would accept a residual with significant
+digits, respect a definitive nonzero result on the exact expression.
+Keep approximate Float checks, the LambertW exception and the fast
+path for numerical cancellation. This leaves candidate generation
+and the handling of inconclusive symbolic checks unchanged.
+
+diff --git a/sympy/solvers/solvers.py b/sympy/solvers/solvers.py
+index f902129d9c..aabb352caa 100644
+--- a/sympy/solvers/solvers.py
++++ b/sympy/solvers/solvers.py
+@@ -352,10 +352,18 @@ def checksol(f, symbol, sol=None, **flags):
+         if numerical and val.is_number:
+             if val is S.NaN:
+                 return False
+-            val_n = val.n(18).n(12, chop=True)
+-            if val_n is S.NaN:
++            approx = val.n(18)
++            val_n = approx.n(12, chop=True)
++            if val_n is S.NaN or (abs(val_n) < 1e-9) is not S.true:
+                 return False
+-            return (abs(val_n) < 1e-9) is S.true
++            # A small exact residual can be provably nonzero. Look before
++            # chopping, but avoid an expensive symbolic zero test when
++            # cancellation left no significant digits (e.g. 0.e-120).
++            parts = pure_complex(approx, or_real=True)
++            if (parts and any(v and v._prec != 1 for v in parts)
++                    and not val.has(Float, LambertW) and val.is_zero is False):
++                return False
++            return True
+ 
+     if flags.get('warn', False):
+         warnings.warn("\n\tWarning: could not verify solution %s." % sol)
+diff --git a/sympy/solvers/tests/test_solvers.py b/sympy/solvers/tests/test_solvers.py
+index 14a30fea9b..04b46d6f91 100644
+--- a/sympy/solvers/tests/test_solvers.py
++++ b/sympy/solvers/tests/test_solvers.py
+@@ -1445,6 +1445,20 @@ def test_unrad_fail():
+         -1, -1 + CRootOf(x**5 + x**4 + 5*x**3 + 8*x**2 + 10*x + 5, 0)**3]
+ 
+ 
++def test_checksol_small_exact_residual():
++    # A nonzero exact value can be below the numerical tolerance or
++    # small enough to be chopped to zero by evalf.
++    assert checksol(x - 1, x, 1 + pi/10**12) is False
++    assert checksol(x, x, I*exp(-100)) is False
++    assert checksol(x, x, Float('1e-12')) is True
++    assert checksol(x**2 - 2*x - 1, x, 1 + sqrt(2)) is True
++
++    # Issue 27548: the denominator factor x is nonzero at both roots.
++    eq = 11000000000/a - 1/(100000000*a*x**2)
++    r = sqrt(110)/11000000000
++    assert solve(eq, x) == [-r, r]
++
++
+ def test_checksol():
+     x, y, r, t = symbols('x, y, r, t')
+     eq = r - x**2 - y**2

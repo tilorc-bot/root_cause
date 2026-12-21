@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, the reported integrate call exceeded 120 seconds and the variant with 1/3 exceeded 60 seconds, while heurisch=False returned an unevaluated integral for the original input. With a in place of 1/2 and |a| < 1, differentiating the integral F(a) gives the integrand 2/(1 - a**2*cos(x)**2), which integrates to 2*pi/sqrt(1 - a**2) by t = tan(x) on each half of the interval. Since F(0) = 0, F(1/2) = 2*pi*asin(1/2) = pi**2/3, in agreement with the Integral.evalf() result of 3.28986813369645."
+}

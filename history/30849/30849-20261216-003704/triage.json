@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, nonlinsolve with real m and n returns {(log(2**(2*n))/log(2), Complexes)}, admitting n = 0 and hence m = 0, where the second equation has residual 3. Writing t = 2**m = 2**(2*n) gives t**2 = 4*t with t nonzero, so t = 4 and the unique real pair is (2, 1). Although nonlinsolve also seeks complex solutions (see #21907), these too must satisfy 2**(2*n) = 4."
+}

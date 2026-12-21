@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, the 15-term evalf() took 59 seconds versus 2.6 seconds with one term removed, and the quartic difference took 9 seconds versus 0.3 seconds after adding one. Both tiny residuals agree with zero because each quintic root contributes exp(r)*(r**5 + 11*r - 2) and the quartic root is the missing fifth root of unity exp(-2*pi*I/5). I count the delay as a performance bug in line with #28486, while printing the collected expression and the linked checkodesol call both finished promptly (the latter returned False with an identically zero residual, as its documentation allows)."
+}

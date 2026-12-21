@@ -1,0 +1,10 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 31275,
+      "kind": "duplicate",
+      "part": "V235, the test_diophantine assertion for x**2 + y**2 + 3*x - 5 with permute=True"
+    }
+  ]
+}

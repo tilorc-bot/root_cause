@@ -1,0 +1,62 @@
+Stop manual integration by parts when a step undoes its predecessor
+
+If the next step differentiates v and integrates du, it recovers the
+original integral up to constants. Detect this from the factors before
+using the new primitive. Different forms of the same logarithm can hide
+the cycle from the coefficient test and leave six hard integrals for
+heurisch to retry in #30869.
+
+This leaves the definite integral unevaluated. It does not add a
+closed-form evaluation rule or change heurisch's search on other inputs.
+
+diff --git a/sympy/integrals/manualintegrate.py b/sympy/integrals/manualintegrate.py
+index 087e57c04e..2077a80f97 100644
+--- a/sympy/integrals/manualintegrate.py
++++ b/sympy/integrals/manualintegrate.py
+@@ -1905,7 +1905,13 @@ def parts_rule(integral):
+             result = yield from _parts_rule_gen(next_integrand, symbol)
+ 
+             if result:
++                prev_v, prev_du = v, du
+                 u, dv, v, du, v_step = result
++                # Differentiating v and integrating du undoes the previous
++                # step. The coefficient test can miss this when integrating
++                # du gives a different form of the original u.
++                if u == prev_v and next_constant * dv == prev_du:
++                    return
+                 u *= next_constant
+                 du *= next_constant
+                 steps.append((u, dv, v, du, v_step))
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+index 0e73766cce..6e29c5310b 100644
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -2445,3 +2445,11 @@ def test_piecewise_condition_with_Ne_not_restricted_to_reals():
+     assert r.subs(y, I) == -I*exp(I*z) + I
+     r = integrate(Piecewise((x, Eq(y, I)), (2*x, True)), (x, 0, 1))
+     assert r == Piecewise((S.Half, Eq(y, I)), (1, True))
++
++
++@slow
++def test_issue_30869():
++    # Retrying the partial result of manual integration used to hang.
++    f = log((1 + cos(x)/2)/(1 - cos(x)/2))/cos(x)
++    result = integrate(f, (x, 0, pi))
++    assert NS(result) == NS(pi**2/3)
+diff --git a/sympy/integrals/tests/test_manual.py b/sympy/integrals/tests/test_manual.py
+index 50f9e320bd..17d3492d04 100644
+--- a/sympy/integrals/tests/test_manual.py
++++ b/sympy/integrals/tests/test_manual.py
+@@ -1466,8 +1466,9 @@ def test_mul_pow_derivative():
+                           x**3*Derivative(f(x), (x, 3)) - 3*x**2*Derivative(f(x), (x, 2)) +
+                           6*x*Derivative(f(x), x) - 6*f(x))
+ 
++
+ def test_manualintegrate_trig_log_hang():
+-    x = Symbol('x')
++    # Issues 30677 and 30869. Reversing the first parts step used to
++    # expand this into six harder integrals.
+     expr = log((cos(x)/2 + 1) / (1 - cos(x)/2)) / cos(x)
+-    res = manualintegrate(expr, x)
+-    assert res is not None
++    assert manualintegrate(expr, x) == Integral(expr, x)

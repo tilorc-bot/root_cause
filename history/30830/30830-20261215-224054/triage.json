@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, simplify(Matrix([[sin(x)**2 + cos(x)**2]])) returned Matrix([[1]]), as expected from the Pythagorean identity. SymPy's test_simplify_kroneckerdelta also passes a mutable dense matrix to simplify, so the public signatures should accept that input. Checking the declared overloads with typing.get_overloads showed that none accepts MutableDenseMatrix or MutableSparseMatrix, although both immutable counterparts match."
+}

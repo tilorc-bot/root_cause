@@ -14,7 +14,10 @@ measurement.
 
 ## Layout
 
-    entries/<issue>/      one folder per triaged issue, named by its number
+    entries/<issue>/      one folder per triaged issue, named by its number: the
+                          entry of the issue's latest run (the default entry)
+    history/<issue>/<run id>/
+                          the entry of every run, as that run wrote it
     runs.jsonl            one line per run that wrote an entry
     measurements.jsonl    the log of check results
     state.json            how far the re-run and cross-check jobs have got
@@ -24,9 +27,16 @@ measurement.
                           the site renders reports with `markdown` when installed)
     tests/                tests of the tools (pytest)
 
-An entry is never edited. An issue that is triaged again gets a new entry in
-the same folder, written by a new run. The two tables only ever get new lines
-at the end.
+Every run that writes an entry keeps it in `history/<issue>/<run id>/`,
+and a history folder is never changed or deleted. `entries/<issue>/` is the
+default entry of the issue: a copy of the history folder of the issue's
+latest run (the last line for the issue in `runs.jsonl`). An issue that is
+triaged again gets a new history folder, and its `entries/<issue>/` is
+replaced by a copy of it. An entry's files are never edited, with one
+exception: `run.json` was added to every entry folder on 21 December 2026,
+when `history/` was filled in from the repository's history (see
+`tools/backfill_history.py`). The two tables only ever get new lines at the
+end.
 
 ## Entry folder (format version 3)
 
@@ -37,6 +47,7 @@ at the end.
 | `report.md` | cause step | the cause, in prose |
 | `cause.json` | cause step | `{"candidates": [{"issue": <int>, "why": <str>}, ...]}`, optionally with `"cause_in"` |
 | `fixes/*.diff` | fix step | one file per fix |
+| `run.json` | the publisher | the line of the run that wrote the entry, as in `runs.jsonl` (same keys and values) |
 
 `candidates` lists the issues that look like the same bug or the same
 cause, each with `why`: what makes the author think so, on one line of at
@@ -50,8 +61,9 @@ judgement and not a measurement.
 
 ### Earlier formats
 
-Entries are never edited, so every format stays valid. An entry's format is
-the `format` of the run that wrote it. Formats 1 and 2 differ from format 3
+An entry's files (other than `run.json`) are never edited, so every format
+stays valid. An entry's format is the `format` of the run that wrote it, and
+each history folder is checked in its own run's format. Formats 1 and 2 differ from format 3
 only in `cause.json`, which is
 `{"cause_in": ..., "same_cause_as": [{"issue": <int>, "kind": <str>, "part": <str>}, ...]}`
 with `cause_in` required.
@@ -89,6 +101,12 @@ A fix is a patch that `git apply` accepts, optionally beginning with a
 description. It changes text files inside the SymPy tree only. Its name is
 `[a-z0-9][a-z0-9-]*.diff`. When there is more than one fix, one of them is
 `combined.diff`: all of them together, resolved against each other.
+
+`run.json` is allowed in an entry of any format and at every step, and is
+required only in the catalogue: the `run.json` of `history/<issue>/<run
+id>/` is the line with that id, and the `run.json` of `entries/<issue>/` is
+the last line for the issue. The model that writes the entry neither writes
+nor sees it.
 
 The folder holds nothing else. Which files are present depends on the
 verdict:
@@ -180,14 +198,17 @@ One JSON object per line:
 | `issue` | the issue whose entry the run wrote |
 | `format` | the entry format version: `1` (items of `same_cause_as` without `kind`), `2` (with `kind`) or `3` (`candidates`) |
 | `steps` | an object with keys among `triage`, `cause`, `fix`, each `{"model", "effort", "prompt", "seconds", "tokens"}`; `seconds` is a number or null, `tokens` an object of counts or null |
-| `codex` | version of the Codex CLI the model ran in |
+| `engine` | optional: the tool the model ran in, `codex` (Codex CLI) or `claude` (Claude Code); absent means `codex` |
+| `codex` | version of the tool the model ran in, whatever the engine: for a Codex run the Codex CLI's version, for a Claude run Claude Code's (`claude --version`) |
 | `image`, `python` | the container image digest and Python version, or null |
 | `pipeline_commit`, `cache_commit` | commit of the code that ran the model and of the issue-tracker copy it could read, or null |
 | `sympy_commit` | the SymPy commit the run worked on |
 | `date` | `YYYY-MM-DD` |
 
 The run that wrote the current `entries/<issue>/` is the last line for that
-issue.
+issue. Every line has its folder `history/<issue>/<id>/`. The field
+`engine` was added on 21 December 2026 without a new format version: lines
+before it have no `engine` and are Codex runs.
 
 ## measurements.jsonl
 
@@ -216,8 +237,10 @@ Each tool is a script with `--help`, and a module that can be imported.
 
     python tools/lint.py entries/31760 [--stage triage|cause|fix|final] [--format 1|2|3] [--sympy PATH]
 
-Static checks of one entry folder: file names, JSON fields, verdicts, which
-files the verdict needs, the fix files. It never runs `repro.py`. `--stage`
+Static checks of one entry folder (`entries/<issue>/`, or a history folder,
+named by its run id): file names, JSON fields, verdicts, which
+files the verdict needs, the fix files, and that a `run.json`, when there is
+one, is a JSON object of this issue (and of this run, in a history folder). It never runs `repro.py`. `--stage`
 requires only the files written up to that step. `--format` is the entry
 format (for a published entry, its run's format); without it, lint takes
 the environment variable `ENTRY_FORMAT` when it is set (it must be 1, 2 or
@@ -244,14 +267,33 @@ measurement lines for the entry. It does not change `measurements.jsonl`.
     python tools/tables.py validate
     python tools/tables.py append runs|measurements FILE
 
-Checks both tables and their links to `entries/`, or appends lines (for
-measurements, only those the rules above select).
+Checks both tables and their links to `entries/` and `history/`, or
+appends lines (for measurements, only those the rules above select).
+`validate` checks the whole catalogue: every run has its history folder and
+every history folder its run; each history folder's `run.json` is its run's
+line, and the folder passes `lint.py` in that run's format;
+`entries/<issue>/` is identical, byte for byte, to the history folder of the
+issue's latest run, `run.json` included. CI runs it on every pull request
+and every push to main.
+
+    python tools/backfill_history.py [--check]
+
+Fills in `history/` from the repository's history: for each line of
+`runs.jsonl`, the commit on main that appended it (each publication was one
+squash-merged pull request that appended the line and added or replaced
+`entries/<issue>/`), and the entry as that commit left it, with `run.json`
+added; it also adds `run.json` to `entries/<issue>/`. It reports a run it
+cannot recover instead of writing anything for it. With `--check` it
+writes nothing and compares every history folder with what it recovers.
 
     python tools/check_pr.py --base origin/main
 
 What CI runs for a pull request that adds or replaces entries. Such a pull
-request adds the entry folder and its run's line in `runs.jsonl`; the
-entry's measurement lines may come with it or be appended later. For each
+request adds the entry folder, its run's line in `runs.jsonl` and its
+history folder, identical to the entry (both with `run.json`); the entry's
+measurement lines may come with it or be appended later. It must not
+change or delete anything in an existing history folder, nor add to one,
+and may add only the history folders of the runs it adds. For each
 changed entry, SymPy is checked out at its run's `sympy_commit` and
 `verify.py` checks the entry, which must pass. When the pull request also
 adds `check` lines for that run, the results must match them.
@@ -259,7 +301,8 @@ adds `check` lines for that run, the results must match them.
 ## After publishing
 
 A publisher outside this repository adds each entry with a pull request
-(the folder and its line in `runs.jsonl`), merged when CI is green, and then
+(the folder, its history folder and its line in `runs.jsonl`), merged when
+CI is green, and then
 appends the entry's `check` lines to `measurements.jsonl`. Three workflows
 then work over the whole catalogue. They use no model and no secret.
 
@@ -357,7 +400,10 @@ on its About page.
   sentence each (what Codex judged, what was measured, and whether Codex
   discussed and ruled out a link that a fix confirms); the assessment,
   tests, report, root cause, fixes, test results over time, and at the
-  bottom, collapsed, how the analysis was produced.
+  bottom, collapsed, how the analysis was produced (by which tool and
+  model), with a list of the issue's earlier analyses (date, model,
+  reasoning level), each linking to its history folder on GitHub; earlier
+  analyses are not shown on the site.
 - **Duplicates and related issues**: the issues that could be closed as
   duplicates; every match between parts of two issues, with how much of
   each issue it covers; the duplicate claims that the tests contradict;

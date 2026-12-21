@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, SymPy 1.14.0 and commit 6e759c59f, fps(2 + x).inverse().truncate(2) returned 2 - x/4 + O(x**2), so multiplying by 2 + x gave constant term 4. For a reciprocal a + b*x + O(x**2), matching the product to 1 through degree one requires 2*a = 1 and a + 2*b = 0, giving a = 1/2 and b = -1/4."
+}

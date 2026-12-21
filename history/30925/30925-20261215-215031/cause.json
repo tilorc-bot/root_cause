@@ -1,0 +1,9 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 31279,
+      "part": "E13, loss of the finite factor 1 + I when evaluating oo*(1 + I) with evalf, float or complex"
+    }
+  ]
+}

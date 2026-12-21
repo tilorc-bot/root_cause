@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master 3de2294, the reported integrate call with x = Symbol('x') was still running after 68 seconds, while Integral.evalf(30) agreed with pi**2/3. For the integral F(a) with a in place of 1/2 inside the logarithm and |a| < 1, differentiation under the integral gives F'(a) = integral from 0 to pi of 2/(1 - a**2*cos(x)**2) dx = 2*pi/sqrt(1 - a**2) by symmetry and t = tan(x) on the first half. Since F(0) = 0, F(1/2) = 2*pi*asin(1/2) = pi**2/3."
+}

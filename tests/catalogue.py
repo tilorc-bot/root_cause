@@ -14,7 +14,7 @@ import shutil
 import time
 from pathlib import Path
 
-from conftest import FIXTURES, commit_all, git
+from conftest import FIXTURES, commit_all, git, write_history
 
 from commit_log import record
 from cross_check import cross_check
@@ -57,14 +57,16 @@ def fix_mul(sympy):
 
 
 def publish(root, sympy, issue, commit, n=0, date="2026-12-15", entry_format=1):
-    """What the publisher does: add the entry and its run line, then its check lines. Fixture 140 is in entry
-    format 3, the others in format 1."""
+    """What the publisher does: add the entry, its history folder and its run line, then its check lines. Fixture
+    140 is in entry format 3, the others in format 1."""
     entry_format = 3 if issue == 140 else entry_format
     dest = root / "entries" / str(issue)
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(FIXTURES / str(issue), dest)
-    append_jsonl(root / "runs.jsonl", [run_line(issue, commit, n, date, entry_format)])
+    run = run_line(issue, commit, n, date, entry_format)
+    append_jsonl(root / "runs.jsonl", [run])
+    write_history(root, run)
     problems, _, lines = verify(dest, sympy, run_id(issue, n), commit=commit, date=date, log=quiet,
                                 entry_format=entry_format)
     assert problems == [], problems

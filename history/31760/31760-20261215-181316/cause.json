@@ -1,0 +1,8 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 20370, "part": "the missed jump at pi in the logarithmic primitive for symbolic a, checked at a = 1/2"},
+    {"issue": 29900, "part": "the sin(x**3) antiderivative for negative x"},
+    {"issue": 30319, "part": "examples 3 and 4"}
+  ]
+}

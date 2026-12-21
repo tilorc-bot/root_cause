@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "On master, expand() returned 1771, 7300, 364 and 41 terms for the four examples in order, and every coefficient matched an independent calculation by repeated multiplication of the linear factors using exact arithmetic. Both polynomial ring variants ran faster and produced the same srepr as expand() in all four cases. The issue proposes a performance improvement and reports no regression or incorrect result."
+}

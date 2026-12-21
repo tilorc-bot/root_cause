@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "Issue #31628 proposes adding pull request guidance to AGENTS.md and having the SymPy bot flag issue numbers in titles and missing template headings. The messages for PR #31624 illustrate the proposed checks, and the comments debate whether agents should open pull requests. No failure of existing SymPy behaviour is reported."
+}

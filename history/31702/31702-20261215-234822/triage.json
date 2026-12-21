@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, solve returns [-3] for real x and [] for positive x, and still omits 3 with check=False in both cases. For t = (x² + 7)^(1/4) > 0 the equation factors as (t - 2)(t + 3) = 0, so t = 2 and x² = 9, giving both signs for real x and only 3 for positive x. Adding d(x + 3) with d = (3 - 2√2)^14 gives only [-3] from solve despite a sign change between 2 and 3, while default checksol accepts 3 even though its residual is 6d > 0."
+}

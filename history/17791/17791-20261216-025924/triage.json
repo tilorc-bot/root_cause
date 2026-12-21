@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrate(Abs(sin(x)), (x, 0, b)) returns 3 + cos(4) for both b = 4 and b = 4 + 2*pi. Splitting at pi gives 2 from sin(x) and 1 + cos(4) from -sin(x), so the first result is correct. Since Abs(sin(x)) has period pi and integral 2 per period, extending by 2*pi adds 4, giving 7 + cos(4) for the second integral (the proposed 5 + cos(4) corresponds to extending by only pi)."
+}

@@ -1,0 +1,33 @@
+Raise IndexError for flat access to a matrix expression with no columns
+
+Every flat index is out of range in this case. Reject it before dividing
+by the row width. This leaves negative indexing of nonempty matrices
+unchanged.
+
+diff --git a/sympy/matrices/expressions/matexpr.py b/sympy/matrices/expressions/matexpr.py
+index 6ab41a64f1..627bee37d8 100644
+--- a/sympy/matrices/expressions/matexpr.py
++++ b/sympy/matrices/expressions/matexpr.py
+@@ -314,6 +314,8 @@ def __getitem__(self, key):
+                 raise IndexError(filldedent('''
+                     Single indexing is only supported when the number
+                     of columns is known.'''))
++            if cols == 0:
++                raise IndexError("Invalid index %s" % key)
+             key = _sympify(key)
+             i = key // cols
+             j = key % cols
+diff --git a/sympy/matrices/expressions/tests/test_matexpr.py b/sympy/matrices/expressions/tests/test_matexpr.py
+index 60b38ad297..604c3942c9 100644
+--- a/sympy/matrices/expressions/tests/test_matexpr.py
++++ b/sympy/matrices/expressions/tests/test_matexpr.py
+@@ -230,6 +230,9 @@ def test_single_indexing():
+     assert A[3] == A[1, 0]
+     assert list(A[:2, :2]) == [A[0, 0], A[0, 1], A[1, 0], A[1, 1]]
+     raises(IndexError, lambda: A[6])
++    empty = MatrixSymbol("E", 2, 0)
++    raises(IndexError, lambda: empty[0])
++    raises(IndexError, lambda: empty[-1])
+     raises(IndexError, lambda: A[n])
+     B = MatrixSymbol('B', n, m)
+     raises(IndexError, lambda: B[1])

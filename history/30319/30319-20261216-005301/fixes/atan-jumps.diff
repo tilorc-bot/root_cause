@@ -1,0 +1,68 @@
+Account for jumps at polynomial poles inside atan
+
+Include finite sets of fixed real poles of atan arguments in the interval
+evaluator's candidate set. Evaluating both limits of the complete expression
+also handles removable discontinuities and nonconstant coefficients.
+This does not track moving poles, transcendental denominators or other
+outer functions.
+
+diff --git a/sympy/core/expr.py b/sympy/core/expr.py
+index 553645dd1c..f484e218a7 100644
+--- a/sympy/core/expr.py
++++ b/sympy/core/expr.py
+@@ -999,6 +999,7 @@ def _eval_interval(self, x, a, b):
+         """
+         from sympy.calculus.accumulationbounds import AccumBounds
+         from sympy.functions.elementary.exponential import log
++        from sympy.functions.elementary.trigonometric import atan
+         from sympy.series.limits import limit, Limit
+         from sympy.sets.sets import Interval
+         from sympy.solvers.solveset import solveset
+@@ -1049,6 +1050,16 @@ def _eval_endpoint(left):
+             for logterm in self.atoms(log):
+                 singularities = singularities | solveset(logterm.args[0], x,
+                     domain=domain)
++            # A pole of the argument of atan can cause a finite jump
++            # without appearing in the denominator of the primitive.
++            # Use the limits of the whole expression below, since several
++            # terms may jump (or cancel) at the same point.
++            for angle in self.atoms(atan):
++                den = angle.args[0].as_numer_denom()[1]
++                if den.free_symbols == {x} and den.is_polynomial(x):
++                    poles = solveset(den, x, domain=domain)
++                    if poles.is_FiniteSet:
++                        singularities = singularities | poles
+             try:
+                 for s in singularities:
+                     if value is S.NaN:
+diff --git a/sympy/core/tests/test_expr.py b/sympy/core/tests/test_expr.py
+index 41be74857d..61520ad344 100644
+--- a/sympy/core/tests/test_expr.py
++++ b/sympy/core/tests/test_expr.py
+@@ -23,7 +23,7 @@
+ from sympy.functions.elementary.hyperbolic import sinh, tanh
+ from sympy.functions.elementary.miscellaneous import sqrt, Max
+ from sympy.functions.elementary.piecewise import Piecewise
+-from sympy.functions.elementary.trigonometric import tan, sin, cos
++from sympy.functions.elementary.trigonometric import atan, tan, sin, cos
+ from sympy.functions.special.delta_functions import (Heaviside,
+     DiracDelta)
+ from sympy.functions.special.error_functions import Si
+@@ -1899,6 +1899,17 @@ def test_eval_interval():
+     assert a._eval_interval(x, oo, -oo) == y
+ 
+ 
++def test_eval_interval_atan_poles():
++    # A jump at each simple pole, with zero limits at both infinities.
++    F = -atan(cos(x)/(x**3 - 4*x))
++    assert F._eval_interval(x, -oo, oo) == -3*pi
++    assert F._eval_interval(x, oo, -oo) == 3*pi
++    # An even-order pole need not give a jump.
++    assert atan(1/x**2)._eval_interval(x, -S.One, S.One) == 0
++    # The coefficient of the jump must be evaluated at the pole.
++    assert (x*atan(1/(x-1)))._eval_interval(x, S.Zero, S(2)) == -pi/2
++
++
+ def test_eval_interval_zoo():
+     # Test that limit is used when zoo is returned
+     assert Si(1/x)._eval_interval(x, S.Zero, S.One) == -pi/2 + Si(1)

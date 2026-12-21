@@ -49,7 +49,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_suggestions import load as load_suggestions, named_issues  # noqa: E402
 from diffs import changed_lines, is_test_file, modules, parse_diff, paths, render_files, split_fix  # noqa: E402
-from tables import KINDS, ROOT, current_runs, read_jsonl, read_state  # noqa: E402
+from tables import KINDS, ROOT, current_runs, engine, read_jsonl, read_state  # noqa: E402
 
 ISSUE_URL = "https://github.com/sympy/sympy/issues/{}"
 COMMIT_URL = "https://github.com/sympy/sympy/commit/{}"
@@ -146,6 +146,10 @@ REDIRECT = ('<script>if (new URLSearchParams(location.search).has("q") || /^#\\d
             'location.replace("issues.html" + location.search + location.hash);</script>')
 LISTS = ("issues.html", "fixes.html")  # the pages that run app.js
 EVIDENCE_URL = REPO_URL + "/tree/main/suggestions/{}"
+HISTORY_URL = REPO_URL + "/tree/main/history/{}/{}"  # an earlier analysis: the issue, the run id
+# The tool that ran a session (a run line's engine): its name, and how the issue page introduces it.
+ENGINE_TEXT = {"codex": ("Codex", "Codex, OpenAI's coding agent,"),
+               "claude": ("Claude Code", "Claude Code, Anthropic's coding agent,")}
 ACTION_TEXT = {"fixed": "as fixed", "not-a-bug": "as not a bug"}
 VERDICT_WORDS = {"agree": "agrees", "agree-in-part": "agrees in part", "disagree": "does not agree"}
 FRONT_SECTIONS = (
@@ -172,6 +176,15 @@ def commit_link(commit):
 
 def day(date):
     return f'<span class="nowrap">{e(date)}</span>'
+
+
+def models_text(run):
+    """The model and reasoning level of a run: "gpt-x, reasoning level high", or per step when they differ."""
+    models = list(dict.fromkeys((s["model"], s["effort"]) for s in run["steps"].values()))
+    if len(models) == 1:
+        return f"{models[0][0]}, reasoning level {models[0][1]}"
+    return "; ".join(f"{STEP_TEXT.get(step, step)}: {s['model']}, reasoning level {s['effort']}"
+                     for step, s in run["steps"].items())
 
 
 def outcome(line):
@@ -2119,15 +2132,27 @@ class Site:
             ran = ""
             if entry["script"]:
                 ran = " Scripts ran the tests on SymPy master" + (", with and without each fix" if fixes else "") + "."
-            body += ('<details class="produced"><summary>How this was produced</summary>\n<p>Codex, OpenAI\'s coding '
-                     f"agent, analysed the issue in {len(steps)} step{'s' if len(steps) != 1 else ''} "
+            tool, agent = ENGINE_TEXT[engine(run)]
+            body += ('<details class="produced"><summary>How this was produced</summary>\n'
+                     f"<p>{agent} analysed the issue in {len(steps)} step{'s' if len(steps) != 1 else ''} "
                      f"({'; '.join(steps)}). This analysis has {has}.{ran}</p>\n")
             body += table(None, [["Date", e(run["date"])], ["SymPy commit", commit_link(run["sympy_commit"])],
-                                 ["Codex version", e(run["codex"])]])
+                                 [f"{e(tool)} version", e(run["codex"])]])
             body += table(["Step", "Model", "Reasoning level", "Prompt version", "Time", "Tokens"], [
                 [e(STEP_TEXT.get(step, step)), e(s["model"]), e(s["effort"]), e(s["prompt"]), duration(s["seconds"]),
                  tokens(s["tokens"])] for step, s in run["steps"].items()])
-            body += f'<p class="muted">Record id: {e(run["id"])}</p>\n</details>\n'
+            body += f'<p class="muted">Record id: {e(run["id"])}</p>\n'
+            earlier = sorted((r for r in c.runs if r["issue"] == issue and r["id"] != run["id"]),
+                             key=lambda r: (r["date"], r["id"]), reverse=True)
+            if earlier:
+                body += ("<p>Earlier analyses of this issue, kept as they were written (not shown on this "
+                         "site):</p>\n<ul class=\"earlier\">\n")
+                for r in earlier:
+                    url = HISTORY_URL.format(int(issue), urllib.parse.quote(r["id"], safe=""))
+                    body += (f'<li><a href="{e(url)}">{day(r["date"])}</a>: {e(models_text(r))} '
+                             f"({e(ENGINE_TEXT[engine(r)][0])})</li>\n")
+                body += "</ul>\n"
+            body += "</details>\n"
         self.page(f"{issue}.html", f"{self.label(issue)} - SymPy issue catalogue", self.small_header(),
                   f'<main class="page wrap">\n{body}</main>\n')
 

@@ -1,0 +1,17 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 7540,
+      "part": "The intermittent factor hang in the six-term sums, reproduced on the sum singled out in the first comment"
+    },
+    {
+      "issue": 20456,
+      "part": "The quartic in t*x with symbolic coefficients and its dense dmp_zz_wang reproducer in the issue body"
+    },
+    {
+      "issue": 23713,
+      "part": "The intermittent freeze in factor(expr, m_e) on the expression supplied in the comments"
+    }
+  ]
+}

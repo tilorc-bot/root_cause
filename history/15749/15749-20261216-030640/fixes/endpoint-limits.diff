@@ -1,0 +1,78 @@
+Keep ordinary and piecewise terms together at integration endpoints
+
+Fold the evaluated terms of the primitive together so their singular
+parts can cancel before taking limits. Accept solved inequalities with
+the variable on the right when finding the active intervals. This
+fixes the original quotient in #15749 and leaves the dilogarithm
+branch in the expanded partial fractions unchanged.
+
+diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+index 1e270d0972..d122fd3b4d 100644
+--- a/sympy/functions/elementary/piecewise.py
++++ b/sympy/functions/elementary/piecewise.py
+@@ -669,8 +669,10 @@ def _solve_relational(r):
+             except NotImplementedError:
+                 return False, 'Unable to solve relational %s for %s.' % (r, sym)
+             if isinstance(rv, Relational):
+-                free = rv.args[1].free_symbols
+-                if rv.args[0] != sym or sym in free:
++                # Rational inequalities can return a bound such as 1 < x.
++                if rv.rhs == sym:
++                    rv = rv.reversed
++                if rv.lhs != sym or sym in rv.rhs.free_symbols:
+                     return False, 'Unable to solve relational %s for %s.' % (r, sym)
+                 if rv.rel_op == '==':
+                     # this equality has been affirmed to have the form
+diff --git a/sympy/functions/elementary/tests/test_piecewise.py b/sympy/functions/elementary/tests/test_piecewise.py
+index 9fb6264cb2..4e30db9987 100644
+--- a/sympy/functions/elementary/tests/test_piecewise.py
++++ b/sympy/functions/elementary/tests/test_piecewise.py
+@@ -1187,6 +1187,10 @@ def test_issue_4313():
+ 
+ 
+ def test__intervals():
++    # The solution of 1/p < 1 can have the variable on the right.
++    p = Symbol('p', positive=True)
++    assert Piecewise((1, 1/p < 1), (0, True))._intervals(p) == (
++        True, [(1, oo, 1, 0), (-oo, oo, 0, 1)])
+     assert Piecewise((x + 2, Eq(x, 3)))._intervals(x) == (True, [])
+     assert Piecewise(
+         (1, x > x + 1),
+diff --git a/sympy/integrals/integrals.py b/sympy/integrals/integrals.py
+index c8e6356a30..eb95e8ccb4 100644
+--- a/sympy/integrals/integrals.py
++++ b/sympy/integrals/integrals.py
+@@ -951,9 +951,13 @@ def eval_factored(f, x, a, b):
+                         uneval = Add(*[eval_factored(f, x, a, b)
+                                        for f in integrals])
+                         try:
+-                            evalued = Add(*others)._eval_interval(x, a, b)
+-                            evalued_pw = piecewise_fold(Add(*piecewises))._eval_interval(x, a, b)
+-                            function = uneval + evalued + evalued_pw
++                            # Take endpoint limits on the full primitive in each
++                            # interval. Terms outside a Piecewise can cancel
++                            # singularities in individual branches.
++                            primitive = Add(*others, *piecewises)
++                            if piecewises:
++                                primitive = piecewise_fold(primitive)
++                            function = uneval + primitive._eval_interval(x, a, b)
+                         except NotImplementedError:
+                             # This can happen if _eval_interval depends in a
+                             # complicated way on limits that cannot be computed
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -106,6 +106,13 @@
+     assert integrate(log(x), (x, 0, 1)) == -1
+     assert integrate(x**(-2), (x, 1, oo)) == 1
+     assert integrate(1/(1 + exp(x)), (x, 0, oo)) == log(2)
++
++
++@slow
++def test_piecewise_endpoint_cancellation():
++    # Issue 15749: the log(x) divergences in the ordinary and piecewise
++    # terms of the primitive cancel before taking the limit at zero.
++    assert integrate(log(x)/(x**2 - 1), (x, 0, 1)) == pi**2/8
+ 
+ 
+ def test_constructor():

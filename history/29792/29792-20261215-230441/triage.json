@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrate(sqrt(2 - x) * sqrt(1 / (2 - x)), (x, 0, 1)) returns -1. Throughout [0, 1], 2 - x lies in [1, 2], so the two principal square roots are positive reciprocals and their product is identically 1. The integral is therefore 1."
+}

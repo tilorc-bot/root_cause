@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrate(x**p * (1-x)**q, (x, 0, 1)) gives a value of about -0.4588959617 for (p, q) = (1/3, 1/2) and gives -5.2441 with evalf(5) for the comment's (-3/4, -1/2). Both exponents in each pair exceed -1, so Euler's beta integral gives B(p+1, q+1), approximately 0.4588959617 and 5.2441151086 respectively. Independent numerical quadrature confirms both positive values."
+}

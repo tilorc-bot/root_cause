@@ -1,0 +1,20 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 7540,
+      "kind": "duplicate",
+      "part": "the intermittent stall in factor on six-term sums, including the example in comment 972508357"
+    },
+    {
+      "issue": 20456,
+      "kind": "duplicate",
+      "part": "the intermittent slowdown in factor and its reduced dmp_zz_wang example"
+    },
+    {
+      "issue": 31081,
+      "kind": "duplicate",
+      "part": "the five-variable polynomial in the multivariate factorization reproducer"
+    }
+  ]
+}

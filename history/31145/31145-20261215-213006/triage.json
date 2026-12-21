@@ -1,0 +1,4 @@
+{
+  "verdict": "expected-behaviour",
+  "reason": "On master, list(Union(Range(0, 5), Range(3, 8))) yields 3 and 4 twice each, so Python's sum gives 35 (28 for the distinct integers 0 through 7, plus 3 and 4). The first eight values from the union of nonnegative multiples of 2 and 3 are [0, 0, 2, 3, 4, 6, 6, 9], repeating the common multiples 0 and 6. SymPy's “Iteration over sets” documentation allows repeats when iterating over unions, and maintainers confirmed in PR #31146 that uniqueness is not guaranteed."
+}

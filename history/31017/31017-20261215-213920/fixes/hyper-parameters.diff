@@ -1,0 +1,57 @@
+Use continuity for vanishing upper hypergeometric parameters
+
+Handle varying parameters in the interior of the convergence disk
+with regular finite parameter values. A zero upper parameter leaves
+only the constant term. Avoid scalar meromorphicity tests on tuples.
+Boundary values and simultaneous parameter poles remain unresolved.
+
+diff --git a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
+--- a/sympy/functions/special/hyper.py
++++ b/sympy/functions/special/hyper.py
+@@ -76,6 +76,10 @@
+     # This is not deduced automatically since there are Tuples as arguments.
+     is_commutative = True
+ 
++    def _eval_is_meromorphic(self, x, a):
++        # The scalar Function test would treat a tuple as an Expr.
++        return None
++
+     def _eval_derivative(self, s):
+         try:
+             res = 0
+@@ -263,6 +267,20 @@
+         if x0 is S.NaN:
+             x0 = arg.limit(x, 0, dir='-' if re(cdir).is_negative else '+')
+ 
++        if self.args[0].has(x) or self.args[1].has(x):
++            # Inside the disk of convergence the defining series is
++            # analytic in finite parameters away from lower poles.
++            direction = '-' if re(cdir).is_negative else '+'
++            upper = [a.limit(x, 0, dir=direction) for a in self.ap]
++            lower = [b.limit(x, 0, dir=direction) for b in self.bq]
++            x0 = arg.limit(x, 0, dir=direction)
++            if (len(upper) <= len(lower) or
++                    len(upper) == len(lower) + 1 and (1 - Abs(x0)).is_positive):
++                if (x0.is_finite and all(v.is_finite for v in upper + lower)
++                        and all(b.is_integer is False or b.is_positive for b in lower)
++                        and (x0.is_zero or any(a.is_zero for a in upper))):
++                    return S.One
++            raise NotImplementedError("Cannot determine leading term with varying parameters")
+         if x0 is S.Zero:
+             return S.One
+         return super()._eval_as_leading_term(x, logx=logx, cdir=cdir)
+diff --git a/sympy/functions/special/tests/test_hyper.py b/sympy/functions/special/tests/test_hyper.py
+--- a/sympy/functions/special/tests/test_hyper.py
++++ b/sympy/functions/special/tests/test_hyper.py
+@@ -406,3 +406,11 @@
+         1 - x + x**2/4 - 3*x**3/4 - 15*x**4/64 - 93*x**5/64 + O(x**6)
+     assert (pi/2*hyper((-S(1)/2, S(1)/2), (1,), 4*x/(x + 1))).nseries(x) == \
+         pi/2 - pi*x/2 + pi*x**2/8 - 3*pi*x**3/8 - 15*pi*x**4/128 - 93*pi*x**5/128 + O(x**6)
++
++
++def test_hyper_parameter_limit():
++    f = hyper([x], [2], 1)
++    assert f.as_leading_term(x) == 1
++    assert limit(f, x, 0) == 1
++    assert hyper([x, 1], [2], S.Half).as_leading_term(x) == 1
++    raises(NotImplementedError, lambda: hyper([x], [2*x], 1).as_leading_term(x))

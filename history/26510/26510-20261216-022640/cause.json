@@ -1,0 +1,15 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 31287,
+      "kind": "duplicate",
+      "part": "M5, the separate integrate(x**a*exp(2*x + 1), x) TypeError"
+    },
+    {
+      "issue": 31017,
+      "kind": "same-cause",
+      "part": "C11, the underlying TypeError in the cosh integration example"
+    }
+  ]
+}

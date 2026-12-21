@@ -1,0 +1,29 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 30844,
+      "part": "The srepr list of unevaluable names, specifically AccumulationBounds, ExprCondPair, MatrixElement, CartesianComplexRegion, PolarComplexRegion, SingleContinuousPSpace and Class"
+    },
+    {
+      "issue": 8467,
+      "part": "The MatrixElement entries in S(srepr(B)) for the modified explicit matrix"
+    },
+    {
+      "issue": 30900,
+      "part": "The MatrixElement finding in the discussion of closed issue #8467"
+    },
+    {
+      "issue": 30902,
+      "part": "Item 34, the ArrayDerivative constructor in the srepr of the unevaluated matrix derivative"
+    },
+    {
+      "issue": 10672,
+      "part": "Original item 2, srepr(S.Integers) when Integers was absent from star imports"
+    },
+    {
+      "issue": 4447,
+      "part": "Comment 36991675 on failed srepr reconstruction of pi, E, I and zoo"
+    }
+  ]
+}

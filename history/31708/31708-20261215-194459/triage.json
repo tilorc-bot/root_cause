@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master with `from sympy import *` and `b = AccumBounds(-1, 1)`, `eval(srepr(b))` raises `NameError` for `AccumulationBounds`, while `S(srepr(b))` returns an undefined function application unequal to `b`. Both `S(str(b))` and `limit(sin(1/x), x, 0)` give `b`. The printing documentation specifies `eval(srepr(expr)) == expr`, `test_repr.py` uses the star-import namespace by default, and a maintainer in #13158 explicitly required both string forms to recreate `AccumBounds`."
+}

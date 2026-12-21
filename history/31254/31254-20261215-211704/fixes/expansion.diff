@@ -1,0 +1,93 @@
+Keep singularities when expansion turns an equation into zero
+
+Subtract known singularities of the input before returning the whole
+domain. Handle Piecewise branches separately so that only active
+singularities count. This relies on the singularities supported by
+SymPy's calculus module and does not address branch changes in log sums.
+
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+index 01ac6836e4..394c008b1b 100644
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -65,6 +65,7 @@
+ from sympy.utilities import filldedent
+ from sympy.utilities.iterables import (numbered_symbols, has_dups,
+                                        is_sequence)
++from sympy.calculus.singularities import singularities
+ from sympy.calculus.util import periodicity, continuous_domain, function_range
+ 
+ 
+@@ -1293,9 +1294,22 @@ def _solveset(f, symbol, domain, _check=False):
+             return S.EmptySet
+         return ConditionSet(symbol, expanded, domain)
+ 
+-    # for ordinary equations, expansion can settle independence immediately
+-    # without needing to solve further
+-    if expanded.is_zero:
++    # Singularities only matter on the active branch of a Piecewise.
++    if f.is_Piecewise:
++        expr_set_pairs = f.as_expr_set_pairs(domain)
++        for (expr, in_set) in expr_set_pairs:
++            if in_set.is_Relational:
++                in_set = in_set.as_set()
++            solns = solver(expr, symbol, in_set)
++            result += solns
++    elif expanded.is_zero:
++        # Expansion can cancel terms that were undefined at isolated
++        # points, e.g. log(x) - log(2*x) + log(2) at x = 0.
++        if orig_f.has(symbol):
++            try:
++                return domain - singularities(orig_f, symbol, domain)
++            except NotImplementedError:
++                return ConditionSet(symbol, Eq(orig_f, 0), domain)
+         return domain
+     elif not expanded.has(symbol):
+         return S.EmptySet
+@@ -1315,13 +1329,6 @@ def _solveset(f, symbol, domain, _check=False):
+         a = f.args[0]
+         result = Intersection(_solveset(re(a) > 0, symbol, domain),
+                               _solveset(im(a), symbol, domain))
+-    elif f.is_Piecewise:
+-        expr_set_pairs = f.as_expr_set_pairs(domain)
+-        for (expr, in_set) in expr_set_pairs:
+-            if in_set.is_Relational:
+-                in_set = in_set.as_set()
+-            solns = solver(expr, symbol, in_set)
+-            result += solns
+     elif isinstance(f, Eq):
+         result = solver(Add(f.lhs, -f.rhs, evaluate=False), symbol, domain)
+ 
+@@ -1400,8 +1407,7 @@ def _solveset(f, symbol, domain, _check=False):
+             if den.has(symbol):
+                 _result = _solveset(num, symbol, domain)
+                 if not isinstance(_result, ConditionSet):
+-                    singularities = _solveset(den, symbol, domain)
+-                    result = _result - singularities
++                    result = _result - _solveset(den, symbol, domain)
+ 
+     if _check:
+         if isinstance(result, ConditionSet):
+diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
+index 248eb3daee..25ebcf8ed9 100644
+--- a/sympy/solvers/tests/test_solveset.py
++++ b/sympy/solvers/tests/test_solveset.py
+@@ -3791,6 +3791,19 @@ def test_issue_25781():
+     assert solve(sqrt(x/2) - x) == [0, S.Half]
+ 
+ 
++def test_solveset_expanded_identity():
++    f = log(x) - log(2*x) + log(2)
++    assert solveset_real(f, x) == S.Reals - FiniteSet(0)
++    assert solveset(f, x, FiniteSet(-1, 0, 1)) == FiniteSet(-1, 1)
++    assert solveset(f, x, Interval(0, 1)) == Interval.Lopen(0, 1)
++    assert solveset(f, x) == S.Complexes - FiniteSet(0)
++    g = (x + 1)/x - 1/x - 1
++    assert solveset_real(g, x) == S.Reals - FiniteSet(0)
++    assert solveset_real(Piecewise((g, x > 0), (0, True)), x) == S.Reals
++    assert solveset_real(Piecewise((g, x >= 0), (0, True)), x) == S.Reals - FiniteSet(0)
++    assert solveset_real((x + 1)**2 - x**2 - 2*x - 1, x) == S.Reals
++
++
+ def test_issue_30584():
+     x, y = symbols('x y')
+     relation = (y + 1)**2 - y*(y + 2)

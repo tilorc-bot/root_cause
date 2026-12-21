@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, differentiating integrate(sqrt(x**2 - 9)/x, x) and substituting x = -4 gives -25*sqrt(7)/28, which a centered difference of the returned expression also confirms numerically. The integrand is continuous on x < -3 and equals -sqrt(7)/4 at -4, so the derivative must equal that value and the observed difference of 9*sqrt(7)/14 should be zero. The derivative also fails at -5 but agrees with the integrand at 4 and at both -2 and 2."
+}

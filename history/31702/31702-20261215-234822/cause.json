@@ -1,0 +1,20 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 31286,
+      "kind": "duplicate",
+      "part": "S12, checksol accepts exact nonzero residuals below 1e-9"
+    },
+    {
+      "issue": 10391,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 27548,
+      "kind": "same-cause",
+      "part": "the whole issue"
+    }
+  ]
+}

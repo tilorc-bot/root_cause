@@ -1,0 +1,10 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 13324,
+      "kind": "same-cause",
+      "part": "The second example, E(v, where(v > 1/2)), returns the unconditional mean"
+    }
+  ]
+}

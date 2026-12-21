@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,14 @@ def commit_all(repo, message="commit"):
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", message)
     return git(repo, "rev-parse", "HEAD")
+
+
+def write_history(root, run):
+    """What the publisher adds besides the entry and the run line: run.json in entries/<issue>/ and a copy of the
+    entry as history/<issue>/<run id>/."""
+    entry = Path(root) / "entries" / str(run["issue"])
+    (entry / "run.json").write_text(json.dumps(run) + "\n")
+    shutil.copytree(entry, Path(root) / "history" / str(run["issue"]) / run["id"])
 
 
 @pytest.fixture

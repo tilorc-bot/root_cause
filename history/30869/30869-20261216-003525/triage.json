@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master (3de2294ddc), I stopped the reported integrate call after 65 seconds without a result, while Integral.evalf(25) gave 3.289868133696452872944830. Replacing 1/2 by a in the logarithm gives F(0) = 0 and, for |a| < 1, differentiation under the integral gives F'(a) = ∫₀^π 2/(1 − a² cos² x) dx = 2π/√(1 − a²) by t = tan(x) on each half, so F(1/2) = 2π asin(1/2) = π²/3. The bug is the delay, since the SymPy calculus tutorial allows integrate to return an unevaluated Integral when it cannot find a closed form."
+}

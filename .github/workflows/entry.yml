@@ -1,7 +1,8 @@
 name: entry
 
-# Checks a pull request that adds or replaces entries: both tables validate,
-# and each changed entry is measured again (tools/check_pr.py) at its run's
+# Checks a pull request that adds or replaces entries: both tables validate
+# (with the history folders and the run.json files), history/ only gains the
+# folders of the runs it adds, and each changed entry is measured again (tools/check_pr.py) at its run's
 # SymPy commit and compared with the measurement lines the pull request adds.
 # The scripts in entries are untrusted code: read-only token, no secrets, no
 # credentials kept in the checkout.
@@ -9,6 +10,7 @@ on:
   pull_request:
     paths:
       - "entries/**"
+      - "history/**"
       - "runs.jsonl"
       - "measurements.jsonl"
   workflow_dispatch:

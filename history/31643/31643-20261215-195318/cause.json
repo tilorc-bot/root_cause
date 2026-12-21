@@ -1,0 +1,13 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 5888, "part": "The original bottom_up_scan rejection of exp(I*pi/8)"},
+    {"issue": 8349, "part": "The slow minpoly call on the four-term trigonometric sum in comment 60989070"},
+    {"issue": 19195, "part": "The time spent factoring the composed sum of the two radicals"},
+    {"issue": 21430, "part": "The slow sin(13*pi/45)/cos(13*pi/45) calculation in comment 832258663"},
+    {"issue": 21528, "part": "The minpoly call on the radical sum isolated in comment 849535813"},
+    {"issue": 22400, "part": "The original sum of cube roots"},
+    {"issue": 23677, "part": "The compose=False limitation on unwrapped CRootOf terms discussed in the comments"},
+    {"issue": 31287, "part": "H6, the slow minimal_polynomial calls inside log_to_atan in the two ratint examples"}
+  ]
+}

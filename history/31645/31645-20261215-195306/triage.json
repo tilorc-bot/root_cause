@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, conditioning a six-sided die on D > 6 gave 0 for both reported probabilities, the mean and the variance, 10 for the mean of D + 10, and an empty density. Conditioning a standard normal on N > oo gave 0 for both the probability of N > 0 and the mean, consistent in the probability case with the false-condition test in PR #10053. In both examples the conditioning event B is empty, so P(A ∩ B)/P(B) is 0/0 and no distribution supported on B can have the unit mass required to define conditional moments."
+}

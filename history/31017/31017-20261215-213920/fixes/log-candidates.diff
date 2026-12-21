@@ -1,0 +1,56 @@
+Check finite logarithmic candidates on the original branches
+
+Forced log combination can change the imaginary part by a multiple
+of 2*pi*I. Reject roots whose original residual is provably nonzero.
+This does not resolve symbolic conditions or infinite solution sets.
+
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -1989,7 +1989,7 @@
+     >>> x = symbols('x')
+     >>> f = log(x - 3) + log(x + 3)
+     >>> solve_log(f, 0, x, S.Reals)
+-    {-sqrt(10), sqrt(10)}
++    {sqrt(10)}
+ 
+     * Proof of correctness
+ 
+@@ -2026,13 +2026,19 @@
+ 
+     .. math:: \log((x - 3)(x + 3))
+ 
+-    This equation contains one logarithm and can be solved by rewriting
+-    to exponents.
++    This gives candidates by exponentiation. Combining principal
++    logarithms can change the value by a multiple of `2\pi i`, so
++    finite candidates are checked against the original equation.
+     """
+     new_lhs = logcombine(lhs, force=True)
+     new_f = new_lhs - rhs
+ 
+-    return _solveset(new_f, symbol, domain)
++    candidates = _solveset(new_f, symbol, domain)
++    if isinstance(candidates, FiniteSet):
++        original = lhs - rhs
++        return FiniteSet(*(v for v in candidates
++                           if original.subs(symbol, v).is_zero is not False))
++    return candidates
+ 
+ 
+ def _is_logarithmic(f, symbol):
+diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
+--- a/sympy/solvers/tests/test_solveset.py
++++ b/sympy/solvers/tests/test_solveset.py
+@@ -3229,8 +3229,9 @@
+ 
+ # logarithmic tests
+ def test_logarithmic():
+-    assert solveset_real(log(x - 3) + log(x + 3), x) == FiniteSet(
+-        -sqrt(10), sqrt(10))
++    assert solveset_real(log(x - 3) + log(x + 3), x) == FiniteSet(sqrt(10))
++    assert solveset_real(log(x) + log(x - 1) - log(2), x) == FiniteSet(2)
++    assert solveset_real(log(x*(x - 1)) - log(2), x) == FiniteSet(-1, 2)
+     assert solveset_real(log(x + 1) - log(2*x - 1), x) == FiniteSet(2)
+     assert solveset_real(log(x + 3) + log(1 + 3/x) - 3, x) == FiniteSet(
+         -3 + sqrt(-12 + exp(3))*exp(Rational(3, 2))/2 + exp(3)/2,
