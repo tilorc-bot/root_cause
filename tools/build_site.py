@@ -146,7 +146,7 @@ REDIRECT = ('<script>if (new URLSearchParams(location.search).has("q") || /^#\\d
             'location.replace("issues.html" + location.search + location.hash);</script>')
 LISTS = ("issues.html", "fixes.html")  # the pages that run app.js
 EVIDENCE_URL = REPO_URL + "/tree/main/suggestions/{}"
-HISTORY_URL = REPO_URL + "/tree/main/history/{}/{}"  # an earlier analysis: the issue, the run id
+ANALYSIS_URL = REPO_URL + "/tree/main/analyses/{}/{}"  # another analysis of an issue: the issue, the run id
 # The tool that ran a session (a run line's engine): its name, and how the issue page introduces it.
 ENGINE_TEXT = {"codex": ("Codex", "Codex, OpenAI's coding agent,"),
                "claude": ("Claude Code", "Claude Code, Anthropic's coding agent,")}
@@ -685,7 +685,7 @@ class Catalogue:
         self.log = read_jsonl(root / "measurements.jsonl")
         self.state = read_state(root)
         self.run_by_id = {r["id"]: r for r in self.runs}
-        self.current = current_runs(self.runs)
+        self.current = current_runs(self.runs, root)
         self.entries = {}
         folders = (root / "entries").iterdir() if (root / "entries").is_dir() else []
         for folder in sorted((p for p in folders if p.is_dir() and p.name.isdigit()), key=lambda p: int(p.name)):
@@ -2118,7 +2118,7 @@ class Site:
             body += '<h2 id="history">Test results over time</h2>\n'
             body += table(["Date", "SymPy commit", "When", "Test", "With fix", "Result", "Detail"], [
                 [day(m["date"]), commit_link(m["commit"]),
-                 e(WHEN[m["job"]]) + ("" if m["run"] == (run or {}).get("id") else " (an earlier analysis)"),
+                 e(WHEN[m["job"]]) + ("" if m["run"] == (run or {}).get("id") else " (another analysis)"),
                  e(m["check"].split("/", 1)[1]), e(m.get("with_fix", "")), outcome(m), e(m.get("detail", ""))]
                 for m in log])
         if run:
@@ -2142,13 +2142,14 @@ class Site:
                 [e(STEP_TEXT.get(step, step)), e(s["model"]), e(s["effort"]), e(s["prompt"]), duration(s["seconds"]),
                  tokens(s["tokens"])] for step, s in run["steps"].items()])
             body += f'<p class="muted">Record id: {e(run["id"])}</p>\n'
-            earlier = sorted((r for r in c.runs if r["issue"] == issue and r["id"] != run["id"]),
-                             key=lambda r: (r["date"], r["id"]), reverse=True)
-            if earlier:
-                body += ("<p>Earlier analyses of this issue, kept as they were written (not shown on this "
-                         "site):</p>\n<ul class=\"earlier\">\n")
-                for r in earlier:
-                    url = HISTORY_URL.format(int(issue), urllib.parse.quote(r["id"], safe=""))
+            # The issue's other analyses, side by side with this one (newest first): linked, not shown.
+            others = sorted((r for r in c.runs if r["issue"] == issue and r["id"] != run["id"]),
+                            key=lambda r: (r["date"], r["id"]), reverse=True)
+            if others:
+                body += ("<p>Other analyses of this issue (not shown on this site):</p>\n"
+                         "<ul class=\"others\">\n")
+                for r in others:
+                    url = ANALYSIS_URL.format(int(issue), urllib.parse.quote(r["id"], safe=""))
                     body += (f'<li><a href="{e(url)}">{day(r["date"])}</a>: {e(models_text(r))} '
                              f"({e(ENGINE_TEXT[engine(r)][0])})</li>\n")
                 body += "</ul>\n"

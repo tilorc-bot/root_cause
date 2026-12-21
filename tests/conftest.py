@@ -24,12 +24,12 @@ def commit_all(repo, message="commit"):
     return git(repo, "rev-parse", "HEAD")
 
 
-def write_history(root, run):
+def write_analysis(root, run):
     """What the publisher adds besides the entry and the run line: run.json in entries/<issue>/ and a copy of the
-    entry as history/<issue>/<run id>/."""
+    entry as analyses/<issue>/<run id>/."""
     entry = Path(root) / "entries" / str(run["issue"])
     (entry / "run.json").write_text(json.dumps(run) + "\n")
-    shutil.copytree(entry, Path(root) / "history" / str(run["issue"]) / run["id"])
+    shutil.copytree(entry, Path(root) / "analyses" / str(run["issue"]) / run["id"])
 
 
 @pytest.fixture

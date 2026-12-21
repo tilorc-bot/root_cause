@@ -5,7 +5,7 @@ import sys
 
 from conftest import FIXTURES, TOOLS, commit_all, git
 
-from backfill_history import main, recover
+from backfill_analyses import main, recover
 from tables import validate
 
 RUN = {"id": "101-20261215-120000", "issue": 101, "format": 1,
@@ -17,7 +17,7 @@ OTHER = dict(RUN, id="105-20261215-130000", issue=105)
 
 
 def publish(root, run, source):
-    """A publication as before history/: the entry folder replaced and the run line appended, in one commit."""
+    """A publication as before analyses/: the entry folder replaced and the run line appended, in one commit."""
     dest = root / "entries" / str(run["issue"])
     if dest.exists():
         shutil.rmtree(dest)
@@ -47,7 +47,7 @@ def test_backfill(tmp_path, capsys):
     assert validate(root) != []
     assert main(["--root", str(root), "--check"]) == 1  # nothing written yet
     assert main(["--root", str(root)]) == 0
-    first = root / "history" / "101" / RUN["id"]
+    first = root / "analyses" / "101" / RUN["id"]
     assert json.loads((first / "triage.json").read_text())["verdict"] == "cannot-reproduce"
     assert (first / "triage.json").read_bytes() == (FIXTURES / "104" / "triage.json").read_bytes()
     assert (first / "run.json").read_text() == json.dumps(RUN) + "\n"
@@ -58,7 +58,7 @@ def test_backfill(tmp_path, capsys):
     assert capsys.readouterr().out == "3 run(s) recovered, 0 problem(s)\n"
     (first / "repro.py").write_text("print('OK [x]')\n")
     assert main(["--root", str(root), "--check"]) == 1
-    assert f"history/101/{RUN['id']}/ differs from the entry its run published" in capsys.readouterr().out
+    assert f"analyses/101/{RUN['id']}/ differs from the entry its run published" in capsys.readouterr().out
 
 
 def test_unrecoverable_runs_are_reported(tmp_path):
@@ -77,6 +77,6 @@ def test_unrecoverable_runs_are_reported(tmp_path):
 
 def test_command_line(tmp_path):
     root = catalogue(tmp_path)
-    run = subprocess.run([sys.executable, str(TOOLS / "backfill_history.py"), "--root", str(root)],
+    run = subprocess.run([sys.executable, str(TOOLS / "backfill_analyses.py"), "--root", str(root)],
                          capture_output=True, text=True)
     assert (run.returncode, run.stdout) == (0, "3 run(s) recovered, 0 problem(s)\n")

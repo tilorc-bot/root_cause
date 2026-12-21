@@ -55,9 +55,9 @@ def test_folder_name(entry):
     one(lint(entry("101", "0101")), "not an issue number")
 
 
-def test_history_folder_named_by_run_id(entry):
+def test_analyses_folder_named_by_run_id(entry):
     assert lint(entry("102", "102-20261215-120000")) == []
-    one(lint(entry("102", "102-2026121-120000")), "not an issue number (or a run id, for a history folder)")
+    one(lint(entry("102", "102-2026121-120000")), "not an issue number (or a run id, for an analysis folder)")
 
 
 @pytest.mark.parametrize("stage", ["triage", "final"])

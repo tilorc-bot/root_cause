@@ -531,9 +531,10 @@ def test_issue_page(site):
     assert "Root cause Outside SymPy, in mpmath ." in text(read(out, "109.html"))
 
 
-def test_earlier_analyses_and_the_engine(tmp_path):
-    """The collapsed section names the tool that ran the session, and lists the earlier analyses of the issue, each
-    linking to its folder in history/ on GitHub; an issue analysed once has no such list."""
+def test_other_analyses_and_the_engine(tmp_path):
+    """The collapsed section names the tool that ran the session, and lists the issue's other analyses, each linking
+    to its folder in analyses/ on GitHub; an issue analysed once has no such list. The default analysis is the one
+    entries/<issue>/run.json names, not the last line."""
     root = small_catalogue(tmp_path, (102, 120))
     first = dict(run_line(102, "c" * 40), id="102-20261214-090000", date="2026-12-14")
     second = dict(run_line(102, "c" * 40, n=1), date="2026-12-15",
@@ -548,16 +549,23 @@ def test_earlier_analyses_and_the_engine(tmp_path):
     produced = read(out, "102.html").split('<details class="produced">')[1].split("</details>")[0]
     assert text(produced).startswith("How this was produced Claude Code, Anthropic's coding agent, analysed the issue")
     assert "Claude Code version 2.1.354 (Claude Code)" in text(produced) and "Codex" not in text(produced).split(
-        "Earlier analyses")[0]
-    assert ("Earlier analyses of this issue, kept as they were written (not shown on this site): 2026-12-15 : is it a "
+        "Other analyses")[0]
+    assert ("Other analyses of this issue (not shown on this site): 2026-12-15 : is it a "
             "bug: gpt-other, reasoning level low; root cause: gpt-test, reasoning level high (Codex) 2026-12-14 : "
             "gpt-test, reasoning level high (Codex)") in text(produced)
-    links = re.findall(r'<a href="([^"]+)">', produced.split("Earlier analyses")[1])
-    assert links == ["https://github.com/tilorc-bot/root_cause/tree/main/history/102/102-20261215-120100",
-                     "https://github.com/tilorc-bot/root_cause/tree/main/history/102/102-20261214-090000"]
+    links = re.findall(r'<a href="([^"]+)">', produced.split("Other analyses")[1])
+    assert links == ["https://github.com/tilorc-bot/root_cause/tree/main/analyses/102/102-20261215-120100",
+                     "https://github.com/tilorc-bot/root_cause/tree/main/analyses/102/102-20261214-090000"]
     produced = text(read(out, "120.html").split('<details class="produced">')[1].split("</details>")[0])
-    assert "Earlier analyses" not in produced and produced.startswith(
+    assert "Other analyses" not in produced and produced.startswith(
         "How this was produced Codex, OpenAI's coding agent, analysed the issue") and "Codex version" in produced
+    # The default is the analysis that entries/102/run.json names: here the second, not the last line.
+    (root / "entries" / "102" / "run.json").write_text(json.dumps(second) + "\n")
+    Site(Catalogue(root), tmp_path / "site2").build()
+    produced = text(read(tmp_path / "site2", "102.html").split('<details class="produced">')[1].split("</details>")[0])
+    assert "Record id: 102-20261215-120100" in produced and "Codex version" in produced
+    assert ("Other analyses of this issue (not shown on this site): 2026-12-20 : claude-opus-5-6, reasoning level "
+            "medium (Claude Code) 2026-12-14 : gpt-test, reasoning level high (Codex)") in produced
 
 
 def test_fix_states(tmp_path):

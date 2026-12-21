@@ -66,9 +66,10 @@ def test_lines_are_for_the_current_run_once_it_is_published(tmp_path):
     root, sympy, c1 = setup(tmp_path, (102,))
     # Issue 102 is triaged again; its new entry has one check, and its publication lines are not there yet.
     (root / "entries" / "102" / "repro.py").write_text("print('OK [only]')\n")
+    new = dict(json.loads((root / "runs.jsonl").read_text().splitlines()[0]), id=run_id(102, 1))
     with open(root / "runs.jsonl", "a") as f:
-        f.write(json.dumps(dict(json.loads((root / "runs.jsonl").read_text().splitlines()[0]),
-                                id=run_id(102, 1))) + "\n")
+        f.write(json.dumps(new) + "\n")
+    (root / "entries" / "102" / "run.json").write_text(json.dumps(new) + "\n")  # the new default
     messages = []
     assert rerun(root, sympy, c1, "2026-12-16", issues=[102], log=messages.append) == []
     assert messages == [f"102: run {run_id(102, 1)} has no publication lines in measurements.jsonl yet; skipped"]

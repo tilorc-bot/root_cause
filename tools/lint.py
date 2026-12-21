@@ -29,11 +29,11 @@ the same reason, but what is reported differs), and may also have "quote"
 "own_part" (which part of this entry's issue the link is about: one line of
 at most 200 characters).
 
-The folder is named by the issue number, or, for a folder of history/, by
+The folder is named by the issue number, or, for a folder of analyses/, by
 the run id (<issue>-<YYYYMMDD>-<HHMMSS>). run.json, which the publisher adds
 (the line of the run that wrote the entry), is allowed at every stage and in
 every format, and is not required here: it must be a JSON object of this
-issue, and in a history folder its id must be the folder's name. Whether it
+issue, and in an analysis folder its id must be the folder's name. Whether it
 equals the line in runs.jsonl is checked by tables.py validate.
 
 This file is self-contained (standard library only) so that it can be
@@ -89,7 +89,7 @@ def lint(entry_dir, stage="final", sympy=None, entry_format=2):
     if m:
         issue = int(m.group(1))
     else:
-        problems.append(f"folder name {entry.name!r} is not an issue number (or a run id, for a history folder)")
+        problems.append(f"folder name {entry.name!r} is not an issue number (or a run id, for an analysis folder)")
 
     present = {p.name for p in entry.iterdir()}
     if RUN_FILE in present:
@@ -186,7 +186,7 @@ def lint(entry_dir, stage="final", sympy=None, entry_format=2):
 
 def run_file_problems(path, issue, run_id):
     """run.json, which the publisher adds to an entry folder: the run line (a JSON object) of the run that
-    wrote the entry, of this issue and, in a history folder (named by the run id), of that run."""
+    wrote the entry, of this issue and, in an analysis folder (named by the run id), of that run."""
     if path.is_symlink() or not path.is_file():
         return [f"{RUN_FILE}: must be a regular file"]
     try:
@@ -411,7 +411,7 @@ def format_option(parser):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("entry_dir", metavar="ENTRY_DIR",
-                        help="the entry folder, named by issue number (or by run id, in history/)")
+                        help="the entry folder, named by issue number (or by run id, in analyses/)")
     parser.add_argument("--stage", choices=STAGES, default="final",
                         help="which step's files to require (default: final)")
     format_option(parser)

@@ -72,10 +72,10 @@ def issue_of(run):
     return int(run.split("-")[0])
 
 
-def plan(runs, state, ready):
+def plan(runs, state, ready, root=None):
     """Return (listed, todo): the cross-checked runs that are still current, and the current
     runs not cross-checked yet that are `ready` (published), in the order of runs.jsonl."""
-    current = set(current_runs(runs).values())
+    current = set(current_runs(runs, root).values())
     listed = [r for r in state["cross_checked_runs"] if r in current]
     todo = [r["id"] for r in runs if r["id"] in current and r["id"] in ready and r["id"] not in listed]
     return listed, todo
@@ -248,13 +248,13 @@ def cross_check(root, sympy, out, commit, date, jobs=1, budget_seconds=240 * 60,
     runs = read_jsonl(root / "runs.jsonl")
     measurements = read_jsonl(root / "measurements.jsonl")
     ready = published(root, runs, measurements)
-    listed, todo = plan(runs, read_state(root), ready)
-    waiting = [r for r in current_runs(runs).values() if r not in ready]
+    listed, todo = plan(runs, read_state(root), ready, root)
+    waiting = [r for r in current_runs(runs, root).values() if r not in ready]
     if waiting:
         log(f"waiting for their publication lines: {', '.join(waiting)}")
     out.mkdir(parents=True, exist_ok=True)
     checker = CrossCheck(sympy, commit, date, jobs, timeout, log, clock, start + budget_seconds,
-                         baseline_status(measurements, runs))
+                         baseline_status(measurements, runs, root))
     written = []
     for n, run in enumerate(todo, 1):
         needed = pairs(root, run, listed)

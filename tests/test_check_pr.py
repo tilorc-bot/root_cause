@@ -4,7 +4,7 @@ import subprocess
 import sys
 
 import pytest
-from conftest import FIXTURES, TOOLS, commit_all, git, write_history
+from conftest import FIXTURES, TOOLS, commit_all, git, write_analysis
 
 from check_pr import check, compare
 from verify import verify
@@ -47,7 +47,7 @@ def pr(tmp_path, sympy_git):
         if run:
             with open(root / "runs.jsonl", "a") as f:
                 f.write(json.dumps(run_line(RUN, 102, commit, entry_format)) + "\n")
-            write_history(root, run_line(RUN, 102, commit, entry_format))
+            write_analysis(root, run_line(RUN, 102, commit, entry_format))
         with open(root / "measurements.jsonl", "a") as f:
             f.write("".join(json.dumps(m) + "\n" for m in lines))
         commit_all(root, "add 102")
@@ -75,7 +75,7 @@ def test_entry_without_measurement_lines_is_verified_only(pr):
 def test_entry_without_measurement_lines_must_pass_verify(pr):
     root, add_entry, run_check, _ = pr
     add_entry([])
-    for folder in (root / "entries" / "102", root / "history" / "102" / RUN):  # the entry, and its copy
+    for folder in (root / "entries" / "102", root / "analyses" / "102" / RUN):  # the entry, and its copy
         (folder / "triage.json").write_text('{"verdict": "already-fixed", "reason": "r"}')
         shutil.rmtree(folder / "fixes")
         for name in ("report.md", "cause.json"):
@@ -130,13 +130,12 @@ def test_entry_needs_a_new_run(pr):
     add_entry(run=False)
     assert run_check()[0] == ["entries/102/: no run for this issue in runs.jsonl"]
     write_lines(root / "runs.jsonl", [run_line(RUN, 102, "0" * 40)])
-    write_history(root, run_line(RUN, 102, "0" * 40))
+    write_analysis(root, run_line(RUN, 102, "0" * 40))
     base = commit_all(root, "a run in the base")
     (root / "entries" / "102" / "report.md").write_text("changed\n")
     commit_all(root, "change the entry only")
     failures, _ = check(root, base, log=quiet)
-    assert failures == [f"entries/102/: differs from history/102/{RUN}/, the entry its run wrote",
-                        f"entries/102/ changed, but its run {RUN} is not added by this pull request"]
+    assert failures == [f"entries/102/: differs from analyses/102/{RUN}/, the analysis its run.json names"]
 
 
 def test_tables_are_append_only(pr):
@@ -209,7 +208,7 @@ def test_new_run_for_an_unchanged_entry_is_verified(pr, sympy_git):
     new_run = run_line("102-20261216-120000", 102, git(sympy_git, "rev-parse", "HEAD"), entry_format=2)
     with open(root / "runs.jsonl", "a") as f:
         f.write(json.dumps(new_run) + "\n")
-    write_history(root, new_run)
+    write_analysis(root, new_run)
     commit_all(root, "a format 2 run for 102, with the entry unchanged (but its run.json)")
     failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
     assert failures == [f"entries/102/: lint: cause.json: same_cause_as[{i}]: must be an object with the keys "
@@ -233,51 +232,106 @@ def test_format_3_entry_with_a_format_2_run_fails(pr):
         "entries/102/: lint: cause.json: keys must be exactly cause_in, same_cause_as; found candidates"]
 
 
-def test_history_folder_must_come_with_the_entry(pr):
+def test_analyses_folder_must_come_with_the_entry(pr):
     root, add_entry, run_check, _ = pr
     add_entry()
-    shutil.rmtree(root / "history")
-    commit_all(root, "no history folder")
-    assert run_check()[0] == [f"runs.jsonl: run {RUN} has no history/102/{RUN}/ folder"]
+    shutil.rmtree(root / "analyses")
+    commit_all(root, "no analysis folder")
+    assert run_check()[0] == [f"runs.jsonl: run {RUN} has no analyses/102/{RUN}/ folder"]
 
 
-def test_history_folder_must_equal_the_entry(pr):
+def test_analyses_folder_must_equal_the_entry(pr):
     root, add_entry, run_check, _ = pr
     add_entry()
-    (root / "history" / "102" / RUN / "report.md").write_text("another report\n")
-    commit_all(root, "a different history folder")
-    assert run_check()[0] == [f"entries/102/: differs from history/102/{RUN}/, the entry its run wrote"]
+    (root / "analyses" / "102" / RUN / "report.md").write_text("another report\n")
+    commit_all(root, "a different analysis folder")
+    assert run_check()[0] == [f"entries/102/: differs from analyses/102/{RUN}/, the analysis its run.json names"]
 
 
-def test_history_is_never_changed(pr, sympy_git):
+def test_analyses_is_never_changed(pr, sympy_git):
     root, add_entry, _, _ = pr
     add_entry()
     base = git(root, "rev-parse", "HEAD")
-    folder = root / "history" / "102" / RUN
+    folder = root / "analyses" / "102" / RUN
     (folder / "report.md").write_text("changed\n")
     (folder / "repro.py").unlink()
     (folder / "notes.txt").write_text("x")
-    commit_all(root, "change a history folder")
+    commit_all(root, "change an analysis folder")
     failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+    never = "(analysis folders are never changed)"
     assert failures[:3] == [
-        f"history/102/{RUN}/report.md: a file of history/ was changed or deleted (history folders are never changed)",
-        f"history/102/{RUN}/repro.py: a file of history/ was changed or deleted (history folders are never changed)",
-        f"history/102/{RUN}/: files were added to an existing history folder (history folders are never changed)"]
+        f"analyses/102/{RUN}/report.md: a file of analyses/ was changed or deleted {never}",
+        f"analyses/102/{RUN}/repro.py: a file of analyses/ was changed or deleted {never}",
+        f"analyses/102/{RUN}/: files were added to an existing analysis folder {never}"]
     git(root, "reset", "-q", "--hard", base)
-    shutil.rmtree(root / "history" / "102")
-    commit_all(root, "delete a history folder")
+    shutil.rmtree(root / "analyses" / "102")
+    commit_all(root, "delete an analysis folder")
     failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
-    assert f"history/102/{RUN}/run.json: a file of history/ was changed or deleted (history folders are never " \
+    assert f"analyses/102/{RUN}/run.json: a file of analyses/ was changed or deleted (analysis folders are never " \
         "changed)" in failures
 
 
-def test_history_folder_of_a_run_not_added(pr, sympy_git):
+def test_analyses_folder_of_a_run_not_added(pr, sympy_git):
     root, add_entry, _, _ = pr
     add_entry()
     base = git(root, "rev-parse", "HEAD")
-    shutil.copytree(root / "history" / "102" / RUN, root / "history" / "102" / "102-20261216-120000")
-    commit_all(root, "a history folder without its run")
+    shutil.copytree(root / "analyses" / "102" / RUN, root / "analyses" / "102" / "102-20261216-120000")
+    commit_all(root, "an analysis folder without its run")
     failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
     assert failures == [
-        "history/102/102-20261216-120000/: added, but its run is not one this pull request adds",
-        "history/102/102-20261216-120000: no run of issue 102 with this id in runs.jsonl"]
+        "analyses/102/102-20261216-120000/: added, but its run is not one this pull request adds",
+        "analyses/102/102-20261216-120000: no run of issue 102 with this id in runs.jsonl"]
+
+
+def test_the_pull_request_that_creates_analyses(pr, sympy_git):
+    """The base has no analyses/ and no run.json: the backfill may add the folders of runs already published, each
+    exactly as the git history has it, and run.json to the entries, which are not measured again."""
+    from backfill_analyses import main as backfill
+    root, _, _, lines = pr
+    shutil.copytree(FIXTURES / "102", root / "entries" / "102")
+    write_lines(root / "runs.jsonl", [run_line(RUN, 102, git(sympy_git, "rev-parse", "HEAD"))])
+    write_lines(root / "measurements.jsonl", lines)
+    base = commit_all(root, "Entry for issue 102")
+    assert backfill(["--root", str(root)]) == 0
+    commit_all(root, "analyses")
+    assert check(root, base, root.parent / "work", str(sympy_git), log=quiet) == (
+        [], [f"entries/102/: now the analysis of run {RUN}, already in the catalogue; not measured again"])
+    (root / "analyses" / "102" / RUN / "report.md").write_text("another report\n")
+    (root / "entries" / "102" / "report.md").write_text("another report\n")
+    commit_all(root, "an analysis folder that is not what was published")
+    failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+    assert f"analyses/102/{RUN}/: not the entry its run published, as the git history has it " \
+        "(tools/backfill_analyses.py)" in failures
+
+
+def test_a_new_default_from_the_analyses(pr, sympy_git):
+    """A pull request that only makes another analysis the default (tools/set_default.py) is not measured again;
+    one that adds an analysis without making it the default measures the analysis folder."""
+    from set_default import set_default
+    root, add_entry, _, lines = pr
+    add_entry()
+    commit = git(sympy_git, "rev-parse", "HEAD")
+    second = run_line("102-20261216-120000", 102, commit)
+    keep = (root / "entries" / "102").rename(root / "kept")
+    shutil.copytree(FIXTURES / "102", root / "entries" / "102")
+    (root / "entries" / "102" / "report.md").write_text("A second report.\n")
+    with open(root / "runs.jsonl", "a") as f:
+        f.write(json.dumps(second) + "\n")
+    write_analysis(root, second)
+    shutil.rmtree(root / "entries" / "102")
+    keep.rename(root / "entries" / "102")  # the default stays the first analysis
+    base = git(root, "rev-parse", "HEAD")
+    commit_all(root, "a second analysis, not the default")
+    failures, notes = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+    assert failures == [] and notes == [f"analyses/102/{second['id']}/: no measurement lines added for run "
+                                        f"{second['id']}; verified only"]
+    base = git(root, "rev-parse", "HEAD")
+    assert set_default(root, 102, second["id"]) == f"entries/102/ is now the analysis of run {second['id']}"
+    commit_all(root, "the second analysis as the default")
+    assert check(root, base, root.parent / "work", str(sympy_git), log=quiet) == (
+        [], [f"entries/102/: now the analysis of run {second['id']}, already in the catalogue; not measured again"])
+    # A default entry that is no analysis's copy fails.
+    (root / "entries" / "102" / "report.md").write_text("Edited.\n")
+    commit_all(root, "edit the default")
+    failures, _ = check(root, base, root.parent / "work", str(sympy_git), log=quiet)
+    assert failures == [f"entries/102/: differs from analyses/102/{second['id']}/, the analysis its run.json names"]

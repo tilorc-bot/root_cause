@@ -76,7 +76,7 @@ def record(root, lines, rerun_commit=None, cross_checked=None):
         if rerun_commit is not None:
             new["rerun_commit"] = rerun_commit
         if cross_checked is not None:
-            current = set(current_runs(runs).values())
+            current = set(current_runs(runs, root).values())
             listed = state["cross_checked_runs"] + [cross_checked]
             new["cross_checked_runs"] = [r for i, r in enumerate(listed) if r in current and r not in listed[:i]]
         if new != state or not (root / "state.json").exists():

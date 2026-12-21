@@ -24,7 +24,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install pytest markdown
       - run: python -m pytest -q
-      - name: Check the whole catalogue (tables, history folders, run.json files)
+      - name: Check the whole catalogue (tables, analysis folders, run.json files)
         run: python tools/tables.py validate
       - name: Check suggestions.jsonl
         run: python tools/check_suggestions.py

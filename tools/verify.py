@@ -28,6 +28,7 @@ is not a git checkout); --date defaults to today (UTC); --job to check.
 import argparse
 import datetime
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -101,8 +102,12 @@ def verify(entry, sympy, run, commit=None, date=None, job="check", timeout=DEFAU
     line, `lines` those to publish (all baseline lines, and with-fix lines
     whose (result, kind) differs from the baseline)."""
     entry = Path(entry)
-    if not run.startswith(f"{entry.name}-"):
-        return [f"run {run} is not a run of issue {entry.name}"], [], []
+    # The folder is entries/<issue>/ or an analysis folder, analyses/<issue>/<run id>/.
+    issue = entry.name.split("-")[0] if re.fullmatch(r"[0-9]+-[0-9]{8}-[0-9]{6}", entry.name) else entry.name
+    if not run.startswith(f"{issue}-"):
+        return [f"run {run} is not a run of issue {issue}"], [], []
+    if issue != entry.name and entry.name != run:
+        return [f"{entry.name} is the analysis folder of another run than {run}"], [], []
     if commit is None:
         r = subprocess.run(["git", "-C", str(sympy), "rev-parse", "HEAD"], capture_output=True, text=True)
         if r.returncode:
@@ -112,13 +117,14 @@ def verify(entry, sympy, run, commit=None, date=None, job="check", timeout=DEFAU
     problems, results = measure(entry, sympy, timeout, log, entry_format)
     if problems:
         return problems, [], []
-    measured = all_lines(int(entry.name), results, run, commit, date, job)
+    measured = all_lines(int(issue), results, run, commit, date, job)
     return [], measured, lines_to_append([], measured)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("entry", metavar="ENTRY_DIR", help="the entry folder, named by issue number")
+    parser.add_argument("entry", metavar="ENTRY_DIR",
+                        help="the entry folder, named by issue number (or by run id, in analyses/)")
     parser.add_argument("--sympy", metavar="PATH", required=True, help="a SymPy source tree (git checkout or not)")
     parser.add_argument("--run", metavar="RUN_ID", required=True, help="id of the run that wrote the entry")
     parser.add_argument("--commit", metavar="SHA", help="the SymPy commit of PATH (default: git rev-parse HEAD)")
