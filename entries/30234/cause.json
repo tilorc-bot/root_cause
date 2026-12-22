@@ -1,0 +1,32 @@
+{
+  "candidates": [
+    {
+      "issue": 23566,
+      "why": "meijerg=True returns acosh(x) for 1/sqrt(x**2 - 1), whose derivative has the wrong sign for x < 0: the same acosh(x) term as here. Skipping only the final powdenest(..., polar=True) in _meijerint_indefinite_1 makes it right at x = -4 and -4 +- I/10. A member's comment there names this call as the place where sqrt(x**2) becomes x."
+    },
+    {
+      "issue": 30231,
+      "why": "The antiderivative of sqrt(x**2 - 9)/x is wrong at x = -4, as reported. Skipping only the final powdenest(..., polar=True) in _meijerint_indefinite_1 changes asin(3/x) to asin(3/sqrt(x**2)) and makes the derivative right there."
+    },
+    {
+      "issue": 30236,
+      "why": "First integral, x**2/sqrt(a**2 - x**2): wrong acosh(x/a) term for x < 0; right at x = -4, a = 2 when only the final powdenest is skipped. Second integral, 1/(x*sqrt(x**2 - a**2)): tried with a = 2, right at x = -4 only when the two polar powdenest steps inside hyperexpand are skipped as well."
+    },
+    {
+      "issue": 30319,
+      "why": "Item 5 only (antiderivatives wrong on the negative real axis). sqrt(x**2 - 1)/x and x**2*cos(acsc(x)) become right at x = -4 when the final polar powdenest and the two inside hyperexpand are skipped; skipping the final one alone is not enough. The first integrand of item 5 is the second one of #30236 with a = sqrt(2)."
+    },
+    {
+      "issue": 30430,
+      "why": "Only the example 'Complex shifted radical', 1/sqrt((x - I)**2 - 1), which returns acosh(x - I): the derivative is right at x = -4 and -1/2 when only the final powdenest in _meijerint_indefinite_1 is skipped. The erf(x**3) example there stays wrong."
+    },
+    {
+      "issue": 18060,
+      "why": "integrate(1/x/sqrt(x*x - 1), (x, -oo, -2)) still gives pi/6 instead of -pi/6 on master, from the antiderivative -asin(1/x), which is wrong for x < -1. It is the second integral of #30236 with a = 1; I ran that one with a = 2, and it becomes right for x < 0 when all three polar powdenest steps are skipped."
+    },
+    {
+      "issue": 25123,
+      "why": "Same rewrite, but in hyperexpand rather than in the final step of the integrator: hyperexpand of a G-function of y**-2 is right for y > 0 and has the wrong sign at y = -1. Skipping the polar powdenest in both _hyperexpand and _meijergexpand gives the G-function's value, 0.615363; skipping either one alone does not."
+    }
+  ]
+}
