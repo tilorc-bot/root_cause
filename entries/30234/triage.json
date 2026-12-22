@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master 3de2294ddc, F = integrate(1/(1 + sqrt(1 - x**2)), x, meijerg=True) returns the Piecewise in the report, and at x = -2 + I/10 F' = 0.18609 + 0.74096*I while the integrand is 0.26261 - 0.40801*I; the Abs(x**2) > 1 branch is also wrong at the real point x = -2 (F' - f = 1.1547*I) and at 2 + I/10, but right at 2 - I/10 and, in the other branch, at -1/2 + I/10, and plain integrate(f, x) returns the same expression. An antiderivative must differentiate back to the integrand, and a closed form that does so at all these points exists: asin(x) + (sqrt(1 - x**2) - 1)/x. For the same kind of mismatch at a complex point, a SymPy member said in #22126 that the check should hold there because a closed form correct for all complex numbers exists."
+}
