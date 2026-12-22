@@ -7020,3 +7020,4 @@
 {"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-22", "job": "check", "check": "30593/control, symbolic sum evaluated at n=1 to 3", "run": "30593-20261222-003301", "result": "ok"}
 {"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-22", "job": "check", "check": "30593/control, n=0 substituted before doit", "run": "30593-20261222-003301", "result": "ok"}
 {"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-22", "job": "check", "check": "30593/symbolic sum evaluated at n=0", "run": "30593-20261222-003301", "with_fix": "30593/gosper-special-values.diff", "fix_run": "30593-20261222-003301", "result": "ok"}
+{"commit": "98a5e369e28e99603f414797730d52cefaff93e5", "date": "2026-12-22", "job": "cross-check", "check": "26510/integrate x**m*cosh(x+1)", "run": "26510-20261216-022640", "result": "bug", "kind": "exception", "detail": "TypeError: cannot determine truth value of Relational: -oo < re(m) - 1"}
