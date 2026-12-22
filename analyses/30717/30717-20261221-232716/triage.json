@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue proposes adding a new method to physics.control that gives, for a fixed k_p, linear stability conditions on k_i and k_d of a PID-controlled plant; it says hurwitz_conditions 'works well' and reports no wrong result, only that it is sometimes slow and gives nonlinear conditions. On master (3de2294ddc) the issue's hurwitz_conditions example returns exactly the six conditions shown, in 0.03 s, and at 3000 random (k_d, k_i) points their joint positivity agreed every time with all numerically computed roots of the characteristic polynomial having negative real part. Nonlinear conditions are therefore correct output here, and no slow input is given to test."
+}
