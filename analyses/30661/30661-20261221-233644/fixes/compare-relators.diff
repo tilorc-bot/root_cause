@@ -1,0 +1,58 @@
+Compare the relators in group_isomorphism
+
+group_isomorphism has a shortcut for two FpGroups with the same generators
+and the same relators in a different order. It compared the return values
+of two list.sort() calls, which are both None, so the relators were never
+compared: is_isomorphic returned True for <a | a**2> and <a | a**3>, and
+group_isomorphism raised ValueError. Compare the relators as sets instead,
+since neither their order nor repetition changes the group.
+
+Not changed: isomorphism of infinite groups is still not implemented beyond
+this shortcut. Infinite FpGroups with the same generators but different
+relators used to get True whether or not that was right. They now reach the
+general code, which raises NotImplementedError or can run for a very long
+time in FpGroup.order().
+
+Fixes #30661.
+
+diff --git a/sympy/combinatorics/homomorphisms.py b/sympy/combinatorics/homomorphisms.py
+index eacf10ca67..c49e38054a 100644
+--- a/sympy/combinatorics/homomorphisms.py
++++ b/sympy/combinatorics/homomorphisms.py
+@@ -642,7 +642,7 @@ def group_isomorphism(G, H, isomorphism=True):
+         H = simplify_presentation(H)
+         # Two infinite FpGroups with the same generators are isomorphic
+         # when the relators are same but are ordered differently.
+-        if G.generators == H.generators and (G.relators).sort() == (H.relators).sort():
++        if G.generators == H.generators and set(G.relators) == set(H.relators):
+             if not isomorphism:
+                 return True
+             return (True, homomorphism(G, H, G.generators, H.generators))
+diff --git a/sympy/combinatorics/tests/test_homomorphisms.py b/sympy/combinatorics/tests/test_homomorphisms.py
+index 0c78cb51a3..9095670317 100644
+--- a/sympy/combinatorics/tests/test_homomorphisms.py
++++ b/sympy/combinatorics/tests/test_homomorphisms.py
+@@ -72,6 +72,23 @@ def test_isomorphisms():
+     G = FpGroup(F, [a**2, b**3])
+     H = FpGroup(F, [b**3, a**2])
+     assert is_isomorphic(G, H)
++    check, T = group_isomorphism(G, H)
++    assert check
++    assert T(a*b) == a*b
++
++    # Groups with the same generators but different relators.
++    # https://github.com/sympy/sympy/issues/30661
++    G = FpGroup(F, [a**2, b**3, (a*b)**2])
++    H = FpGroup(F, [a**2, b**2, (a*b)**2])
++    assert not is_isomorphic(G, H)
++    assert group_isomorphism(G, H) == (False, None)
++    H = FpGroup(F, [a**3, b**2, (a*b)**2])
++    assert is_isomorphic(G, H)
++    Z, z = free_group("z")
++    G = FpGroup(Z, [z**2])
++    H = FpGroup(Z, [z**3])
++    assert not is_isomorphic(G, H)
++    assert group_isomorphism(G, H) == (False, None)
+ 
+     # Trivial Case
+     # FpGroup -> FpGroup

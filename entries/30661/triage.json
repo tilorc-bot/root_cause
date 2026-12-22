@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master (3de2294ddc) `is_isomorphic(FpGroup(F, [a**2]), FpGroup(F, [a**3]))` returns `True`, although SymPy's own `order()` gives 2 and 3 for these groups; isomorphic groups have equal order, so the answer must be `False`. Writing the second group on another generator, `FpGroup(E, [c**3])`, gives the correct `False`. The problem is wider than the reported pair: `a**2` against `a**4` and `a**3` against `a**5` also return `True`, and `group_isomorphism` on the reported pair raises `ValueError` instead of returning `(False, None)`."
+}
