@@ -1,0 +1,99 @@
+stats: correct the MGF and characteristic function of QuadraticU
+
+Both closed forms were wrong, and E, variance and moment, which are read
+off the series of the moment generating function, were wrong with them:
+E(QuadraticU('X', 1, 3)) gave -11 instead of 2 and the variance -990
+instead of 3/5. Replace both with the integrals of exp(t*x)*pdf(x) and
+exp(I*t*x)*pdf(x) over [a, b], and return 1 at t = 0, where these formulas
+are 0/0, as Uniform does.
+
+The existing tests asserted values of the wrong formulas; correct them and
+add tests of the moments, of t = 0, and of the characteristic function
+against numerical integration of the density.
+
+Fixes sympy/sympy#30782. The change is limited to QuadraticU: the separate
+sign error in the Gompertz MGF (sympy/sympy#30783) is not touched.
+
+diff --git a/sympy/stats/crv_types.py b/sympy/stats/crv_types.py
+index eb0d46cf64..23401efb3e 100644
+--- a/sympy/stats/crv_types.py
++++ b/sympy/stats/crv_types.py
+@@ -3637,13 +3637,17 @@ def pdf(self, x):
+ 
+     def _moment_generating_function(self, t):
+         a, b = self.a, self.b
+-        return -3 * (exp(a*t) * (4  + (a**2 + 2*a*(-2 + b) + b**2) * t) \
+-        - exp(b*t) * (4 + (-4*b + (a + b)**2) * t)) / ((a-b)**3 * t**2)
++        d = b - a
++        return Piecewise((3*((d**2*t**2 - 4*d*t + 8)*exp(b*t)
++                             - (d**2*t**2 + 4*d*t + 8)*exp(a*t)) / (d**3*t**3), Ne(t, 0)),
++                         (S.One, True))
+ 
+     def _characteristic_function(self, t):
+         a, b = self.a, self.b
+-        return -3*I*(exp(I*a*t*exp(I*b*t)) * (4*I - (-4*b + (a+b)**2)*t)) \
+-                / ((a-b)**3 * t**2)
++        d = b - a
++        return Piecewise((3*I*((8 - 4*I*d*t - d**2*t**2)*exp(I*b*t)
++                               - (8 + 4*I*d*t - d**2*t**2)*exp(I*a*t)) / (d**3*t**3), Ne(t, 0)),
++                         (S.One, True))
+ 
+ 
+ def QuadraticU(name, a, b):
+diff --git a/sympy/stats/tests/test_continuous_rv.py b/sympy/stats/tests/test_continuous_rv.py
+index 699107a578..d0daa8cc25 100644
+--- a/sympy/stats/tests/test_continuous_rv.py
++++ b/sympy/stats/tests/test_continuous_rv.py
+@@ -254,7 +254,9 @@ def test_moment_generating_function():
+     assert mgf == b*(-a*t)**b*uppergamma(-b, -a*t)
+ 
+     mgf = moment_generating_function(QuadraticU('x', a, b))(t)
+-    assert str(mgf) == ('(3*(t*((a + b)**2 - 4*b) + 4)*exp(b*t) - 3*(t*(a**2 + 2*a*(b - 2) + b**2) + 4)*exp(a*t))/(t**2*(a - b)**3)')
++    d = b - a
++    assert mgf.expand() == (3*((d**2*t**2 - 4*d*t + 8)*exp(b*t) -
++        (d**2*t**2 + 4*d*t + 8)*exp(a*t))/(d**3*t**3)).expand()
+ 
+     mgf = moment_generating_function(RaisedCosine('x', a, b))(t)
+     assert mgf == pi**2*exp(a*t)*sinh(b*t)/(b*t*(b**2*t**2 + pi**2))
+@@ -320,7 +322,7 @@ def test_moment_generating_function():
+     assert mgf.diff(t).subs(t, 0) == expint(1, 0)
+ 
+     mgf = moment_generating_function(QuadraticU('x', 1, 2))(t)
+-    assert mgf.diff(t).subs(t, 1) == -12*e - 3*exp(2)
++    assert mgf.diff(t).subs(t, 1).expand() == 60*e - 21*exp(2)
+ 
+     mgf = moment_generating_function(RaisedCosine('x', 1, 1))(t)
+     assert mgf.diff(t).subs(t, 1) == -2*e*pi**2*sinh(1)/\
+@@ -1232,10 +1234,21 @@ def test_quadratic_u():
+ 
+     assert pspace(X).domain.set == Interval(a, b)
+     # Tests _moment_generating_function
+-    assert moment_generating_function(Y)(1)  == -15*exp(2) + 27*exp(1)
+-    assert moment_generating_function(Y)(2) == -9*exp(4)/2 + 21*exp(2)/2
++    mgf = moment_generating_function(Y)
++    assert mgf(0) == 1
++    assert mgf(1) == 15*exp(2) - 39*exp(1)
++    assert mgf(2) == 3*exp(4)/2 - 15*exp(2)/2
++
++    cf = characteristic_function(Y)
++    assert cf(0) == 1
++    assert cf(1).expand() == (3*I*((7 - 4*I)*exp(2*I) - (7 + 4*I)*exp(I))).expand()
++
++    # issue 30782
++    Z = QuadraticU("x", 1, 3)
++    assert E(Z) == 2
++    assert variance(Z) == Rational(3, 5)
++    assert moment(Z, 2) == Rational(23, 5)
+ 
+-    assert characteristic_function(Y)(1) == 3*I*(-1 + 4*I)*exp(I*exp(2*I))
+     assert density(X)(x) == (Piecewise((12*(x - a/2 - b/2)**2/(-a + b)**3,
+                           And(x <= b, a <= x)), (0, True)))
+ 
+@@ -1503,6 +1516,7 @@ def test_cf(dist, support_lower_limit, support_upper_limit):
+     test_cf(Exponential('e', 6), 0, mpmath.inf)
+     test_cf(Logistic('l', 1, 2), -mpmath.inf, mpmath.inf)
+     test_cf(Normal('n', -1, 5), -mpmath.inf, mpmath.inf)
++    test_cf(QuadraticU('q', 1, 3), 1, 3)
+     test_cf(RaisedCosine('r', 3, 1), 2, 4)
+     test_cf(Rayleigh('r', 0.5), 0, mpmath.inf)
+     test_cf(Uniform('u', -1, 1), -1, 1)
