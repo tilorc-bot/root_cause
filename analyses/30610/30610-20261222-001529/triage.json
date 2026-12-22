@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master 3de2294ddc, `ask(Q.extended_real(sqrt(x)), Q.negative(x))` returns True, although `ask(Q.real(sqrt(x)), Q.negative(x))` returns False and `ask(Q.imaginary(sqrt(x)), Q.negative(x))` returns True. The right answer is False: `Q.negative(x)` makes x a finite real below zero, so sqrt(x) = I*sqrt(-x) is a nonzero imaginary number, and the `Q.extended_real` docstring says it is true iff the argument is real or +-oo (the issue's second line, `sqrt(-1).is_extended_real`, correctly gives False). The problem is wider than the report: `sqrt(x)` under `Q.real(x)`, and `x**(1/3)` and `x**(3/2)` under `Q.negative(x)`, also give True."
+}

@@ -1,0 +1,5 @@
+{"candidates": [
+  {"issue": 30618, "why": "Same handler (sets.py:402-404), which treats extended reals as closed under Add, Mul and Pow; this issue reports Add and Mul, ours Pow. Both its examples give True on master, stay True when only the Pow registration is replaced, and give None when Add and Mul are replaced too."},
+  {"issue": 30619, "why": "Its ask example, ask(Q.extended_real(x**y), Q.positive(x) & Q.extended_real(y)), goes through the same Pow registration: replacing that handler changes both it and our sqrt(x) query from True to None. Its other example, (a**b).is_extended_real, is old-assumptions code and is not affected."},
+  {"issue": 31291, "why": "Item H10 of this long report names the same handler (sets.py:402) and says it was already reported as #30618 and #30610. Its Pow example, ask(Q.extended_real(x**y), Q.real(x) & Q.real(y)), goes from True to None when the Pow handler is replaced. The other items are separate defects."}
+]}

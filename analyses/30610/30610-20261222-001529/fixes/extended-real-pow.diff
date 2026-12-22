@@ -1,0 +1,133 @@
+assumptions: give Q.extended_real its own handler for Pow
+
+ask(Q.extended_real(b**e)) returned True whenever b and e were extended
+real, as if the extended reals were closed under powers. They are not:
+sqrt(-1) is I, 0**-1 is zoo and 1**oo is nan. So
+ask(Q.extended_real(sqrt(x)), Q.negative(x)) gave True.
+
+Pow now has a separate handler. It returns True for the cases that hold
+for every value, including infinite bases and E**(+-oo). Otherwise it
+follows Q.real: True if the power is real, False if it is not real but
+finite. The reported query now gives False.
+
+Some queries that gave True now give None. Most, such as 1/x with x real,
+were wrong. A few were right but are not covered by the new rules, such
+as oo**oo, or 0**y with y positive infinite.
+
+This also corrects the ask() example of #30619 and the power example in
+item H10 of #31291.
+
+Not fixed here:
+- Add and Mul still use the closed-group test, although oo - oo and 0*oo
+  are nan (#30618).
+- The old assumptions, (a**b).is_extended_real (#30619).
+- Errors inherited from Q.real, unchanged from before:
+  ask(Q.extended_real(1/sqrt(x)), Q.nonnegative(x)) is True although x may
+  be 0, and x**y with x positive and y imaginary is False although x may
+  be 1.
+- x**(1/3) with x negative gives None, because Q.real does; False would be
+  the exact answer.
+
+diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/sets.py
+index e217042ec7..88469e5647 100644
+--- a/sympy/assumptions/handlers/sets.py
++++ b/sympy/assumptions/handlers/sets.py
+@@ -399,10 +399,48 @@ def _(expr, assumptions):
+ def _(expr, assumptions):
+     return True
+ 
+-@ExtendedRealPredicate.register_many(Add, Mul, Pow) # type:ignore
++@ExtendedRealPredicate.register_many(Add, Mul) # type:ignore
+ def _(expr, assumptions):
+     return test_closed_group(expr, assumptions, Q.extended_real)
+ 
++@ExtendedRealPredicate.register(Pow) # type:ignore
++def _(expr, assumptions):
++    """
++    * E**ExtendedReal                       -> ExtendedReal
++    * ExtendedReal**NonnegativeInteger      -> ExtendedReal
++    * (ExtendedReal & !Zero)**Integer       -> ExtendedReal
++    * ExtendedPositive**Real                -> ExtendedReal
++    * ExtendedNonnegative**Nonnegative      -> ExtendedReal
++    * otherwise ExtendedReal if the power is real, !ExtendedReal if it is
++      finite and not real
++
++    The extended reals are not closed under powers: sqrt(-1) is imaginary,
++    0**-1 is zoo and 1**oo is nan.
++    """
++    base, exponent = expr.base, expr.exp
++
++    if base == E:
++        if _ask_recursive(Q.extended_real(exponent), assumptions):
++            return True
++    elif _ask_recursive(Q.extended_real(base), assumptions):
++        if _ask_recursive(Q.integer(exponent), assumptions):
++            if (_ask_recursive(Q.nonnegative(exponent), assumptions) or
++                    _ask_recursive(Q.zero(base), assumptions) is False):
++                return True
++        elif _ask_recursive(Q.real(exponent), assumptions):
++            if _ask_recursive(Q.extended_positive(base), assumptions):
++                return True
++            if (_ask_recursive(Q.extended_nonnegative(base), assumptions) and
++                    _ask_recursive(Q.nonnegative(exponent), assumptions)):
++                return True
++
++    is_real = _ask_recursive(Q.real(expr), assumptions)
++    if is_real:
++        return True
++    # A power that is not real can still be oo or -oo.
++    if is_real is False and _ask_recursive(Q.finite(expr), assumptions):
++        return False
++
+ 
+ # HermitianPredicate
+ 
+diff --git a/sympy/assumptions/tests/test_query.py b/sympy/assumptions/tests/test_query.py
+index dac8fca16c..ed0c2c1a5e 100644
+--- a/sympy/assumptions/tests/test_query.py
++++ b/sympy/assumptions/tests/test_query.py
+@@ -10,7 +10,7 @@
+     get_known_facts_dict)
+ from sympy.core.add import Add
+ from sympy.core.mul import Mul
+-from sympy.core.numbers import (I, Integer, Rational, oo, zoo, pi)
++from sympy.core.numbers import (E, I, Integer, Rational, oo, zoo, pi)
+ from sympy.core.singleton import S
+ from sympy.core.power import Pow
+ from sympy.core.symbol import Str, symbols, Symbol
+@@ -1414,6 +1414,35 @@ def test_extended_real():
+     assert _ask_recursive(Q.extended_real(x), Q.infinite(x)) is None
+ 
+ 
++def test_extended_real_pow():
++    # https://github.com/sympy/sympy/issues/30610
++    assert ask(Q.extended_real(sqrt(x)), Q.negative(x)) is False
++    assert ask(Q.extended_real(x**Rational(3, 2)), Q.negative(x)) is False
++    assert ask(Q.extended_real(x**Rational(1, 3)), Q.negative(x)) is not True
++    assert ask(Q.extended_real(sqrt(x)), Q.real(x)) is None
++    assert ask(Q.extended_real(x**y), Q.real(x) & Q.real(y)) is None
++    assert ask(Q.extended_real(Pow(-1, Rational(1, 3)))) is False
++
++    assert ask(Q.extended_real(sqrt(x)), Q.positive(x)) is True
++    assert ask(Q.extended_real(sqrt(x)), Q.zero(x)) is True
++    assert ask(Q.extended_real(sqrt(x)), Q.extended_nonnegative(x)) is True
++    assert ask(Q.extended_real(x**y), Q.extended_positive(x) & Q.real(y)) is True
++    assert ask(Q.extended_real(x**y), Q.nonnegative(x) & Q.nonnegative(y)) is True
++    assert ask(Q.extended_real(x**2), Q.extended_real(x)) is True
++    assert ask(Q.extended_real(x**2), Q.imaginary(x)) is True
++    assert ask(Q.extended_real(x**3), Q.negative_infinite(x)) is True
++
++    # 0**-1 is zoo
++    assert ask(Q.extended_real(1/x), Q.real(x)) is None
++    assert ask(Q.extended_real(1/x), Q.zero(x)) is not True
++    assert ask(Q.extended_real(1/x), Q.negative(x)) is True
++    assert ask(Q.extended_real(1/x), Q.negative_infinite(x)) is True
++
++    # 1**oo is nan, but E**oo is oo and E**-oo is 0
++    assert ask(Q.extended_real(x**y), Q.positive(x) & Q.extended_real(y)) is None
++    assert ask(Q.extended_real(Pow(E, x, evaluate=False)), Q.extended_real(x)) is True
++
++
+ @_both_exp_pow
+ def test_rational():
+     assert _ask_recursive(Q.rational(x), Q.integer(x)) is True
