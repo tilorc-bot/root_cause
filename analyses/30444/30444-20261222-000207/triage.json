@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, `Integral(Quaternion(x, x**2, sin(x), 1), x)` and the same with `(x, 0, 1)` return the evaluated Quaternion with no `Integral` left and no `doit()` (the values are right), although the docstrings of `Integral` and `Integral.__new__` say \"Represents unevaluated integral\" and \"Create an unevaluated integral\", and the reporter, a SymPy member, states in the issue that only `doit()`/`integrate()` should evaluate. The vector example is not wrong in itself: it stays unevaluated, distributed over the components as `test_vector_diff_integrate` asserts, and `doit()` gives the right value; the rest of the issue (one method name, moving the `Piecewise` and `Integral` code) is a refactoring proposal, not a bug. Not checked in the script because the issue does not show it: `integrate(x*N.i + x**2*N.j + y*N.k, (x, 0, 1))` also returns unevaluated component integrals, the opposite failure of the same dispatch."
+}
