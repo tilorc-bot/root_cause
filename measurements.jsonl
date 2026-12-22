@@ -6926,3 +6926,7 @@
 {"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-21", "job": "check", "check": "30688/control, same inequality with real=True symbols", "run": "30688-20261221-233644", "result": "ok"}
 {"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-21", "job": "check", "check": "30688/control, x*y < 1 for x", "run": "30688-20261221-233644", "result": "ok"}
 {"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-21", "job": "check", "check": "30688/x**2*y + y >= 1 for y", "run": "30688-20261221-233644", "with_fix": "30688/known-sign.diff", "fix_run": "30688-20261221-233644", "result": "ok"}
+{"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-21", "job": "check", "check": "30661/a**2 and a**3 not isomorphic", "run": "30661-20261221-233644", "result": "bug", "kind": "wrong-result", "detail": "got True, expected False"}
+{"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-21", "job": "check", "check": "30661/control, the orders are 2 and 3", "run": "30661-20261221-233644", "result": "ok"}
+{"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-21", "job": "check", "check": "30661/control, second group on generator c", "run": "30661-20261221-233644", "result": "ok"}
+{"commit": "3de2294ddce790c550e4439ec7a61b4a0c094bfd", "date": "2026-12-21", "job": "check", "check": "30661/a**2 and a**3 not isomorphic", "run": "30661-20261221-233644", "with_fix": "30661/compare-relators.diff", "fix_run": "30661-20261221-233644", "result": "ok"}
