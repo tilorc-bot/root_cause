@@ -1,0 +1,4 @@
+{
+  "verdict": "missing-feature",
+  "reason": "On master, integrate(x*LambertW(x), x) returns the unevaluated Integral(x*LambertW(x), x), which is not a wrong value (its numerical value on [1, 2], 1.10451, is right), and the integrate() and heurisch() docstrings say an integral may come back unevaluated and that the heuristic is not a decision procedure, so the request is for an antiderivative SymPy does not find yet. A closed form does exist: with W = LambertW(x), x**2*(4*W**3 - 2*W**2 + 2*W - 1)/(8*W**2) differentiates back to x*W (simplify gives 0) and also gives 1.10451 on [1, 2]. The formula boxed in the issue has wrong signs on its last three terms (its derivative minus x*W simplifies to x*W/(W + 1), not 0), so it should not be used as the expected result."
+}
