@@ -1,0 +1,62 @@
+stats: fix the sign in the Gompertz moment generating function
+
+With u = exp(b*x), E[exp(t*X)] is
+eta*exp(eta)*Integral(u**(t/b)*exp(-eta*u), (u, 1, oo)), which is
+eta*exp(eta)*expint(-t/b, eta). The stored formula used expint(t/b, eta),
+i.e. M(-t), so E() returned odd moments with the wrong sign.
+
+Two assertions in test_moment_generating_function expected the wrong
+formula and are corrected. test_gompertz now checks the mean against
+exp(eta)*expint(1, eta)/b, obtained without the MGF.
+
+This covers everything reported in issue 30783. The separate error in the
+QuadraticU moment generating function (issue 30782) is not touched.
+
+diff --git a/sympy/stats/crv_types.py b/sympy/stats/crv_types.py
+index eb0d46cf64..9affa9a4a5 100644
+--- a/sympy/stats/crv_types.py
++++ b/sympy/stats/crv_types.py
+@@ -2141,7 +2141,7 @@ def _cdf(self, x):
+ 
+     def _moment_generating_function(self, t):
+         eta, b = self.eta, self.b
+-        return eta * exp(eta) * expint(t/b, eta)
++        return eta * exp(eta) * expint(-t/b, eta)
+ 
+ def Gompertz(name, b, eta):
+     r"""
+diff --git a/sympy/stats/tests/test_continuous_rv.py b/sympy/stats/tests/test_continuous_rv.py
+index 699107a578..85ba350c1a 100644
+--- a/sympy/stats/tests/test_continuous_rv.py
++++ b/sympy/stats/tests/test_continuous_rv.py
+@@ -239,7 +239,7 @@ def test_moment_generating_function():
+     assert mgf == exp(b*t)*gamma(-a*t + 1)
+ 
+     mgf = moment_generating_function(Gompertz('x', a, b))(t)
+-    assert mgf == b*exp(b)*expint(t/a, b)
++    assert mgf == b*exp(b)*expint(-t/a, b)
+ 
+     mgf = moment_generating_function(Laplace('x', a, b))(t)
+     assert mgf == exp(a*t)/(-b**2*t**2 + 1)
+@@ -304,8 +304,8 @@ def test_moment_generating_function():
+     assert mgf.diff(t).subs(t, 0) == EulerGamma + 1
+ 
+     mgf = moment_generating_function(Gompertz('x', 1, 1))(t)
+-    assert mgf.diff(t).subs(t, 1) == -e*meijerg(((), (1, 1)),
+-    ((0, 0, 0), ()), 1)
++    assert mgf.diff(t).subs(t, 1) == e*meijerg(((), (1, 1)),
++    ((0, 0, 2), ()), 1)
+ 
+     mgf = moment_generating_function(Laplace('x', 1, 1))(t)
+     assert mgf.diff(t).subs(t, 0) == 1
+@@ -797,6 +797,10 @@ def test_gompertz():
+     assert cdf(X)(x) == 1 - exp(eta)*exp(-eta*exp(b*x))
+     assert diff(cdf(X)(x), x) == density(X)(x)
+ 
++    # issue 30783: integrating x*density by parts gives exp(eta)*E_1(eta)/b
++    assert abs((E(Gompertz("x", 1, 2)) - exp(2)*expint(1, 2)).evalf(chop=True)) < 1e-12
++    assert abs((E(Gompertz("x", 2, 3)) - exp(3)*expint(1, 3)/2).evalf(chop=True)) < 1e-12
++
+ 
+ def test_gumbel():
+     beta = Symbol("beta", positive=True)

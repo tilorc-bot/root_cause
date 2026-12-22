@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master 3de2294ddc, for `X = Gompertz('X', 1, 2)`, `N(E(X))` gives -0.361328616888223 although X is supported on [0, oo), and `moment_generating_function(X)(t)` is `2*exp(2)*expint(t, 2)`, which gives 0.842738 at t=1/2; mpmath quadrature of the documented density gives +0.361328616888223 (= e^2*E_1(2)) and 1.210685. Substituting u = exp(b*x) in the integral of exp(t*x)*pdf gives `eta*exp(eta)*expint(-t/b, eta)`, which matched quadrature at t = -1, 0, 1/2, 1 for (b, eta) = (1,2), (2,3), (1,1), so SymPy returns M(-t); M(0) and the variance are unaffected (the two controls). As the issue also says, two assertions in `test_moment_generating_function` (sympy/stats/tests/test_continuous_rv.py) encode the wrong sign: `b*exp(b)*expint(t/a, b)` and the derivative at t=1."
+}
