@@ -398,7 +398,7 @@ on its About page.
   the duplicate mark (two squares) and the related mark (two chain links).
   A `duplicate` link that covers only a part of the issue, does not say
   how much (every analysis before `own_part`), or is contradicted by the
-  tests, counts as related. A mark is outlined for Codex's judgement and
+  tests, counts as related. A mark is outlined for an analysis's judgement and
   filled when a fix of one issue makes the other's failing tests pass (all
   of them, or all of one example); for a contradicted link that measures
   the fix, not the judgement. Columns
@@ -426,8 +426,9 @@ on its About page.
   it does to its own issue's tests and to other issues', how to apply it,
   and the patch file by file with line numbers.
 - **One page per issue**: its duplicates and related issues, one plain
-  sentence each (what Codex judged, what was measured, and whether Codex
-  discussed and ruled out a link that a fix confirms); the assessment,
+  sentence each (what the analysis that made the link judged, naming the
+  tool that made it, what was measured, and whether the analyses discussed
+  and ruled out a link that a fix confirms); the assessment,
   tests, report, root cause, fixes, test results over time, and at the
   bottom, collapsed, how the default analysis was produced (by which tool
   and model), with a list of the issue's other analyses (date, model,
@@ -436,7 +437,7 @@ on its About page.
 - **Duplicates and related issues**: the issues that could be closed as
   duplicates; every match between parts of two issues, with how much of
   each issue it covers; the duplicate claims that the tests contradict;
-  same or related root causes (Codex's judgement), same fix (measured), and
+  same or related root causes (the analyses' judgement), same fix (measured), and
   issues listed in more than one analysis. Links are never chained into
   groups, since a listed issue may report several unrelated bugs.
 - **About**: what the site is and how the analyses are made.

@@ -88,10 +88,10 @@ FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + urllib.parse.quote(
 TAG_ICON = ('<svg class="tag" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M2 2h5.5L14 8.5 '
             '8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
             '<circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg>')
-LINK_STATES = ("outlined: Codex's judgement, or a fix that covers only part; filled: a fix covers the whole issue "
-               "or a whole example")
+LINK_STATES = ("outlined: the judgement of an analysis, or a fix that covers only part; filled: a fix covers the "
+               "whole issue or a whole example")
 # The marks of links between issues: a duplicate (two overlapping squares) and a related issue (two links of a
-# chain). Outlined: Codex's judgement; filled (the glyph on a solid square): a fix confirms it. The same drawings
+# chain). Outlined: an analysis's judgement; filled (the glyph on a solid square): a fix confirms it. The same drawings
 # are in app.js.
 LINK_GLYPHS = {
     "dup": '<path d="M4.5 11H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6.5A1.5 1.5 0 0 1 11 3v1.5"/>'
@@ -131,8 +131,8 @@ STEP_TEXT = {"triage": "is it a bug", "cause": "root cause", "fix": "fix"}
 STEP_LONG = {"triage": "is it a bug, and if so tests that show it", "cause": "the root cause, and which other issues "
              "it duplicates or relates to", "fix": "a fix"}
 FIX_CHIPS = {"yes": "same fix", "part": "same fix (in part)"}
-SOURCE = ("Where these come from: some of the listed issues are analysed by Codex, OpenAI's coding agent (which "
-          "model and which version, at the bottom of each issue's page); only confirmed bugs get a root cause and "
+SOURCE = ("Where these come from: some of the listed issues are analysed by an AI coding agent (which agent, "
+          "model and version, at the bottom of each issue's page); only confirmed bugs get a root cause and "
           "fixes. \"Measured\" always means that a script ran the tests; the results record the first results and "
           "later changes.")
 OLD_PAGES = {
@@ -275,7 +275,7 @@ def example_of(name):
     return (name.split(":", 1)[0].strip() or None) if ":" in name else None
 
 
-# A control: a test Codex added that should pass, named "control, ..." or "example 4: control, ...". A leading
+# A control: a test the analysis added that should pass, named "control, ..." or "example 4: control, ...". A leading
 # marker is tried first, so "control: control, x" is a control of no example.
 CONTROL = re.compile(r"control(?=[:,\s])[:,]?\s*", re.I)
 EXAMPLE_CONTROL = re.compile(r"(?P<ex>[^:]*):\s*control(?=[:,\s])[:,]?\s*", re.I)
@@ -291,7 +291,7 @@ def control_name(name):
     return f'{m["ex"].strip()}: {name[m.end():]}' if m else None
 
 
-TESTS_NOTE = ("Tests that fail show the bug. Tests that pass are usually controls that Codex added itself, nearby "
+TESTS_NOTE = ("Tests that fail show the bug. Tests that pass are usually controls that {} added itself, nearby "
               "inputs that work, to show where the problem stops; a passing test does not by itself mean the issue "
               "was wrong.")
 
@@ -755,6 +755,25 @@ class Catalogue:
     def run(self, issue):
         return self.run_by_id.get(self.current.get(issue))
 
+    def tool(self, issue):
+        """The name of the tool that made the issue's default analysis: Codex or Claude Code."""
+        return ENGINE_TEXT[engine(self.run(issue) or {})][0]
+
+    def tools(self, issues):
+        """The tools that made the default analyses of these issues (those analysed), in ENGINE_TEXT's order."""
+        names = {self.tool(i) for i in issues if i in self.entries}
+        return [name for name, _ in ENGINE_TEXT.values() if name in names]
+
+    def judgement(self, issues):
+        """Whose judgement a link is, for the analyses of these issues that make it: "Codex's judgement", or
+        "Codex's and Claude Code's judgement" when they were made by different tools."""
+        tools = self.tools(issues)
+        return " and ".join(f"{name}'s" for name in tools) + " judgement" if tools else "the analyses' judgement"
+
+    def claimants(self, a, b, kind=None):
+        """Of issues a and b, those whose analysis links the other (with this kind, when given)."""
+        return [x for x, y in ((a, b), (b, a)) if (kind in self.link_kinds(x, y) if kind else self.link_kinds(x, y))]
+
     def checks(self, issue):
         """Map each check of the issue's current run to its baseline lines, in the order first measured."""
         prefix = f"{issue}/"
@@ -899,8 +918,10 @@ class Catalogue:
                "repro": self.reproduces(issue),
                "names": [[b, part, self.statuses(issue, b)] for b, part in self.claims.get(issue, [])],
                # Who links this issue: [a, parts, kind, [[part as HTML (escaped, citations linked), quote,
-               # url to the passage, extent of a duplicate ("whole" or "in-part"), a's own part as HTML], ...]].
-               "named_by": [[a, part, kind, [self.named_item(a, kind, p) for p in self.link_items(a, issue)[kind]]]
+               # url to the passage, extent of a duplicate ("whole" or "in-part"), a's own part as HTML], ...],
+               # the tool that made a's analysis].
+               "named_by": [[a, part, kind, [self.named_item(a, kind, p) for p in self.link_items(a, issue)[kind]],
+                             self.tool(a)]
                             for a, _ in self.named_by.get(issue, [])
                             for kind, part in self.link_kinds(a, issue).items()],
                "linked": sorted(self.linked(issue)), **self.link_marks(issue), **self.duplicate_rows(issue),
@@ -913,7 +934,7 @@ class Catalogue:
         failing = self.failing(issue)
         run = self.run(issue)
         reason = self.entries[issue]["triage"]["reason"]
-        return dict(row, entry=True, verdict=self.verdict(issue), reason=reason,
+        return dict(row, entry=True, tool=self.tool(issue), verdict=self.verdict(issue), reason=reason,
                     cause=self.one_line(issue), area=self.areas(issue),
                     symptom=[k for k in KINDS if k in {m["kind"] for m in failing}],
                     failing=len(failing) if checks else None, checks=len(checks) or None,
@@ -1036,7 +1057,7 @@ class Catalogue:
                     others.append([other, d["k"], d["m"], [ex for ex, _ in d["examples"]]])
                 breaks = [m["check"] for m in self.fix_effects if m["with_fix"] == full and self.effect(m) == "fail"]
                 records.append({
-                    "id": full, "n": issue, "name": name, "page": fix_page_name(issue, name),
+                    "id": full, "n": issue, "name": name, "page": fix_page_name(issue, name), "tool": self.tool(issue),
                     "title": self.titles.get(issue, ""), "line": description.split("\n", 1)[0].strip(),
                     "description": description, "files": [f["path"] for f in files], "paths": paths(files),
                     "statuses": [f["status"] for f in files], "modules": sorted(modules(files)),
@@ -1060,7 +1081,7 @@ class Catalogue:
         return records
 
     def model_view(self, a, b):
-        """What Codex's analysis of issue a said about issue b: ("names", part) when it lists b; ("ruled-out",
+        """What the analysis of issue a said about issue b: ("names", part) when it lists b; ("ruled-out",
         anchor) when its report mentions b among excluded candidates; ("mentions", anchor) when it mentions b
         otherwise; ("silent", None)."""
         if self.names(a, b):
@@ -1069,7 +1090,7 @@ class Catalogue:
         return (report and report_mention(report, b)) or ("silent", None)
 
     def claimed_by_model(self, a, b):
-        """For a measured link between a and b, what Codex said in either analysis: "yes", "considered and
+        """For a measured link between a and b, what either analysis said: "yes", "considered and
         ruled out", "mentioned, not linked" or "not mentioned"."""
         views = {self.model_view(a, b)[0], self.model_view(b, a)[0]}
         for view, text in (("names", "yes"), ("ruled-out", "considered and ruled out"),
@@ -1092,7 +1113,7 @@ class Catalogue:
         return self.kind_parts.get((a, b), {})
 
     def kinds_between(self, a, b):
-        """Every kind of link Codex made between the two issues, in either direction."""
+        """Every kind of link the analyses made between the two issues, in either direction."""
         return set(self.link_kinds(a, b)) | set(self.link_kinds(b, a))
 
     def claim_kind(self, a, b):
@@ -1128,7 +1149,7 @@ class Catalogue:
     def link_marks(self, issue):
         """The row's two link marks: {"dup", "dup_tip", "rel", "rel_tip"}. A state is "confirmed" when a fix
         confirms a link of that kind (the same fix, in full or for a complete example), "judged" when there are
-        only Codex's judgements (or links confirmed in part), None without links of that kind. Related links
+        only the analyses' judgements (or links confirmed in part), None without links of that kind. Related links
         include a same fix with an issue that no analysis links."""
         links = {"dup": [], "rel": []}
         for other in self.linked(issue):
@@ -1181,17 +1202,18 @@ class Catalogue:
                 + (f" of one part of it: {part}" if part else ""))
 
     def incoming_sentence(self, other, p):
-        """A duplicate link written by issue `other`'s analysis about this issue, as a sentence (HTML)."""
-        ref, part = self.ref(other), self.source_part(other, p["own_part"])
+        """A duplicate link written by issue `other`'s analysis about this issue, as a sentence (HTML), naming the
+        tool that made that analysis."""
+        ref, part, who = self.ref(other), self.source_part(other, p["own_part"]), e(self.tool(other))
         if incoming_extent(p["part"]) == "whole":
             return (f"The analysis of {ref} lists this issue as a likely duplicate"
-                    + (f" of one part of it: {part}" if part else "") + " (Codex's judgement).")
+                    + (f" of one part of it: {part}" if part else "") + f" ({who}'s judgement).")
         here = passages_html([p], prose=self.prose)
         if p["own_part"] and own_extent(p["own_part"]) == "side":
-            return (f"While analysing {ref}, Codex found {part}; it matches part of this issue (Codex's judgement): "
+            return (f"While analysing {ref}, {who} found {part}; it matches part of this issue ({who}'s judgement): "
                     f"{here}")
         what = f"a part of issue {other} ({part})" if part else f"issue {other}"
-        return f"The analysis of {ref} says that {what} matches part of this issue (Codex's judgement): {here}"
+        return f"The analysis of {ref} says that {what} matches part of this issue ({who}'s judgement): {here}"
 
     def duplicates(self, issue, other):
         """The duplicate links between the two issues as seen from this one: [(extent, direction, passage)], with
@@ -1286,13 +1308,14 @@ class Catalogue:
                 if not any(d["full"] for d, _ in details):
                     example = next((f", {d['examples'][0][0]} of {owner}" for d, owner in details
                                     if d["examples"]), "")
+            unlinked = self.not_linked(issue, other)
             if kind is None and len(found) == 1:
                 return (f"One fix covers this and issue {other}{example}" if evidence == "yes" else
-                        f"A fix covers part of this and issue {other}") + " (measured; Codex did not link them)"
-            how = ("one fix covers both; measured, Codex did not link them" if kind is None and evidence == "yes"
-                   else "a fix covers both in part; measured, Codex did not link them" if kind is None
+                        f"A fix covers part of this and issue {other}") + f" (measured; {unlinked})"
+            how = (f"one fix covers both; measured, {unlinked}" if kind is None and evidence == "yes"
+                   else f"a fix covers both in part; measured, {unlinked}" if kind is None
                    else self.contradicted_tip(issue, other) if kind == "contradicted"
-                   else PARTIAL_TIP.get(kind, "") + "Codex's judgement"
+                   else PARTIAL_TIP.get(kind, "") + self.judgement(self.claimants(issue, other))
                    + {"yes": "; a fix confirms it", "part": "; a fix confirms it in part", "no": ""}[evidence])
             phrases.append(f"issue {other}{example} ({how})")
         head = "Likely duplicate of" if key == "dup" else "Same or related root cause as"
@@ -1300,6 +1323,12 @@ class Catalogue:
             return f"{head} {phrases[0]}"
         more = f"; and {len(found) - 3} more" if len(found) > 3 else ""
         return f"{head} {len(found)} issues: " + "; ".join(phrases[:3]) + more
+
+    def not_linked(self, a, b):
+        """That neither analysis of the two issues linked them: "Codex did not link them", naming the tool, or
+        "neither analysis linked them" when two tools made them."""
+        tools = self.tools((a, b))
+        return f"{tools[0]} did not link them" if len(tools) == 1 else "neither analysis linked them"
 
     def contradicted_tip(self, issue, other):
         """A duplicate link that the tests contradict, for a mark's tooltip: what the tests say, then, as a separate
@@ -1316,7 +1345,7 @@ class Catalogue:
                 which = ("all failing tests of" if d["full"] else "all failing tests of an example of"
                          if d["examples"] else "some failing tests of")
                 fixes.append((not d["full"], not d["examples"], f"{subject} makes {which} {whose} pass"))
-        tip = f"Codex judged a duplicate, but {sides}"
+        tip = f"{' and '.join(self.tools(self.claimants(issue, other, 'duplicate')))} judged a duplicate, but {sides}"
         return tip + (f"; separately, measured: {min(fixes)[2]}" if fixes else "")
 
     def linked(self, issue):
@@ -1461,10 +1490,11 @@ class Site:
     def summary_table(self):
         n = self.c.summary()
         rows = [
-            ['<a href="#closable">Issues that could be closed as duplicates</a> (Codex\'s judgement)', n["closable"]],
-            ['<a href="#duplicates">Matches between parts of two issues</a> (Codex\'s judgement), pairs of issues',
-             n["duplicate"]],
-            ['<a href="#same-cause">Same or related root cause</a> (Codex\'s judgement), pairs of issues',
+            ['<a href="#closable">Issues that could be closed as duplicates</a> (the analyses\' judgement)',
+             n["closable"]],
+            ['<a href="#duplicates">Matches between parts of two issues</a> (the analyses\' judgement), pairs of '
+             'issues', n["duplicate"]],
+            ['<a href="#same-cause">Same or related root cause</a> (the analyses\' judgement), pairs of issues',
              n["same-cause"]],
             ['<a href="#same-fix">Same fix</a> (measured), pairs of issues', n["samefix"]],
             ['<a href="#same-fix">Same fix, in part</a> (measured), pairs of issues', n["part"]],
@@ -1496,7 +1526,7 @@ class Site:
                 commit_link(max(found, key=lambda line: line["date"])["commit"]),
                 e(self.c.claimed_by_model(int(fix_issue), other))]))
         return table(["Fix", "Other issue", "Its failing tests this fix makes pass", "Tests", "SymPy commit",
-                      "Did Codex also link them?"], [row for *_, row in sorted(rows)])
+                      "Did the analyses also link them?"], [row for *_, row in sorted(rows)])
 
     def measured_on(self):
         fetched = (f" Issue states, titles and labels as of {self.c.fetched[:10]} {self.c.fetched[11:16]} UTC."
@@ -1555,7 +1585,7 @@ class Site:
 
     def tool(self, issue):
         """The name of the tool that made the issue's default analysis: Codex or Claude Code."""
-        return ENGINE_TEXT[engine(self.c.run(issue) or {})][0]
+        return self.c.tool(issue)
 
     def fix_page(self, r):
         c = self.c
@@ -1697,12 +1727,13 @@ class Site:
     def issues_list(self):
         rows = self.c.records()
         help_rows = [
-            ("words", "issue number, title, Codex's reasoning and root cause, test names, numbers of linked issues"),
+            ("words", "issue number, title, the reasoning and root cause given by the analysis, test names, "
+             "numbers of linked issues"),
             ("-word", "leave out issues that contain the word"),
             ("type:confirmed-bug,needs-decision", "a comma means or; different qualifiers combine with and"),
             ("-type:usage-error", "a leading - excludes"),
             ("type:confirmed-bug|already-fixed|could-not-reproduce|usage-error|works-as-intended|needs-decision|"
-             "feature-request|question", "Codex's assessment of the report (question: not a bug report)"),
+             "feature-request|question", "the assessment of the report by its analysis (question: not a bug report)"),
             ("duplicate:yes|confirmed|no", "the duplicate mark: shown (yes), filled (confirmed), or absent (no); "
              "the mark means the issue could be closed as a duplicate: a duplicate link covers the whole issue"),
             ("duplicate:whole|part|unknown|contradicted", "the issue has a duplicate link that covers all of it "
@@ -1713,7 +1744,8 @@ class Site:
              "list many separate defects (listed in long_reports.txt); the default view leaves those out"),
             ("related:yes|confirmed|no", "the related mark: shown (yes), filled (confirmed), or absent (no)"),
             ("marks", LINK_STATES),
-            ("claim:duplicate|same-cause|none", "Codex's judgement, the stronger kind of link: a likely duplicate of "
+            ("claim:duplicate|same-cause|none", "the analyses' judgement, the stronger kind of link: a likely "
+             "duplicate of "
              "another issue; the same or related root cause as another issue; neither"),
             ("samefix:yes|part|no", "measured: a fix for one issue makes all of another issue's "
              "failing tests pass, or all failing tests of one of its examples (yes); some of them (part); or none "
@@ -1722,12 +1754,12 @@ class Site:
              "issue makes a failing test of the other pass (measured); its analysis lists an issue whose analysis "
              "lists it back (both); its analysis lists other issues (names); another analysis lists it (named-by); "
              "either of the two (named); no link (none)"),
-            ("links:31287", "issues linked with issue 31287, by Codex or by a fix"),
+            ("links:31287", "issues linked with issue 31287, by an analysis or by a fix"),
             ("cites:21634", "issues whose assessment cites issue or pull request 21634"),
             ("quoted part", "a linked issue's part may end with the first words of that passage in quotation marks; "
              "the link opens the issue at that passage where the browser and GitHub allow it; otherwise search "
              "the page for the quoted words"),
-            ("columns", "on the right of each row: linked issues; tests fixed (4/4: Codex's fix makes 4 of the "
+            ("columns", "on the right of each row: linked issues; tests fixed (4/4: the issue's fix makes 4 of the "
              "issue's 4 failing tests pass); linked pull requests; comments"),
             ("fix:passes|partial|nothing|none", "the issue's own fix makes every failing test pass, some, none of "
              "them; or there is no fix"),
@@ -1805,7 +1837,7 @@ class Site:
                     claim = "a likely duplicate" if incoming_extent(p["part"]) == "whole" else "matching part"
                     rows.append([self.link(x, self.label(x)), self.named_issue(y), claim,
                                  passages_html([p], False, c.prose), f"issue {passing}", f"issue {failing}"])
-        return (table(["Codex's analysis of", "lists", "as", "which part", "every test passes on SymPy master",
+        return (table(["The analysis of", "lists", "as", "which part", "every test passes on SymPy master",
                        "a test still fails"], rows) if rows else "<p>None.</p>\n")
 
     def match_rows(self):
@@ -1826,11 +1858,11 @@ class Site:
                                  ", ".join(f"issue {n}" for n in closable) or
                                  ("neither (contradicted by the tests)" if c.contradicted(x, y) else "neither"),
                                  e(FIX_CHIPS.get(c.evidence(a, b), ""))])
-        return table(["Codex's analysis of", "its part", "lists as matching", "that issue's part",
+        return table(["The analysis of", "its part", "lists as matching", "that issue's part",
                       "Could be closed as a duplicate", "Same fix (measured)"], rows) if rows else "<p>None.</p>\n"
 
     def claim_rows(self, kind):
-        """The pairs linked with this kind: one row per direction Codex linked so, with the parts of that kind."""
+        """The pairs linked with this kind: one row per direction an analysis linked so, with the parts of that kind."""
         c, rows = self.c, []
         for a, b in c.claim_pairs(kind):
             for x, y in ((a, b), (b, a)):
@@ -1838,7 +1870,7 @@ class Site:
                     rows.append([self.link(x, self.label(x)), e(CLAIM_CHIPS[kind]),
                                  self.named_issue(y), passages_html(c.link_items(x, y)[kind], False, c.prose),
                                  e(FIX_CHIPS.get(c.evidence(a, b), ""))])
-        return table(["Codex's analysis of", "lists as", "issue", "Which part", "Same fix (measured)"],
+        return table(["The analysis of", "lists as", "issue", "Which part", "Same fix (measured)"],
                      rows) if rows else "<p>None.</p>\n"
 
     def shared_causes(self):
@@ -1848,20 +1880,21 @@ class Site:
                 f"root cause; {LINK_STATES}. Judgements are not chained "
                 "into groups, since some issues report several unrelated bugs.</p>\n")
         body += '<h2 id="summary">Summary</h2>\n' + self.summary_table()
-        body += ('<h2 id="closable">Issues that could be closed as duplicates</h2>\n<p>Codex\'s judgement, not '
+        body += ('<h2 id="closable">Issues that could be closed as duplicates</h2>\n<p>The analyses\' judgement, not '
                  "measured: a duplicate link covers the whole issue (these issues carry the duplicate mark on the "
                  "list).</p>\n" + self.closable_rows())
-        body += ('<h2 id="duplicates">Matches between parts of two issues (Codex\'s judgement)</h2>\n<p>Codex\'s '
-                 "judgement, not measured: a part of one issue is the same bug as a part of the other. Only a match "
-                 "that covers a whole issue makes that issue a likely duplicate.</p>\n" + self.match_rows())
-        body += ('<h2 id="contradicted">Duplicate claims contradicted by the tests</h2>\n<p>Codex judged the two '
-                 "issues duplicates, but every test written for one passes on SymPy master while a test of the other "
-                 "still fails, so they are not the same bug as it stands; they may share a cause. These links count "
-                 "as related, not as duplicates.</p>\n" + self.contradicted_rows())
-        body += ('<h2 id="same-cause">Same or related root cause</h2>\n<p>Codex\'s judgement, not measured: the '
-                 "same code, or closely related code, fails for the same or a related reason, in a different report. "
-                 "A report often lists one example or item of a "
-                 "longer issue (shown under Which part).</p>\n" + self.claim_rows("same-cause"))
+        body += ('<h2 id="duplicates">Matches between parts of two issues (the analyses\' judgement)</h2>\n'
+                 "<p>The analyses' judgement, not measured: a part of one issue is the same bug as a part of the "
+                 "other. Only a match that covers a whole issue makes that issue a likely duplicate.</p>\n"
+                 + self.match_rows())
+        body += ('<h2 id="contradicted">Duplicate claims contradicted by the tests</h2>\n<p>An analysis judged '
+                 "the two issues duplicates, but every test written for one passes on SymPy master while a test "
+                 "of the other still fails, so they are not the same bug as it stands; they may share a cause. "
+                 "These links count as related, not as duplicates.</p>\n" + self.contradicted_rows())
+        body += ('<h2 id="same-cause">Same or related root cause</h2>\n<p>The analyses\' judgement, not measured: '
+                 "the same code, or closely related code, fails for the same or a related reason, in a different "
+                 "report. A report often lists one example or item of a longer issue (shown under Which part).</p>\n"
+                 + self.claim_rows("same-cause"))
         body += ('<h2 id="same-fix">Same fix</h2>\n<p>Measured: a fix written for one issue, applied to SymPy '
                  "master, makes the other issue's currently failing tests pass (all of them first, then some). The "
                  "counts show how many of the other issue's failing tests pass with this patch. The two issues may "
@@ -1872,7 +1905,7 @@ class Site:
             waiting, total = c.waiting()
             body += (f"<p>None found yet. For {waiting} of {total} issues, the fix has not yet been tried on "
                      "the other issues' tests.</p>\n")
-        body += ('<h2 id="several">Issues listed in more than one report</h2>\n<p>Codex\'s judgement, not '
+        body += ('<h2 id="several">Issues listed in more than one report</h2>\n<p>The analyses\' judgement, not '
                  "measured: two or more reports list the same issue as a duplicate or as having the same or "
                  "related root cause, so those reports may share it too. An issue that reports several bugs may "
                  "be listed for different ones.</p>\n")
@@ -1888,26 +1921,33 @@ class Site:
         self.static_page("shared-causes.html", "Duplicates and related issues", body)
 
     def model_said(self, a, b):
-        """What Codex's analyses of issues a and b said about each other, for a measured link that neither
-        made (a is the page's issue)."""
+        """What the analyses of issues a and b said about each other, for a measured link that neither
+        made (a is the page's issue), naming the tool that made each."""
         def report(issue, anchor):  # the word "report" links to the passage of the report
             return f'<a href="{issue}.html#{e(anchor or "report")}">report</a>'
 
         link_b = self.link(b, f"issue {b}")
+        tools = self.c.tools((a, b))
+        if len(tools) == 1:
+            head, its = f"{e(tools[0])} did not link the two", "its"
+        else:
+            head = (f"Neither {e(self.tool(a))}, analysing this issue, nor {e(self.tool(b))}, analysing issue {b}, "
+                    "linked the two")
+            its = "this issue's"
         own, anchor = self.c.model_view(a, b)
         if own == "ruled-out":
-            return f"Codex did not link the two: its {report(a, anchor)} discusses {link_b} and rules it out."
+            return f"{head}: {its} {report(a, anchor)} discusses {link_b} and rules it out."
         if own == "mentions":
-            return (f"Codex did not link the two: its {report(a, anchor)} mentions {link_b} but does not "
+            return (f"{head}: {its} {report(a, anchor)} mentions {link_b} but does not "
                     "list it as sharing a cause.")
         other, anchor = self.c.model_view(b, a) if b in self.c.entries else ("silent", None)
         if other == "ruled-out":
-            return (f"Codex did not link the two: this issue's report does not mention {link_b}, and the "
+            return (f"{head}: this issue's report does not mention {link_b}, and the "
                     f"{report(b, anchor)} on it discusses this issue and rules it out.")
         if other == "mentions":
-            return (f"Codex did not link the two: this issue's report does not mention {link_b}, and the "
+            return (f"{head}: this issue's report does not mention {link_b}, and the "
                     f"{report(b, anchor)} on it mentions this issue but does not list it as sharing a cause.")
-        return f"Codex did not link the two: its report does not mention {link_b}."
+        return f"{head}: {its} report does not mention {link_b}."
 
     def measured_sentence(self, issue, fix_issue, check_issue):
         detail = self.c.cover_detail(fix_issue, check_issue)
@@ -1948,8 +1988,10 @@ class Site:
         return f"makes {k} of the {m} failing tests {whose} pass"
 
     def link_sentences(self, issue, other):
-        """Plain sentences on one link: Codex's judgement either way, then what was measured."""
+        """Plain sentences on one link: the judgement of either analysis (each naming the tool that made it), then
+        what was measured."""
         c, out = self.c, []
+        mine, theirs = e(self.tool(issue)), e(self.tool(other))
         measured = c.evidence(issue, other) != "no"
         ref = self.link(other, f"issue {other}", closed=True)
         # A duplicate link that the tests contradict keeps its sentence (direction, parts, extent), followed by
@@ -1961,38 +2003,38 @@ class Site:
 
         for kind, items in c.link_items(issue, other).items():
             if kind == "duplicate":
-                out += [duplicate(self.duplicate_sentence(ref, p, measured)) for p in items]
+                out += [duplicate(self.duplicate_sentence(ref, p, measured, mine)) for p in items]
             else:
-                out.append(f"{e(CLAIM_TEXT[kind])} (Codex's judgement{'' if measured else ', not measured'}): "
+                out.append(f"{e(CLAIM_TEXT[kind])} ({mine}'s judgement{'' if measured else ', not measured'}): "
                            f"{ref}, {passages_html(items, prose=c.prose)}")
         for kind, items in c.link_items(other, issue).items():
             if kind == "duplicate":
                 out += [duplicate(c.incoming_sentence(other, p)) for p in items]
             else:
                 out.append(f"The analysis of {ref} lists this issue as having the same or related root cause "
-                           f"(Codex's judgement): {passages_html(items, prose=c.prose)}")
+                           f"({theirs}'s judgement): {passages_html(items, prose=c.prose)}")
         measured = [self.measured_sentence(issue, issue, other), self.measured_sentence(issue, other, issue)]
         out += [m for m in measured if m]
         if any(measured) and (issue, other) not in c.kinds and (other, issue) not in c.kinds:
             out.append(self.model_said(issue, other))
         return " ".join(out)
 
-    def duplicate_sentence(self, ref, p, measured):
+    def duplicate_sentence(self, ref, p, measured, who):
         """A duplicate link written by this issue's analysis, by how much of this issue it covers; one sentence,
-        ending with a full stop."""
+        ending with a full stop. `who` is the tool that made the analysis (HTML)."""
         prose, extent = self.c.prose, own_extent(p["own_part"])
         there = passages_html([p], False, prose)
         if extent == "whole":
-            return (f"Likely duplicate (Codex's judgement{'' if measured else ', not measured'}): {ref}, "
+            return (f"Likely duplicate ({who}'s judgement{'' if measured else ', not measured'}): {ref}, "
                     f"{passages_html([p], prose=prose)} It covers the whole of this issue.")
         if extent == "part":
             return (f"Part of this issue duplicates {ref}: {prose(p['own_part'])} is the same bug as {there} there "
-                    "(Codex's judgement).")
+                    f"({who}'s judgement).")
         if extent == "side":
             text = p["own_part"][len(NOT_REPORTED):].strip()
-            return (f"A failure Codex found while analysing this issue, which the issue does not report "
+            return (f"A failure {who} found while analysing this issue, which the issue does not report "
                     f"({prose(text)}), duplicates {ref}, {passages_html([p], prose=prose)}")
-        return (f"Codex judged this a duplicate of {ref}, {there}; whether that covers the whole of this issue is "
+        return (f"{who} judged this a duplicate of {ref}, {there}; whether that covers the whole of this issue is "
                 "not recorded.")
 
     def shared_section(self, issue):
@@ -2006,7 +2048,7 @@ class Site:
             body += '<ul class="links">\n' + "".join(
                 f"<li>{self.link_sentences(issue, other)}</li>\n" for other in others) + "</ul>\n"
         else:
-            body += ("<p>None: Codex linked no other issue to this one, and "
+            body += (f"<p>None: {e(self.tool(issue))} linked no other issue to this one, and "
                      + ("no fix tried between this issue and the others works for both" if c.compared(issue) else
                         "no shared fix recorded yet") + ".</p>\n")
         measured = c.measured_with(issue)
@@ -2059,11 +2101,12 @@ class Site:
                 body += (f'<tr class="group"><th colspan="5">{e(example)}: {failing} of {len(tests)} '
                          f"{'test fails' if len(tests) == 1 else 'tests fail'}</th></tr>\n")
                 body += "".join(row(name, lines) for name, lines in tests)
-        note = f"<p>{e(TESTS_NOTE)}</p>\n" if any(lines[-1]["result"] == "ok" for lines in checks.values()) else ""
+        passing = any(lines[-1]["result"] == "ok" for lines in checks.values())
+        note = f"<p>{e(TESTS_NOTE.format(self.tool(issue)))}</p>\n" if passing else ""
         if claimed:
             n = len(claimed)
             note += (f"<p>{n} thing{'s' if n != 1 else ''} the issue reports as wrong worked when it was analysed: "
-                     "see the tests marked below and Codex's reason.</p>\n")
+                     f"see the tests marked below and {e(self.tool(issue))}'s reason.</p>\n")
         return f'{note}<div class="table"><table>\n{head}<tbody>\n{body}</tbody></table></div>\n'
 
     def fix_summary(self, r):
@@ -2229,7 +2272,7 @@ class Site:
                                *(k["issue"] for k in (check or {}).get("keep_open", []))])
         analysed = [i for i in named if i in c.entries]
         if analysed:
-            body += ("<p>Codex's analyses on this site: " + ", ".join(
+            body += ("<p>Analyses on this site: " + ", ".join(
                 f'<a href="{i}.html">issue {i}</a>' for i in analysed) + ".</p>\n")
         return f'<details class="why"><summary>Why, and how it was checked</summary>\n{body}</details>\n'
 

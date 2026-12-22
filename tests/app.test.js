@@ -6,7 +6,7 @@ const app = require("../tools/site/app.js");
 
 function row(n, fields) {
   return Object.assign({
-    n, entry: true, title: `title ${n}`, state: "open", verdict: "confirmed", reason: "", cause: "", area: [],
+    n, entry: true, tool: "Codex", title: `title ${n}`, state: "open", verdict: "confirmed", reason: "", cause: "", area: [],
     symptom: [], failing: 0, checks: 1, status: "passing", fix: null, fix_score: null, fix_text: "", names: [],
     named_by: [], linked: [], shares: ["none"], claim: null, samefix: null, repro: null, dups: 0, created: null,
     labels: [], comments: null, prs: null, prs_open: 0, date: "2026-12-15",
@@ -223,6 +223,11 @@ test("a row: marks, chips, two lines and the right-hand columns; no internal wor
   assert.match(html, /<span class="col pass" title="Codex&#39;s fix makes 3 of this issue&#39;s 3 failing tests pass" aria-label="Codex&#39;s fix makes 3 of this issue&#39;s 3 failing tests pass">3\/3<small>tests fixed<\/small><\/span>/);
   assert.match(app.rowHTML(Object.assign({}, ROWS[0], { fixes: 3, fix: "partial", fix_score: [2, 3] }), [], now, null),
     /<span class="col" title="Codex&#39;s best fix makes 2 of this issue&#39;s 3 failing tests pass"[^>]*>2\/3<small>tests fixed<\/small>/);
+  // The fix is named by the tool that made the issue's analysis; the count of linked issues by neither.
+  assert.match(app.rowHTML(Object.assign({}, ROWS[0], { tool: "Claude Code" }), [], now, null),
+    /<span class="col pass" title="Claude Code&#39;s fix makes 3 of this issue&#39;s 3 failing tests pass"/);
+  assert.match(app.rowHTML(Object.assign({}, ROWS[0], { dups: 2 }), [], now, null),
+    /title="2 linked issues: linked by an analysis or by a fix"/);
   // Every count has its slot, empty or not, so that positions do not shift; the number sits outside the title.
   assert.equal((html.match(/class="col/g) || []).length, 4);
   assert.match(html, /<span class="col empty" aria-hidden="true"><\/span>/);
@@ -310,12 +315,17 @@ test("the links of a not-analysed issue's pane, and the parts with their passage
   assert.ok(html.includes("not measured): old.</li>"));  // older data: the part alone
   // A duplicate of a part of this issue is said so, with the other analysis's own part; "(closed)" when closed.
   const closedTen = new Map(byN); closedTen.set(10, Object.assign({}, byN.get(10), { state: "closed" }));
-  const part = app.namedOnlyHTML(Object.assign({}, ROWS[9], { named_by: [[10, "p", "duplicate", [["p", null, null, "in-part", "the mul &lt;part&gt;"]]],
-    [20, "q", "duplicate", [["q", null, null, "in-part", null], ["the whole issue", null, null, "whole", null]]]] }), closedTen);
+  const part = app.namedOnlyHTML(Object.assign({}, ROWS[9], { named_by: [[10, "p", "duplicate", [["p", null, null, "in-part", "the mul &lt;part&gt;"]], "Claude Code"],
+    [20, "q", "duplicate", [["q", null, null, "in-part", null], ["the whole issue", null, null, "whole", null]], "Codex"],
+    [10, "r", "same-cause", [["r", null, null, null, null]], "Claude Code"]] }), closedTen);
   assert.ok(part.includes('issue 10: title 10</a> (closed) <span class="analysis">'));
   assert.ok(part.includes("says the mul &lt;part&gt; duplicates part of this issue: p.</li>"));
   assert.ok(part.includes("says it duplicates part of this issue: q.</li>"));
   assert.ok(part.includes("lists this issue as a likely duplicate (Codex's judgement, not measured): the whole issue.</li>"));
+  // Whose judgement: the tool that made the analysis that lists this issue (each its own); older data does not say.
+  assert.ok(part.includes("lists this issue as having the same or related root cause (Claude Code's judgement, not measured): r.</li>"));
+  assert.ok(html.includes("lists this issue as having the same or related root cause (the judgement of that analysis, not measured)"));
+  assert.ok(!part.includes("Claude Code's judgement, not measured): the whole issue"));
   // The sentence built by build_site.py wins when the data has it.
   const built = app.namedOnlyHTML(Object.assign({}, ROWS[9], { named_by: [[10, "p", "duplicate", [["p", null, null, "in-part", null, "While analysing <a>issue 10</a>, Codex found x; it matches part of this issue (Codex's judgement): p."]]]] }), byN);
   assert.ok(built.includes("<li>While analysing <a>issue 10</a>, Codex found x; it matches part of this issue (Codex's judgement): p.</li>"));
@@ -352,7 +362,7 @@ function fix(id, fields) {
   const [n, name] = id.split("/");
   return Object.assign({ id, n: Number(n), name, page: `fix-${n}-${name.replace(/\.diff$/, "")}.html`, title: `title ${n}`,
     line: "", files: [], modules: [], added: 1, removed: 1, tests: [1, 1], passes: "all", still: [], others: [],
-    also: false, breaks: [], combined: false, several: 1, tests_files: false, overlap: [] }, fields);
+    also: false, breaks: [], combined: false, several: 1, tests_files: false, overlap: [], tool: "Codex" }, fields);
 }
 
 const FIXROWS = [
@@ -420,6 +430,8 @@ test("a fix row", () => {
   assert.match(html, /\+93 −30<small>lines<\/small>/);
   assert.match(html, /<span class="col pass"[^>]*>18\/18<small>tests fixed<\/small>/);
   assert.match(html, /title="Codex&#39;s fix makes 18 of its issue&#39;s 18 failing tests pass"/);
+  assert.match(app.fixRowHTML(Object.assign({}, FIXROWS[0], { tool: "Claude Code" }), [], null, null),
+    /title="Claude Code&#39;s fix makes 18 of its issue&#39;s 18 failing tests pass"/);
   const pending = app.fixRowHTML(FIXROWS[4], [], null, null);
   assert.match(pending, /…<small>tests fixed<\/small>/);
   assert.match(pending, /sympy\/sets\/sets.py/);

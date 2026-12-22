@@ -118,7 +118,7 @@ def test_a_group_and_its_details(tmp_path):
                   "Evidence evidence 1", "Doubts doubts 1", "Checked by model-b on 2026-12-17 , who reran the "
                   "examples: agrees.", "Note note 1", "The scripts and logs both models wrote: suggestions/2026-12-16"
                   " , suggestions/2026-12-17 in the repository.",
-                  "Codex's analyses on this site: issue 102 , issue 120 ."):
+                  "Analyses on this site: issue 102 , issue 120 ."):
         assert words in details, words
     assert 'href="https://github.com/tilorc-bot/root_cause/tree/main/suggestions/2026-12-16"' in one
     assert 'href="102.html"' in one and 'href="120.html"' in one and 'href="7001.html"' not in one

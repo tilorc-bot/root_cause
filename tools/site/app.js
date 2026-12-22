@@ -14,12 +14,12 @@ const TYPE_TEXT = { "confirmed-bug": "confirmed bug", "already-fixed": "already 
   question: "not a bug report" };
 const FAILS_OF = { "wrong-result": "wrong", exception: "exception", timeout: "hang" };
 const FAILS_TEXT = { wrong: "wrong result", exception: "raises an exception", hang: "hangs" };
-// Two independent chips: Codex's judgement (outlined) and what running the tests measured (filled).
+// Two independent chips: the analyses' judgement (outlined) and what running the tests measured (filled).
 const CLAIM_CHIPS = { duplicate: "likely duplicate", "same-cause": "related root cause" };
 const FIX_CHIPS = { yes: "same fix", part: "same fix (in part)" };
 const QUALIFIERS = {
   type: { label: "Assessment", values: Object.keys(TYPE_TEXT), test: (r, v) => TYPE_OF[r.verdict] === v },
-  claim: { label: "Codex's judgement", values: ["duplicate", "same-cause", "none"],
+  claim: { label: "Judgement", values: ["duplicate", "same-cause", "none"],
     test: (r, v) => (v === "none" ? !r.claim : r.claim === v) },
   // samefix:no means compared with the other issues and no shared fix found; never compared matches none.
   samefix: { label: "Same fix", values: ["yes", "part", "no"], test: (r, v) => r.samefix === v },
@@ -258,7 +258,7 @@ const REPRO_MARKS = {
 };
 
 // The marks of links between issues (as in build_site.py): a duplicate (two overlapping squares) and a related
-// issue (two links of a chain); outlined for Codex's judgement, filled (on a solid square) when a fix confirms it.
+// issue (two links of a chain); outlined for an analysis's judgement, filled (on a solid square) when a fix confirms it.
 const LINK_GLYPHS = {
   dup: '<path d="M4.5 11H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6.5A1.5 1.5 0 0 1 11 3v1.5"/><rect x="5" y="5" width="9.5" height="9.5" rx="1.5"/>',
   rel: '<g transform="rotate(-45 8 8)"><rect x="0.6" y="5.6" width="8.6" height="4.8" rx="2.4"/><rect x="6.8" y="5.6" width="8.6" height="4.8" rx="2.4"/></g>',
@@ -323,14 +323,16 @@ function namedOnlyHTML(r, byN) {
   return `<h1>Issue ${r.n}${r.title ? ": " + esc(r.title) : ""}</h1>
     <p><a href="${issueUrl}">SymPy issue ${r.n}</a> on GitHub${r.state ? ` (${esc(r.state)})` : ""}. Not analysed yet.</p>
     <h2>Duplicates and related issues</h2>
-    <ul class="links">${r.named_by.flatMap(([a, part, kind, items]) => {
+    <ul class="links">${r.named_by.flatMap(([a, part, kind, items, tool]) => {
       items = items || [[esc(part), null, null, kind === "duplicate" ? "whole" : null, null]];
+      // Whose judgement: the tool that made the analysis of issue a (older data does not say).
+      const who = tool ? `${esc(tool)}'s judgement` : "the judgement of that analysis";
       const ref = issueRef(a, `issue ${a}${title(a)}`, true, byN.get(a) && byN.get(a).state === "closed");
       // A duplicate covers the whole of this issue, or only a part of it (then it is not a duplicate of this one).
-      if (kind !== "duplicate") return [`<li>The analysis of ${ref} lists this issue as having the same or related root cause (Codex's judgement, not measured): ${passagesHTML(items)}</li>`];
+      if (kind !== "duplicate") return [`<li>The analysis of ${ref} lists this issue as having the same or related root cause (${who}, not measured): ${passagesHTML(items)}</li>`];
       // The sentence comes built by build_site.py (as on the issue pages); older data falls back to these.
       return items.map(it => (it[5] ? `<li>${it[5]}</li>` : it[3] === "in-part" ? `<li>The analysis of ${ref} says ${it[4] || "it"} duplicates part of this issue: ${passagesHTML([it])}</li>`
-        : `<li>The analysis of ${ref} lists this issue as a likely duplicate (Codex's judgement, not measured): ${passagesHTML([it])}</li>`));
+        : `<li>The analysis of ${ref} lists this issue as a likely duplicate (${who}, not measured): ${passagesHTML([it])}</li>`));
     }).join("")}</ul>`;
 }
 
@@ -379,9 +381,9 @@ function rowHTML(r, words, now, selected, opts = {}) {
   }
   const [fn, fm] = r.fix_score || [];
   const cols = [
-    [r.dups || "", "linked", `${r.dups} linked issue${r.dups === 1 ? "" : "s"}: linked by Codex or by a fix`, ""],
+    [r.dups || "", "linked", `${r.dups} linked issue${r.dups === 1 ? "" : "s"}: linked by an analysis or by a fix`, ""],
     [r.fix_score ? `${fn}/${fm}` : "", "tests fixed",
-      `Codex's ${r.fixes > 1 ? "best fix" : "fix"} makes ${fn} of this issue's ${fm} failing tests pass`, r.fix === "passes" ? " pass" : ""],
+      `${r.tool ? `${r.tool}'s ` : "The "}${r.fixes > 1 ? "best fix" : "fix"} makes ${fn} of this issue's ${fm} failing tests pass`, r.fix === "passes" ? " pass" : ""],
     [r.prs || "", r.prs === 1 ? "PR" : "PRs", `${r.prs} linked pull request${r.prs === 1 ? "" : "s"}, ${r.prs_open} open`, ""],
     [r.comments || "", "comments", `${r.comments} comment${r.comments === 1 ? "" : "s"}`, ""],
   ].map(([value, label, tip, cls]) => value === "" ? `<span class="col empty" aria-hidden="true"></span>` :
@@ -452,7 +454,7 @@ function fixRowHTML(r, words, now, selected) {
   const cols = [
     [`+${r.added} −${r.removed}`, "lines", `${r.added} lines added, ${r.removed} removed`, ""],
     [r.tests ? `${own}/${failed}` : r.passes === "pending" ? "…" : "", "tests fixed",
-      r.tests ? `Codex's fix makes ${own} of its issue's ${failed} failing tests pass` : "test results pending", r.passes === "all" ? " pass" : ""],
+      r.tests ? `${r.tool ? `${r.tool}'s fix` : "The fix"} makes ${own} of its issue's ${failed} failing tests pass` : "test results pending", r.passes === "all" ? " pass" : ""],
     [r.others.length || "", "other issues", `makes failing tests of ${r.others.length} other issue${r.others.length === 1 ? "" : "s"} pass`, ""],
     [r.files.length, r.files.length === 1 ? "file" : "files", r.files.join(", "), ""],
   ].map(([value, label, tip, cls]) => value === "" ? '<span class="col empty" aria-hidden="true"></span>' :
