@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue proposes rewriting the new contributors guide (more soft advice, kept apart from the technical details and placed first) and asks what that advice should be; it reports no SymPy code, input or output, so there was nothing to run. On master the guide does contain advice it objects to: doc/src/contributing/new-contributors-guide/workflow-process.md tells readers to browse the \"Easy to fix\" issues and to comment that they would like to work on one. Whether to change that is a documentation and policy decision for the maintainers."
+}
