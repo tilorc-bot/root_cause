@@ -1,0 +1,104 @@
+solvers: do not reverse an inequality when the sign of a factor is unknown
+
+_solve_inequality isolates the symbol by dividing by its coefficient. The
+test for "sign not known" was true only when is_positive and is_negative
+were both None. A factor like x**2 + 1 with x extended real (which is how
+reduce_inequalities treats a plain symbol) has is_positive None, because it
+might be infinite, and is_negative False. It passed the test and was then
+handled as negative, so the inequality came back reversed:
+
+    >>> reduce_inequalities(x**2*y + y >= 1, y)
+    (-oo < y) & (y <= 1/(x**2 + 1))
+
+Now an ordered inequality is divided only by a factor that is known to be
+positive or known to be negative. Otherwise it is returned undivided, here
+as y*(x**2 + 1) >= 1. Eq and Ne are not affected.
+
+Testing is_extended_positive instead would give y >= 1/(x**2 + 1), but that
+is not equivalent at x = oo, y = 0, and the docstring asks for the meaning to
+be preserved at non-finite values. With x declared real, y is isolated as
+before.
+
+A consequence is that a factor that is extended negative but possibly
+infinite, such as -x**2 - 1, is no longer divided out either. The result was
+right there for finite values, but only because unknown was read as negative.
+
+Not addressed: returning the isolated symbol together with conditions on the
+divisor, and whether plain symbols should be assumed real, which gh-30688
+also raises.
+
+diff --git a/sympy/solvers/inequalities.py b/sympy/solvers/inequalities.py
+index 490b17ee0c..ee40f3847a 100644
+--- a/sympy/solvers/inequalities.py
++++ b/sympy/solvers/inequalities.py
+@@ -852,6 +852,16 @@ def _solve_inequality(ie, s, linear=False):
+     >>> f(x*p <= 1, x)
+     x <= 1/p
+ 
++    A factor that might be infinite is not divided out of such an
++    inequality, even if it cannot be negative:
++
++    >>> r = Symbol('r', extended_real=True)
++    >>> f(x*(r**2 + 1) <= 1, x)
++    x*(r**2 + 1) <= 1
++    >>> r = Symbol('r', real=True)
++    >>> f(x*(r**2 + 1) <= 1, x)
++    x <= 1/(r**2 + 1)
++
+     When there are denominators in the original expression that
+     are removed by expansion, conditions for them will be returned
+     as part of the result:
+@@ -922,17 +932,18 @@ def classify(ie, s, i):
+         # Do a safe inversion of e, moving non-s terms
+         # to the rhs and dividing by a nonzero factor if
+         # the relational is Eq/Ne; for other relationals
+-        # the sign must also be positive or negative
++        # the factor must be known to be positive or known to
++        # be negative: knowing only that it is not negative (as
++        # for x**2 + 1 when x might be infinite) is not enough
+         rhs = 0
+         b, ax = e.as_independent(s, as_Add=True)
+         e -= b
+         rhs -= b
+         ef = factor_terms(e)
+         a, e = ef.as_independent(s, as_Add=False)
+-        if (a.is_zero != False or  # don't divide by potential 0
+-                a.is_negative ==
+-                a.is_positive is None and  # if sign is not known then
+-                ie.rel_op not in ('!=', '==')): # reject if not Eq/Ne
++        can_divide = a.is_zero is False and (
++            ie.rel_op in ('==', '!=') or a.is_positive or a.is_negative)
++        if not can_divide:
+             e = ef
+             a = S.One
+         rhs /= a
+diff --git a/sympy/solvers/tests/test_inequalities.py b/sympy/solvers/tests/test_inequalities.py
+index 1ab0146bf0..d70fcbe2db 100644
+--- a/sympy/solvers/tests/test_inequalities.py
++++ b/sympy/solvers/tests/test_inequalities.py
+@@ -538,3 +538,25 @@ def test_solve_univariate_inequality_random_symbol():
+ 
+     assert solve_univariate_inequality(Z > 1, Z, relational=False) == expected
+     assert (Z > 1).as_set() == expected
++
++
++def test_issue_30688():
++    # x might be infinite so x**2 + 1 is not known to be positive, only
++    # to be not negative; the inequality must not be reversed
++    for op in (Gt, Lt, Le, Ge):
++        for a in (x**2 + 1, -x**2 - 1, exp(x)):
++            rv = reduce_inequalities(op(a*y, 1), y)
++            for x0 in (0, 1):
++                for y0 in (-3, 0, 3):
++                    reps = {x: x0, y: y0}
++                    assert rv.subs(reps) == op(a*y, 1).subs(reps)
++    assert reduce_inequalities(x**2*y + y >= 1, y) == (y*(x**2 + 1) >= 1)
++
++    # the sign is known when the symbol is finite
++    r = Symbol('r', real=True)
++    assert reduce_inequalities(r**2*y + y >= 1, y) == (y >= 1/(r**2 + 1))
++    assert reduce_inequalities(-r**2*y - y >= 1, y) == (y <= 1/(-r**2 - 1))
++
++    # the sign does not matter for Eq and Ne
++    for op in (Eq, Ne):
++        assert reduce_inequalities(op(x**2*y + y, 1), y) == op(y, 1/(x**2 + 1))
