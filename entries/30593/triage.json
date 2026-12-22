@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master 3de2294ddc, `Sum((-1)**k*binomial(n, k), (k, 0, n)).doit()` with n, k nonnegative integers returns a bare 0, but at n = 0 the sum is its single term (-1)**0*binomial(0, 0) = 1, which SymPy itself gives when n = 0 is substituted before `doit()`; for n = 1, 2, 3 the 0 is correct. The correct value rests on the binomial theorem, (1 - 1)**n, and n = 0 is allowed by the declared assumptions, so an unconditional 0 is wrong. The existing test `gosper_sum((-1)**k*binomial(n, k), (k, 0, n)) == 0` in test_gosper.py (n with no assumptions) asserts the same generic value, but in #29731 (same symptom, a similar sum returned as 0 though it is 1 at n = 1) a SymPy collaborator treats the lost degenerate case as a problem to be fixed, not as intended."
+}
