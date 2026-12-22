@@ -1,0 +1,100 @@
+functions: fix is_rational of asin, acos and atan at rational symbols
+
+asin, acos and atan returned is_rational = False for every rational
+argument, but asin(0), atan(0) and acos(1) are 0. Since "not rational"
+implies "not zero", Eq(atan(n), 0) evaluated to False for an integer n.
+
+Return False only when the argument is known not to be that point, as
+TrigonometricFunction._eval_is_rational already does for sin, cos and tan.
+acot is unchanged: it has no rational value at a rational argument.
+
+The assertion in test_special_is_rational that asin(r) is not rational, for
+a rational r that can be 0, was wrong and is corrected.
+
+This leaves nothing in issue 30722 unfixed.
+
+diff --git a/sympy/core/tests/test_assumptions.py b/sympy/core/tests/test_assumptions.py
+index 0d75a330a5..06ebc99981 100644
+--- a/sympy/core/tests/test_assumptions.py
++++ b/sympy/core/tests/test_assumptions.py
+@@ -1048,7 +1048,8 @@ def test_special_is_rational():
+     assert sin(ni).is_rational is False
+     assert sin(rn).is_rational is False
+     assert sin(x).is_rational is None
+-    assert asin(r).is_rational is False
++    assert asin(r).is_rational is None
++    assert asin(rn).is_rational is False
+     assert sin(asin(3), evaluate=False).is_rational is True
+ 
+ 
+diff --git a/sympy/functions/elementary/tests/test_trigonometric.py b/sympy/functions/elementary/tests/test_trigonometric.py
+index aa513b5e45..1ae62c403c 100644
+--- a/sympy/functions/elementary/tests/test_trigonometric.py
++++ b/sympy/functions/elementary/tests/test_trigonometric.py
+@@ -2132,6 +2132,35 @@ def test_issue_8653():
+     assert tan(n).is_irrational is None
+ 
+ 
++def test_issue_30722():
++    # asin(0), atan(0) and acos(1) are 0, any other rational argument gives an
++    # irrational value
++    n = Symbol('n', integer=True)
++    q = Symbol('q', rational=True)
++    qn = Symbol('qn', rational=True, nonzero=True)
++    e = Symbol('e', even=True)
++    for f in (asin, acos, atan):
++        for arg_ in (n, q):
++            assert f(arg_).is_rational is None
++            assert f(arg_).is_zero is None
++    assert atan(n).is_nonzero is None
++    assert asin(qn).is_rational is False
++    assert atan(qn).is_rational is False
++    assert acos(qn).is_rational is None
++    assert acos(e).is_rational is False
++    assert acos(qn + 1).is_rational is False
++    # acot(0) is pi/2
++    assert acot(q).is_rational is False
++
++    assert unchanged(Eq, atan(n), 0)
++    assert unchanged(Eq, asin(q), 0)
++    assert unchanged(Eq, acos(n), 0)
++    assert unchanged(Ne, atan(n), 0)
++    pw = Piecewise((1, Eq(atan(n), 0)), (2, True))
++    assert pw.subs(n, 0) == 1
++    assert pw.subs(n, 1) == 2
++
++
+ def test_issue_9157():
+     n = Symbol('n', integer=True, positive=True)
+     assert atan(n - 1).is_nonnegative is True
+diff --git a/sympy/functions/elementary/trigonometric.py b/sympy/functions/elementary/trigonometric.py
+index ded0f55d69..829f5bf33a 100644
+--- a/sympy/functions/elementary/trigonometric.py
++++ b/sympy/functions/elementary/trigonometric.py
+@@ -2294,7 +2294,7 @@ def fdiff(self, argindex=1):
+     def _eval_is_rational(self):
+         s = self.func(*self.args)
+         if s.func == self.func:
+-            if s.args[0].is_rational:
++            if s.args[0].is_rational and fuzzy_not(s.args[0].is_zero):
+                 return False
+         else:
+             return s.is_rational
+@@ -2538,7 +2538,7 @@ def fdiff(self, argindex=1):
+     def _eval_is_rational(self):
+         s = self.func(*self.args)
+         if s.func == self.func:
+-            if s.args[0].is_rational:
++            if s.args[0].is_rational and fuzzy_not((s.args[0] - 1).is_zero):
+                 return False
+         else:
+             return s.is_rational
+@@ -2778,7 +2778,7 @@ def fdiff(self, argindex=1):
+     def _eval_is_rational(self):
+         s = self.func(*self.args)
+         if s.func == self.func:
+-            if s.args[0].is_rational:
++            if s.args[0].is_rational and fuzzy_not(s.args[0].is_zero):
+                 return False
+         else:
+             return s.is_rational
