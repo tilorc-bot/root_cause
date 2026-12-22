@@ -1,0 +1,4 @@
+{"candidates": [
+  {"issue": 31281, "why": "Item T5 of this long list is the same bug: asin/acos/atan(x).is_rational is False for rational x, in the same three _eval_is_rational methods, and it refers to 30722. The seven values I ran from it were wrong on master and all became None when those three methods were made to return None."},
+  {"issue": 31275, "why": "Item V55 of this long list is the test assertion asin(r).is_rational is False in test_special_is_rational, with r rational and possibly 0. It expects the wrong value that asin._eval_is_rational returns, was added in the same commit (bf073fe269), and is also mentioned in 30722."}
+]}
