@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue proposes a refactoring (drop the `{0}` encoding from `EncodedCNF`, move the trivial True/False and `all_models` handling into `satisfiable()`, add shared backend tests) and gives no input that returns a wrong result. On master with the default `dpll2` backend, `satisfiable` on True, False, `A & ~B`, `A & ~A`, `A | B` and `A | ~A`, with and without `all_models`, follows its docstring ({True: True} for True, a generator containing only False for unsatisfiable input); pycosat, pysat and z3 were not installed, so those backends were only read. Not reported in the issue, but relevant to its shared tests: `algorithm='dpll'` ignores `all_models=True` and returns a dict or bool instead of a generator (run), and `minisat22_wrapper.py` returns a bare False for unsatisfiable input with `all_models=True` unless the CNF holds an empty or `{0}` clause (read, not run)."
+}
