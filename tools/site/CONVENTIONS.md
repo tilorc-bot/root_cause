@@ -321,8 +321,8 @@ measured against different tests, so the two numbers can differ for one fix.
 - **Rows** are the analysed issues and the issues their links name. A number
   that is only cited, or only measured, makes no row.
 - **Linked issues** (the first count, `links:`, sort `links`) are the
-  distinct issues linked with this one, by Codex in either direction or by
-  a measured fix. Links are never chained.
+  distinct issues linked with this one, by an analysis in either direction
+  or by a measured fix. Links are never chained.
 - One analysis may link another issue with both kinds and several parts;
   all are kept, per kind.
 - On the summary page: "Matches between parts of two issues" and "Same or
@@ -369,7 +369,7 @@ not-a-bug-report, missing-feature, expected-behaviour, named by, named back,
 the model. They may appear only on the About page and in the collapsed "How
 this was produced" section at the bottom of an issue page.
 
-Codex's own texts are not checked, since they are shown as written: the
+The analyses' own texts are not checked, since they are shown as written: the
 report, a fix's description, the patch, and the apply command. So are the
 texts of the suggestion records on the front page (the summary, the note
 before closing, and everything in the collapsed details).
@@ -381,18 +381,35 @@ the one-line preview when that line uses these words.
 
 ## Sentences
 
-- Say who did what. "Codex judged" or "(Codex's judgement)" marks something
-  the model said. "Measured" means a script ran the tests. Never write "this
-  entry says".
+- Say who did what. "Codex judged" or "(Claude Code's judgement)" marks
+  something the model said. "Measured" means a script ran the tests. Never
+  write "this entry says".
 - Name the tool that made the analysis spoken of. Where a sentence is about
   one issue's analysis, it names the tool of that issue's default analysis
-  (its run line's `engine`, `Site.tool`): the assessment ("Confirmed bug,
-  Claude Code judged: ..."), a fix's page ("written by Claude Code, not
-  reviewed by a person") and "How this was produced". Where it is about all
-  analyses (the About page), it names every tool that made one in the
-  catalogue, or speaks of "the agent that made the analysis". The sentences
-  on links between issues, the legends and the summary page still say
-  Codex.
+  (its run line's `engine`, absent for Codex; `Catalogue.tool`): the
+  assessment ("Confirmed bug, Claude Code judged: ..."), a fix's page
+  ("written by Claude Code, not reviewed by a person"), "How this was
+  produced", the tests note ("controls that Claude Code added itself") and
+  "None: Claude Code linked no other issue to this one".
+- A link is a claim of the analysis that makes it, which may be another
+  issue's, made by another tool: on A's page, A's link to B names A's tool
+  ("Likely duplicate (Codex's judgement, ...)"), and B's link to A names B's
+  ("The analysis of issue B lists this issue ... (Claude Code's
+  judgement)"). The rows carry the tool for `app.js` (`tool`, and the fifth
+  item of each `named_by` link). A sentence or tooltip on both directions
+  names both tools when they differ: "Codex's and Claude Code's judgement",
+  "Codex and Claude Code judged a duplicate", and for a measured link that
+  neither analysis made "Neither Codex, analysing this issue, nor Claude
+  Code, analysing issue N, linked the two: ..." ("measured, neither analysis
+  linked them" in a tooltip); with one tool, "Codex did not link the two".
+- Where a sentence is about analyses in general or about several at once,
+  it names no tool: "the analyses' judgement" (the summary page and its
+  tables, "The analysis of" as a column heading), "the judgement of an
+  analysis" (the marks' legend), "linked by an analysis or by a fix", "Did
+  the analyses also link them?", "Analyses on this site" (the front page).
+  The About page names every tool that made an analysis in the catalogue,
+  or speaks of "the agent that made the analysis". The front page names the
+  two models of each suggestion from `suggestions.jsonl`.
 - State a link from the analysis that made it. If issue A's analysis lists
   issue B, then:
   - on A's page, the sentence speaks of A's judgement about B;
@@ -442,7 +459,7 @@ an empty strip.
 3. **Duplicate**: two overlapping squares.
 4. **Related**: two chain links.
 
-Slots 3 and 4 are **outlined** for Codex's judgement, or for a fix that
+Slots 3 and 4 are **outlined** for an analysis's judgement, or for a fix that
 covers only part. They are **filled** (the glyph on a solid square) when a
 fix covers the other issue or a whole example of it (the same-fix rule
 below), for at least one of the links of that kind. Both use
@@ -487,7 +504,7 @@ nothing. Then:
 - every duplicate link between the two, in both directions, has the extent
   `contradicted`, and none of them gives the duplicate mark;
 - other links of the row can still give either mark;
-- Codex's claim itself stays: `claim:duplicate` still finds the row (so a
+- the analysis's claim itself stays: `claim:duplicate` still finds the row (so a
   row can match both `claim:duplicate` and `duplicate:no`);
 - the sentences add the contrast (see Sentences), and the summary page
   lists the link under "Duplicate claims contradicted by the tests", as "a
@@ -510,14 +527,14 @@ The related mark is shown for:
 - a fix measured across two issues that no analysis links: filled when it
   covers ("one fix covers both"), outlined when it covers only part.
 
-For such a measured link, the issue page says what Codex's reports said
-about the other issue: it discussed and ruled it out, mentioned it without
+For such a measured link, the issue page says what the analyses' reports
+said about the other issue: it discussed and ruled it out, mentioned it without
 linking it, or did not mention it.
 
 An entry in format 3 has `candidates` in `cause.json` instead of
 `same_cause_as` (`claims_of` in `build_site.py`, also read by
 `fetch_issues.py`). Each candidate is read as an item with no kind whose
-part is the candidate's `why`: a related link, Codex's judgement, never a
+part is the candidate's `why`: a related link, the analysis's judgement, never a
 duplicate and never a claim about the whole issue. A format 3 `cause.json`
 may lack `cause_in`, which then means the cause is in SymPy.
 
@@ -543,7 +560,7 @@ never compared matches none of `samefix:yes`, `part` or `no`.
 ### Controls
 
 A test named `control, <name>` (or `control: <name>`, or `control <name>`)
-is a control: an input that should work, added by Codex to show where the
+is a control: an input that should work, added by the analysis to show where the
 problem stops. `example 4: control, <name>` is a control inside an example.
 
 - A leading `control` marker is matched first. So `control: control, x` is a
@@ -601,7 +618,7 @@ Where the page leaves part of that out:
   fixes list, and citations in prose (see below). "linked from" and "cites"
   on a row's second line do have it.
 - **No "(closed)"**: the measured sentences ("Same fix (measured): ..."),
-  "linked from" and "cites". It is shown in Codex's judgements (the
+  "linked from" and "cites". It is shown in the analyses' judgements (the
   duplicates and related section and the pane) and in the row's duplicate
   line.
 - **Inside the pane**, on a wide screen (1001 px and wider), a plain click
@@ -808,7 +825,7 @@ column of the matches table), the quote is not shown.
   the title is truncated first, and a long set of labels never squeezes it.
   The choice is kept in the browser (`localStorage`) and applies to both
   lists.
-- **Right-hand columns**: linked issues, tests fixed ("4/4": Codex's fix
+- **Right-hand columns**: linked issues, tests fixed ("4/4": the issue's fix
   makes 4 of the issue's 4 failing tests pass; green when all pass), linked
   pull requests, and comments. Where they go on a narrow list: see Layout.
 
@@ -893,6 +910,8 @@ dark themes must work. The widths that change the layout:
   - the duplicate rule;
   - contradicted links;
   - sentences and links;
+  - the tool each sentence names, with a Codex and a Claude Code analysis
+    that link each other (`test_other_analyses_and_the_engine`);
   - citations;
   - quoted parts;
   - controls;
