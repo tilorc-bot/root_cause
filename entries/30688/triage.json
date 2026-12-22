@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master (3de2294ddc) `reduce_inequalities(Ge(x**2*y + y, 1), y)` with plain symbols returns `(-oo < y) & (y <= 1/(x**2 + 1))`, which is wrong already for finite real values: at x=0, y=2 the inequality 2 >= 1 holds but the result is False, and at x=0, y=0 it is the other way round. For real x the factor x**2 + 1 is positive, so the correct answer is `y >= 1/(x**2 + 1)` (which master gives when the symbols are declared `real=True`) or the inequality left undivided, as the `_solve_inequality` docstring requires when the sign is not known and as `solve(x*y < 1, x)` correctly does. The issue's other points are design questions, not bugs: treating plain symbols as real is deliberate (code comment \"make vanilla symbol real\", and a tested TypeError for non-real symbols), and returning conditions on the divisor would be an enhancement."
+}
