@@ -1,0 +1,328 @@
+solvers.ode: make infinitesimals and checkinfsol use every root for y'
+
+For a first order ODE nonlinear in y', both functions solved for y' and kept
+only the first root. infinitesimals() returned generators of that one branch,
+and checkinfsol() confirmed them because it looked at the same branch.
+
+Both now get the list of roots from one helper. checkinfsol() returns True
+only if the determining PDE holds for every root; otherwise it gives the
+first residual that is not zero. infinitesimals() applies the heuristics to
+each root and returns only what satisfies the PDE for all roots. ODEs linear
+in y' and dsolve's lie_group hint, which handles one root at a time, take the
+same path as before. If solve() finds no root, both functions raise
+NotImplementedError instead of IndexError.
+
+Left as it is:
+- For the equation of issue 30643 infinitesimals() now raises
+  NotImplementedError: none of the heuristics finds its scaling symmetry
+  (x, y).
+- The roots are those solve() returns; if it misses one, it is not checked.
+- The heuristics run once per root, so equations with several roots can take
+  proportionally longer.
+
+diff --git a/sympy/solvers/ode/lie_group.py b/sympy/solvers/ode/lie_group.py
+index 0f0430de4a..88108657b1 100644
+--- a/sympy/solvers/ode/lie_group.py
++++ b/sympy/solvers/ode/lie_group.py
+@@ -36,7 +36,8 @@
+ 
+ from sympy.utilities import numbered_symbols
+ from sympy.solvers.deutils import _preprocess, ode_order
+-from .ode import checkinfsol
++from .ode import (checkinfsol, _infinitesimals_residual,
++    _solve_for_first_derivative)
+ 
+ 
+ lie_heuristics = (
+@@ -203,6 +204,10 @@ def infinitesimals(eq, func=None, order=None, hint='default', match=None):
+     the complete list of infinitesimals. If the infinitesimals for a particular
+     heuristic needs to be found, it can be passed as a flag to ``hint``.
+ 
++    If the differential equation is nonlinear in `y'`, it can have several
++    solutions `y'=h(x,y)`. Only infinitesimals that satisfy the PDE for each of
++    them are returned, since the others do not leave the equation invariant.
++
+     Examples
+     ========
+ 
+@@ -237,38 +242,43 @@ def infinitesimals(eq, func=None, order=None, hint='default', match=None):
+             raise NotImplementedError("Infinitesimals for only "
+                 "first order ODE's have been implemented")
+         else:
+-            df = func.diff(x)
+-            # Matching differential equation of the form a*df + b
+-            a = Wild('a', exclude = [df])
+-            b = Wild('b', exclude = [df])
+             if match:  # Used by lie_group hint
+-                h = match['h']
++                hs = [match['h']]
+                 y = match['y']
+             else:
+-                match = collect(expand(eq), df).match(a*df + b)
+-                if match:
+-                    h = -simplify(match[b]/match[a])
+-                else:
+-                    try:
+-                        sol = solve(eq, df)
+-                    except NotImplementedError:
+-                        raise NotImplementedError("Infinitesimals for the "
+-                            "first order ODE could not be found")
+-                    else:
+-                        h = sol[0]  # Find infinitesimals for one solution
++                hs = _solve_for_first_derivative(eq, func)
+                 y = Dummy("y")
++
++            matches = []
++            for h in hs:
+                 h = h.subs(func, y)
++                u = Dummy("u")
++                hx = h.diff(x)
++                hy = h.diff(y)
++                hinv = ((1/h).subs([(x, u), (y, x)])).subs(u, y)  # Inverse ODE
++                matches.append({'h': h, 'func': func, 'hx': hx, 'hy': hy, 'y': y, 'hinv': hinv})
++
++            def apply_heuristic(heuristic, comp):
++                function = globals()['lie_heuristic_' + heuristic]
++                if len(matches) == 1:
++                    return function(matches[0], comp=comp)
++                # The heuristics work on a single equation y' = h. What they
++                # find for one h is an infinitesimal of eq only if it is one
++                # for every other h as well.
++                xieta = []
++                for match in matches:
++                    for inf in function(match, comp=True) or []:
++                        if inf in xieta or _infinitesimals_residual(inf, hs, func):
++                            continue
++                        xieta.append(inf)
++                        if not comp:
++                            return xieta
++                return xieta
+ 
+-            u = Dummy("u")
+-            hx = h.diff(x)
+-            hy = h.diff(y)
+-            hinv = ((1/h).subs([(x, u), (y, x)])).subs(u, y)  # Inverse ODE
+-            match = {'h': h, 'func': func, 'hx': hx, 'hy': hy, 'y': y, 'hinv': hinv}
+             if hint == 'all':
+                 xieta = []
+                 for heuristic in lie_heuristics:
+-                    function = globals()['lie_heuristic_' + heuristic]
+-                    inflist = function(match, comp=True)
++                    inflist = apply_heuristic(heuristic, comp=True)
+                     if inflist:
+                         xieta.extend([inf for inf in inflist if inf not in xieta])
+                 if xieta:
+@@ -279,8 +289,7 @@ def infinitesimals(eq, func=None, order=None, hint='default', match=None):
+ 
+             elif hint == 'default':
+                 for heuristic in lie_heuristics:
+-                    function = globals()['lie_heuristic_' + heuristic]
+-                    xieta = function(match, comp=False)
++                    xieta = apply_heuristic(heuristic, comp=False)
+                     if xieta:
+                         return xieta
+ 
+@@ -291,8 +300,7 @@ def infinitesimals(eq, func=None, order=None, hint='default', match=None):
+                 raise ValueError("Heuristic not recognized: " + hint)
+ 
+             else:
+-                function = globals()['lie_heuristic_' + hint]
+-                xieta = function(match, comp=True)
++                xieta = apply_heuristic(hint, comp=True)
+                 if xieta:
+                     return xieta
+                 else:
+diff --git a/sympy/solvers/ode/ode.py b/sympy/solvers/ode/ode.py
+index 047b78db25..59c418cac9 100644
+--- a/sympy/solvers/ode/ode.py
++++ b/sympy/solvers/ode/ode.py
+@@ -2898,6 +2898,51 @@ def ode_1st_power_series(eq, func, order, match):
+     return Eq(f(x), series)
+ 
+ 
++def _solve_for_first_derivative(eq, func):
++    r"""
++    Return the list of all `h(x, y)` for which `y' = h(x, y)` is a solution of
++    the first order differential equation ``eq = 0``.
++
++    The list has more than one item only if ``eq`` is nonlinear in the
++    derivative. This is a helper for :func:`checkinfsol` and
++    :func:`~sympy.solvers.ode.infinitesimals`.
++    """
++    df = func.diff(func.args[0])
++    # Matching differential equation of the form a*df + b
++    a = Wild('a', exclude = [df])
++    b = Wild('b', exclude = [df])
++    match = collect(expand(eq), df).match(a*df + b)
++    if match:
++        return [-simplify(match[b]/match[a])]
++    try:
++        sol = solve(eq, df)
++    except NotImplementedError:
++        sol = []
++    if not sol:
++        raise NotImplementedError("Infinitesimals for the "
++            "first order ODE could not be found")
++    return sol
++
++
++def _infinitesimals_residual(infinitesimal, hs, func):
++    r"""
++    Substitute ``infinitesimal`` in the determining PDE of `y' = h` for each
++    `h` in ``hs``. Return the first result that is not zero, or zero if the
++    PDE is satisfied for every `h`.
++    """
++    x = func.args[0]
++    y = Dummy('y')
++    xi = S(infinitesimal[Function('xi')(x, func)]).subs(func, y)
++    eta = S(infinitesimal[Function('eta')(x, func)]).subs(func, y)
++    for h in hs:
++        h = h.subs(func, y)
++        residual = simplify(eta.diff(x) + (eta.diff(y) - xi.diff(x))*h -
++            xi.diff(y)*h**2 - xi*h.diff(x) - eta*h.diff(y))
++        if residual:
++            return residual.subs(y, func)
++    return S.Zero
++
++
+ def checkinfsol(eq, infinitesimals, func=None, order=None):
+     r"""
+     This function is used to check if the given infinitesimals are the
+@@ -2916,6 +2961,10 @@ def checkinfsol(eq, infinitesimals, func=None, order=None):
+ 
+     where `\eta`, and `\xi` are the infinitesimals and `h(x,y) = \frac{dy}{dx}`
+ 
++    If the differential equation is nonlinear in `\frac{dy}{dx}`, it can have
++    several solutions `\frac{dy}{dx} = h(x,y)`. The infinitesimals are those of
++    the equation only if the PDE is satisfied for each of them.
++
+     The infinitesimals should be given in the form of a list of dicts
+     ``[{xi(x, y): inf, eta(x, y): inf}]``, corresponding to the
+     output of the function infinitesimals. It returns a list
+@@ -2923,6 +2972,23 @@ def checkinfsol(eq, infinitesimals, func=None, order=None):
+     obtained after substituting the infinitesimals in the PDE. If it
+     is ``True``, then ``sol`` would be 0.
+ 
++    Examples
++    ========
++
++    >>> from sympy import Function
++    >>> from sympy.abc import x
++    >>> from sympy.solvers.ode import checkinfsol
++    >>> f, xi, eta = map(Function, ['f', 'xi', 'eta'])
++    >>> translation = {xi(x, f(x)): 0, eta(x, f(x)): 1}
++    >>> scaling = {xi(x, f(x)): x, eta(x, f(x)): f(x)}
++
++    Both are symmetries of `y' = 1`, but only the scaling is also a symmetry
++    of `y' = -x/y`:
++
++    >>> eq = (f(x).diff(x) - 1)*(f(x)*f(x).diff(x) + x)
++    >>> checkinfsol(eq, [translation, scaling])
++    [(False, -x/f(x)**2), (True, 0)]
++
+     """
+     if isinstance(eq, Equality):
+         eq = eq.lhs - eq.rhs
+@@ -2932,46 +2998,17 @@ def checkinfsol(eq, infinitesimals, func=None, order=None):
+     if len(variables) != 1:
+         raise ValueError("ODE's have only one independent variable")
+     else:
+-        x = variables[0]
+         if not order:
+             order = ode_order(eq, func)
+         if order != 1:
+             raise NotImplementedError("Lie groups solver has been implemented "
+             "only for first order differential equations")
+         else:
+-            df = func.diff(x)
+-            a = Wild('a', exclude = [df])
+-            b = Wild('b', exclude = [df])
+-            match = collect(expand(eq), df).match(a*df + b)
+-
+-            if match:
+-                h = -simplify(match[b]/match[a])
+-            else:
+-                try:
+-                    sol = solve(eq, df)
+-                except NotImplementedError:
+-                    raise NotImplementedError("Infinitesimals for the "
+-                        "first order ODE could not be found")
+-                else:
+-                    h = sol[0]  # Find infinitesimals for one solution
+-
+-            y = Dummy('y')
+-            h = h.subs(func, y)
+-            xi = Function('xi')(x, y)
+-            eta = Function('eta')(x, y)
+-            dxi = Function('xi')(x, func)
+-            deta = Function('eta')(x, func)
+-            pde = (eta.diff(x) + (eta.diff(y) - xi.diff(x))*h -
+-                (xi.diff(y))*h**2 - xi*(h.diff(x)) - eta*(h.diff(y)))
++            hs = _solve_for_first_derivative(eq, func)
+             soltup = []
+-            for sol in infinitesimals:
+-                tsol = {xi: S(sol[dxi]).subs(func, y),
+-                    eta: S(sol[deta]).subs(func, y)}
+-                sol = simplify(pde.subs(tsol).doit())
+-                if sol:
+-                    soltup.append((False, sol.subs(y, func)))
+-                else:
+-                    soltup.append((True, 0))
++            for infinitesimal in infinitesimals:
++                residual = _infinitesimals_residual(infinitesimal, hs, func)
++                soltup.append((not residual, residual))
+             return soltup
+ 
+ 
+diff --git a/sympy/solvers/ode/tests/test_lie_group.py b/sympy/solvers/ode/tests/test_lie_group.py
+index c8eb0f735a..f3f37e33fa 100644
+--- a/sympy/solvers/ode/tests/test_lie_group.py
++++ b/sympy/solvers/ode/tests/test_lie_group.py
+@@ -11,7 +11,7 @@
+ 
+ from sympy.solvers.ode.subscheck import checkodesol
+ 
+-from sympy.testing.pytest import XFAIL
++from sympy.testing.pytest import XFAIL, raises
+ 
+ 
+ C1 = Symbol('C1')
+@@ -197,3 +197,38 @@ def test_abaco2_similar_inverse_match():
+         xi: fx*exp(-fx**2/2),
+         eta: exp(-fx**2/2),
+     }]
++
++
++def test_issue_30643():
++    df = f(x).diff(x)
++
++    def inf(xi_, eta_):
++        return {xi(x, f(x)): xi_, eta(x, f(x)): eta_}
++
++    # (y' - 1)*(y*y' + x): translations are symmetries of the first factor
++    # only, the scaling is a symmetry of both
++    eq = f(x)*df**2 - (f(x) - x)*df - x
++    assert checkinfsol(eq, [inf(0, 1), inf(1, 0), inf(x, f(x))]) == [
++        (False, -x/f(x)**2), (False, 1/f(x)), (True, 0)]
++    # None of the heuristics finds the scaling
++    raises(NotImplementedError, lambda: infinitesimals(eq))
++    raises(NotImplementedError, lambda: infinitesimals(eq, hint='all'))
++    raises(ValueError, lambda: infinitesimals(eq, hint='abaco1_simple'))
++
++    # What is found first for one of the factors is not valid for the other
++    eq = (df - f(x))*(df + f(x))
++    assert checkinfsol(eq, [inf(0, exp(-x)), inf(0, exp(x))]) == [
++        (False, -2*exp(-x)), (False, 2*exp(x))]
++    assert infinitesimals(eq) == [inf(0, f(x))]
++    assert infinitesimals(eq, hint='abaco1_simple') == [
++        inf(0, f(x)), inf(1, 0)]
++
++    # An infinitesimal of all roots
++    eq = df**2 - f(x)
++    assert infinitesimals(eq) == [inf(0, sqrt(f(x)))]
++    assert checkinfsol(eq, infinitesimals(eq)) == [(True, 0)]
++
++    # No solution for y'
++    eq = exp(df - f(x))
++    raises(NotImplementedError, lambda: infinitesimals(eq, f(x)))
++    raises(NotImplementedError, lambda: checkinfsol(eq, [inf(0, 1)], f(x)))
