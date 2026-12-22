@@ -1,0 +1,12 @@
+{
+  "candidates": [
+    {
+      "issue": 27655,
+      "why": "Same mechanism in the same class, different method: SciPyPrinter._print_harmonic returns a bare sum while precedence() ranks harmonic as a function call (70). On master 5*harmonic(x) prints as 5*euler_gamma + polygamma(0, x + 1) and gives 4.142 at x=3 instead of 9.167; enclosing that method's text corrects the printed expression. Not a duplicate: the four methods of 30199 are separate."
+    },
+    {
+      "issue": 30844,
+      "why": "One item of this long review is the same bug: under the Python family it lists SciPy lowergamma/uppergamma/betainc/betainc_regularized as unparenthesized, with lowergamma(a,x)**2 printed as gamma(a)*gammainc(a, x)**2. The other findings in that issue are separate."
+    }
+  ]
+}

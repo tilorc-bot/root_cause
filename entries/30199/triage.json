@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master (3de2294ddc), and on 1.14.0, the code SciPyPrinter generates inside lambdify is wrong for all four functions: x/betainc(2, 3, 0, x) prints as x/(betainc(2, 3, x) - betainc(2, 3, 0))*beta(2, 3) and gives 0.0635 at x=0.4 instead of 9.146, and 1/lowergamma(a, x), uppergamma(a, x)**2 and 1/betainc_regularized(2, 3, 0.1, x) (my example, as the issue gives none for this function) are wrong in the same way, while the bare functions and the mpmath printer are right. The correct values are elementary closed forms (betainc(2, 3, 0, x) = x**2/2 - 2*x**3/3 + x**4/4), which evalf matches; SciPy was not installed, so the generated code ran with mpmath versions of the documented scipy.special functions. Issue 27655 reports the same kind of failure for harmonic; PR 30235, which the issue names as the fix, is an empty record in the tracker copy, so I could not check it."
+}

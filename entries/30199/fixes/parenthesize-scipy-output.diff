@@ -1,0 +1,167 @@
+printing: parenthesize compound output in SciPyPrinter
+
+SciPyPrinter prints lowergamma, uppergamma, betainc, betainc_regularized,
+harmonic and bernoulli as products or sums, but the surrounding expression
+sees a function, which needs no parentheses. So 1/lowergamma(a, x) was
+printed as gamma(a)*gammainc(a, x)**(-1.0), and lambdify with SciPy gave
+wrong values.
+
+These methods now add the parentheses themselves, as the generic rewrite in
+CodePrinter._print_Function does. harmonic and bernoulli, which are first
+rewritten as other SymPy expressions, get them only when the rewritten form
+needs them. The bare functions also gain a redundant outer pair, so the
+expected strings in test_issue_16535_16536 change.
+
+This covers issue 30199 and the harmonic problem of issue 27655. It leaves
+the general design as it is: precedence() still looks at the class and not at
+the printed text, so any other print method that returns compound text has to
+add its own parentheses. The other printers were not changed.
+
+diff --git a/sympy/printing/numpy.py b/sympy/printing/numpy.py
+index 220b387967..bf6b5a543b 100644
+--- a/sympy/printing/numpy.py
++++ b/sympy/printing/numpy.py
+@@ -4,6 +4,7 @@
+ from sympy.core.power import Pow
+ from .pycode import PythonCodePrinter, _known_functions_math, _print_known_const, _print_known_func, _unpack_integral_limits, ArrayPrinter
+ from .codeprinter import CodePrinter
++from .precedence import PRECEDENCE
+ 
+ 
+ _not_in_numpy = 'erf erfc factorial gamma loggamma'.split()
+@@ -389,15 +390,18 @@ def _print_assoc_legendre(self, expr):
+             self._print(expr.args[1]),
+             self._print(expr.args[2]))
+ 
++    # precedence() ranks the functions below as function calls, so a surrounding
++    # expression does not parenthesize them. Methods that print one as anything
++    # other than a single call have to add the parentheses themselves.
+     def _print_lowergamma(self, expr):
+-        return "{0}({2})*{1}({2}, {3})".format(
++        return "({0}({2})*{1}({2}, {3}))".format(
+             self._module_format('scipy.special.gamma'),
+             self._module_format('scipy.special.gammainc'),
+             self._print(expr.args[0]),
+             self._print(expr.args[1]))
+ 
+     def _print_uppergamma(self, expr):
+-        return "{0}({2})*{1}({2}, {3})".format(
++        return "({0}({2})*{1}({2}, {3}))".format(
+             self._module_format('scipy.special.gamma'),
+             self._module_format('scipy.special.gammaincc'),
+             self._print(expr.args[0]),
+@@ -407,11 +411,12 @@ def _print_betainc(self, expr):
+         betainc = self._module_format('scipy.special.betainc')
+         beta = self._module_format('scipy.special.beta')
+         args = [self._print(arg) for arg in expr.args]
+-        return f"({betainc}({args[0]}, {args[1]}, {args[3]}) - {betainc}({args[0]}, {args[1]}, {args[2]})) \
+-            * {beta}({args[0]}, {args[1]})"
++        return (f"(({betainc}({args[0]}, {args[1]}, {args[3]})"
++                f" - {betainc}({args[0]}, {args[1]}, {args[2]}))"
++                f"*{beta}({args[0]}, {args[1]}))")
+ 
+     def _print_betainc_regularized(self, expr):
+-        return "{0}({1}, {2}, {4}) - {0}({1}, {2}, {3})".format(
++        return "({0}({1}, {2}, {4}) - {0}({1}, {2}, {3}))".format(
+             self._module_format('scipy.special.betainc'),
+             self._print(expr.args[0]),
+             self._print(expr.args[1]),
+@@ -456,10 +461,12 @@ def _print_airybiprime(self, expr):
+ 
+     def _print_bernoulli(self, expr):
+         # scipy's bernoulli is inconsistent with SymPy's so rewrite
+-        return self._print(expr._eval_rewrite_as_zeta(*expr.args))
++        return self.parenthesize(expr._eval_rewrite_as_zeta(*expr.args),
++                                 PRECEDENCE["Pow"])
+ 
+     def _print_harmonic(self, expr):
+-        return self._print(expr._eval_rewrite_as_zeta(*expr.args))
++        return self.parenthesize(expr._eval_rewrite_as_zeta(*expr.args),
++                                 PRECEDENCE["Pow"])
+ 
+     def _print_Integral(self, e):
+         integration_vars, limits = _unpack_integral_limits(e)
+diff --git a/sympy/printing/tests/test_numpy.py b/sympy/printing/tests/test_numpy.py
+index 675bd7225c..8faf88564d 100644
+--- a/sympy/printing/tests/test_numpy.py
++++ b/sympy/printing/tests/test_numpy.py
+@@ -5,7 +5,9 @@
+ from sympy.core.symbol import Symbol
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.piecewise import Piecewise
+-from sympy.functions.special.gamma_functions import polygamma
++from sympy.functions.combinatorial.numbers import bernoulli, harmonic
++from sympy.functions.special.beta_functions import betainc, betainc_regularized
++from sympy.functions.special.gamma_functions import lowergamma, polygamma, uppergamma
+ from sympy.functions.special.error_functions import (Si, Ci, owens_t)
+ from sympy.matrices import Matrix
+ from sympy.matrices.expressions.blockmatrix import BlockMatrix
+@@ -430,3 +432,23 @@ def test_issue_30395_scalar_assignment():
+     assert np_p.doprint(ArrayElementwiseApplyFunc(Lambda(d, d**2), M)) == 'M**2'
+     N = MatrixSymbol('N', 3, 3)
+     assert np_p.doprint(ArrayElementwiseApplyFunc(Lambda(d, 2*d + 1), M + N)) == '2*(M + N) + 1'
++
++
++def test_scipy_print_methods_parenthesize():
++    # https://github.com/sympy/sympy/issues/30199
++    # https://github.com/sympy/sympy/issues/27655
++    prntr = SciPyPrinter({'fully_qualified_modules': False,
++                          'allow_unknown_functions': True})
++    n = symbols('n', positive=True)
++
++    assert prntr.doprint(1/lowergamma(a, x)) == \
++        '(gamma(a)*gammainc(a, x))**(-1.0)'
++    assert prntr.doprint(uppergamma(a, x)**2) == \
++        '(gamma(a)*gammaincc(a, x))**2'
++    assert prntr.doprint(x/betainc(2, 3, 0, x)) == \
++        'x/((betainc(2, 3, x) - betainc(2, 3, 0))*beta(2, 3))'
++    assert prntr.doprint(1 - betainc_regularized(a, b, c, x)) == \
++        '1 - (betainc(a, b, x) - betainc(a, b, c))'
++    assert prntr.doprint(harmonic(x)**2) == \
++        '(euler_gamma + polygamma(0, x + 1))**2'
++    assert prntr.doprint(bernoulli(n)**2) == '(-n*zeta(1 - n))**2'
+diff --git a/sympy/printing/tests/test_pycode.py b/sympy/printing/tests/test_pycode.py
+index 4de6b2bc24..15f9ba4acc 100644
+--- a/sympy/printing/tests/test_pycode.py
++++ b/sympy/printing/tests/test_pycode.py
+@@ -361,8 +361,8 @@ def test_issue_16535_16536():
+     expr2 = uppergamma(a, x)
+ 
+     prntr = SciPyPrinter()
+-    assert prntr.doprint(expr1) == 'scipy.special.gamma(a)*scipy.special.gammainc(a, x)'
+-    assert prntr.doprint(expr2) == 'scipy.special.gamma(a)*scipy.special.gammaincc(a, x)'
++    assert prntr.doprint(expr1) == '(scipy.special.gamma(a)*scipy.special.gammainc(a, x))'
++    assert prntr.doprint(expr2) == '(scipy.special.gamma(a)*scipy.special.gammaincc(a, x))'
+ 
+     p_numpy = NumPyPrinter()
+     p_pycode = PythonCodePrinter({'strict': False})
+diff --git a/sympy/utilities/tests/test_lambdify.py b/sympy/utilities/tests/test_lambdify.py
+index 9a2889416f..e73b1eecbb 100644
+--- a/sympy/utilities/tests/test_lambdify.py
++++ b/sympy/utilities/tests/test_lambdify.py
+@@ -1878,6 +1878,25 @@ def test_betainc_regularized_scipy():
+     assert abs(betainc_regularized(0.2, 3.5, 0.1, 1) - F(0.2, 3.5, 0.1, 1)) <= 1e-10
+ 
+ 
++def test_scipy_special_functions_in_expressions():
++    # https://github.com/sympy/sympy/issues/30199
++    # https://github.com/sympy/sympy/issues/27655
++    if not scipy:
++        skip("scipy not installed")
++
++    p, q = symbols('p q', positive=True)
++    for expr, point in [
++            (1/lowergamma(p, q), (3.5, 2)),
++            (uppergamma(p, q)**2, (3.5, 2)),
++            (q/betainc(p, 3, 0.1, q), (2, 0.4)),
++            (1 - betainc_regularized(p, 3, 0.1, q), (2, 0.4)),
++            (q*harmonic(p), (3, 5)),
++            (bernoulli(p)**q, (2, 2))]:
++        F = lambdify((p, q), expr, modules='scipy')
++        expected = expr.subs(dict(zip((p, q), point))).evalf()
++        assert abs(expected - F(*point)) <= 1e-10
++
++
+ def test_numpy_special_math():
+     if not numpy:
+         skip("numpy not installed")
