@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, with z3 not importable (and also with the issue's mock), satisfiable(Q.gt(x, 0) & Q.lt(x, 0), algorithm=\"z3\") returns the model {Q.gt(x, 0): True, Q.lt(x, 0): True}, although no real x is both > 0 and < 0; use_lra_theory=True returns False. The backend was added in #25436 to handle inequalities, and both z3_satisfiable and an explicit algorithm=\"pycosat\" raise ImportError when their package is missing, so a silent switch to a solver without arithmetic is wrong here (the check accepts ImportError or False). The fallback is explicit in the code and I found no maintainer ruling on it (the local copy of the closed fix PR #30730 is empty, so its review was not read); the issue's result with Z3 installed was not run because Z3 is not available here."
+}

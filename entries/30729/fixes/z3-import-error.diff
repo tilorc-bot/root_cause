@@ -1,0 +1,59 @@
+logic: raise ImportError when algorithm="z3" is requested without Z3
+
+satisfiable(expr, algorithm="z3") silently used dpll2 when Z3 could not be
+imported. dpll2 was run without the LRA theory, so contradictory
+inequalities such as Q.gt(x, 0) & Q.lt(x, 0) were reported as satisfiable.
+Raise ImportError instead, as an explicit algorithm="pycosat" and
+z3_satisfiable already do. The default algorithm is not affected.
+
+This changes behaviour for code that passes algorithm="z3" and relied on
+the fallback for purely propositional input: it now gets an ImportError.
+
+Not changed: algorithm="minisat22" still falls back to dpll2 without pysat,
+which drops minimal=True. The issue does not report it, and an existing test
+relies on that fallback.
+
+diff --git a/sympy/logic/inference.py b/sympy/logic/inference.py
+index b1112604e2..4d0000c62c 100644
+--- a/sympy/logic/inference.py
++++ b/sympy/logic/inference.py
+@@ -97,7 +97,9 @@ def satisfiable(expr, algorithm=None, all_models=False, minimal=False, use_lra_t
+     if algorithm=="z3":
+         z3 = import_module('z3')
+         if z3 is None:
+-            algorithm = "dpll2"
++            # Do not fall back to dpll2: it would treat the arithmetic
++            # predicates that z3 interprets as independent propositions.
++            raise ImportError("z3 is not installed")
+ 
+     if algorithm == "dpll":
+         from sympy.logic.algorithms.dpll import dpll_satisfiable
+diff --git a/sympy/logic/tests/test_inference.py b/sympy/logic/tests/test_inference.py
+index 6d4341cca3..f86dfa44d4 100644
+--- a/sympy/logic/tests/test_inference.py
++++ b/sympy/logic/tests/test_inference.py
+@@ -1,7 +1,9 @@
+ """For more tests on satisfiability, see test_dimacs"""
+ from __future__ import annotations
+ 
++import sys
+ from itertools import product
++from unittest.mock import patch
+ 
+ from sympy.assumptions.ask import Q
+ from sympy.core.symbol import symbols
+@@ -826,3 +828,14 @@ def test_satisfiable_true_z3():
+     pytest.importorskip('z3')
+     from sympy.logic.inference import satisfiable
+     assert satisfiable(True, algorithm='z3') == {True: True}
++
++def test_issue_30729():
++    # An explicit request for z3 must not silently use another solver, which
++    # would ignore the meaning of the inequalities.
++    x = symbols('x', real=True)
++    expr = Q.gt(x, 0) & Q.lt(x, 0)
++    # None in sys.modules makes the import fail even if z3 is installed
++    with patch.dict(sys.modules, {'z3': None}):
++        raises(ImportError, lambda: satisfiable(expr, algorithm='z3'))
++        raises(ImportError, lambda: satisfiable(False, algorithm='z3'))
++    assert satisfiable(expr, use_lra_theory=True) is False
