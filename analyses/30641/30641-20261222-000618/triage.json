@@ -1,0 +1,4 @@
+{
+  "verdict": "missing-feature",
+  "reason": "On master (3de2294ddc) `limit(exp(x)*erf2(exp(-x), 2*exp(-x)), x, oo)` raises `NotImplementedError: MRV set computation for functions in several variables not implemented.`, as reported; no wrong value is returned. That is a deliberate guard in the generic Function branch of `mrv()` (sympy/series/gruntz.py), which accepts exactly one argument with a non-empty MRV set, and the issue asks whether and how to add support for more. The expected limit 2/sqrt(pi) is right (`.rewrite(erf)` gives it on master, and mpmath at x=40 agrees to over 30 digits), so the request is sound, but it is for an unimplemented case, not a bug."
+}
