@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "On master 3de2294ddc the example still returns {({x} \\ {1}, 1)}, which read by nonlinsolve's convention (a free symbol stands for itself, a Complement in a slot restricts it) is the correct solution set, x real, x != 1, y = 1; the issue does not claim a wrong solution but asks whether a ProductSet would be a more appropriate output. The current form is the documented one (the nonlinsolve docstring shows {d} \\ {0} inside a solution tuple and says complements are added for a variable) and test_nonlinsolve_issue_30522 asserts this exact result, so this is a design question. The proposal has merit, since (2, 1) in the returned FiniteSet is False but True in the proposed ProductSet, and a member (#16877) and a collaborator (#23011) favoured product sets for similar outputs, but I found no ruling that adopts that form."
+}
