@@ -1,0 +1,247 @@
+core: keep possible oo - oo when factor_terms is applied to a relational
+
+factor_terms rewrote a*x + a*y < 1 as a*(x + y) < 1 even when `a` might be
+infinite. At a=oo, x=2, y=-1 the first has no truth value because its lhs is
+oo - oo, but the second is False. This broke the contract described at the
+top of sympy/core/relational.py.
+
+Inside a relational, factor_terms now takes out a common factor only if it
+is known to be real, or extended real with cofactors that are all positive
+or all negative, or if everything involved is finite. With fraction=True,
+terms are combined only over real nonzero denominators. A Sum or Integral in
+a relational is left alone. Numerical content is still removed, and
+expressions outside of a relational are handled as before.
+
+As a result, factor_terms no longer factors relationals in symbols without
+assumptions; declare the symbols real to get the factored form.
+
+Left unfixed: `together` and `apart` (through `xthreaded`) also change
+relationals in this way. Acting on both sides is documented for `together`,
+and the existing tests for both functions expect rewrites that already break
+the contract with plain symbols, e.g. together(Eq(1/x + 1/y, 1 + 1/z)) at
+z=oo and apart(Eq((x**2 + 1)/(x + 1), x), x) at x=oo. Whether to give up
+that behavior is the design question raised in issue 30658. `simplify` of a
+relational simplifies each side separately and is not changed either.
+
+diff --git a/sympy/core/exprtools.py b/sympy/core/exprtools.py
+index c0189a9a0c..a1a5a274d6 100644
+--- a/sympy/core/exprtools.py
++++ b/sympy/core/exprtools.py
+@@ -1400,6 +1400,52 @@ def _factor_sum_int(expr, **kwargs):
+         return i * expr.func(d, *limits)
+ 
+ 
++def _factoring_keeps_indeterminacy(terms):
++    """Return True if taking the common factor out of the sum of ``terms``
++    is known not to hide an indeterminate sum or product.
++
++    Explanation
++    ===========
++
++    ``a*x + a*y`` and ``a*(x + y)`` can differ when ``a`` is infinite: at
++    ``a = oo, x = 2, y = -1`` the first is ``oo - oo`` and the second is
++    ``oo``. They agree if ``a`` is real or if ``a`` is extended real and the
++    cofactors ``x`` and ``y`` are either all positive or all negative.
++
++    Examples
++    ========
++
++    >>> from sympy import Symbol
++    >>> from sympy.abc import x, y
++    >>> from sympy.core.exprtools import _factoring_keeps_indeterminacy
++    >>> a = Symbol('a')
++    >>> _factoring_keeps_indeterminacy([a*x, a*y])
++    False
++    >>> a = Symbol('a', real=True)
++    >>> _factoring_keeps_indeterminacy([a*x, a*y])
++    True
++    """
++    if all(t.is_finite for t in terms):
++        # a zero factor can still hide an infinite cofactor
++        if all(f.is_finite for t in terms for f in Mul.make_args(t)):
++            return True
++
++    split = [t.args_cnc() for t in terms]
++    cterms = [Term(Mul(*c)) for c, _ in split]
++    common = cterms[0]
++    for t in cterms[1:]:
++        common = common.gcd(t)
++    factor = common.as_expr()
++    if factor.is_real:
++        return True
++    if not factor.is_extended_real:
++        return False
++    cofactors = [Mul(t.quo(common).as_expr(), *nc)
++        for t, (_, nc) in zip(cterms, split)]
++    return (all(c.is_extended_positive for c in cofactors) or
++        all(c.is_extended_negative for c in cofactors))
++
++
+ def factor_terms(expr: Expr | complex, radical=False, clear=False, fraction=False, sign=True) -> Expr:
+     """Remove common factors from terms in all arguments without
+     changing the underlying structure of the expr. No expansion or
+@@ -1455,43 +1501,73 @@ def factor_terms(expr: Expr | complex, radical=False, clear=False, fraction=Fals
+     >>> factor_terms(-2*x - 2*y, sign=False)
+     -2*(x + y)
+ 
++    Within a relational, a factor is only removed if this cannot turn an
++    indeterminate sum like ``oo - oo`` into a definite value, since that
++    would change the truth value of the relational. A symbol without
++    assumptions might be infinite so it is not factored out:
++
++    >>> a = Symbol('a')
++    >>> factor_terms(a*x + a*y < 1)
++    a*x + a*y < 1
++    >>> a = Symbol('a', real=True)
++    >>> factor_terms(a*x + a*y < 1)
++    a*(x + y) < 1
++
++    For the same reason, terms in a relational are only put over a common
++    denominator (when ``fraction=True``) if the denominators are known to be
++    real and nonzero, and a Sum or Integral in a relational is not changed.
++
+     See Also
+     ========
+ 
+     gcd_terms, sympy.polys.polytools.terms_gcd
+ 
+     """
+-    def do(expr):
++    def do(expr, in_rel=False):
+         from sympy.concrete.summations import Sum
+         from sympy.integrals.integrals import Integral
+         is_iterable = iterable(expr)
+ 
+         if not isinstance(expr, Basic) or expr.is_Atom:
+             if is_iterable:
+-                return type(expr)([do(i) for i in expr])
++                return type(expr)([do(i, in_rel) for i in expr])
+             return expr
+ 
++        # everything inside of a relational affects its truth value
++        in_rel = in_rel or expr.is_Relational
++
+         if expr.is_Pow or expr.is_Function or \
+                 is_iterable or not hasattr(expr, 'args_cnc'):
+             args = expr.args
+-            newargs = tuple([do(i) for i in args])
++            newargs = tuple([do(i, in_rel) for i in args])
+             if newargs == args:
+                 return expr
+             return expr.func(*newargs)
+ 
+         if isinstance(expr, (Sum, Integral)):
++            if in_rel:
++                return expr
+             return _factor_sum_int(expr,
+                 radical=radical, clear=clear,
+                 fraction=fraction, sign=sign)
+ 
+         cont, p = expr.as_content_primitive(radical=radical, clear=clear)
+         if p.is_Add:
+-            list_args = [do(a) for a in Add.make_args(p)]
++            list_args = [do(a, in_rel) for a in Add.make_args(p)]
+             # get a common negative (if there) which gcd_terms does not remove
+             if not any(a.as_coeff_Mul()[0].extract_multiplicatively(-1) is None
+                        for a in list_args):
+                 cont = -cont
+                 list_args = [-a for a in list_args]
++            use_fraction = fraction
++            if in_rel:
++                if not _factoring_keeps_indeterminacy(list_args):
++                    return _keep_coeff(cont, Add(*list_args),
++                        clear=clear, sign=sign)
++                if fraction:
++                    dens = [a.as_numer_denom()[1] for a in list_args]
++                    use_fraction = all(d.is_real and d.is_zero is False
++                        for d in dens)
+             # watch out for exp(-(x+2)) which gcd_terms will change to exp(-x-2)
+             special = {}
+             for i, a in enumerate(list_args):
+@@ -1504,10 +1580,10 @@ def do(expr):
+             p = gcd_terms(p,
+                 isprimitive=True,
+                 clear=clear,
+-                fraction=fraction).xreplace(special)
++                fraction=use_fraction).xreplace(special)
+         elif p.args:
+             p = p.func(
+-                *[do(a) for a in p.args])
++                *[do(a, in_rel) for a in p.args])
+         rv = _keep_coeff(cont, p, clear=clear, sign=sign)
+         return rv
+     expr2 = sympify(expr)
+diff --git a/sympy/core/tests/test_exprtools.py b/sympy/core/tests/test_exprtools.py
+index 08560800a1..efebcaa4cd 100644
+--- a/sympy/core/tests/test_exprtools.py
++++ b/sympy/core/tests/test_exprtools.py
+@@ -9,11 +9,13 @@
+ from sympy.core.mul import Mul
+ from sympy.core.numbers import (I, Rational, oo)
+ from sympy.core.power import Pow
++from sympy.core.relational import (Eq, Ne)
+ from sympy.core.singleton import S
+ from sympy.core.symbol import (Dummy, Symbol, symbols)
+ from sympy.functions.elementary.complexes import Abs
+ from sympy.functions.elementary.exponential import (exp, log)
+ from sympy.functions.elementary.miscellaneous import (root, sqrt)
++from sympy.functions.elementary.piecewise import Piecewise
+ from sympy.functions.elementary.trigonometric import (cos, sin)
+ from sympy.integrals.integrals import Integral
+ from sympy.series.order import O
+@@ -346,6 +348,47 @@ def test_factor_terms():
+     assert factor_terms(eq) == x + S.Half  # not x + (1/2)*1
+ 
+ 
++def test_factor_terms_relational():
++    # issue 30658
++    a, r = Symbol('a'), Symbol('r', real=True)
++    e = Symbol('e', extended_real=True)
++    f = Symbol('f', finite=True)
++    p, q = symbols('p q', positive=True)
++    A, B = symbols('A B', commutative=False)
++
++    # a might be infinite: oo*2 + oo*(-1) is nan but oo*(2 - 1) is oo
++    for rel in (a*x + a*y < 1, a*x + a*y >= 1, Eq(a*x + a*y, oo),
++            Ne(a*x + a*y, oo), Eq(a + a*y, 0), e*p - e*q < 1,
++            Eq(sin(a*x + a*y), 1), Eq(a*A + a*B, 1)):
++        assert factor_terms(rel) == rel
++    raises(TypeError, lambda:
++        factor_terms(a*x + a*y < 1).subs({a: oo, x: 2, y: -1}))
++
++    # factoring is safe
++    assert factor_terms(r*x + r*y < 1) == (r*(x + y) < 1)
++    assert factor_terms(e*p + e*q < 1) == (e*(p + q) < 1)
++    assert factor_terms(Eq(f*r + f*p, 1)) == Eq(f*(r + p), 1)
++    assert factor_terms(Eq(r*A + r*B, 1)) == Eq(r*(A + B), 1)
++    assert factor_terms(Eq((2*x + 2*y)**2, 1)) == Eq(4*(x + y)**2, 1)
++
++    # common denominators
++    rel = Eq(x, 1 + 1/y)
++    assert factor_terms(rel, fraction=True) == rel
++    assert factor_terms(Eq(1/p + 1/q, 1), fraction=True) == \
++        Eq((p + q)/(p*q), 1)
++
++    # factors of a Sum or Integral
++    for F in (Sum, Integral):
++        rel = Eq(F(x*y, (x, 1, 3)), 1)
++        assert factor_terms(rel) == rel
++
++    # only the relational is affected
++    assert factor_terms((a*x + a*y, a*x + a*y < 1)) == \
++        (a*(x + y), a*x + a*y < 1)
++    assert factor_terms(Piecewise((a*x + a*y, a*x + a*y < 1), (0, True))) == \
++        Piecewise((a*(x + y), a*x + a*y < 1), (0, True))
++
++
+ def test_xreplace():
+     e = Mul(2, 1 + x, evaluate=False)
+     assert e.xreplace({}) == e
+@@ -646,7 +689,6 @@ def test_linear_coeffs():
+         linear_coeffs as core_linear_coeffs,
+     )
+     from sympy.core.mul import Mul
+-    from sympy.core.relational import Eq
+ 
+     assert linear_coeffs is core_linear_coeffs
+     assert NonlinearError is CoreNonlinearError
