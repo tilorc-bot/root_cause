@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue asks contributors to write more sathandlers and discusses how to keep them fast and correct; it reports no failing input of its own, and the gap it describes is real but not a wrong result: on master `satask(Q.positive(exp(x)), Q.real(x))` and `satask(Q.negative(x*y), Q.positive(x) & Q.negative(y))` give None where `ask` gives True, and the `satask` docstring documents None as the answer when the truth value cannot be determined. The only concrete bug it mentions is a link to #27662, given as background and tracked there: on master that example, `satask(Q.finite(x*y), ~Q.finite(x) & Q.zero(y))`, no longer raises ValueError but returns True, whereas #27662's description expects None (x*y is undefined for infinite x and y = 0), so that issue still needs its own triage."
+}
