@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master (3de2294ddc) both `ask` calls in the issue return True, but `x=oo, y=-oo` and `x=0, y=oo` satisfy the assumptions and give `nan`, while `x=y=0` gives 0, so the correct answer to both is None. This rests on the documented definition of `Q.extended_real` (true iff real or +-oo, which `nan` is not; `ask(Q.extended_real(nan))` is None) and of `ask` (None when the truth value cannot be determined). Maintainers disagreed in #16971 (still open) on the same question for `(a+b).is_extended_real`: one held that True is acceptable because the extended reals should be closed under addition, while the issue itself and its latest comment, both by SymPy members, say it should not be True; that old-assumptions property also still returns True on master, so the problem is wider than `ask`."
+}

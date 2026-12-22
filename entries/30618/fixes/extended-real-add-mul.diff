@@ -1,0 +1,132 @@
+assumptions: do not treat extended reals as closed under + and *
+
+ask(Q.extended_real(x + y)) and ask(Q.extended_real(x*y)) returned True
+whenever all arguments were extended real, although oo + (-oo) and 0*oo are
+nan. The handler for Add now returns None if two terms could be infinities of
+opposite sign, and the handler for Mul returns None if one factor could be
+zero and another one infinite. True is kept where neither can happen: finite
+arguments, terms whose infinities cannot have opposite signs, nonzero factors.
+
+The conditions are checked one argument at a time, so a few true statements
+about nested expressions, such as x*y + x with x and y extended positive, now
+give None instead of True.
+
+Not changed here:
+- Pow keeps its closure test, which is also wrong (issue 30610).
+- (a + b).is_extended_real in the old assumptions (issue 16971), which is
+  separate code.
+- If a factor is assumed to be zero, as in
+  ask(Q.extended_real(x*y), Q.zero(x) & Q.positive_infinite(y)), the handler
+  now gives None but ask still gives True. That comes from the satask fact
+  that a product is zero if and only if one of its factors is (issue 27662).
+
+diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/sets.py
+index e217042ec7..97a32e6f3d 100644
+--- a/sympy/assumptions/handlers/sets.py
++++ b/sympy/assumptions/handlers/sets.py
+@@ -399,7 +399,54 @@ def _(expr, assumptions):
+ def _(expr, assumptions):
+     return True
+ 
+-@ExtendedRealPredicate.register_many(Add, Mul, Pow) # type:ignore
++def _any_distinct_pair(left, right):
++    # True if left[i] and right[j] are both true for some i != j
++    return any(a and b for i, a in enumerate(left)
++               for j, b in enumerate(right) if i != j)
++
++def _possible_infinities(arg, assumptions):
++    # Return whether the extended real arg could be oo and whether it could
++    # be -oo.
++    if _ask_recursive(Q.finite(arg), assumptions):
++        return False, False
++    # Q.positive_infinite and Q.negative_infinite do not look inside a Mul, so
++    # take out a rational coefficient (which can only be finite) here.
++    coeff, term = arg.as_coeff_Mul(rational=True)
++    pos = _ask_recursive(Q.positive_infinite(term), assumptions) is not False
++    neg = _ask_recursive(Q.negative_infinite(term), assumptions) is not False
++    return (neg, pos) if coeff.is_negative else (pos, neg)
++
++@ExtendedRealPredicate.register(Add) # type:ignore
++def _(expr, assumptions):
++    """
++    * Extended real + Extended real -> Extended real, unless the terms could
++      be infinities of opposite sign, since oo + (-oo) is nan
++    """
++    result = test_closed_group(expr, assumptions, Q.extended_real)
++    if result:
++        pos, neg = zip(*[_possible_infinities(arg, assumptions)
++                         for arg in expr.args])
++        if _any_distinct_pair(pos, neg):
++            return None
++    return result
++
++@ExtendedRealPredicate.register(Mul) # type:ignore
++def _(expr, assumptions):
++    """
++    * Extended real*Extended real -> Extended real, unless one factor could be
++      zero and another one infinite, since 0*oo is nan
++    """
++    result = test_closed_group(expr, assumptions, Q.extended_real)
++    if result:
++        zero = [_ask_recursive(Q.zero(arg), assumptions) is not False
++                for arg in expr.args]
++        infinite = [_ask_recursive(Q.finite(arg), assumptions) is not True
++                    for arg in expr.args]
++        if _any_distinct_pair(zero, infinite):
++            return None
++    return result
++
++@ExtendedRealPredicate.register(Pow) # type:ignore
+ def _(expr, assumptions):
+     return test_closed_group(expr, assumptions, Q.extended_real)
+ 
+diff --git a/sympy/assumptions/tests/test_query.py b/sympy/assumptions/tests/test_query.py
+index dac8fca16c..2ba1162395 100644
+--- a/sympy/assumptions/tests/test_query.py
++++ b/sympy/assumptions/tests/test_query.py
+@@ -1414,6 +1414,45 @@ def test_extended_real():
+     assert _ask_recursive(Q.extended_real(x), Q.infinite(x)) is None
+ 
+ 
++def test_extended_real_add_mul():
++    # https://github.com/sympy/sympy/issues/30618
++    extended = Q.extended_real(x) & Q.extended_real(y)
++
++    # oo + (-oo) is nan
++    assert ask(Q.extended_real(x + y), extended) is None
++    assert ask(Q.extended_real(x - y), extended) is None
++    assert ask(Q.extended_real(x + y),
++        Q.positive_infinite(x) & Q.negative_infinite(y)) is None
++    assert ask(Q.extended_real(x - y),
++        Q.positive_infinite(x) & Q.positive_infinite(y)) is None
++    assert ask(Q.extended_real(x + y + z), extended & Q.real(z)) is None
++    assert ask(Q.extended_real(x + oo), Q.extended_real(x)) is None
++
++    assert ask(Q.extended_real(x + y), Q.real(x) & Q.real(y)) is True
++    assert ask(Q.extended_real(x + y), Q.real(x) & Q.extended_real(y)) is True
++    assert ask(Q.extended_real(x + y),
++        Q.extended_nonnegative(x) & Q.extended_nonnegative(y)) is True
++    assert ask(Q.extended_real(x + y),
++        Q.negative_infinite(x) & Q.negative_infinite(y)) is True
++    assert ask(Q.extended_real(x - 2*y),
++        Q.positive_infinite(x) & Q.negative_infinite(y)) is True
++    assert ask(Q.extended_real(x + I), Q.extended_real(x)) is False
++
++    # 0*oo is nan
++    assert ask(Q.extended_real(x*y), extended) is None
++    assert ask(Q.extended_real(x*y), Q.real(x) & Q.extended_real(y)) is None
++    # ask gives True here because of a fact in satask about zero products
++    assert _ask_recursive(Q.extended_real(x*y),
++        Q.zero(x) & Q.positive_infinite(y)) is None
++    assert ask(Q.extended_real(x*y*z), extended & Q.positive(z)) is None
++
++    assert ask(Q.extended_real(x*y), Q.real(x) & Q.real(y)) is True
++    assert ask(Q.extended_real(2*x), Q.extended_real(x)) is True
++    assert ask(Q.extended_real(x*y), Q.nonzero(x) & Q.extended_real(y)) is True
++    assert ask(Q.extended_real(x*y),
++        Q.extended_nonzero(x) & Q.extended_nonzero(y)) is True
++
++
+ @_both_exp_pow
+ def test_rational():
+     assert _ask_recursive(Q.rational(x), Q.integer(x)) is True

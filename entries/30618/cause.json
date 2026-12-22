@@ -1,0 +1,16 @@
+{
+  "candidates": [
+    {
+      "issue": 30610,
+      "why": "Same handler: sets.py:402 registers Add, Mul and Pow together with test_closed_group(Q.extended_real). Making that call return None for this key changes ask(Q.extended_real(sqrt(x)), Q.negative(x)) from True to None, together with both queries of this issue. It reports the Pow part, this issue Add and Mul."
+    },
+    {
+      "issue": 31291,
+      "why": "Item H10 of this review list repeats this issue's two queries, points to the same handler (sets.py:402) and names #30618 as the existing report. The other items are different defects."
+    },
+    {
+      "issue": 16971,
+      "why": "The same false claim for sums in the old assumptions: (a+b).is_extended_real is True for extended_positive a and extended_negative b, though oo-oo is nan. The code is separate: Add._eval_is_extended_real (core/add.py:666) applies _fuzzy_group to the arguments. Disabling either implementation left the other's wrong answer unchanged, so this is the same reasoning error, not the same lines."
+    }
+  ]
+}
