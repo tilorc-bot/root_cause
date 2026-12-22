@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue is a design proposal and roadmap for new manualintegrate rules, mined from Rubi, and it asks for comments; it reports no wrong result or exception. I ran its explicit example integrals on master 3de2294ddc: each is either returned unevaluated in whole or part (e.g. asin(x)**3, exp(3*atanh(x)), 1/sqrt(x+x**3), (x*cos(x)-sin(x))/x**2), which is missing coverage, or solved with a derivative that equals the integrand at five numeric points (e.g. sin(x)**3/(2+cos(x)), x*asec(x)). The one side remark about existing output, complex-looking Euler-substitution antiderivatives, is called correct and cosmetic by the issue itself: x*asec(x) now gives x**2*asec(x)/2 - x*sqrt(1 - 1/x**2)/2 without I, and 1/((x+2)*sqrt(1-x**2)), an example I added, still gives a form with I, but its derivative equals the integrand at the four points tried."
+}
