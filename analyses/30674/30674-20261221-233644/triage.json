@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master 3de2294ddc, `Sum((-1)**n*x**(2*n + 1)/(2*n + 1), (n, 1, oo)).doit().subs(x, 0)` returns `nan`; the correct value is 0 because every term is 0 at x = 0, and `.subs(x, 0).doit()` does return 0. The guard on the closed form, `Ne(x**2, -1) & (Abs(x**2) <= 1)`, holds at x = 0, but the formula it supplies contains `3/x**2 - 3*atan(x)/x**3`, undefined there, although the note in the `Sum` docstring says closed forms are correct when the series converges, as it does here. I found no maintainer ruling that such a `nan` is intended (in #29731 a collaborator treats a degenerate parameter value lost by a closed-form sum as something to fix); the same sum from n = 0, not in the issue and so not in the script, also gives `nan` at x = 0."
+}

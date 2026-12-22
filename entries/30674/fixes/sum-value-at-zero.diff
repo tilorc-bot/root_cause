@@ -1,0 +1,204 @@
+concrete: give hypergeometric sums their value where the argument is 0
+
+Sum.doit() writes a series as first*hyper(ap, bq, x) and expands the
+hyper with hyperexpand. The expansion can be undefined at x = 0, for
+example hyper([1, 1], [2], x) -> -log(1 - x)/x, although hyper is 1 there
+and the convergence condition attached to the result holds. Substituting
+x = 0 into the result then gave nan.
+
+When the expansion is undefined where x vanishes, the result now has a
+separate case for it, whose value is the first term of the sum:
+
+    >>> Sum(x**n/(n + 1), (n, 0, oo)).doit()
+    Piecewise((1, Eq(x, 0)),
+              (-log(1 - x)/x, Ne(x, 1) & (Abs(x) <= 1)),
+              (Sum(x**n/(n + 1), (n, 0, oo)), True))
+
+This covers infinite sums and finite sums evaluated as the difference of
+two infinite ones. Expansions that are defined at 0, such as exp(x), and
+symbols that cannot be 0 are unaffected. The case is not added when the
+parameters of the hyper depend on the same symbol, because the sum need not
+be equal to its first term then.
+
+Visible change: sums that used to give a bare expression with a removable
+singularity, such as sin(x)/x, now give a Piecewise.
+
+Not fixed here:
+- hyperexpand itself still returns expansions that are undefined at 0.
+- Piecewise.diff differentiates each case separately (issue 11402), so a
+  derivative of the result, evaluated at 0, can be 0 where it should not be
+  (for the example above, 0 instead of 1/2). It was nan before. The geometric
+  sums that have a case for ratio 1 already behave in this way.
+- nan from hyperexpand at argument 1 (issues 13133, 15838, 19852).
+
+Fixes issue 30674.
+
+diff --git a/sympy/concrete/summations.py b/sympy/concrete/summations.py
+index 5778b30d46..df7e1447ce 100644
+--- a/sympy/concrete/summations.py
++++ b/sympy/concrete/summations.py
+@@ -1335,15 +1335,42 @@ def eval_sum_symbolic(f, limits):
+         return eval_sum_symbolic(factored, (i, a, b))
+ 
+ 
++def _hyper_sum_piecewise(res, cond, first, zeros, old_sum):
++    """
++    Return the ``Piecewise`` for a sum evaluated by ``_eval_sum_hyper``.
++
++    Explanation
++    ===========
++
++    ``hyper(ap, bq, x)`` is 1 where ``x`` is 0, but its expansion can be
++    undefined there: ``hyper([1, 1], [2], x)`` gives ``-log(1 - x)/x``. The
++    convergence condition ``cond`` holds at that point, so when ``res`` is
++    undefined there the value of the sum, ``first``, is given separately.
++    """
++    args = []
++    for zero in zeros:
++        if res.subs(zero, 0).has(*_illegal):
++            value = first.subs(zero, 0)
++            if not value.has(*_illegal):
++                args.append((value, Eq(zero, 0)))
++    return Piecewise(*args, (res, cond), (old_sum, True))
++
++
+ def _eval_sum_hyper(f, i, a):
+-    """ Returns (res, cond). Sums from a to oo. """
++    """
++    Sums from a to oo. Returns ``(res, cond, first, zeros)``.
++
++    The sum is ``first*hyper(ap, bq, x)`` and ``res`` is its expansion.
++    ``zeros`` lists the expressions that make ``x`` vanish when they are 0,
++    in which case the sum is equal to ``first``.
++    """
+     if a != 0:
+         return _eval_sum_hyper(f.subs(i, i + a), i, 0)
+ 
+     if f.subs(i, 0) == 0:
+         from sympy.simplify.simplify import simplify
+         if simplify(f.subs(i, Dummy('i', integer=True, positive=True))) == 0:
+-            return S.Zero, True
++            return S.Zero, True, S.Zero, []
+         return _eval_sum_hyper(f.subs(i, i + 1), i, 0)
+ 
+     from sympy.simplify.simplify import hypersimp
+@@ -1385,8 +1412,20 @@ def _eval_sum_hyper(f, i, a):
+     bq = params[1]
+     x = ab[0]/ab[1]
+     h = hyper(ap, bq, x)
+-    f = combsimp(f)
+-    return f.subs(i, 0)*hyperexpand(h), h.convergence_statement
++    first = combsimp(f).subs(i, 0)
++
++    zeros = []
++    param_symbols = Tuple(*ap, *bq).free_symbols
++    for arg in Mul.make_args(x):
++        if arg.is_zero is not None:
++            continue
++        base, exponent = arg.as_base_exp()
++        zero = base if exponent.is_extended_positive else arg
++        # if ap or bq also depend on it, later terms need not vanish
++        if not zero.free_symbols & param_symbols:
++            zeros.append(zero)
++
++    return first*hyperexpand(h), h.convergence_statement, first, zeros
+ 
+ 
+ def eval_sum_hyper(f, i_a_b):
+@@ -1405,7 +1444,7 @@ def eval_sum_hyper(f, i_a_b):
+         if a is S.NegativeInfinity:
+             res = _eval_sum_hyper(f.subs(i, -i), i, -b)
+             if res is not None:
+-                return Piecewise(res, (old_sum, True))
++                return _hyper_sum_piecewise(*res, old_sum)
+         else:
+             n_illegal = lambda x: sum(x.count(_) for _ in _illegal)
+             had = n_illegal(f)
+@@ -1416,19 +1455,22 @@ def eval_sum_hyper(f, i_a_b):
+             res2 = _eval_sum_hyper(f, i, b + 1)
+             if res2 is None or n_illegal(res2) > had:
+                 return
+-            (res1, cond1), (res2, cond2) = res1, res2
++            res1, cond1, first1, zeros1 = res1
++            res2, cond2, first2, zeros2 = res2
+             cond = And(cond1, cond2)
+             if cond == False:
+                 return None
+-            return Piecewise((res1 - res2, cond), (old_sum, True))
++            zeros = [zero for zero in zeros1 if zero in zeros2]
++            return _hyper_sum_piecewise(
++                res1 - res2, cond, first1 - first2, zeros, old_sum)
+ 
+     if a is S.NegativeInfinity:
+         res1 = _eval_sum_hyper(f.subs(i, -i), i, 1)
+         res2 = _eval_sum_hyper(f, i, 0)
+         if res1 is None or res2 is None:
+             return None
+-        res1, cond1 = res1
+-        res2, cond2 = res2
++        res1, cond1, _, _ = res1
++        res2, cond2, _, _ = res2
+         cond = And(cond1, cond2)
+         if cond == False or cond.as_set() == S.EmptySet:
+             return None
+@@ -1437,7 +1479,7 @@ def eval_sum_hyper(f, i_a_b):
+     # Now b == oo, a != -oo
+     res = _eval_sum_hyper(f, i, a)
+     if res is not None:
+-        r, c = res
++        r, c, _, _ = res
+         if c == False:
+             if r.is_number:
+                 f = f.subs(i, Dummy('i', integer=True, positive=True) + a)
+@@ -1446,7 +1488,7 @@ def eval_sum_hyper(f, i_a_b):
+                 elif f.is_negative:
+                     return S.NegativeInfinity
+             return None
+-        return Piecewise(res, (old_sum, True))
++        return _hyper_sum_piecewise(*res, old_sum)
+ 
+ 
+ def eval_sum_residue(f, i_a_b):
+diff --git a/sympy/concrete/tests/test_sums_products.py b/sympy/concrete/tests/test_sums_products.py
+index 53d03843e7..f38cd97be2 100644
+--- a/sympy/concrete/tests/test_sums_products.py
++++ b/sympy/concrete/tests/test_sums_products.py
+@@ -1696,3 +1696,38 @@ def test_issue_23952():
+     expr = Sum(abs(k1 - k2)*p**k1 *(1 - q)**(n - k2),
+         (k1, 0, n), (k2, 0, n))
+     assert expr.subs(p,0).subs(q,1).subs(n, 3).doit() == 3
++
++
++def test_hyper_sum_at_zero():
++    # the expansion of a hypergeometric function can be undefined at 0
++    # issue 30674
++    n = Symbol('n', integer=True)
++    N = Symbol('N', integer=True, positive=True)
++    p = Symbol('p', positive=True)
++
++    s = Sum((-1)**n*x**(2*n + 1)/(2*n + 1), (n, 1, oo)).doit()
++    assert s.subs(x, 0) == 0
++    assert simplify(s.subs(x, S.Half) - atan(S.Half) + S.Half) == 0
++
++    s = Sum(x**n/(n + 1), (n, 0, oo))
++    assert s.doit() == Piecewise(
++        (1, Eq(x, 0)),
++        (-log(1 - x)/x, Ne(x, 1) & (Abs(x) <= 1)),
++        (s, True))
++    assert Sum((-1)**n*x**(2*n)/factorial(2*n + 1), (n, 0, oo)).doit() == \
++        Piecewise((1, Eq(x, 0)), (sin(x)/x, True))
++    assert Sum(x**n/(n + 2)**2, (n, 0, oo)).doit().subs(x, 0) == Rational(1, 4)
++    assert Sum(x**n/(n + 1), (n, 0, N)).doit().subs(x, 0) == 1
++
++    # the argument vanishes when either factor does
++    s = Sum((x*y)**n/(n + 1), (n, 0, oo)).doit()
++    assert s.subs(x, 0) == s.subs(y, 0) == 1
++    assert Sum((x - 1)**n/(n + 1), (n, 0, oo)).doit().subs(x, 1) == 1
++
++    # no extra case when it is not needed
++    assert Sum(x**n/factorial(n), (n, 0, oo)).doit() == exp(x)
++    assert Sum(p**n/factorial(n + 1), (n, 0, oo)).doit() == exp(p)/p - 1/p
++
++    # at x = 0 the value is not the first term, since x is in a parameter too
++    s = Sum(x**n/rf(x, n), (n, 0, oo)).doit()
++    assert not s.has(Piecewise)
