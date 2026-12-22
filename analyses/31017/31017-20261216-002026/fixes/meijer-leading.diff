@@ -1,0 +1,33 @@
+Stop leading-term recursion when a Meijer G cannot be expanded
+
+Propagate the unsupported series case if hyperexpand returns the
+same G. This lets callers keep the limit or integral unevaluated.
+It does not derive asymptotics at complex infinity.
+
+diff --git a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
+--- a/sympy/functions/special/hyper.py
++++ b/sympy/functions/special/hyper.py
+@@ -736,7 +736,10 @@
+ 
+     def _eval_as_leading_term(self, x, logx, cdir):
+         from sympy.simplify.hyperexpand import hyperexpand
+-        return hyperexpand(self).as_leading_term(x, logx=logx, cdir=cdir)
++        expanded = hyperexpand(self)
++        if expanded.has(self):
++            raise NotImplementedError("Cannot expand this Meijer G function")
++        return expanded.as_leading_term(x, logx=logx, cdir=cdir)
+ 
+     def integrand(self, s):
+         """ Get the defining integrand D(s). """
+diff --git a/sympy/functions/special/tests/test_hyper.py b/sympy/functions/special/tests/test_hyper.py
+--- a/sympy/functions/special/tests/test_hyper.py
++++ b/sympy/functions/special/tests/test_hyper.py
+@@ -406,3 +406,8 @@
+         1 - x + x**2/4 - 3*x**3/4 - 15*x**4/64 - 93*x**5/64 + O(x**6)
+     assert (pi/2*hyper((-S(1)/2, S(1)/2), (1,), 4*x/(x + 1))).nseries(x) == \
+         pi/2 - pi*x/2 + pi*x**2/8 - 3*pi*x**3/8 - 15*pi*x**4/128 - 93*pi*x**5/128 + O(x**6)
++
++
++def test_unexpanded_meijer_leading_term():
++    g = meijerg([], [], [0, 0, 0], [], x)
++    raises(NotImplementedError, lambda: g.as_leading_term(x))

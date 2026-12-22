@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "For the zero-mean normal with covariance diag(1, 1, 4), marginal_distribution(X, X[2])(0) gave 1/sqrt(2*pi) on master, 6e759c5 and SymPy 1.14.0. The third coordinate has standard deviation 2, so its density at zero is 1/(2*sqrt(2*pi)), which I also obtained by integrating the joint density over the first two coordinates. With means [-1, 2, 5] and identity covariance, the returned density on master was centered at 2 instead of 5, identifying the second coordinate."
+}

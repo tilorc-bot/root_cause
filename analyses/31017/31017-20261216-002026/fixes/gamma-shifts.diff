@@ -1,0 +1,45 @@
+Cancel gamma factors differing by an integer translation
+
+Compare arguments directly so that a shared fractional shift need
+not be separated from its integer part. This handles explicit integer
+differences only and leaves symbolic shifts alone.
+
+diff --git a/sympy/simplify/gammasimp.py b/sympy/simplify/gammasimp.py
+--- a/sympy/simplify/gammasimp.py
++++ b/sympy/simplify/gammasimp.py
+@@ -214,6 +214,20 @@
+         # =========== level 2 work: pure gamma manipulation =========
+ 
+         if not as_comb:
++            # Compare arguments before applying reflection. A common
++            # fractional offset can hide an integer difference from _rf.
++            for g in numer_gammas[:]:
++                for h in denom_gammas:
++                    shift = g - h
++                    if shift.is_Integer:
++                        numer_gammas.remove(g)
++                        denom_gammas.remove(h)
++                        if shift > 0:
++                            numer_others.extend(h + i for i in range(shift))
++                        else:
++                            denom_others.extend(g + i for i in range(-shift))
++                        break
++
+             # Try to reduce the number of gamma factors by applying the
+             # reflection formula gamma(x)*gamma(1-x) = pi/sin(pi*x)
+             for gammas, numer, denom in [(
+diff --git a/sympy/simplify/tests/test_gammasimp.py b/sympy/simplify/tests/test_gammasimp.py
+--- a/sympy/simplify/tests/test_gammasimp.py
++++ b/sympy/simplify/tests/test_gammasimp.py
+@@ -126,3 +126,11 @@
+     assert gammasimp(eq.subs(x, cos(x))).subs(cos(x), x) == ans
+     assert 1/gammasimp(1/eq) == ans
+     assert gammasimp(fx.subs(x, eq)).args[0] == ans
++
++
++def test_common_fractional_shift():
++    a = n + S.Half
++    assert gammasimp(gamma(a + 1)/gamma(a)).expand() == a
++    result = gammasimp(gamma(a)/gamma(a + 2))
++    assert not result.has(gamma)
++    assert simplify(result - 1/(a*(a + 1))) == 0

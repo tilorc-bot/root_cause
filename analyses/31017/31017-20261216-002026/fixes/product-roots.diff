@@ -1,0 +1,62 @@
+Leave polynomial products unevaluated for incomplete root lists
+
+A partial factorization cannot be used as a complete rising factorial
+product. Skip that evaluation when roots are missing, avoiding recursive
+evaluation of a Poly and double counting its leading coefficient. This
+does not add a partial factorization algorithm.
+
+diff --git a/sympy/concrete/products.py b/sympy/concrete/products.py
+--- a/sympy/concrete/products.py
++++ b/sympy/concrete/products.py
+@@ -10,7 +10,7 @@
+ from sympy.functions.combinatorial.factorials import RisingFactorial
+ from sympy.functions.elementary.exponential import exp, log
+ from sympy.functions.special.tensor_functions import KroneckerDelta
+-from sympy.polys import quo, roots
++from sympy.polys import roots
+ from typing import TYPE_CHECKING
+ 
+ if TYPE_CHECKING:
+@@ -320,21 +320,14 @@
+         elif term.is_polynomial(k):
+             poly = term.as_poly(k)
+ 
+-            A = B = Q = S.One
+-
+             all_roots = roots(poly)
+-
+-            M = 0
++            if sum(all_roots.values()) != poly.degree():
++                return None
++
++            result = poly.LC()**(n - a + 1)
+             for r, m in all_roots.items():
+-                M += m
+-                A *= RisingFactorial(a - r, n - a + 1)**m
+-                Q *= (n - r)**m
+-
+-            if M < poly.degree():
+-                arg = quo(poly, Q.as_poly(k))
+-                B = self.func(arg, (k, a, n)).doit()
+-
+-            return poly.LC()**(n - a + 1) * A * B
++                result *= RisingFactorial(a - r, n - a + 1)**m
++            return result
+ 
+         elif term.is_Add:
+             factored = factor_terms(term, fraction=True)
+diff --git a/sympy/concrete/tests/test_products.py b/sympy/concrete/tests/test_products.py
+--- a/sympy/concrete/tests/test_products.py
++++ b/sympy/concrete/tests/test_products.py
+@@ -437,3 +437,11 @@
+     assert diff(Product(x, (y, x, z)), x) == Derivative(Product(x, (y, x, z)), x)
+     assert diff(Product(t, (x, 1, z)), x) == S(0)
+     assert Product(sin(n*x), (n, -1, 1)).diff(x).doit() == S(0)
++
++
++def test_incomplete_polynomial_roots():
++    p = k**5 - k + 1
++    for term in (p, 2*(k + 1)*p):
++        result = product(term, (k, 1, n))
++        assert result == Product(term, (k, 1, n))
++        assert result.subs(n, 3).doit() == product(term, (k, 1, 3))

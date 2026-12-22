@@ -1,0 +1,51 @@
+Retain array expressions when matrix recognition cannot preserve axes
+
+Do not promote only some addends to column matrices or treat an internal
+permutation of a higher-rank factor as a transpose. In both cases leave
+the original operation available for further array processing.
+
+diff --git a/sympy/tensor/array/expressions/from_array_to_matrix.py b/sympy/tensor/array/expressions/from_array_to_matrix.py
+--- a/sympy/tensor/array/expressions/from_array_to_matrix.py
++++ b/sympy/tensor/array/expressions/from_array_to_matrix.py
+@@ -350,7 +350,9 @@
+                 newargs.append((_a2m_transpose(_array2matrix(arg)), pos[0]))
+                 newperm.extend(reversed(pos))
+             else:
+-                raise NotImplementedError()
++                # An internal permutation of a higher-rank factor
++                # cannot be expressed as a matrix transpose.
++                return expr
+         newargs = [i[0] for i in newargs]
+         return _permute_dims(_a2m_tensor_product(*scalars, *newargs), _af_invert(newperm))
+     elif isinstance(expr.expr, ArrayContraction):
+@@ -384,6 +386,10 @@
+ @_array2matrix.register(ArrayAdd)
+ def _(expr: ArrayAdd):
+     addends = [_array2matrix(arg) for arg in expr.args]
++    # A single-axis contraction may have become a column matrix.
++    # Keep the original sum if the other terms still have vector shape.
++    if len({get_shape(arg) for arg in addends}) > 1:
++        return expr
+     return _a2m_add(*addends)
+ 
+ 
+diff --git a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+--- a/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
++++ b/sympy/tensor/array/expressions/tests/test_convert_array_to_matrix.py
+@@ -1122,3 +1122,16 @@
+     d = Dummy("d")
+     expr = ArrayContraction(ArrayElementwiseApplyFunc(Lambda(d, sin(d)), M), (0, 1))
+     assert convert_array_to_matrix(expr) == Trace(M.applyfunc(Lambda(d, sin(d))))
++
++
++def test_preserve_unrecognized_array_operations():
++    R = MatrixSymbol('R', 3, 2)
++    T = ArraySymbol('T', (2, 3, 2))
++    exprs = [
++        ArrayAdd(ArrayContraction(R, (1,)), ArraySymbol('u', (3,))),
++        PermuteDims(ArrayTensorProduct(T, R), [1, 0, 2, 3, 4]),
++    ]
++    for expr in exprs:
++        result = convert_array_to_matrix(expr)
++        assert result.as_explicit() == expr.as_explicit()
++        assert convert_array_to_matrix(result) == result

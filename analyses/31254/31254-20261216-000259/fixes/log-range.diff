@@ -1,0 +1,65 @@
+Respect the range of the principal log during inversion
+
+In both real and complex inversion, skip finite-set targets whose
+imaginary part is provably outside (-pi, pi]. This handles single logs
+such as log(x) = 2*pi*I. Unknown and non-enumerated targets retain
+their previous behavior. A sum of logs can have a larger range and
+still needs independent treatment before inversion.
+
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+index 01ac6836e4..f31ef2f7e3 100644
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -215,6 +215,14 @@ def invert_real(f_x, y, x):
+     return _invert(f_x, y, x, S.Reals)
+ 
+ 
++def _log_targets(g_ys):
++    """Discard targets provably outside the principal logarithm's range."""
++    if not isinstance(g_ys, FiniteSet):
++        return g_ys
++    strip = Interval.Lopen(-pi, pi)
++    return FiniteSet(*(y for y in g_ys if strip.contains(im(y)) is not S.false))
++
++
+ def _invert_real(f, g_ys, symbol):
+     """Helper function for _invert."""
+ 
+@@ -234,6 +242,8 @@ def _invert_real(f, g_ys, symbol):
+             )):
+         if len(f.args) > 1:
+             raise ValueError("Only functions with one argument are supported.")
++        if isinstance(f, log):
++            g_ys = _log_targets(g_ys)
+         return _invert_real(f.args[0],
+                             imageset(Lambda(n, f.inverse()(n)), g_ys),
+                             symbol)
+@@ -554,6 +564,8 @@ def _invert_complex(f, g_ys, symbol):
+        not isinstance(f, exp):
+         if len(f.args) > 1:
+             raise ValueError("Only functions with one argument are supported.")
++        if isinstance(f, log):
++            g_ys = _log_targets(g_ys)
+         return _invert_complex(f.args[0],
+                                imageset(Lambda(n, f.inverse()(n)), g_ys), symbol)
+ 
+diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
+index 248eb3daee..b1525213dd 100644
+--- a/sympy/solvers/tests/test_solveset.py
++++ b/sympy/solvers/tests/test_solveset.py
+@@ -83,6 +83,15 @@ def assert_close_nl(sol1, sol2):
+         assert all(isclose(v1, v2) for v1, v2 in zip(s1, s2))
+ 
+ 
++def test_invert_log_principal_range():
++    for domain in [S.Reals, S.Complexes]:
++        assert solveset(log(x) - 2*pi*I, x, domain) is S.EmptySet
++        assert solveset(log(x) + pi*I, x, domain) is S.EmptySet
++        assert solveset(log(x) - pi*I, x, domain) == FiniteSet(-1)
++        assert solveset(log(x**2 - 9) - 2*pi*I, x, domain) is S.EmptySet
++        assert solveset(log(x) - 1 - pi*I, x, domain) == FiniteSet(-E)
++
++
+ @_both_exp_pow
+ def test_invert_real():
+     x = Symbol('x', real=True)

@@ -1,0 +1,10 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 30900,
+      "kind": "duplicate",
+      "part": "E4-5, second example only (positive definiteness of Y.T*X*Y for wide Y)"
+    }
+  ]
+}

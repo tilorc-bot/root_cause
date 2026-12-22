@@ -1,0 +1,136 @@
+Preserve the principal branch of composite Meijer G arguments
+
+Treat ordinary symbolic products and powers as a unit during polar
+denesting in direct formulas and both Slater expansions. Restore the
+argument before rewriting the results. This keeps explicit polar factors
+visible and preserves sqrt(x**2) for symbols of unknown sign.
+
+This change leaves other callers of polar denesting, including later
+simplification in meijerint, and periodic inequalities unchanged.
+
+diff --git a/sympy/simplify/hyperexpand.py b/sympy/simplify/hyperexpand.py
+index 4fcd77a0c6..0dc791df86 100644
+--- a/sympy/simplify/hyperexpand.py
++++ b/sympy/simplify/hyperexpand.py
+@@ -2226,6 +2226,20 @@ def _meijergexpand(func, z0, allow_hyper=False, rewrite='default',
+     else:
+         debug('  Could not reduce order.')
+ 
++    # Denest powers of the G-function argument as a whole. If we
++    # substitute a composite argument before polar denesting, sqrt(x**2)
++    # can become x even when x is negative. Keep explicit polar factors
++    # visible during analytic continuation.
++    polar, ordinary = sift(Mul.make_args(z0), lambda f: f.is_polar is True, binary=True)
++    base = Mul(*ordinary)
++    if base.free_symbols and (base.is_Pow or base.is_Mul):
++        arg = Dummy('arg')
++        argument = Mul(arg, *polar)
++        restore = {arg: base}
++    else:
++        argument = z0
++        restore = {}
++
+     # Try to find a direct formula
+     f = _meijercollection.lookup_origin(func)
+     if f is not None:
+@@ -2238,8 +2252,8 @@ def _meijergexpand(func, z0, allow_hyper=False, rewrite='default',
+ 
+         C = C.applyfunc(make_simp(z))
+         r = C*f.B.subs(f.z, z)
+-        r = r[0].subs(z, z0)
+-        return powdenest(r, polar=True)
++        r = r[0].subs(z, argument)
++        return powdenest(r, polar=True).xreplace(restore)
+ 
+     debug("  Could not find a direct formula. Trying Slater's theorem.")
+ 
+@@ -2366,7 +2380,7 @@ def do_slater(an, bm, ap, bq, z, zfinal):
+         return res, cond
+ 
+     t = Dummy('t')
+-    slater1, cond1 = do_slater(func.an, func.bm, func.ap, func.bq, z, z0)
++    slater1, cond1 = do_slater(func.an, func.bm, func.ap, func.bq, z, argument)
+ 
+     def tr(l):
+         return [1 - x for x in l]
+@@ -2374,10 +2388,10 @@ def tr(l):
+     for op in ops:
+         op._poly = Poly(op._poly.subs({z: 1/t, _x: -_x}), _x)
+     slater2, cond2 = do_slater(tr(func.bm), tr(func.an), tr(func.bq), tr(func.ap),
+-                               t, 1/z0)
++                               t, 1/argument)
+ 
+-    slater1 = powdenest(slater1.subs(z, z0), polar=True)
+-    slater2 = powdenest(slater2.subs(t, 1/z0), polar=True)
++    slater1 = powdenest(slater1.subs(z, argument), polar=True).xreplace(restore)
++    slater2 = powdenest(slater2.subs(t, 1/argument), polar=True).xreplace(restore)
+     if not isinstance(cond2, bool):
+         cond2 = cond2.subs(t, 1/z)
+ 
+diff --git a/sympy/simplify/tests/test_hyperexpand.py b/sympy/simplify/tests/test_hyperexpand.py
+index d7a4abe7ae..19325d0625 100644
+--- a/sympy/simplify/tests/test_hyperexpand.py
++++ b/sympy/simplify/tests/test_hyperexpand.py
+@@ -24,6 +24,7 @@
+ from sympy.core.random import verify_numerically as tn
+ 
+ from sympy.core.numbers import (Rational, pi)
++from sympy.functions.elementary.complexes import Abs
+ from sympy.functions.elementary.exponential import (exp, exp_polar, log)
+ from sympy.functions.elementary.hyperbolic import atanh
+ from sympy.functions.elementary.miscellaneous import sqrt
+@@ -359,6 +360,31 @@ def can_do_meijer(a1, a2, b1, b2, numeric=True):
+     return tn(meijerg(a1, a2, b1, b2, z).subs(repl), r.subs(repl), z)
+ 
+ 
++def test_meijerg_expand_power_argument():
++    # The G-function is even in x. Polar denesting must not turn
++    # sqrt(x**2) into x inside the Slater expansion (issues 25052, 25123).
++    x = symbols('x', real=True)
++    h = S.Half
++
++    def g(arg):
++        return meijerg([-h], [0, 0, h, 1], [-h, 0, 0], [], arg)
++
++    assert hyperexpand(g(x**-2)) == (2*Abs(x) - sin(2*Abs(x)))/sqrt(pi)
++    assert hyperexpand(g(4/x**2)) == (Abs(x) - sin(Abs(x)))/sqrt(pi)
++    n = symbols('n', negative=True)
++    assert hyperexpand(g(n**-2)) == (sin(2*n) - 2*n)/sqrt(pi)
++
++    # G with a single lower parameter 1/2 is sqrt(z)*exp(-z).
++    assert hyperexpand(meijerg([], [], [h], [], x**2)) == Abs(x)*exp(-x**2)
++    for sign in (1, -1):
++        arg = exp_polar(sign*I*pi)/x**2
++        assert hyperexpand(meijerg([], [], [h], [], arg)) == sign*I*exp(x**-2)/Abs(x)
++
++    # Direct lookup also needs the principal square root for complex z.
++    direct = meijerg([0], [], [0, 0, -h], [], z)
++    assert hyperexpand(direct.subs(z, z**2)) == hyperexpand(direct).subs(z, z**2)
++
++
+ @slow
+ def test_meijerg_expand():
+     from sympy.simplify.gammasimp import gammasimp
+@@ -370,10 +396,11 @@ def test_meijerg_expand():
+         log(z + 1)
+     assert hyperexpand(meijerg([[1, 1], []], [[1], [1]], z)) == \
+         z/(z + 1)
++    # The argument is unchanged under z -> -z, even in the sine case.
+     assert hyperexpand(meijerg([[], []], [[S.Half], [0]], (z/2)**2)) \
+-        == sin(z)/sqrt(pi)
++        == sin(sqrt(z**2))/sqrt(pi)
+     assert hyperexpand(meijerg([[], []], [[0], [S.Half]], (z/2)**2)) \
+-        == cos(z)/sqrt(pi)
++        == cos(sqrt(z**2))/sqrt(pi)
+     assert can_do_meijer([], [a], [a - 1, a - S.Half], [])
+     assert can_do_meijer([], [], [a/2], [-a/2], False)  # branches...
+     assert can_do_meijer([a], [b], [a], [b, a - 1])
+@@ -423,7 +450,7 @@ def test_meijerg_expand():
+     # Test place option
+     f = meijerg(((0, 1), ()), ((S.Half,), (0,)), z**2)
+     assert hyperexpand(f) == sqrt(pi)/sqrt(1 + z**(-2))
+-    assert hyperexpand(f, place=0) == sqrt(pi)*z/sqrt(z**2 + 1)
++    assert hyperexpand(f, place=0) == sqrt(pi)*sqrt(z**2)/sqrt(z**2 + 1)
+ 
+ 
+ def test_meijerg_expand_at_one_without_continuity():

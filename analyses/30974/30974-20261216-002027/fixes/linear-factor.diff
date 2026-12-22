@@ -1,0 +1,66 @@
+manualintegrate: avoid rescaling a function through a linear multiplier
+
+When direct substitution leaves x free, skip the inverse linear change
+of variable if its only target is a factor multiplying the rest of the
+integrand. Otherwise parts can keep recreating x*log(sin(a*x+b) - 1)
+with larger slopes, bypassing the solver's cycle check (issue 30974).
+
+Keep direct substitutions, shifts of denominators, and linear factors
+also used inside functions. Check the derivatives of the partial secant
+and cosecant integrals. This does not supply closed forms or address the
+cycles through exponential arguments in #31287 M7. Slow calls to ratint
+for products such as x*(3*x-2)*sec(2*x+1) remain outside the scope of
+this guard.
+
+diff --git a/sympy/integrals/manualintegrate.py b/sympy/integrals/manualintegrate.py
+index 087e57c04e..33d9ef42a7 100644
+--- a/sympy/integrals/manualintegrate.py
++++ b/sympy/integrals/manualintegrate.py
+@@ -1241,14 +1241,20 @@ def test_subterm(u, u_diff):
+         debug("substituted: {}, u: {}, u_var: {}".format(substituted, u, u_var))
+         substituted = manual_subs(substituted, u, u_var).cancel()
+ 
+-        # if the term is linear, then we can solve for u in terms of the symbol
+-        # and substitute that in this is useful for cases like exp(x)/(x+1)
++        # For linear u, express any remaining x in terms of u, as in
++        # exp(x)/(x + 1).
+         if (
+             substituted.has_free(symbol) and
+             # avoid redundant rational function shift
+             not integrand.is_rational_function(symbol) and
+             u.is_polynomial(symbol) and degree(u, symbol) == 1
+         ):
++            # Skip a linear factor that occurs only as a multiplier.
++            # In (a*x + b)*log(sin(x) - 1) this would shift and rescale
++            # the sine. Integration by parts can then recreate the same
++            # product with ever larger coefficients (issue 30974).
++            if integrand.is_Mul and u in integrand.args and integrand.count(u) == 1:
++                return False
+             a = u.coeff(symbol)
+             b = u.subs(symbol, 0)
+             symbol_of_u = (u_var - b)/a
+diff --git a/sympy/integrals/tests/test_manual.py b/sympy/integrals/tests/test_manual.py
+index 50f9e320bd..fe848cbd89 100644
+--- a/sympy/integrals/tests/test_manual.py
++++ b/sympy/integrals/tests/test_manual.py
+@@ -44,6 +44,20 @@ def test_find_substitutions():
+     assert not find_substitutions(Derivative(f(x), x)**2, x, u)
+ 
+ 
++def test_issue_30974():
++    # A linear factor can still be a useful substitution when it also
++    # occurs inside a function and the remaining x needs replacing.
++    f = x*(x + 1)*sin(x + 1)
++    assert (x + 1, 1, u**2*sin(u) - u*sin(u)) in find_substitutions(f, x, u)
++
++    # Parts and linear substitution used to cycle with growing slopes.
++    # The result can contain unevaluated integrals.
++    for func in (sec, csc):
++        f = x**2*func(2*x + 1)
++        F = manualintegrate(f, x)
++        assert (F.diff(x) - f).trigsimp() == 0
++
++
+ def test_manualintegrate_polynomials():
+     assert manualintegrate(y, x) == x*y
+     assert manualintegrate(exp(2), x) == x * exp(2)

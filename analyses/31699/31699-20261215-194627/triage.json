@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, solveset(sin(x)**2 + sin(x), x, Interval(0, 2*pi)) returns {0, pi, 2*pi}, missing 3*pi/2 where sin(x) = -1 and the two terms cancel. For g = sin(pi*x/6), solveset(g**2 - g/2, x, S.Integers) returns only multiples of 6, but g*(g - 1/2) also vanishes at x congruent to 1 or 5 modulo 12. The complex-shift example correctly gives 2*pi*n for integer n, since for real x the equation requires sin(x + I*log(2)) = (5*sin(x) + 3*I*cos(x))/4 = 3*I/4."
+}

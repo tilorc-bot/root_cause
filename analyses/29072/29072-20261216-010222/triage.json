@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On both master and SymPy 1.14.0, integrate(abs(sin(x)*cos(x)), (x, 0, 2*pi)) returned 1. The integrand equals abs(sin(2*x))/2 and has period pi/2. On the first period it has antiderivative sin(x)**2/2, so each of the four periods contributes 1/2 and the integral is 2."
+}

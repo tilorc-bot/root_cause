@@ -1,0 +1,13 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 8467, "part": "The current round trip of the explicit matrix, specifically reconstruction of the MatrixSymbol name inside MatrixElement"},
+    {"issue": 16510, "part": "The original MatrixSymbol.is_scalar example before the MatrixExpr override"},
+    {"issue": 17972, "part": "The first example, differentiating exp(A*B) by A on current master"},
+    {"issue": 26479, "part": "Indexing the sum of two ArraySymbols"},
+    {"issue": 26818, "part": "The unindexed sum of ArraySymbols of different ranks"},
+    {"issue": 26950, "part": "The current failure of f(x).diff(x) for a column MatrixSymbol in the first comment"},
+    {"issue": 28799, "part": "Input 5, differentiating L(X) by X"},
+    {"issue": 30900, "part": "E4-18, the Sum and exp cases of E4-19, the MatrixSymbol srepr example under #8467, and the historical shifted exponential in E3-5"}
+  ]
+}

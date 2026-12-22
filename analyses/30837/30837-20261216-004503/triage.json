@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, substituting p=0 and q=-1 into the symbolic solutions of x**3 + p*x + q for real p and q gives three zeros from solve and {0} from solveset. The documented simultaneous=True gives three nan values and {nan} respectively, while the report's spelling simultaneously=True gives the ordinary zeros. Both solvers correctly find the three distinct cube roots of unity when given x**3 - 1 = (x - 1)(x**2 + x + 1) directly, and maintainers treated the analogous failure after substitution in a quartic as a bug in #17563."
+}

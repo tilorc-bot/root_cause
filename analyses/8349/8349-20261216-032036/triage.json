@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, is_algebraic correctly returns True for cos(2*pi/7) and cos(pi*r) with rational r, both averages of roots of unity. It returns False for cos(2/7), since otherwise exp(2*i/7) would satisfy a quadratic over the algebraic numbers, contradicting Lindemann–Weierstrass. The reported sum now has is_algebraic=True, but minpoly still timed out in a 90-second run (a performance bug like #5994) even though expanding sin(b+pi/6) with b = 19*pi/90 gives 3*sqrt(3)*(sin(b)^2 + cos(b)^2 - 1) = 0, whose minimal polynomial is x."
+}

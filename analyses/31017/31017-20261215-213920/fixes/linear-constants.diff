@@ -1,0 +1,45 @@
+Separate additive constants inside scaled linear constraints
+
+Distribute outer numeric multipliers before extracting the affine
+offset. This prevents a constant from being registered as a variable.
+The arithmetic solver still requires rational normalized bounds.
+
+diff --git a/sympy/logic/algorithms/lra_theory.py b/sympy/logic/algorithms/lra_theory.py
+--- a/sympy/logic/algorithms/lra_theory.py
++++ b/sympy/logic/algorithms/lra_theory.py
+@@ -119,6 +119,7 @@
+ from sympy.assumptions.assume import AppliedPredicate
+ from sympy.assumptions.ask import Q
+ from sympy.core import Dummy
++from sympy.core.function import expand_mul
+ from sympy.core.mul import Mul
+ from sympy.core.add import Add
+ from sympy.core.relational import Eq, Ge, Gt, Le, Lt
+@@ -300,6 +301,11 @@
+ 
+             # Example: 2x + 3y, 2 <- _sep_const_terms(2x + 3y + 2)
+             vars, const = _sep_const_terms(expr)
++            # A numeric factor can hide another additive offset after
++            # the first split, e.g. pi*(x + 1) - 2*pi.
++            if vars.is_Mul and any(arg.is_Add for arg in vars.args):
++                vars, offset = _sep_const_terms(expand_mul(vars, deep=False))
++                const += offset
+             # Examples:
+             # x, 2 <- _sep_const_coeff(2x)
+             # 2x + 3y, 1 <- _sep_const_coeff(2x + 3y + 2)
+diff --git a/sympy/assumptions/tests/test_query.py b/sympy/assumptions/tests/test_query.py
+--- a/sympy/assumptions/tests/test_query.py
++++ b/sympy/assumptions/tests/test_query.py
+@@ -2643,3 +2643,12 @@
+     assert _ask_recursive(Q.real(x) | ~Q.real(x)) is True
+     assert _ask_recursive(Q.real(x) & ~Q.real(x)) is False
+     assert _ask_recursive(Q.positive(x**y), Q.zero(x) & Q.positive(y)) is False
++
++
++def test_scaled_affine_assumption():
++    r = Symbol('r', real=True)
++    for scale in (pi, sqrt(2)):
++        given = Q.gt(scale*(r + 1), 0)
++        assert ask(Q.positive(r), given) is None
++        assert ask(Q.gt(r, -2), given) is True
++        assert ask(Q.positive(r), Q.gt(scale*(r + 1), 2*scale)) is True

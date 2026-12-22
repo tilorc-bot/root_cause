@@ -1,0 +1,12 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 7098, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 29751, "kind": "duplicate", "part": "both the original integral and the reciprocal-root example in the comment"},
+    {"issue": 29792, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 30404, "kind": "same-cause", "part": "the whole issue"},
+    {"issue": 30430, "kind": "same-cause", "part": "the forced Meijer G integral of x*sqrt(Abs(x)) on [-1, 0]"},
+    {"issue": 31287, "kind": "same-cause", "part": "I1, the first four definite integrals and the indefinite integral with a negative symbol"},
+    {"issue": 31365, "kind": "duplicate", "part": "the wrong-sign beta integrals with an even power of x - 1 or 2*x - 2"}
+  ]
+}

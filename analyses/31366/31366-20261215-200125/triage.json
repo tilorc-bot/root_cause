@@ -1,0 +1,4 @@
+{
+  "verdict": "missing-feature",
+  "reason": "On master, M.inverse() and Inverse(M).doit() both terminate and return Inverse(M) for upper and lower triangular BlockMatrix examples, even with invertible diagonal blocks assumed. Applying block_collapse gives the stated formulas, which I verified by multiplying in both orders to obtain the identity. SymPy's test_squareBlockMatrix accepts a symbolic Inverse for a general block matrix, and the requested extra feature is automatic expansion for triangular matrices."
+}

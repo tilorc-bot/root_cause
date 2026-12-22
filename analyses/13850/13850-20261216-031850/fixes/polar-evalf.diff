@@ -1,0 +1,59 @@
+Evaluate polar Meijer G arguments with the convergent reciprocal series
+
+For equal orders and positive delta, use mpmath series 2 when the
+polar angle is encoded in a root outside the unit disk. This keeps
+the winding in the prefactors and avoids evaluating a hypergeometric
+function on its cut. Symbolic expansion and unit-circle evaluation
+are unchanged.
+
+diff --git a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
+index 2157558d4a..b9305158ca 100644
+--- a/sympy/functions/special/hyper.py
++++ b/sympy/functions/special/hyper.py
+@@ -729,7 +729,16 @@ def _eval_evalf(self, prec):
+             return
+ 
+         with local_workprec(prec) as ctx:
+-            v = ctx.meijerg(ap, bq, z, r)
++            # For p = q the hypergeometric series about zero has a cut
++            # outside the unit disk. Its argument uses z**(1/r), which
++            # loses the winding stored in the root. In the reciprocal
++            # series the argument is inside the disk and the powers of
++            # z in the prefactors retain the branch (issue 13850).
++            series = None
++            if (n != 1 and len(self.ap) == len(self.bq) and
++                    self.delta > 0 and abs(z) > 1):
++                series = 2
++            v = ctx.meijerg(ap, bq, z, r, series=series)
+             v_expr = Expr._from_mpmath(v, prec)
+ 
+         return v_expr
+diff --git a/sympy/functions/special/tests/test_hyper.py b/sympy/functions/special/tests/test_hyper.py
+index 0a1761385a..a1f612f59f 100644
+--- a/sympy/functions/special/tests/test_hyper.py
++++ b/sympy/functions/special/tests/test_hyper.py
+@@ -333,6 +333,24 @@ def dosubs(func, a, b):
+     assert t(HyperRep_sinasin(a, z), 2*a*z*hyper([1 - a, 1 + a], [Rational(3, 2)], z), z)
+ 
+ 
++def test_meijerg_evalf_polar():
++    from sympy.functions.elementary.exponential import exp_polar
++
++    # G(z) = -Li_2(-z). At radius 2 the two half-turns approach
++    # opposite sides of the cut (issue 13850).
++    for sign in (-1, 1):
++        phase = exp_polar(sign*I*pi)
++        g = meijerg([1, 1, 1], [], [1], [0, 0], 2*phase)
++        expected = -pi**2/4 + sign*I*pi*log(2)
++        assert abs(g.evalf(30) - expected.evalf(30)) < 1e-25
++
++    # G(z) = log(1 + z) winds once at radius 2 and not at radius 1/2.
++    turn = exp_polar(2*I*pi)
++    for radius, expected in [(2, log(3) + 2*I*pi), (S.Half, log(3*S.Half))]:
++        g = meijerg([1, 1], [], [1], [0], radius*turn)
++        assert abs(g.evalf(30) - expected.evalf(30)) < 1e-25
++
++
+ @slow
+ def test_meijerg_eval():
+     from sympy.functions.elementary.exponential import exp_polar

@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "On master, Lambda(x, x + 1)(2) gives 3 and Lambda(x[i], x[i] + s)(2) gives s + 2, as direct substitution predicts. Indexed parameters are intentional (#14852), and a maintainer in #30910 explicitly left open whether binding x[i] also binds i. The issue surveys differences among symbolic predicates and asks which objects should qualify as parameters or differentiation variables without identifying a specific incorrect result."
+}

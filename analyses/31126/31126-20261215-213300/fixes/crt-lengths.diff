@@ -1,0 +1,115 @@
+Reject unequal numbers of moduli and residues in crt and crt2
+
+Check lengths before computing a CRT sum or passing pairs to
+solve_congruence, including when crt skips the coprimality check.
+Reuse sequences and consume other iterables in pairs so one-shot
+inputs remain available for the calculation.
+
+This leaves the low-level gf_crt routines unchanged. As before, crt2
+assumes that its precomputed data came from crt1 for the given moduli.
+
+Fixes #31126
+
+diff --git a/sympy/ntheory/modular.py b/sympy/ntheory/modular.py
+index 8053731556..6b01c404f6 100644
+--- a/sympy/ntheory/modular.py
++++ b/sympy/ntheory/modular.py
+@@ -1,4 +1,5 @@
+ from __future__ import annotations
++from collections.abc import Sequence
+ from math import prod
+ 
+ from sympy.external.gmpy import gcd, gcdext
+@@ -23,6 +24,22 @@ def symmetric_residue(a, m):
+     return a - m
+ 
+ 
++def _crt_inputs(m, v):
++    """Return equally long sequences of moduli and residues."""
++    if isinstance(m, Sequence) and isinstance(v, Sequence):
++        if len(m) != len(v):
++            raise ValueError("m and v must have the same length")
++        return m, v
++
++    # Consume iterators together so we stop at the first unmatched item.
++    moduli = []
++    residues = []
++    for mi, vi in zip(m, v, strict=True):
++        moduli.append(mi)
++        residues.append(vi)
++    return moduli, residues
++
++
+ def crt(m, v, symmetric=False, check=True):
+     r"""Chinese Remainder Theorem.
+ 
+@@ -36,7 +53,8 @@ def crt(m, v, symmetric=False, check=True):
+     solution exists).
+ 
+     If it is known that the moduli are coprime, the keyword ``check`` can
+-    be set to False to speed up the function.
++    be set to False to speed up the function. If ``m`` and ``v`` have different
++    lengths, ``crt`` raises ``ValueError`` even when ``check=False``.
+ 
+     Examples
+     ========
+@@ -80,6 +98,7 @@ def crt(m, v, symmetric=False, check=True):
+     solve_congruence
+     sympy.polys.galoistools.gf_crt : low level crt routine used by this routine
+     """
++    m, v = _crt_inputs(m, v)
+     if check:
+         m = list(map(as_int, m))
+         v = list(map(as_int, v))
+@@ -149,6 +168,7 @@ def crt1(m):
+ def crt2(m, v, mm, e, s, symmetric=False):
+     """Second part of Chinese Remainder Theorem, for multiple application.
+ 
++    Raises ``ValueError`` if ``m`` and ``v`` have different lengths.
+     See ``crt1`` for usage.
+ 
+     Examples
+@@ -168,6 +188,7 @@ def crt2(m, v, mm, e, s, symmetric=False):
+ 
+     """
+ 
++    m, v = _crt_inputs(m, v)
+     result = gf_crt2(v, m, mm, e, s, ZZ)
+ 
+     if symmetric:
+diff --git a/sympy/ntheory/tests/test_modular.py b/sympy/ntheory/tests/test_modular.py
+index f04309cdc7..bd4773b618 100644
+--- a/sympy/ntheory/tests/test_modular.py
++++ b/sympy/ntheory/tests/test_modular.py
+@@ -31,6 +31,31 @@ def mcrt(m, v, r, symmetric=False):
+     assert crt([656, 350], [811, 133], symmetric=True) == (-56917, 114800)
+ 
+ 
++def test_crt_mismatched_lengths():
++    # Issue #31126
++    for m, v in [([2, 3], [1]), ([2], [1, 2]), ([2], []), ([], [1])]:
++        for check in (True, False):
++            with raises(ValueError):
++                crt(m, v, check=check)
++        with raises(ValueError):
++            crt2(m, v, *crt1(m))
++
++    # The non-coprime case takes a different path through solve_congruence.
++    with raises(ValueError):
++        crt([2, 4], [1])
++
++
++def test_crt_iterators():
++    m, v = [2, 3], [1, 2]
++    for check in (True, False):
++        assert crt(iter(m), iter(v), check=check) == (5, 6)
++        with raises(ValueError):
++            crt(iter(m), [1], check=check)
++    assert crt2(iter(m), iter(v), *crt1(m)) == (5, 6)
++    with raises(ValueError):
++        crt2(m, iter([1, 2, 3]), *crt1(m))
++
++
+ def test_crt_noncoprime_and_edge_cases():
+     # Issue #31177: non-coprime moduli where gf_crt satisfies all congruences
+     assert crt([3, 6], [0, 3]) == (3, 6)

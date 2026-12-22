@@ -1,0 +1,91 @@
+Preserve principal roots in Meijer G integrals of binomial powers over x
+
+For half-integer powers with a branch point on the positive ray in
+t = x**b, expand and simplify in t before substituting back. This keeps
+sqrt(x**2) from becoming x. Use the principal expansion for (1-k*t)**p
+and retain the continuation for (k*t-1)**p, where k is positive.
+
+This addresses #30231 and leaves other powers of x multiplying the
+binomial unchanged. It does not resolve the separate complex branch
+error inside |x| < 3, for example at x = (1-I)/4.
+
+diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
+index 09955ea0b0..cf93fe922e 100644
+--- a/sympy/integrals/meijerint.py
++++ b/sympy/integrals/meijerint.py
+@@ -1715,9 +1715,7 @@ def _meijerint_indefinite_1(f, x):
+         #   (or a similar expression with 1 and 0 exchanged ... pick the one
+         #    which yields a well-defined function)
+         # [R, section 5]
+-        # (Note that this dummy will immediately go away again, so we
+-        #  can safely pass S.One for ``expr``.)
+-        t = _dummy('t', 'meijerint-indefinite', S.One)
++        t = _dummy('t', 'meijerint-indefinite', f)
+ 
+         def tr(p):
+             return [a + rho for a in p]
+@@ -1727,6 +1725,24 @@ def tr(p):
+         else:
+             r = meijerg(
+                 list(g.an) + [1-rho], list(g.aother), list(g.bm), list(g.bother) + [-rho], t)
++
++        # For a half-integer power of a binomial times dx/x, use
++        # t = x**b, dx/x = dt/(b*t). Continuation past the branch
++        # point of G at -1 can introduce sqrt(t). Substitute back
++        # after polar simplification so sqrt(x**2) stays principal.
++        if (rho == 0 and len(g.an) == 1 and g.bm == (0,)
++                and not g.aother and not g.bother
++                and g.an[0].is_Rational and g.an[0].q == 2):
++            phase = unbranched_argument(a)
++            if phase in (pi, -pi):
++                # For (1 - k*t)**p with k > 0 the expansion at zero
++                # already uses the principal root. Factoring out a
++                # negative constant gives phase -pi and needs continuation.
++                rewrite = 'nonrepsmall' if phase == pi else 'default'
++                r = hyperexpand(r.subs(t, a*t), place=0, rewrite=rewrite)
++                res += powdenest(fac_*r, polar=True).subs(t, x**b)
++                continue
++
+         # The antiderivative is most often expected to be defined
+         # in the neighborhood of  x = 0.
+         if b.is_extended_nonnegative and not f.subs(x, 0).has(S.NaN, S.ComplexInfinity):
+diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
+index fd3eb4c914..9e729b929d 100644
+--- a/sympy/integrals/tests/test_meijerint.py
++++ b/sympy/integrals/tests/test_meijerint.py
+@@ -642,8 +642,8 @@ def test_expint():
+ 
+ 
+ def test_messy():
+-    from sympy.functions.elementary.hyperbolic import (acosh, acoth)
+-    from sympy.functions.elementary.trigonometric import (asin, atan)
++    from sympy.functions.elementary.hyperbolic import acoth
++    from sympy.functions.elementary.trigonometric import atan
+     from sympy.functions.special.bessel import besselj
+     from sympy.functions.special.error_functions import (Chi, E1, Shi, Si)
+     from sympy.integrals.transforms import (fourier_transform, laplace_transform)
+@@ -676,7 +676,23 @@ def test_messy():
+         log(S.Half + sqrt(2)/2)
+ 
+     assert integrate(1/x/sqrt(1 - x**2), x, meijerg=True) == \
+-        Piecewise((-acosh(1/x), abs(x**(-2)) > 1), (I*asin(1/x), True))
++        log(x**2)/2 - log(1 + sqrt(1 - x**2))
++
++
++def test_issue_30231():
++    # Differentiate before substituting. The principal root of x**2
++    # changes sign relative to x on the left half-plane.
++    for f in (sqrt(x**2 - 9)/x, 1/(x*sqrt(1 - x**2))):
++        F = integrate(f, x, meijerg=True)
++        assert not F.has(Integral, meijerg)
++        error = F.diff(x) - f
++        for point in (-4, 4, -S.Half, S.Half, -4 + I, -4 - I):
++            assert simplify(error.subs(x, point)) == 0
++
++    # At x = 2*I the principal root of x**4 is -x**2.
++    F = integrate(sqrt(x**4 - 9)/x, x, meijerg=True)
++    assert not F.has(Integral, meijerg)
++    assert F.diff(x).subs(x, 2*I) == -I*sqrt(7)/2
+ 
+ 
+ def test_issue_6122():

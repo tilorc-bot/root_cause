@@ -1,0 +1,9 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 26519,
+      "part": "The comparison S(0) == False returning True in Integer.__eq__"
+    }
+  ]
+}

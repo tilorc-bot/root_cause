@@ -1,0 +1,266 @@
+Match products before substituting into fractions
+
+Match against the original factors and visit unmatched factors with
+their exponents intact. Only try the numerator and denominator separately
+when the product match fails, and never search the result again. This
+preserves denominator matches (#5651) without substituting twice (#31794).
+
+Share the factor split with fraction() so the fallback can keep sums
+factored while still recognizing negative symbolic exponents. This also
+preserves matches in the factored inputs of #13106 and #17225. It does
+not infer factors in already expanded sums or change the rules for
+extracting partial powers.
+
+diff --git a/sympy/core/mul.py b/sympy/core/mul.py
+index fd5f127d8d..4e08adbc37 100644
+--- a/sympy/core/mul.py
++++ b/sympy/core/mul.py
+@@ -1725,7 +1725,7 @@ def _eval_subs(self, old, new):
+         from sympy.functions.elementary.complexes import sign
+         from sympy.ntheory.factor_ import multiplicity
+         from sympy.simplify.powsimp import powdenest
+-        from sympy.simplify.radsimp import fraction
++        from sympy.simplify.radsimp import _fraction_parts
+ 
+         if not old.is_Mul:
+             return None
+@@ -1746,16 +1746,18 @@ def base_exp(a):
+                 return a.as_base_exp()
+             return a, S.One
+ 
+-        def breakup(eq):
++        def breakup(eq, originals=None):
+             """break up powers of eq when treated as a Mul:
+                    b**(Rational*e) -> b**e, Rational
+                 commutatives come back as a dictionary {b**e: Rational}
+                 noncommutatives come back as a list [(b**e, Rational)]
++                If provided, originals groups the commutative factors by
++                their normalized bases for recursive substitution.
+             """
+ 
+             (c, nc) = (defaultdict(int), [])
+-            for a in Mul.make_args(eq):
+-                a = powdenest(a)
++            for factor in Mul.make_args(eq):
++                a = powdenest(factor)
+                 (b, e) = base_exp(a)
+                 if e is not S.One:
+                     (co, _) = e.as_coeff_mul()
+@@ -1763,6 +1765,8 @@ def breakup(eq):
+                     e = co
+                 if a.is_commutative:
+                     c[b] += e
++                    if originals is not None:
++                        originals[b].append(factor)
+                 else:
+                     nc.append([b, e])
+             return (c, nc)
+@@ -1786,25 +1790,28 @@ def ndiv(a, b):
+                 return int(a/b)
+             return 0
+ 
+-        # give Muls in the denominator a chance to be changed (see issue 5651)
+-        # rv will be the default return value
+-        rv = None
+-        n, d = fraction(self)
+-        self2 = self
+-        if d is not S.One:
+-            self2 = n._subs(old, new)/d._subs(old, new)
+-            if not self2.is_Mul:
+-                return self2._subs(old, new)
+-            if self2 != self:
+-                rv = self2
+-
+-        # Now continue with regular substitution.
++        def fallback():
++            # A product in the denominator may be split across negative
++            # powers (issue 5651). Only try the two sides separately when
++            # the original factors did not match. Searching the rebuilt
++            # quotient can apply the same substitution again (issue 31794).
++            numer, denom = _fraction_parts(self)
++            if not denom:
++                return None
++            # Keep the factors intact even when a side is a rational
++            # times a sum, which would otherwise distribute.
++            n = Mul(*numer, evaluate=False)
++            d = Mul(*denom, evaluate=False)
++            n1, d1 = n._subs(old, new), d._subs(old, new)
++            if n1 != n or d1 != d:
++                return n1/d1
++            return None
+ 
+         # handle the leading coefficient and use it to decide if anything
+         # should even be started; we always know where to find the Rational
+         # so it's a quick test
+ 
+-        co_self = self2.args[0]
++        co_self = self.args[0]
+         co_old = old.args[0]
+         co_xmul = None
+         if co_old.is_Rational and co_self.is_Rational:
+@@ -1813,11 +1820,12 @@ def ndiv(a, b):
+             if co_old != co_self:
+                 co_xmul = co_self.extract_multiplicatively(co_old)
+         elif co_old.is_Rational:
+-            return rv
++            return fallback()
+ 
+         # break self and old into factors
+ 
+-        (c, nc) = breakup(self2)
++        originals = defaultdict(list)
++        (c, nc) = breakup(self, originals)
+         (old_c, old_nc) = breakup(old)
+ 
+         # update the coefficients if we had an extraction
+@@ -1855,7 +1863,7 @@ def ndiv(a, b):
+             # differences in sign
+             ok = False
+         if not ok:
+-            return rv
++            return fallback()
+ 
+         if not old_c:
+             cdid = None
+@@ -1865,13 +1873,13 @@ def ndiv(a, b):
+                 c_e = c[b]
+                 rat.append(ndiv(c_e, old_e))
+                 if not rat[-1]:
+-                    return rv
++                    return fallback()
+             cdid = min(rat)
+ 
+         if not old_nc:
+             ncdid = None
+-            for i in range(len(nc)):
+-                nc[i] = rejoin(*nc[i])
++            if nc:
++                nc = [a._subs(old, new) for a in self.args if not a.is_commutative]
+         else:
+             ncdid = 0  # number of nc replacements we did
+             take = len(old_nc)  # how much to look at each time
+@@ -1944,7 +1952,7 @@ def ndiv(a, b):
+             else:
+ 
+                 if not ncdid:
+-                    return rv
++                    return fallback()
+ 
+                 # although we didn't fail, certain nc terms may have
+                 # failed so we rebuild them after attempting a partial
+@@ -1972,7 +1980,9 @@ def ndiv(a, b):
+                 e = c[b] - old_c[b]*do
+                 margs.append(rejoin(b, e))
+             else:
+-                margs.append(rejoin(b.subs(old, new), c[b]))
++                # Recurse on the original factors. The normalized base
++                # alone can hide a match, e.g. 2*x/y in exp(2*x/y).
++                margs.extend(f._subs(old, new) for f in originals[b])
+         if cdid and not ncdid:
+ 
+             # in case we are replacing commutative with non-commutative,
+@@ -1980,7 +1990,7 @@ def ndiv(a, b):
+             # rest of this routine
+ 
+             margs = [Pow(new, cdid)] + margs
+-        return co_residual*self2.func(*margs)*self2.func(*nc)
++        return co_residual*self.func(*margs)*self.func(*nc)
+ 
+     def _eval_nseries(self, x, n, logx, cdir=0):
+         from .function import PoleError
+diff --git a/sympy/core/tests/test_subs.py b/sympy/core/tests/test_subs.py
+index d3f7f72151..7d4aacabab 100644
+--- a/sympy/core/tests/test_subs.py
++++ b/sympy/core/tests/test_subs.py
+@@ -622,6 +622,52 @@ def test_issue_5651():
+     assert ((1 + x*y)/(x*y)/z).subs(x*y, 1) == 2/z
+ 
+ 
++def test_mul_subs_fraction_once():
++    # Issue 31794. A replacement can match again on its own or in
++    # combination with factors left over from the original product.
++    u = x*y
++    assert (u/z).subs(u, 2*u) == 2*u/z
++    assert (u/z).subs(u, -u) == -u/z
++    assert (u**2/z).subs(u, 2*u) == 4*u**2/z
++    assert (u*y/z).subs(u, x) == u/z
++    assert (u/2).subs(u, 2*u) == u
++    assert (1/u).subs(u, 1/u) == u
++    assert (1/u).subs(u, 1/(1 + u)) == 1 + u
++    assert (u/(1 + u)).subs(u, 2*u) == 2*u/(1 + 2*u)
++    assert (u/(z*sin(u))).subs(u, 2*u) == 2*u/(z*sin(2*u))
++
++    # The outer match straddles the fraction. The inner match must
++    # still be made exactly once, including inside an exponent.
++    v = x/y
++    assert (v/(1 + v)).subs(v, 2*v) == 2*v/(1 + 2*v)
++    assert (v/(1 + v/y)).subs(v, x) == x/(1 + v)
++    assert (2*v*exp(2*v)).subs(2*v, t) == t*exp(t)
++    assert (u*2**(u/2)).subs(u, 2*u) == 2*u*2**u
++    f = Function('f', commutative=False)
++    assert (v*f(v)).subs(v, t) == t*f(t)
++
++    # The denominator still uses the usual rules for bound variables.
++    d = Derivative(u*z, z)
++    assert (t/d).subs(u, z) == t/Subs(d, u, z)
++
++
++def test_mul_subs_fraction_structure():
++    # Substitution should not distribute a coefficient to expose a match
++    # (issue 31794) or lose one (issues 13106 and 17225).
++    held = Mul(S.Half, x + 1, evaluate=False)
++    assert held.subs(x/2, t) == held
++    assert held.expand().subs(x/2, t) == t + S.Half
++    product = Mul(2, x + 1, 1/y, evaluate=False)
++    assert product.subs(2*x, t) == product
++    assert product.subs((x + 1)/y, t) == 2*t
++
++    # The denominator can also contain powers with symbolic exponents.
++    n = Symbol('n', positive=True)
++    assert (z/(x*y**n)).subs(x*y**n, t) == z/t
++    # A product in the exponent need not give a nontrivial denominator.
++    assert (x*exp(y*z)).subs(x*y, t) == x*exp(y*z)
++
++
+ def test_issue_6075():
+     assert Tuple(1, True).subs(1, 2) == Tuple(2, True)
+ 
+diff --git a/sympy/simplify/radsimp.py b/sympy/simplify/radsimp.py
+index c4699be199..91461b93a4 100644
+--- a/sympy/simplify/radsimp.py
++++ b/sympy/simplify/radsimp.py
+@@ -1106,8 +1106,14 @@ def fraction(expr: Expr | complex, exact: bool = False) -> tuple[Expr, Expr]:
+        >>> fraction(u, exact=True)
+        (2*(x  + 1), 1)
+     """
+-    expr = sympify(expr)
++    numer, denom = _fraction_parts(sympify(expr), exact)
++    return Mul(*numer, evaluate=not exact), Mul(*denom, evaluate=not exact)
+ 
++
++def _fraction_parts(
++    expr: Expr, exact: bool = False,
++) -> tuple[list[Expr | int], list[Expr | int]]:
++    """Split an expression into numerator and denominator factors."""
+     numer: list[Expr | int] = []
+     denom: list[Expr | int] = []
+ 
+@@ -1133,7 +1139,8 @@ def fraction(expr: Expr | complex, exact: bool = False) -> tuple[Expr, Expr]:
+                 n, d = term.as_numer_denom()
+                 if n != 1:
+                     numer.append(n)
+-                denom.append(d)
++                if d != 1:
++                    denom.append(d)
+             else:
+                 numer.append(term)
+         elif isinstance(term, Rational) and not term.is_Integer:
+@@ -1142,7 +1149,7 @@ def fraction(expr: Expr | complex, exact: bool = False) -> tuple[Expr, Expr]:
+             denom.append(term.q)
+         else:
+             numer.append(term)
+-    return Mul(*numer, evaluate=not exact), Mul(*denom, evaluate=not exact)
++    return numer, denom
+ 
+ 
+ def numer(expr: Expr | complex, exact: bool = False) -> Expr:  # default matches fraction's default

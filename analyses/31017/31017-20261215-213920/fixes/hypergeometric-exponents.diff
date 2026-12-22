@@ -1,0 +1,45 @@
+Avoid ordering complex roots in the Gauss ODE matcher
+
+Use the existing quadratic formula for c throughout. It already
+selects the smaller root for real roots and extends to conjugate
+roots. This does not address other singular point configurations.
+
+diff --git a/sympy/solvers/ode/hypergeometric.py b/sympy/solvers/ode/hypergeometric.py
+--- a/sympy/solvers/ode/hypergeometric.py
++++ b/sympy/solvers/ode/hypergeometric.py
+@@ -27,7 +27,7 @@
+ from sympy.core import S, Pow
+ from sympy.core.function import expand
+ from sympy.core.relational import Eq
+-from sympy.core.symbol import Symbol, Wild
++from sympy.core.symbol import Wild
+ from sympy.functions import exp, sqrt, hyper
+ from sympy.integrals import Integral
+ from sympy.polys import roots, gcd
+@@ -196,9 +196,9 @@
+     # standard equation eq = x*(x-1)*f(x).diff(x, 2) + ((a+b+1)*x-c)*f(x).diff(x) + a*b*f(x)
+     # then root should be a, b, c.
+ 
++    # The minus sign selects the smaller real root when both are
++    # real, and also works when the roots cannot be ordered.
+     _c = 1 - factor(sqrt(1+eqs[2].lhs))
+-    if not _c.has(Symbol):
+-        _c = min(list(roots(eqs[2], c)))
+     _s = factor(sqrt(eqs[0].lhs + 1))
+     _r = _c - factor(sqrt(_c**2 + _s**2 + eqs[1].lhs - 2*_c))
+     _a = (_r + _s)/2
+diff --git a/sympy/solvers/ode/tests/test_ode.py b/sympy/solvers/ode/tests/test_ode.py
+--- a/sympy/solvers/ode/tests/test_ode.py
++++ b/sympy/solvers/ode/tests/test_ode.py
+@@ -1199,3 +1199,11 @@
+ 
+     ode = Eq(Derivative(f(x), x), f(x)*(1 - f(x)))
+     assert dsolve(ode, f(x), ics={f(0): 0}) == Eq(f(x), 0)
++
++
++def test_hypergeometric_complex_exponents():
++    y = f(x)
++    eq = y.diff(x, 2) + y.diff(x)/(x+2) + y/(x+1)**2
++    assert '2nd_hypergeometric' in classify_ode(eq)
++    sol = dsolve(eq, y)
++    assert sol.rhs.free_symbols == {x, C1, C2}

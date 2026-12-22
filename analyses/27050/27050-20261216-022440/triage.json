@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master the reported integrate call took about 99 seconds and gave 0 before and after simplify(), while calling doit() on the original x integral gave a value numerically equal to -pi. Since cos(u) is nonnegative on [-pi/2, pi/2], setting t = tan(u) gives the integral of 2/(1+2*t**2) - 1/(1+t**2) over the real line, which is pi*(sqrt(2)-1). The examples with missing lower limits now evaluate fully, with manual=True giving the correct right half pi*(sqrt(2)-1)/2 and heurisch=False giving 0 on the full interval."
+}

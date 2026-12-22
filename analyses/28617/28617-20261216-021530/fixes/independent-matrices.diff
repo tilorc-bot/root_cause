@@ -1,0 +1,129 @@
+Evaluate derivatives of independent matrix expressions as zero arrays
+
+Keep the variable axes before the expression axes, including singleton
+dimensions, as in array_derive. Use the existing ZeroArray derivative
+rule for subsequent matrix derivatives so repeated and chained calls
+preserve all axes.
+
+This addresses #28617. It leaves singleton-axis simplification and
+Derivative's separate early zero shortcut unchanged. That shortcut can
+still lose axes for explicit arrays and mixed scalar and matrix derivatives.
+
+diff --git a/sympy/matrices/expressions/tests/test_derivatives.py b/sympy/matrices/expressions/tests/test_derivatives.py
+index 835a140c9f..12181f86e1 100644
+--- a/sympy/matrices/expressions/tests/test_derivatives.py
++++ b/sympy/matrices/expressions/tests/test_derivatives.py
+@@ -26,7 +26,8 @@
+ from sympy.matrices.expressions.special import (Identity, ZeroMatrix)
+ from sympy.tensor.array.array_derivatives import ArrayDerivative
+ from sympy.matrices.expressions import hadamard_power
+-from sympy.tensor.array.expressions.array_expressions import ArrayAdd, ArrayTensorProduct, PermuteDims, ArrayContraction
++from sympy.tensor.array.expressions.array_expressions import (
++    ArrayAdd, ArrayTensorProduct, PermuteDims, ArrayContraction, ZeroArray)
+ 
+ i, j, k = symbols("i j k")
+ m, n = symbols("m n")
+@@ -104,8 +105,15 @@ def test_matrix_derivative_non_matrix_result():
+ 
+ def test_matrix_derivative_trivial_cases():
+     # Cookbook example 33:
+-    # TODO: find a way to represent a four-dimensional zero-array:
+-    assert X.diff(A) == ArrayDerivative(X, A)
++    assert X.diff(A) == ZeroArray(k, k, k, k)
++    assert x.diff(y) == ZeroArray(k, 1, k, 1)
++
++
++def test_issue_28617():
++    Y = MatrixSymbol("Y", m, n)
++    for expr in (a.T*a, sqrt(a.T*a)):
++        assert expr.diff(Y) == ZeroArray(m, n, 1, 1)
++        assert (expr + a.T*X*a).diff(X) == a*a.T
+ 
+ 
+ def test_matrix_derivative_of_determinant():
+diff --git a/sympy/tensor/array/array_derivatives.py b/sympy/tensor/array/array_derivatives.py
+index 7f0747f0d2..b967a019d6 100644
+--- a/sympy/tensor/array/array_derivatives.py
++++ b/sympy/tensor/array/array_derivatives.py
+@@ -5,6 +5,7 @@
+ from sympy.matrices.matrixbase import MatrixBase
+ from .ndim_array import NDimArray
+ from .arrayop import derive_by_array
++from .expressions.array_expressions import ZeroArray
+ from sympy.matrices.expressions.matexpr import MatrixExpr
+ from sympy.matrices.expressions.special import ZeroMatrix
+ from sympy.matrices.expressions.matexpr import _matrix_derivative
+@@ -75,11 +76,10 @@ def _call_derive_array_by_scalar(expr: NDimArray, v: Expr) -> Expr:
+         return expr.applyfunc(lambda x: x.diff(v))
+ 
+     @staticmethod
+-    def _call_derive_default(expr: Expr, v: Expr) -> Expr | None:
++    def _call_derive_default(expr: MatrixExpr, v: MatrixExpr) -> Expr | None:
+         if expr.has(v):
+             return _matrix_derivative(expr, v)
+-        else:
+-            return None
++        return ZeroArray(*v.shape, *expr.shape)
+ 
+     @classmethod
+     def _dispatch_eval_derivative_n_times(cls, expr, v, count):
+@@ -91,6 +91,11 @@ def _dispatch_eval_derivative_n_times(cls, expr, v, count):
+         if not isinstance(count, (int, Integer)) or ((count <= 0) == True):
+             return None
+ 
++        # A previous derivative can be a ZeroArray. The scalar rule would
++        # discard its axes when differentiating again by a matrix.
++        if isinstance(expr, ZeroArray):
++            return expr._eval_derivative_n_times(v, count)
++
+         # TODO: this could be done with multiple-dispatching:
+         if expr.is_scalar:
+             if isinstance(v, MatrixBase):
+diff --git a/sympy/tensor/array/expressions/array_expressions.py b/sympy/tensor/array/expressions/array_expressions.py
+index 42a823f545..7da13246d2 100644
+--- a/sympy/tensor/array/expressions/array_expressions.py
++++ b/sympy/tensor/array/expressions/array_expressions.py
+@@ -185,6 +185,10 @@ def as_explicit(self):
+     def _get(self, item):
+         return S.Zero
+ 
++    def _eval_derivative(self, s):
++        from .arrayexpr_derivatives import array_derive
++        return array_derive(self, s)
++
+ 
+ class ArraySum(Sum, _ArrayExpr):
+ 
+diff --git a/sympy/tensor/array/tests/test_array_derivatives.py b/sympy/tensor/array/tests/test_array_derivatives.py
+index 9a6ea3a223..e95173023c 100644
+--- a/sympy/tensor/array/tests/test_array_derivatives.py
++++ b/sympy/tensor/array/tests/test_array_derivatives.py
+@@ -8,6 +8,7 @@
+ from sympy.tensor.array.ndim_array import NDimArray
+ from sympy.matrices.matrixbase import MatrixBase
+ from sympy.tensor.array.array_derivatives import ArrayDerivative
++from sympy.tensor.array.expressions import ZeroArray
+ 
+ x, y, z, t = symbols("x y z t")
+ 
+@@ -39,15 +40,14 @@ def test_array_derivative_construction():
+ 
+     d = ArrayDerivative(M, N, evaluate=False)
+     assert d.shape == (4, 3, 3, 2)
+-    expr = d.doit()
+-    assert isinstance(expr, ArrayDerivative)
+-    assert expr.shape == (4, 3, 3, 2)
++    assert isinstance(d, ArrayDerivative)
++    assert d.doit() == ZeroArray(4, 3, 3, 2)
+ 
+     d = ArrayDerivative(M, (N, 2), evaluate=False)
+     assert d.shape == (4, 3, 4, 3, 3, 2)
+-    expr = d.doit()
+-    assert isinstance(expr, ArrayDerivative)
+-    assert expr.shape == (4, 3, 4, 3, 3, 2)
++    assert isinstance(d, ArrayDerivative)
++    assert d.doit() == ZeroArray(4, 3, 4, 3, 3, 2)
++    assert M.diff(N).diff(N) == d.doit()
+ 
+     d = ArrayDerivative(M.as_explicit(), (N.as_explicit(), 2), evaluate=False)
+     assert d.doit().shape == (4, 3, 4, 3, 3, 2)

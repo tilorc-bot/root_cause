@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, X.applyfunc(lambda z: z**2*X[0, 0]).diff(X) for a 2×2 MatrixSymbol gives 2*X[0, 0]**2 at index (0, 0, 0, 0), but the entry being differentiated is X[0, 0]**3, so the derivative is 3*X[0, 0]**2. Differentiating Trace(HadamardProduct(A*X, B*X)*C) and then setting A=B=I and C=[[0, 0], [1, 0]] gives 0 at (0, 1), although the trace reduces to X[0, 1]**2 and that partial is 2*X[0, 1]. The shifted applyfunc examples and all six Hadamard examples in item 15 now agree with entrywise differentiation."
+}

@@ -14,7 +14,10 @@ measurement.
 
 ## Layout
 
-    entries/<issue>/      one folder per triaged issue, named by its number
+    entries/<issue>/      one folder per triaged issue, named by its number: the
+                          issue's default entry, a copy of one of its analyses
+    analyses/<issue>/<run id>/
+                          every analysis: the entry each run wrote, as it wrote it
     runs.jsonl            one line per run that wrote an entry
     measurements.jsonl    the log of check results
     state.json            how far the re-run and cross-check jobs have got
@@ -24,9 +27,17 @@ measurement.
                           the site renders reports with `markdown` when installed)
     tests/                tests of the tools (pytest)
 
-An entry is never edited. An issue that is triaged again gets a new entry in
-the same folder, written by a new run. The two tables only ever get new lines
-at the end.
+An issue can have several analyses, side by side: each run that writes an
+entry keeps it in `analyses/<issue>/<run id>/`, which is never changed or
+deleted afterwards. `entries/<issue>/` is the issue's default entry, the one
+the site and the jobs below read: a byte-for-byte copy of one of its
+analyses, the one its `run.json` names (the issue's current run). Publishing
+a new analysis makes it the default unless the publisher is told otherwise;
+`tools/set_default.py` makes another analysis the default. An entry's files
+are never edited, with one exception: `run.json` was added to every entry
+folder on 21 December 2026, when `analyses/` was filled in from the
+repository's history (see `tools/backfill_analyses.py`). The two tables
+only ever get new lines at the end.
 
 ## Entry folder (format version 3)
 
@@ -37,6 +48,7 @@ at the end.
 | `report.md` | cause step | the cause, in prose |
 | `cause.json` | cause step | `{"candidates": [{"issue": <int>, "why": <str>}, ...]}`, optionally with `"cause_in"` |
 | `fixes/*.diff` | fix step | one file per fix |
+| `run.json` | the publisher | the line of the run that wrote the entry, as in `runs.jsonl` (same keys and values) |
 
 `candidates` lists the issues that look like the same bug or the same
 cause, each with `why`: what makes the author think so, on one line of at
@@ -50,8 +62,14 @@ judgement and not a measurement.
 
 ### Earlier formats
 
-Entries are never edited, so every format stays valid. An entry's format is
-the `format` of the run that wrote it. Formats 1 and 2 differ from format 3
+An entry's files (other than `run.json`) are never edited, so every format
+stays valid. An entry's format is the `format` of the run that wrote it, and
+each analysis is checked in its own run's format. Analyses of different
+formats live side by side without migration: nothing rewrites an old
+entry, and a tool that reads across analyses normalises them when it reads
+them (as the site's `claims_of` reads `same_cause_as` and `candidates`
+alike). A converter is needed only if a future format cannot be read that
+way. Formats 1 and 2 differ from format 3
 only in `cause.json`, which is
 `{"cause_in": ..., "same_cause_as": [{"issue": <int>, "kind": <str>, "part": <str>}, ...]}`
 with `cause_in` required.
@@ -89,6 +107,12 @@ A fix is a patch that `git apply` accepts, optionally beginning with a
 description. It changes text files inside the SymPy tree only. Its name is
 `[a-z0-9][a-z0-9-]*.diff`. When there is more than one fix, one of them is
 `combined.diff`: all of them together, resolved against each other.
+
+`run.json` is allowed in an entry of any format and at every step, and is
+required only in the catalogue: the `run.json` of `analyses/<issue>/<run
+id>/` is the line with that id, and the `run.json` of `entries/<issue>/` is
+the line of the run whose analysis it is a copy of. The model that writes
+the entry neither writes nor sees it.
 
 The folder holds nothing else. Which files are present depends on the
 verdict:
@@ -180,14 +204,18 @@ One JSON object per line:
 | `issue` | the issue whose entry the run wrote |
 | `format` | the entry format version: `1` (items of `same_cause_as` without `kind`), `2` (with `kind`) or `3` (`candidates`) |
 | `steps` | an object with keys among `triage`, `cause`, `fix`, each `{"model", "effort", "prompt", "seconds", "tokens"}`; `seconds` is a number or null, `tokens` an object of counts or null |
-| `codex` | version of the Codex CLI the model ran in |
+| `engine` | optional: the tool the model ran in, `codex` (Codex CLI) or `claude` (Claude Code); absent means `codex` |
+| `codex` | version of the tool the model ran in, whatever the engine: for a Codex run the Codex CLI's version, for a Claude run Claude Code's (`claude --version`) |
 | `image`, `python` | the container image digest and Python version, or null |
 | `pipeline_commit`, `cache_commit` | commit of the code that ran the model and of the issue-tracker copy it could read, or null |
 | `sympy_commit` | the SymPy commit the run worked on |
 | `date` | `YYYY-MM-DD` |
 
-The run that wrote the current `entries/<issue>/` is the last line for that
-issue.
+The run that wrote the current `entries/<issue>/` is the one its `run.json`
+names, which need not be the last line for the issue (before `run.json`, it
+was the last line). Every line has its folder `analyses/<issue>/<id>/`. The field
+`engine` was added on 21 December 2026 without a new format version: lines
+before it have no `engine` and are Codex runs.
 
 ## measurements.jsonl
 
@@ -196,7 +224,8 @@ One JSON object per line: `commit` (the SymPy commit measured), `date`, `job`
 `cross-check` with another entry's fix), `check`, `run` (the run that wrote
 the check's entry), `result` (`ok` or `bug`) and, for `bug`, `kind` and
 `detail`. A line measured with a fix applied also has `with_fix` (the fix's
-name) and `fix_run` (the run that wrote the fix's entry).
+name) and `fix_run` (the run that wrote the fix's entry): for a `check`
+line its own run, for a `cross-check` line another run.
 
 A line is added only when something changed:
 
@@ -216,8 +245,10 @@ Each tool is a script with `--help`, and a module that can be imported.
 
     python tools/lint.py entries/31760 [--stage triage|cause|fix|final] [--format 1|2|3] [--sympy PATH]
 
-Static checks of one entry folder: file names, JSON fields, verdicts, which
-files the verdict needs, the fix files. It never runs `repro.py`. `--stage`
+Static checks of one entry folder (`entries/<issue>/`, or an analysis
+folder, named by its run id): file names, JSON fields, verdicts, which
+files the verdict needs, the fix files, and that a `run.json`, when there is
+one, is a JSON object of this issue (and of this run, in an analysis folder). It never runs `repro.py`. `--stage`
 requires only the files written up to that step. `--format` is the entry
 format (for a published entry, its run's format); without it, lint takes
 the environment variable `ENTRY_FORMAT` when it is set (it must be 1, 2 or
@@ -238,34 +269,75 @@ otherwise.
 
 The whole check of one entry: lint; run the script, which must keep the
 contract; `confirmed` needs a BUG and `already-fixed` none; each fix must
-apply and the script must still run with it. Prints the problems, or the
+apply and the script must still run with it. When the folder has a
+`run.json`, it must name `RUN_ID`. Prints the problems, or the
 measurement lines for the entry. It does not change `measurements.jsonl`.
 
     python tools/tables.py validate
     python tools/tables.py append runs|measurements FILE
 
-Checks both tables and their links to `entries/`, or appends lines (for
-measurements, only those the rules above select).
+Checks both tables and their links to `entries/` and `analyses/`, or
+appends lines (for measurements, only those the rules above select).
+`validate` checks the whole catalogue: every run has its analysis folder
+and every analysis folder its run; each analysis folder's `run.json` is its
+run's line, and the folder passes `lint.py` in that run's format; each
+`entries/<issue>/` has a `run.json` naming a run of the issue and is
+identical, byte for byte, to that run's analysis folder, `run.json`
+included; no entry or analysis folder is, or holds, a symbolic link. CI
+runs it on every pull request and every push to main.
+
+    python tools/set_default.py ISSUE RUN_ID
+
+Makes another analysis the issue's default: replaces `entries/<issue>/`
+with a copy of `analyses/<issue>/<run id>/`. Nothing else changes.
+
+**Known gaps**, when a default is switched to an analysis other than the
+latest: if the switch happens while a cross-check is running, some pairs of
+issues can be recorded as cross-checked without having been, and are then
+never checked. Switching back to an analysis with many fixes can take more
+time than one cross-check run has, which holds up the cross-checks after
+it. The re-run notices a new default, but one made while a re-run is
+running waits until SymPy master moves or the catalogue changes again. And
+an issue's page does not say which analysis of another issue a fix in its
+test results came from.
+
+    python tools/backfill_analyses.py [--check]
+
+Fills in `analyses/` from the repository's history: for each line of
+`runs.jsonl`, the commit on main that appended it (each publication was one
+squash-merged pull request that appended the line and added or replaced
+`entries/<issue>/`), and the entry as that commit left it (or, for a run
+published with its analysis folder, that folder), with `run.json` added; it
+also adds `run.json` to an `entries/<issue>/` without one. It reports a run
+it cannot recover instead of writing anything for it. With `--check` it
+writes nothing and compares every analysis folder with what it recovers.
 
     python tools/check_pr.py --base origin/main
 
-What CI runs for a pull request that adds or replaces entries. Such a pull
-request adds the entry folder and its run's line in `runs.jsonl`; the
-entry's measurement lines may come with it or be appended later. For each
-changed entry, SymPy is checked out at its run's `sympy_commit` and
-`verify.py` checks the entry, which must pass. When the pull request also
-adds `check` lines for that run, the results must match them.
+What CI runs for a pull request that adds analyses or changes default
+entries. A pull request that adds an analysis adds its run's line in
+`runs.jsonl` and its analysis folder (with `run.json`), and usually makes it
+the default by copying it to `entries/<issue>/`; the measurement lines may
+come with it or be appended later. One that only makes an existing analysis
+the default (`set_default.py`) adds no line. No pull request may change or
+delete anything in an existing analysis folder, nor add to one, and it may
+add only the analysis folders of the runs it adds. For each added analysis,
+SymPy is checked out at its run's `sympy_commit` and `verify.py` checks the
+analysis, which must pass. When the pull request also adds `check` lines
+for that run, the results must match them. A new default that is a copy of
+an analysis already in the catalogue is not measured again.
 
 ## After publishing
 
-A publisher outside this repository adds each entry with a pull request
-(the folder and its line in `runs.jsonl`), merged when CI is green, and then
+A publisher outside this repository adds each analysis with a pull request
+(its analysis folder, its line in `runs.jsonl` and, normally, the same
+folder as the new default entry), merged when CI is green, and then
 appends the entry's `check` lines to `measurements.jsonl`. Three workflows
 then work over the whole catalogue. They use no model and no secret.
 
 - **rerun** (daily): when SymPy master has moved since the last re-run, or
-  an entry was added, runs every `repro.py` on master and appends the results
-  that changed (job `rerun`). A script that no longer completes records every
+  an analysis was added or made the default, runs every `repro.py` on
+  master and appends the results that changed (job `rerun`). A script that no longer completes records every
   check it had as `bug`, with kind `timeout` or `exception`.
 - **cross-check** (when entries are added, and daily): tries each entry's
   fixes on every other entry's checks on master and appends a line where a
@@ -357,7 +429,10 @@ on its About page.
   sentence each (what Codex judged, what was measured, and whether Codex
   discussed and ruled out a link that a fix confirms); the assessment,
   tests, report, root cause, fixes, test results over time, and at the
-  bottom, collapsed, how the analysis was produced.
+  bottom, collapsed, how the default analysis was produced (by which tool
+  and model), with a list of the issue's other analyses (date, model,
+  reasoning level, tool), each linking to its folder in `analyses/` on
+  GitHub; the other analyses are not shown on the site.
 - **Duplicates and related issues**: the issues that could be closed as
   duplicates; every match between parts of two issues, with how much of
   each issue it covers; the duplicate claims that the tests contradict;

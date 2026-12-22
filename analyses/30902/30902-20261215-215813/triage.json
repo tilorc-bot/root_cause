@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, Trace(HadamardProduct(A*X, B*X)*C).diff(X)[0, 1] gives 4 after setting A = B = Identity(2), X to the all-ones matrix and C = [[1, 2], [3, 4]]. The trace then sums X[i, j]**2*C[j, i] over i and j, so the derivative is 2*X[0, 1]*C[1, 0] = 6. I also found that X.applyfunc(lambda z: z**2*X[0, 0]).diff(X) gives 0 for component (0, 0, 0, 1) at X = [[2, 3], [1, 2]], where differentiating X[0, 1]**2*X[0, 0] gives 9."
+}

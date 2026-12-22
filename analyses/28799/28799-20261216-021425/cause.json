@@ -1,0 +1,35 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 16282,
+      "kind": "same-cause",
+      "part": "the dsolve error with f.diff(x) in comment 473620979"
+    },
+    {
+      "issue": 21655,
+      "kind": "duplicate",
+      "part": "diff returning numbers for an uncalled function"
+    },
+    {
+      "issue": 23144,
+      "kind": "duplicate",
+      "part": "the bare f.diff(x) and f.diff(x, x) calls returning 1"
+    },
+    {
+      "issue": 28640,
+      "kind": "same-cause",
+      "part": "the general report that NotImplementedError from array_derive escapes instead of leaving a derivative unevaluated"
+    },
+    {
+      "issue": 30900,
+      "kind": "same-cause",
+      "part": "E4-19, exp(X).diff(X)"
+    },
+    {
+      "issue": 30902,
+      "kind": "duplicate",
+      "part": "item 16, Function('f')(X).diff(X)"
+    }
+  ]
+}

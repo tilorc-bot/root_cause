@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The author asks whether SymPy should adopt FMSL or its test cases. All three examples call functions from fmsl.sympy_bridge, and SymPy's limit() documentation explicitly excludes multivariate limits. On master, applying limit() to the first expression along lines through the origin gave 0 and along y = t*x**3 gave t/(1 + t**2), whose range for real t is [-1/2, 1/2], illustrating why testing lines alone misses other limit values."
+}

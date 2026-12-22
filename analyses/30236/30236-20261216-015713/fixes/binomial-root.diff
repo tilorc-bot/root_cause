@@ -1,0 +1,223 @@
+Preserve the principal root in elementary binomial Meijer G integrals
+
+Reduce the half-power binomial entry using its original radicand for
+parameter shifts rho = 0, 1/2, 3/2, 5/2, and so on. This
+avoids both lifting a squared scale factor by parts and denesting a
+square root of the G argument as though the variable were positive.
+Handle vanishing coefficients separately and test both real components
+and complex points, including the shifted radical in the existing tests.
+
+This is local to indefinite integration. Other G expansions, direct
+hyperexpand calls and numerical evaluation on cuts are unchanged.
+
+diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
+index 09955ea0b0..53da95b503 100644
+--- a/sympy/integrals/meijerint.py
++++ b/sympy/integrals/meijerint.py
+@@ -50,11 +50,11 @@
+         periodic_argument)
+ from sympy.functions.elementary.exponential import exp, exp_polar, log
+ from sympy.functions.elementary.integers import ceiling
+-from sympy.functions.elementary.hyperbolic import (cosh, sinh,
++from sympy.functions.elementary.hyperbolic import (asinh, cosh, sinh,
+         _rewrite_hyperbolics_as_exp, HyperbolicFunction)
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.piecewise import Piecewise, piecewise_fold
+-from sympy.functions.elementary.trigonometric import (cos, sin, sinc,
++from sympy.functions.elementary.trigonometric import (asin, atan, cos, sin, sinc,
+         TrigonometricFunction)
+ from sympy.functions.special.bessel import besselj, bessely, besseli, besselk
+ from sympy.functions.special.delta_functions import DiracDelta, Heaviside
+@@ -1687,6 +1687,57 @@ def meijerint_indefinite(f, x):
+         return next(ordered(results))
+ 
+ 
++def _expand_binomial_root(kernel, x, b, rho):
++    """Elementary reductions of the binomial G integral with exponent +/-1/2.
++
++    Substituting u = x**(b/2) into x**(b*rho - 1)*(A + B*x**b)**p
++    gives (2/b)*u**m*(A + B*u**2)**p du, where m = 2*rho - 1.
++    Keep the original square root throughout. Normalizing by A and
++    denesting powers of the G argument can both change its branch.
++    """
++    base, p = kernel.as_base_exp()
++    if p not in (-S.Half, S.Half) or not base.is_Add:
++        return
++    m = 2*rho - 1
++    if m != -1 and not (m.is_Integer and m.is_even and m.is_nonnegative):
++        return
++    A, term = base.as_independent(x, as_Add=True)
++    B, power = term.as_independent(x, as_Add=False)
++    if power != x**b:
++        return
++
++    u = x**(b/2)
++    s = sqrt(base)
++    # First reduce the reciprocal root. For m = -1, substituting s
++    # gives ds/(s**2 - A). Otherwise use
++    # d(u**(j-1)*s)/du = ((j-1)*A*u**(j-2) + j*B*u**j)/s.
++    if m == -1:
++        result = atan(s/sqrt(-A))/sqrt(-A)
++    else:
++        if A.is_positive and B.is_negative:
++            result = asin(sqrt(-B)*u/sqrt(A))/sqrt(-B)
++        elif A.is_positive and B.is_positive:
++            result = asinh(sqrt(B)*u/sqrt(A))/sqrt(B)
++        else:
++            result = log(sqrt(B)*u + s)/sqrt(B)
++        for j in range(2, m + 1, 2):
++            result = (u**(j-1)*s - (j-1)*A*result)/(j*B)
++
++    # d(u**(m+1)*s)/du = (m+2)*u**m*s - A*u**m/s.
++    if p == S.Half:
++        result = (u**(m+1)*s + A*result)/(m+2)
++
++    # With either coefficient zero the integrand is homogeneous. Keep
++    # (B*x**b)**p intact here too, including in the logarithmic case.
++    def homogeneous(factor, exponent):
++        return u**(m+1)*factor*(log(x) if exponent == 0 else 1/exponent)
++
++    return Piecewise(
++        (homogeneous(A**p, b*rho), Eq(B, 0)),
++        (homogeneous(term**p, b*(rho + p)), Eq(A, 0)),
++        (2*result/b, True))
++
++
+ def _meijerint_indefinite_1(f, x):
+     """ Helper that does not attempt any substitution. """
+     _debug('Trying to compute the indefinite integral of', f, 'wrt', x)
+@@ -1709,6 +1760,14 @@ def _meijerint_indefinite_1(f, x):
+         fac_ = fac * C * x**(1 + c) / b
+         rho = (c + 1)/b
+ 
++        # For the binomial entry of 8.4.2, some parameter shifts
++        # reduce directly in terms of the original principal root.
++        if (len(gl) == 1 and s == 0 and b.is_Rational and
++                g.bm == (0,) and not g.bother and len(g.an) == 1 and not g.aother):
++            primitive = _expand_binomial_root(f/(fac*po), x, b, rho)
++            if primitive is not None:
++                return fac*primitive
++
+         # we now use t**rho*G(params, t) = G(params + rho, t)
+         # [L, page 150, equation (4)]
+         # and integral G(params, t) dt = G(1, params+1, 0, t)
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+index 0e73766cce..226a134c6e 100644
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -13,7 +13,7 @@
+ from sympy.core.sympify import sympify
+ from sympy.functions.elementary.complexes import (Abs, im, polar_lift, re, sign)
+ from sympy.functions.elementary.exponential import (LambertW, exp, exp_polar, log)
+-from sympy.functions.elementary.hyperbolic import (acosh, asinh, cosh, coth, csch, sinh, tanh, sech)
++from sympy.functions.elementary.hyperbolic import (asinh, cosh, coth, csch, sinh, tanh, sech)
+ from sympy.functions.elementary.miscellaneous import (Max, Min, sqrt)
+ from sympy.functions.elementary.piecewise import Piecewise
+ from sympy.functions.elementary.trigonometric import (acos, asin, atan, cos, cot, sin, sinc, tan, sec)
+@@ -1465,12 +1465,11 @@ def test_issue_4234():
+ 
+ 
+ def test_issue_4492():
+-    assert simplify(integrate(x**2 * sqrt(5 - x**2), x)).factor(
+-        deep=True) == Piecewise(
+-        (I*(2*x**5 - 15*x**3 + 25*x - 25*sqrt(x**2 - 5)*acosh(sqrt(5)*x/5)) /
+-            (8*sqrt(x**2 - 5)), (x > sqrt(5)) | (x < -sqrt(5))),
+-        ((2*x**5 - 15*x**3 + 25*x - 25*sqrt(5 - x**2)*asin(sqrt(5)*x/5)) /
+-            (-8*sqrt(-x**2 + 5)), True))
++    f = x**2*sqrt(5 - x**2)
++    F = integrate(f, x)
++    assert F == (x**3*sqrt(5 - x**2)/4 - 5*x*sqrt(5 - x**2)/8
++                 + 25*asin(x/sqrt(5))/8)
++    assert (F.diff(x) - f).cancel() == 0
+ 
+ 
+ def test_issue_2708():
+@@ -2079,8 +2078,10 @@ def test_issue_23566():
+ 
+ 
+ def test_pr_23583():
+-    # This result from meijerg is wrong. Check whether new result is correct when this test fail.
+-    assert integrate(1/sqrt((x - I)**2-1)) == Piecewise((acosh(x - I), Abs((x - I)**2) > 1), (-I*asin(x - I), True))
++    f = 1/sqrt((x - I)**2 - 1)
++    F = integrate(f, x)
++    assert F == log(x - I + sqrt((x - I)**2 - 1))
++    assert (F.diff(x) - f).cancel() == 0
+ 
+ 
+ def test_issue_7264():
+diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
+index fd3eb4c914..634e37a719 100644
+--- a/sympy/integrals/tests/test_meijerint.py
++++ b/sympy/integrals/tests/test_meijerint.py
+@@ -5,10 +5,10 @@
+ from sympy.core.sorting import default_sort_key
+ from sympy.functions.elementary.complexes import Abs, arg, re, unpolarify
+ from sympy.functions.elementary.exponential import (exp, exp_polar, log)
+-from sympy.functions.elementary.hyperbolic import cosh, acosh, sinh
++from sympy.functions.elementary.hyperbolic import atanh, cosh, sinh
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.piecewise import Piecewise, piecewise_fold
+-from sympy.functions.elementary.trigonometric import (cos, sin, sinc, asin)
++from sympy.functions.elementary.trigonometric import (cos, sin, sinc)
+ from sympy.functions.special.error_functions import (erf, erfc)
+ from sympy.functions.special.gamma_functions import (gamma, polygamma)
+ from sympy.functions.special.hyper import (hyper, meijerg)
+@@ -642,8 +642,8 @@ def test_expint():
+ 
+ 
+ def test_messy():
+-    from sympy.functions.elementary.hyperbolic import (acosh, acoth)
+-    from sympy.functions.elementary.trigonometric import (asin, atan)
++    from sympy.functions.elementary.hyperbolic import acoth
++    from sympy.functions.elementary.trigonometric import atan
+     from sympy.functions.special.bessel import besselj
+     from sympy.functions.special.error_functions import (Chi, E1, Shi, Si)
+     from sympy.integrals.transforms import (fourier_transform, laplace_transform)
+@@ -675,8 +675,7 @@ def test_messy():
+     assert integrate(E1(x)*besselj(1, x), (x, 0, oo), meijerg=True) == \
+         log(S.Half + sqrt(2)/2)
+ 
+-    assert integrate(1/x/sqrt(1 - x**2), x, meijerg=True) == \
+-        Piecewise((-acosh(1/x), abs(x**(-2)) > 1), (I*asin(1/x), True))
++    assert integrate(1/x/sqrt(1 - x**2), x, meijerg=True) == -atanh(sqrt(1 - x**2))
+ 
+ 
+ def test_issue_6122():
+@@ -788,9 +787,34 @@ def test_issue_22126():
+ 
+ 
+ def test_pr_23583():
+-    # This result is wrong. Check whether new result is correct when this test fail.
+-    assert integrate(1/sqrt((x - I)**2-1), meijerg=True) == \
+-           Piecewise((acosh(x - I), Abs((x - I)**2) > 1), (-I*asin(x - I), True))
++    f = 1/sqrt((x - I)**2 - 1)
++    F = integrate(f, x, meijerg=True)
++    assert F == log(x - I + sqrt((x - I)**2 - 1))
++    assert cancel(F.diff(x) - f) == 0
++
++
++def test_issue_30236():
++    # Specialize after integration, including on the negative real axis.
++    for f in (x**2/sqrt(a**2 - x**2), 1/(x*sqrt(x**2 - a**2))):
++        F = integrate(f, x, meijerg=True)
++        assert not F.has(Integral)
++        error = F.diff(x) - f
++        for point in (-3, -3 + I, -3 - I):
++            assert cancel(error.subs({x: point, a: 2})) == 0
++        for value in (2, -2, 0, I):
++            assert cancel(error.subs(a, value)) == 0
++
++    # Check the sign on a single component of the real domain (#18060).
++    assert integrate(1/(x*sqrt(x**2 - 1)), (x, -oo, -2)) == -pi/6
++
++
++def test_binomial_root_reduction():
++    # Higher monomials, both signs of the exponent and vanishing coefficients.
++    for f in (x**9/sqrt(a + b*x**4), sqrt(a + b*x**4)/x, 1/sqrt(a + b*x**2)):
++        F = integrate(f, x, meijerg=True)
++        assert not F.has(Integral)
++        for values in ({a: -2, b: 3}, {a: 0, b: 1}, {a: 2, b: 0}):
++            assert cancel((F.diff(x) - f).subs(values)) == 0
+ 
+ 
+ # 25786

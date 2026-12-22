@@ -34,9 +34,10 @@ analysed issues (`issues.html`) answers three questions about them:
 
 Where the text comes from:
 
-- **Codex** (an AI model) writes the analyses: assessments and their
-  reasons, reports, root causes, the links between issues with their parts,
-  tests and fixes.
+- **Codex** or **Claude Code** (AI coding agents; the run line's `engine`,
+  absent for Codex) writes each analysis: assessments and their reasons,
+  reports, root causes, the links between issues with their parts, tests
+  and fixes.
 - **Two models** write the suggestions (`suggestions.jsonl`): the first
   model's reason, evidence and doubts, the second model's note and the issues
   it kept open, and each record's summary and note before closing. Their
@@ -224,9 +225,12 @@ time from:
 - `suggestions.jsonl`, for the front page, with the tracker data;
 
 - the entries: `entries/<issue>/`, with `triage.json`, `repro.py`,
-  `report.md`, `cause.json` and `fixes/*.diff`;
+  `report.md`, `cause.json` and `fixes/*.diff`, and `run.json`, which
+  names the issue's current run (the default analysis; see `current_runs`
+  in `tools/tables.py`); the folders of `analyses/` are only linked;
 - the two append-only tables:
-  - `runs.jsonl`: one line per analysis; the latest per issue is current;
+  - `runs.jsonl`: one line per analysis; the current one of an issue is
+    the one its `entries/<issue>/run.json` names;
   - `measurements.jsonl`: one line per test result, with commit, date, job
     (`check`, `rerun`, `cross-check`), check, run, and the `with_fix` and
     `fix_run` of a fix applied, result, kind and detail;
@@ -341,7 +345,7 @@ pipeline's. The internal words and what the reader sees instead:
 | cross-check | with another issue's fix |
 | check, checks | test, tests |
 | named by, named back | the analysis of issue N lists this issue; linked back |
-| the model | Codex |
+| the model | Codex, or Claude Code (see Sentences) |
 | confirmed | confirmed bug |
 | already-fixed | already fixed |
 | cannot-reproduce | could not reproduce |
@@ -380,6 +384,15 @@ the one-line preview when that line uses these words.
 - Say who did what. "Codex judged" or "(Codex's judgement)" marks something
   the model said. "Measured" means a script ran the tests. Never write "this
   entry says".
+- Name the tool that made the analysis spoken of. Where a sentence is about
+  one issue's analysis, it names the tool of that issue's default analysis
+  (its run line's `engine`, `Site.tool`): the assessment ("Confirmed bug,
+  Claude Code judged: ..."), a fix's page ("written by Claude Code, not
+  reviewed by a person") and "How this was produced". Where it is about all
+  analyses (the About page), it names every tool that made one in the
+  catalogue, or speaks of "the agent that made the analysis". The sentences
+  on links between issues, the legends and the summary page still say
+  Codex.
 - State a link from the analysis that made it. If issue A's analysis lists
   issue B, then:
   - on A's page, the sentence speaks of A's judgement about B;
@@ -611,6 +624,26 @@ screen (see The pane).
 A fix links to its page (`fix-<issue>-<name>.html`), also from the summary
 page's measured table. In the history table of an issue page the fix's name
 is plain text.
+
+### Other analyses
+
+The collapsed "How this was produced" section at the bottom of an issue
+page describes the issue's default analysis (the run that
+`entries/<issue>/run.json` names) and says which tool ran it, from the run
+line's `engine` (absent: Codex): "Codex, OpenAI's coding agent," or "Claude
+Code, Anthropic's coding agent,", and the tool's version as "Codex version"
+or "Claude Code version" (the run line's `codex`, which holds the version
+of either tool). When the issue has other analyses, the section ends with
+"Other analyses of this issue", newest first: each one's date, linking to
+its folder `analyses/<issue>/<run id>` on GitHub
+(`https://github.com/tilorc-bot/root_cause/tree/main/analyses/...`, built
+from the issue number and the URL-encoded run id), then its model and
+reasoning level (per step when they differ) and the tool in parentheses.
+They are equals of the default, not older versions of it: nothing marks one
+as superseded, and the test results table labels lines of another run
+"(another analysis)". Other analyses are not read or shown otherwise: their
+links, tests and fixes count for nothing on the site. An issue analysed once
+has no list.
 
 ### Citations
 

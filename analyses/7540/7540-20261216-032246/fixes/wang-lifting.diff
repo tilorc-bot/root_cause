@@ -1,0 +1,106 @@
+Reject extraneous Wang factors during Hensel lifting
+
+Check the residual modulo p after each intermediate variable and
+after multivariate corrections whose order is already fixed. Later
+corrections cannot repair either discrepancy. Raise ExtraneousFactors
+so Wang's existing retry can discard the bad specialization early.
+
+Keep the final exact product check. Lifts that stay consistent can
+still be expensive, and this places no bound on random retries.
+
+diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py
+index d2d852a869..74381ad17c 100644
+--- a/sympy/polys/factortools.py
++++ b/sympy/polys/factortools.py
+@@ -996,6 +996,21 @@ def dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K):
+                 h = dmp_sub(s, dmp_expand(H, w, K), w, K)
+                 c = dmp_ground_trunc(h, p, w, K)
+ 
++                # A multivariate Diophantine solution can be truncated.
++                # Before computing higher powers of (x_j - a), check the
++                # coefficient they can no longer change.
++                if w > 1 and k + 1 < dj and not dmp_zero_p(c, w):
++                    r = dmp_diff_eval_in(c, k + 1, a, w, w, K)
++                    r = dmp_ground_trunc(r, p, w - 1, K)
++                    if not dmp_zero_p(r, w - 1):
++                        raise ExtraneousFactors
++
++        # Specializing all later variables back to their evaluation points
++        # must recover this product modulo p. The initial residual need
++        # not have been reduced if no correction was made.
++        if w < u and not dmp_zero_p(dmp_ground_trunc(c, p, w, K), w):
++            raise ExtraneousFactors
++
+     if dmp_expand(H, u, K) != f:
+         raise ExtraneousFactors  # pragma: no cover
+     else:
+diff --git a/sympy/polys/tests/test_factortools.py b/sympy/polys/tests/test_factortools.py
+index 2d1d983360..6dc9a2fc1e 100644
+--- a/sympy/polys/tests/test_factortools.py
++++ b/sympy/polys/tests/test_factortools.py
+@@ -1,11 +1,14 @@
+ """Tools for polynomial factorization routines in characteristic zero. """
+ from __future__ import annotations
+ 
++from unittest.mock import patch
++
++from sympy.polys import factortools
+ from sympy.polys.rings import ring, xring
+ from sympy.polys.domains import FF, ZZ, QQ, ZZ_I, QQ_I, RR, EX
+ 
+ from sympy.polys import polyconfig as config
+-from sympy.polys.polyerrors import DomainError
++from sympy.polys.polyerrors import DomainError, ExtraneousFactors
+ from sympy.polys.polyclasses import ANP
+ from sympy.polys.specialpolys import f_polys, w_polys
+ 
+@@ -324,6 +327,49 @@ def test_dmp_zz_wang_fail():
+     assert R.dmp_zz_diophantine(H_3, c_3, [ZZ(-14)], 5, p) == [0, 0, -1]
+ 
+ 
++def test_issue_7540():
++    # This seed gives the split image a*(3*a + 1). Lifting its factors
++    # used to stall before reaching the last variable.
++    R, a, b, c, e, f, g, i, j, m, n, o = ring("a,b,c,e,f,g,i,j,m,n,o", ZZ)
++    poly = (a**2*b*g*m**2 + 2*a**2*c*f*m**2 - 6*a**2*e*i*n*o
++            + 6*a*e**2*i*j*o - a*f**3*i**2 + b**3*e*m**2)
++    assert R.dmp_zz_wang(poly, seed=1) == [poly]
++
++
++def test_wang_rejects_extraneous_factors_early():
++    R, x, y, z = ring("x,y,z", ZZ)
++    X, = R[:1].gens
++    H = [X - 1, X + 1]
++    LC = [R[1:].one]*2
++    A = [ZZ(0), ZZ(0)]
++
++    def orders_in_z(f):
++        # Record Taylor orders attempted in z without relying on timings.
++        with patch.object(factortools, 'dmp_diff_eval_in',
++                          wraps=factortools.dmp_diff_eval_in) as diff:
++            raises(ExtraneousFactors,
++                   lambda: R.dmp_zz_wang_hensel_lifting(f, H, LC, A, ZZ(101)))
++        return {call.args[1] for call in diff.call_args_list if call.args[3] == 2}
++
++    # The product after lifting in y has an unwanted y**2 term.
++    assert orders_in_z(x**2 - 1 - y - z) == set()
++    # The first correction in z would require division by y + 1.
++    assert orders_in_z(x**2 - (y + 1)**2 - z - z**2) == {1}
++
++
++def test_wang_partial_product_mod_p():
++    R, x, y, z = ring("x,y,z", ZZ)
++    X, = R[:1].gens
++    factors = [x + z, x + 2*z + y*(z - 100)]
++    f = R.dmp_expand(factors)
++    # At z = 100 there is no y correction. The product has constant
++    # term 20000, which reduces to -14 in the intermediate target.
++    H = [X + 100, X + 200]
++    LC = [R[1:].one]*2
++    A = [ZZ(0), ZZ(100)]
++    assert R.dmp_zz_wang_hensel_lifting(f, H, LC, A, ZZ(10007)) == factors
++
++
+ def test_issue_6355():
+     # This tests a bug in the Wang algorithm that occurred only with a very
+     # specific set of random numbers.

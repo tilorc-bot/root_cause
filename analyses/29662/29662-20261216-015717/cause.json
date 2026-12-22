@@ -1,0 +1,10 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 31086,
+      "kind": "duplicate",
+      "part": "The comments on finite ordinals, including ord0, comparing equal to integers but having different hashes"
+    }
+  ]
+}

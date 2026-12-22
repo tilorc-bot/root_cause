@@ -1,0 +1,28 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 8623, "kind": "same-cause", "part": "the slow evaluation of cos(x)**2/(1 + sin(x)**2) over [0, pi] discussed in the comments"},
+    {"issue": 14311, "kind": "same-cause", "part": "the slow indefinite integral of 1/(sin(x)**4 + cos(x)**4)"},
+    {"issue": 15402, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 16046, "kind": "same-cause", "part": "the integral of exp(exp(I*x)) over [0, 2*pi]"},
+    {"issue": 17791, "kind": "duplicate", "part": "the integral up to 4 + 2*pi"},
+    {"issue": 18384, "kind": "duplicate", "part": "the integral of abs(sin(phi)*cos(phi)) from pi to 2*pi"},
+    {"issue": 20755, "kind": "same-cause", "part": "the zero expectations of Abs(cos(U)) and Abs(1/cos(U))"},
+    {"issue": 21387, "kind": "duplicate", "part": "the integral of abs(cos(t))*sin(t)"},
+    {"issue": 23223, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 24004, "kind": "same-cause", "part": "the definite integral of sin(x)*atan2(sin(x), cos(x))"},
+    {"issue": 25052, "kind": "duplicate", "part": "the negative integral of Abs(cos(x)) in the opening example"},
+    {"issue": 25066, "kind": "duplicate", "part": "both negative-interval examples in the report"},
+    {"issue": 25746, "kind": "same-cause", "part": "the slow integral of sin(4*t)/(2 - cos(2*t)**2) over [pi/2, pi]"},
+    {"issue": 26068, "kind": "same-cause", "part": "the complex result for the integral of sqrt(Abs(cos(2*tau))) on [0, 2*pi]"},
+    {"issue": 27379, "kind": "duplicate", "part": "both Abs(cos(x)) and sqrt(cos(x)**2) on [-pi/2, 0]"},
+    {"issue": 28400, "kind": "duplicate", "part": "the example with abs(sin(2*x)) on [0, 2*pi]"},
+    {"issue": 29072, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 30309, "kind": "same-cause", "part": "the first two code examples with denominators 1 + sin(x)**4 and sin(x)**4 + 2*sin(x)**2 + 1"},
+    {"issue": 30319, "kind": "duplicate", "part": "example 1, both frequencies"},
+    {"issue": 30447, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 30743, "kind": "duplicate", "part": "the two definite integral examples on [-1/2, 1/2] illustrating the jump at zero"},
+    {"issue": 31017, "kind": "same-cause", "part": "W5, the log(z)/z**2 and acoth(z) examples with a finite branch value at an endpoint"},
+    {"issue": 31275, "kind": "same-cause", "part": "V83, test__intervals and its two definite Piecewise examples"}
+  ]
+}

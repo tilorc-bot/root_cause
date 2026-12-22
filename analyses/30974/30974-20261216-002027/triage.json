@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, manualintegrate(x**2*sec(2*x + 1), x) raises ValueError at Python's 4300-digit integer conversion limit, while the result for x**2*sec(x) differentiates back to the integrand. I also reproduced the error at ed5e2f9b47 and verified by differentiation that its parent returns a valid partial integral. For u = 2*x + 1 and L = log(sec(u) + tan(u)), dL/dx = 2*sec(u), so x**2*L/2 - Integral(x*L, x) is one valid partial antiderivative."
+}

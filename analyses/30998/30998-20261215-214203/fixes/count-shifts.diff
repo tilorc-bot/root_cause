@@ -1,0 +1,81 @@
+Bound hypergeometric parameter shifts by their integer distance
+
+Parameters in a common modulo-one bucket can differ by an integer
+even when one is a Float. Count the shifts using as_int on the
+difference so an Integer counter cannot pass a Float target and
+keep going. This checks the distance without rounding it or changing
+the parameters used to construct the operators.
+
+Cover the integral in #30998, direct hyperexpand, and zero and negative
+shifts. This leaves other float handling in Meijer G expansion and
+the cost of computing residues unchanged.
+
+diff --git a/sympy/integrals/tests/test_integrals.py b/sympy/integrals/tests/test_integrals.py
+index 0e73766cce..2f830cc8ee 100644
+--- a/sympy/integrals/tests/test_integrals.py
++++ b/sympy/integrals/tests/test_integrals.py
+@@ -2445,3 +2445,9 @@ def test_piecewise_condition_with_Ne_not_restricted_to_reals():
+     assert r.subs(y, I) == -I*exp(I*z) + I
+     r = integrate(Piecewise((x, Eq(y, I)), (2*x, True)), (x, 0, 1))
+     assert r == Piecewise((S.Half, Eq(y, I)), (1, True))
++
++
++def test_issue_30998():
++    y = Symbol('y', real=True)
++    result = integrate(1/(y**0.5 + 1), y)
++    assert all_close(result, 2*y**0.5 - 2*log(y**0.5 + 1))
+diff --git a/sympy/simplify/hyperexpand.py b/sympy/simplify/hyperexpand.py
+index 4fcd77a0c6..646c341343 100644
+--- a/sympy/simplify/hyperexpand.py
++++ b/sympy/simplify/hyperexpand.py
+@@ -81,6 +81,7 @@
+ from sympy.series import residue
+ from sympy.simplify.powsimp import powdenest
+ from sympy.utilities.iterables import sift
++from sympy.utilities.misc import as_int
+ 
+ # function to define "buckets"
+ def _mod1(x):
+@@ -1571,15 +1572,18 @@ def devise_plan(target, origin, z):
+     def do_shifts(fro, to, inc, dec):
+         ops = []
+         for i in range(len(fro)):
+-            if to[i] - fro[i] > 0:
++            # Parameters in the same mod 1 bucket differ by an integer.
++            # Count shifts since an Integer never compares equal to a Float.
++            steps = as_int(to[i] - fro[i], strict=False)
++            if steps > 0:
+                 sh = inc
+                 ch = 1
+             else:
+                 sh = dec
+                 ch = -1
+ 
+-            while to[i] != fro[i]:
+-                ops += [sh(fro, i)]
++            for _ in range(abs(steps)):
++                ops.append(sh(fro, i))
+                 fro[i] += ch
+ 
+         return ops
+diff --git a/sympy/simplify/tests/test_hyperexpand.py b/sympy/simplify/tests/test_hyperexpand.py
+index d7a4abe7ae..57f2f02a5c 100644
+--- a/sympy/simplify/tests/test_hyperexpand.py
++++ b/sympy/simplify/tests/test_hyperexpand.py
+@@ -251,6 +251,16 @@ def test_plan():
+         h2, z)
+ 
+ 
++def test_plan_float_parameters():
++    # Issue 30998: shifting from integer parameters to floats could loop forever.
++    assert hyperexpand(hyper([1, 2.0], [3.0], z)) == -2/z - 2*log(1 - z)/z**2
++
++    origin = Hyper_Function([], [3])
++    assert devise_plan(Hyper_Function([], [3.0]), origin, z) == []
++    ops = devise_plan(Hyper_Function([], [1.0]), origin, z)
++    assert [type(op) for op in ops] == [ShiftB, ShiftB]
++
++
+ def test_plan_derivatives():
+     a1, a2, a3 = 1, 2, S('1/2')
+     b1, b2 = 3, S('5/2')

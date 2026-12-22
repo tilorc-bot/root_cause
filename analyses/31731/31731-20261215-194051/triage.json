@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master and 1.14.0, listing multiset_combinations for ([1, 2, 3], -1), ('abc', -2) and ({0: 3, 1: 2}, -2) gave three, three and two empty lists respectively. The docstring promises unique combinations of size n, and the empty combination has size zero, so it cannot occur for any negative n. I expected ValueError even for an empty input (which yielded nothing at n=-1) because itertools.combinations and subsets both raise it for negative sizes, as does nC(3, -1)."
+}

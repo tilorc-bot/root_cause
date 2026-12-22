@@ -1,0 +1,15 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 23605,
+      "kind": "same-cause",
+      "part": "Time spent in R.count_roots() for the degree-nine resultant in the older log_to_real path, reproduced on SymPy 1.14.0"
+    },
+    {
+      "issue": 15726,
+      "kind": "same-cause",
+      "part": "The later stall in R.count_roots() for the three-term integral in comment 471732432, isolated on SymPy 1.14.0"
+    }
+  ]
+}

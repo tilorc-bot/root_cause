@@ -1,0 +1,36 @@
+Respect scalar coefficients and matrix indexing in array-to-indexed conversion
+
+A scalar tensor factor has no indices. Delegate matrix indexing to the
+matrix so that MatrixElement and special entries retain their meaning.
+Leave array symbol indexing unchanged.
+
+diff --git a/sympy/tensor/array/expressions/from_array_to_indexed.py b/sympy/tensor/array/expressions/from_array_to_indexed.py
+--- a/sympy/tensor/array/expressions/from_array_to_indexed.py
++++ b/sympy/tensor/array/expressions/from_array_to_indexed.py
+@@ -85,6 +85,8 @@
+                 c *= e
+             dest_indices.reverse()
+             return self.do_convert(expr.expr, dest_indices)
+-        if isinstance(expr, _ArrayExpr):
+-            return expr.__getitem__(tuple(indices))
++        if not indices and _is_plain_scalar(expr):
++            return expr
++        if isinstance(expr, (_ArrayExpr, MatrixExpr)):
++            return expr[tuple(indices)]
+         return _get_array_element_or_slice(expr, indices)
+diff --git a/sympy/tensor/array/expressions/tests/test_convert_array_to_indexed.py b/sympy/tensor/array/expressions/tests/test_convert_array_to_indexed.py
+--- a/sympy/tensor/array/expressions/tests/test_convert_array_to_indexed.py
++++ b/sympy/tensor/array/expressions/tests/test_convert_array_to_indexed.py
+@@ -85,3 +85,12 @@
+     expr = ArrayContraction(A, (0, 1)) + k
+     d0 = Dummy("d0")
+     assert convert_array_to_indexed(expr, []).dummy_eq(Sum(A[d0, d0], (d0, 0, 2)) + k)
++
++
++def test_indexed_matrix_and_scalar_leaves():
++    from sympy import Identity, MatrixSymbol, S
++    A = MatrixSymbol('A', 3, 3)
++    assert convert_array_to_indexed(A, [i, j]) == A[i, j]
++    assert convert_array_to_indexed(Identity(3), [i, j]) == Identity(3)[i, j]
++    expr = ArrayTensorProduct(S.Half, A)
++    assert convert_array_to_indexed(expr, [i, j]) == A[i, j]/2

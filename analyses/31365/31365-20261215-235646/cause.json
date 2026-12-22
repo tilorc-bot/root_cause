@@ -1,0 +1,40 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 7098,
+      "kind": "duplicate",
+      "part": "the intermittent negative value of the reciprocal square-root beta integral"
+    },
+    {
+      "issue": 26477,
+      "kind": "duplicate",
+      "part": "the shifted beta integrals, including the square-root specialization and the exact half-power example in the comment"
+    },
+    {
+      "issue": 29751,
+      "kind": "duplicate",
+      "part": "both the reported beta integral and the reciprocal-root example in the comment"
+    },
+    {
+      "issue": 29792,
+      "kind": "duplicate",
+      "part": "the whole issue"
+    },
+    {
+      "issue": 30404,
+      "kind": "same-cause",
+      "part": "the zero integral of sqrt(1-x)*log(1-x) on [0, 1]"
+    },
+    {
+      "issue": 30430,
+      "kind": "same-cause",
+      "part": "the forced Meijer G sign error for x*sqrt(Abs(x)) on [-1, 0]"
+    },
+    {
+      "issue": 31287,
+      "kind": "same-cause",
+      "part": "I1, the radical integrals evaluated with a sign assumption on the shifted variable"
+    }
+  ]
+}

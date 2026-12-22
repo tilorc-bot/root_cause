@@ -1,0 +1,57 @@
+Compare OmegaPower with integer zero without constructing a term
+
+Every term has positive multiplicity, so it is neither equal to nor
+less than zero. Handle Python and SymPy integer zero directly in
+__eq__ and __lt__. Keep the constructor's positivity check intact.
+The missing ordering methods are outside this change.
+
+diff --git a/sympy/sets/ordinals.py b/sympy/sets/ordinals.py
+index bd457bb125..939b0cde8b 100644
+--- a/sympy/sets/ordinals.py
++++ b/sympy/sets/ordinals.py
+@@ -36,6 +36,8 @@ def __eq__(self, other: object) -> bool:
+         if not isinstance(other, OmegaPower):
+             if not isinstance(other, (Integer, int)):
+                 return NotImplemented
++            if other == 0:
++                return False
+             other = OmegaPower(0, other)
+         return self.args == other.args
+ 
+@@ -44,6 +46,8 @@ def __hash__(self) -> int:
+ 
+     def __lt__(self, other: OmegaPower | Integer | int) -> bool:
+         if not isinstance(other, OmegaPower):
++            if isinstance(other, (Integer, int)) and other == 0:
++                return False
+             try:
+                 other = OmegaPower(0, other)
+             except TypeError:
+diff --git a/sympy/sets/tests/test_ordinals.py b/sympy/sets/tests/test_ordinals.py
+index c1e5297a34..6d72849414 100644
+--- a/sympy/sets/tests/test_ordinals.py
++++ b/sympy/sets/tests/test_ordinals.py
+@@ -1,4 +1,5 @@
+ from __future__ import annotations
++from sympy.core import Integer
+ from sympy.sets.ordinals import Ordinal, OrdinalOmega, OrdinalZero, OmegaPower, ord0, omega
+ from sympy.testing.pytest import raises
+ 
+@@ -62,6 +63,17 @@ def test_compare_not_instance():
+     assert(not (w < 5))
+     raises(TypeError, lambda: w < 6.66)
+ 
++
++def test_omegapower_compare_zero():
++    for term in (OmegaPower(0, 1), OmegaPower(1, 1)):
++        for zero in (0, Integer(0)):
++            assert not (term < zero)
++            assert term != zero
++            assert not (term == zero)
++    raises(TypeError, lambda: OmegaPower(0, 0))
++    raises(TypeError, lambda: OmegaPower(0, 1) < 0.0)
++
++
+ def test_is_successor():
+     w = Ordinal(OmegaPower(5, 1))
+     assert not w.is_successor_ordinal

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On 1.14.0 and 4cecfa416, minimal_polynomial raised NotAlgebraic for sec, csc and cot at π/7, while master returns the correct polynomials obtained by reversing the coefficients for cos, sin and tan and normalizing the sign. On master all five sums timed out at four seconds each by default (a separate 100-second run timed out on the first), and compose=False, documented as an algorithm choice, raised NotAlgebraic on all five. Each sum has minimal polynomial x because isolating the final radical gives R = √q with R positive numerically and R² − q exactly zero after clearing denominators and reducing modulo Φ₂ₙ for z = exp(iπ/n)."
+}

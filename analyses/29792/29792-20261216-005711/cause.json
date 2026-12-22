@@ -1,0 +1,55 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 31287,
+      "kind": "duplicate",
+      "part": "I1, the first four definite integrals and the corresponding negative-symbol antiderivative"
+    },
+    {
+      "issue": 21559,
+      "kind": "same-cause",
+      "part": "G, the integral with positive x1"
+    },
+    {
+      "issue": 24274,
+      "kind": "same-cause",
+      "part": "The double integral of Heaviside(x - mu)**2"
+    },
+    {
+      "issue": 26071,
+      "kind": "same-cause",
+      "part": "The integral of (0.5 - t)*Heaviside(t - 0.5) over [0, 0.5]"
+    },
+    {
+      "issue": 31320,
+      "kind": "same-cause",
+      "part": "The scaled sum of deltas and the Uniform minus Geometric probability"
+    },
+    {
+      "issue": 30404,
+      "kind": "same-cause",
+      "part": "The zero result for sqrt(1 - x)*log(1 - x) with default and Meijer G integration"
+    },
+    {
+      "issue": 4159,
+      "kind": "same-cause",
+      "part": "The definite integral over [2, 3] in comment 825997741"
+    },
+    {
+      "issue": 26477,
+      "kind": "same-cause",
+      "part": "The sign error for z**(x - 0.5)*sqrt(1 - z) on [0, 1]"
+    },
+    {
+      "issue": 29751,
+      "kind": "same-cause",
+      "part": "Both beta integrals over [0, 1], including the example in comment 5755079056"
+    },
+    {
+      "issue": 31365,
+      "kind": "same-cause",
+      "part": "The negative definite integrals containing (x - 1)**2 or (2*x - 2)**2"
+    }
+  ]
+}

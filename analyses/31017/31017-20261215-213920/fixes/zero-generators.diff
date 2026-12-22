@@ -1,0 +1,32 @@
+Discard zero generators before Groebner basis reduction
+
+The zero polynomial does not affect the ideal but cannot be used as
+a divisor. Filter at the common entry to the two algorithms. Division
+by zero in polynomial arithmetic still raises.
+
+diff --git a/sympy/polys/groebnertools.py b/sympy/polys/groebnertools.py
+--- a/sympy/polys/groebnertools.py
++++ b/sympy/polys/groebnertools.py
+@@ -41,7 +41,7 @@
+         else:
+             seq = [ s.set_ring(ring) for s in seq ]
+ 
+-    G = _groebner(seq, ring)
++    G = _groebner([p for p in seq if p], ring)
+ 
+     if orig is not None:
+         G = [ g.clear_denoms()[1].set_ring(orig) for g in G ]
+diff --git a/sympy/polys/tests/test_groebnertools.py b/sympy/polys/tests/test_groebnertools.py
+--- a/sympy/polys/tests/test_groebnertools.py
++++ b/sympy/polys/tests/test_groebnertools.py
+@@ -532,3 +532,10 @@
+     assert is_reduced([f, g], R) ==  False
+     G = groebner([f, g], R)
+     assert is_reduced(G, R) == True
++
++
++def test_groebner_zero_generators():
++    R, x, y = ring("x,y", QQ, lex)
++    for method in ('buchberger', 'f5b'):
++        assert groebner([R.zero, x, R.zero, y], R, method) == [x, y]
++        assert groebner([R.zero, R.zero], R, method) == []

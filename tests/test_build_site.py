@@ -1,3 +1,4 @@
+import html
 import json
 import re
 import shutil
@@ -529,6 +530,54 @@ def test_issue_page(site):
     assert ("This analysis has the assessment, tests, a report on the root cause and 3 fixes. Scripts ran the "
             "tests on SymPy master, with and without each fix.") in produced
     assert "Root cause Outside SymPy, in mpmath ." in text(read(out, "109.html"))
+
+
+def test_other_analyses_and_the_engine(tmp_path):
+    """The collapsed section names the tool that ran the session, and lists the issue's other analyses, each linking
+    to its folder in analyses/ on GitHub; an issue analysed once has no such list. The default analysis is the one
+    entries/<issue>/run.json names, not the last line."""
+    root = small_catalogue(tmp_path, (102, 120))
+    first = dict(run_line(102, "c" * 40), id="102-20261214-090000", date="2026-12-14")
+    second = dict(run_line(102, "c" * 40, n=1), date="2026-12-15",
+                  steps={"triage": dict(run_line(102, "c" * 40)["steps"]["triage"], model="gpt-other", effort="low"),
+                         "cause": run_line(102, "c" * 40)["steps"]["cause"]})
+    current = dict(run_line(102, "c" * 40, n=2), date="2026-12-20", engine="claude", codex="2.1.354 (Claude Code)")
+    current["steps"] = {k: dict(v, model="claude-opus-5-6", effort="medium") for k, v in current["steps"].items()}
+    (root / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in (
+        first, run_line(120, "c" * 40), second, current)))
+    out = tmp_path / "site"
+    Site(Catalogue(root), out).build()
+    produced = read(out, "102.html").split('<details class="produced">')[1].split("</details>")[0]
+    assert text(produced).startswith("How this was produced Claude Code, Anthropic's coding agent, analysed the issue")
+    assert "Claude Code version 2.1.354 (Claude Code)" in text(produced) and "Codex" not in text(produced).split(
+        "Other analyses")[0]
+    assert ("Other analyses of this issue (not shown on this site): 2026-12-15 : is it a "
+            "bug: gpt-other, reasoning level low; root cause: gpt-test, reasoning level high (Codex) 2026-12-14 : "
+            "gpt-test, reasoning level high (Codex)") in text(produced)
+    # What the reader sees first names the tool too: the assessment, and each fix's page; About names every tool.
+    assert "Assessment Confirmed bug, Claude Code judged: add subtracts" in text(read(out, "102.html"))
+    assert "Codex judged" not in text(read(out, "102.html"))
+    assert "add.diff · written by Claude Code, not reviewed by a person" in text(read(out, "fix-102-add.html"))
+    assert "written by Codex" in text(read(out, "fix-120-add-sign.html"))
+    about = html.unescape(text(read(out, "about.html")))
+    assert ("Each analysis is made by an AI coding agent: Codex, OpenAI's coding agent, or Claude Code, Anthropic's "
+            "coding agent; each issue's page says which.") in about
+    assert "Codex's judgement" not in about and "the Codex version" not in about
+    links = re.findall(r'<a href="([^"]+)">', produced.split("Other analyses")[1])
+    assert links == ["https://github.com/tilorc-bot/root_cause/tree/main/analyses/102/102-20261215-120100",
+                     "https://github.com/tilorc-bot/root_cause/tree/main/analyses/102/102-20261214-090000"]
+    produced = text(read(out, "120.html").split('<details class="produced">')[1].split("</details>")[0])
+    assert "Other analyses" not in produced and produced.startswith(
+        "How this was produced Codex, OpenAI's coding agent, analysed the issue") and "Codex version" in produced
+    # The default is the analysis that entries/102/run.json names: here the second, not the last line.
+    (root / "entries" / "102" / "run.json").write_text(json.dumps(second) + "\n")
+    Site(Catalogue(root), tmp_path / "site2").build()
+    produced = text(read(tmp_path / "site2", "102.html").split('<details class="produced">')[1].split("</details>")[0])
+    assert "Record id: 102-20261215-120100" in produced and "Codex version" in produced
+    assert "Assessment Confirmed bug, Codex judged" in text(read(tmp_path / "site2", "102.html"))
+    assert "add.diff · written by Codex" in text(read(tmp_path / "site2", "fix-102-add.html"))
+    assert ("Other analyses of this issue (not shown on this site): 2026-12-20 : claude-opus-5-6, reasoning level "
+            "medium (Claude Code) 2026-12-14 : gpt-test, reasoning level high (Codex)") in produced
 
 
 def test_fix_states(tmp_path):

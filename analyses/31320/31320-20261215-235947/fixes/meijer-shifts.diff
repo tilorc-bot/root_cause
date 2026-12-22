@@ -1,0 +1,101 @@
+Keep bound symbols and stale assumptions out of Meijer G shifts
+
+Discard candidates containing a bound symbol before translating the
+whole integrand. For nonzero shifts use a dummy whose sign is unknown.
+This prevents spurious zero primitives but can leave sums unevaluated.
+It does not change the general substitution rules for bound variables.
+
+diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
+index 09955ea0b0..56f1f448ab 100644
+--- a/sympy/integrals/meijerint.py
++++ b/sympy/integrals/meijerint.py
+@@ -412,17 +412,21 @@ def _find_splitting_points(expr, x):
+     """
+     p, q = [Wild(n, exclude=[x]) for n in 'pq']
+     res = set()
++    bound = set()
+     stack = [expr]
+     while stack:
+         expr = stack.pop()
+         if not isinstance(expr, Expr):
+             continue
++        bound.update(getattr(expr, 'bound_symbols', ()))
+         m = expr.match(p*x + q)
+         if m and m[p] != 0:
+             res.add(-m[q]/m[p])
+         elif not expr.is_Atom:
+             stack.extend(expr.args)
+-    return res
++    # A shift is substituted into the whole expression. Even a symbol
++    # free in one term can be captured by a binder in another term.
++    return {a for a in res if bound.isdisjoint(a.free_symbols)}
+ 
+ 
+ def _split_mul(f, x):
+@@ -1666,10 +1670,12 @@ def meijerint_indefinite(f, x):
+     f = sympify(f)
+     results = []
+     for a in sorted(_find_splitting_points(f, x) | {S.Zero}, key=default_sort_key):
+-        res = _meijerint_indefinite_1(f.subs(x, x + a), x)
++        # Assumptions on x (in particular its sign) need not hold for x - a.
++        t = x if a == 0 else _dummy('t', 'meijerint-shift', f)
++        res = _meijerint_indefinite_1(f.subs(x, t + a), t)
+         if not res:
+             continue
+-        res = res.subs(x, x - a)
++        res = res.subs(t, x - a)
+         if _has(res, hyper, meijerg):
+             results.append(res)
+         else:
+diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
+index fd3eb4c914..56a97b2bf2 100644
+--- a/sympy/integrals/tests/test_meijerint.py
++++ b/sympy/integrals/tests/test_meijerint.py
+@@ -1,14 +1,17 @@
+ from __future__ import annotations
++from sympy.concrete.summations import Sum
+ from sympy.core.function import expand, expand_func, expand_mul
+ from sympy.core.numbers import (I, Rational, oo, pi)
+ from sympy.core.singleton import S
+ from sympy.core.sorting import default_sort_key
++from sympy.core.symbol import Symbol
+ from sympy.functions.elementary.complexes import Abs, arg, re, unpolarify
+ from sympy.functions.elementary.exponential import (exp, exp_polar, log)
+ from sympy.functions.elementary.hyperbolic import cosh, acosh, sinh
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.piecewise import Piecewise, piecewise_fold
+ from sympy.functions.elementary.trigonometric import (cos, sin, sinc, asin)
++from sympy.functions.special.delta_functions import DiracDelta
+ from sympy.functions.special.error_functions import (erf, erfc)
+ from sympy.functions.special.gamma_functions import (gamma, polygamma)
+ from sympy.functions.special.hyper import (hyper, meijerg)
+@@ -16,7 +19,7 @@
+ from sympy.polys.polytools import cancel
+ from sympy.simplify.hyperexpand import hyperexpand
+ from sympy.simplify.simplify import simplify
+-from sympy.integrals.meijerint import (_rewrite_single, _rewrite1,
++from sympy.integrals.meijerint import (_find_splitting_points, _rewrite_single, _rewrite1,
+     meijerint_indefinite, _inflate_g, _create_lookup_table,
+     meijerint_definite, meijerint_inversion)
+ from sympy.testing.pytest import slow
+@@ -71,6 +74,20 @@ def test_rewrite1():
+         (5, x**3, [(1, 0, meijerg([a], [b], [c], [d], x**2*(y + 1)))], True)
+ 
+ 
++def test_splitting_points_with_bound_symbols():
++    f = Sum(DiracDelta(x - y), (y, 1, 3))
++    assert _find_splitting_points(f, x) == set()
++    assert _find_splitting_points(f*sin(x - y)*sin(x - z), x) == {z}
++    assert _find_splitting_points(Sum(sin(x - y - z), (y, 1, oo)), x) == set()
++
++
++def test_meijerint_shift_assumptions():
++    # The interval for x - 2 is negative even though x is positive.
++    p = Symbol('p', positive=True)
++    f = sqrt(2 - p)*sqrt(1/(2 - p))
++    assert integrate(f, (p, 0, 1)) == 1
++
++
+ def test_meijerint_indefinite_numerically():
+     def t(fac, arg):
+         g = meijerg([a], [b], [c], [d], arg)*fac

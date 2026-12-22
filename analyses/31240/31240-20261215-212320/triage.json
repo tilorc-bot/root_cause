@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, binomial_mod(-1, 1, 5), binomial_mod(-1, 0, 5) and binomial_mod(-1, 1, 10) all returned 0. The documented result is binomial(n, m) % k, and the falling product divided by m! gives -1 for m = 1 and 1 for m = 0 at n = -1, so the residues are 4, 1 and 9 respectively. A maintainer in #31240 confirmed that both conventions discussed in #14577 agree for nonnegative m."
+}

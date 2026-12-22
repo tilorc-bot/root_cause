@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, for integer i and n, s = Sum(KroneckerDelta(i, 1), (i, 2, n)) gives 0 from s.doit() and hence from s.doit().subs(n, 0), while s.subs(n, 0).doit() gives -1. Under the Karr convention documented by Sum, the sum from 2 to 0 is the negative of the sum from 1 to 1, so both orders must give -KroneckerDelta(1, 1) = -1."
+}

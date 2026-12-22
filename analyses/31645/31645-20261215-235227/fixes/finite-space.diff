@@ -1,0 +1,112 @@
+stats: Reject zero mass when normalizing a finite conditional space
+
+Check the event probability before filtering the density. An empty
+event skips every division, while a retained outcome with zero weight
+would produce 0/0. Use the same normalization for single and product
+spaces, and raise ValueError only when the probability is known to be
+zero. This also changes the impossible Bernoulli process case.
+
+This leaves Boolean conditions and shortcuts that bypass finite
+space construction unchanged.
+
+diff --git a/sympy/stats/frv.py b/sympy/stats/frv.py
+index 7387f6769b..74a072b1db 100644
+--- a/sympy/stats/frv.py
++++ b/sympy/stats/frv.py
+@@ -343,6 +343,9 @@ def probability(self, condition):
+     def conditional_space(self, condition):
+         domain = self.where(condition)
+         prob = self.probability(condition)
++        # An empty domain would skip the division in the comprehension.
++        if prob.is_zero:
++            raise ValueError("Cannot condition on an event of probability zero")
+         density = {key: val / prob
+                 for key, val in self._density.items() if domain._test(key)}
+         return FinitePSpace(domain, density)
+@@ -465,21 +468,11 @@ def probability(self, condition):
+         return FinitePSpace(self.domain, self.distribution).probability(condition)
+ 
+     def conditional_space(self, condition):
+-        """
+-        This method is used for transferring the
+-        computation to probability method because
+-        conditional space of random variables with
+-        symbolic dimensions is currently not possible.
+-        """
+         if self._is_symbolic:
+             #TODO: Implement the mechanism for handling queries for symbolic sized distributions.
+             raise NotImplementedError("Conditional space is not supported "
+             "for random variables with symbolic sized distributions.")
+-        domain = self.where(condition)
+-        prob = self.probability(condition)
+-        density = {key: val / prob
+-                for key, val in self._density.items() if domain._test(key)}
+-        return FinitePSpace(domain, density)
++        return super().conditional_space(condition)
+ 
+ 
+ class ProductFinitePSpace(IndependentProductPSpace, FinitePSpace):
+diff --git a/sympy/stats/rv.py b/sympy/stats/rv.py
+index d5b7820be9..b21f6b7063 100644
+--- a/sympy/stats/rv.py
++++ b/sympy/stats/rv.py
+@@ -697,6 +697,9 @@ def given(expr, condition=None, **kwargs):
+     probability space from the condition and returns the same expression on that
+     conditional probability space.
+ 
++    Constructing a finite conditional space raises a ``ValueError`` if
++    the conditioning event is known to have probability zero.
++
+     Examples
+     ========
+ 
+diff --git a/sympy/stats/tests/test_finite_rv.py b/sympy/stats/tests/test_finite_rv.py
+index 6d5fc26654..160d74a304 100644
+--- a/sympy/stats/tests/test_finite_rv.py
++++ b/sympy/stats/tests/test_finite_rv.py
+@@ -21,7 +21,7 @@
+ from sympy.matrices import Matrix
+ from sympy.stats import (DiscreteUniform, Die, Bernoulli, Coin, Binomial, BetaBinomial,
+                          Hypergeometric, Rademacher, IdealSoliton, RobustSoliton, P, E, variance,
+-                         covariance, skewness, density, where, FiniteRV, pspace, cdf,
++                         covariance, skewness, density, given, where, FiniteRV, pspace, cdf,
+                          correlation, moment, cmoment, smoment, characteristic_function,
+                          moment_generating_function, quantile,  kurtosis, median, coskewness)
+ from sympy.stats.frv_types import DieDistribution, BinomialDistribution, \
+@@ -164,6 +164,23 @@ def test_given():
+     assert where(X > 2, X > 5).as_boolean() == Eq(X.symbol, 6)
+ 
+ 
++def test_zero_probability_condition():
++    X, Y = Die('X', 6), Die('Y', 6)
++    raises(ValueError, lambda: given(X, X > 6))
++    raises(ValueError, lambda: P(X > 3, X > 6))
++    raises(ValueError, lambda: E(X + 10, X > 6))
++    raises(ValueError, lambda: variance(X, X > 6))
++    raises(ValueError, lambda: given(X, X + Y > 12))
++    assert P(X > 6, X > 5) == 0
++    assert E(X, X > 5) == 6
++
++    # A listed outcome can also have zero weight.
++    B = Bernoulli('B', 0)
++    raises(ValueError, lambda: given(B, B > 0))
++    C = Bernoulli('C', Symbol('p'))
++    assert E(C, C > 0) == 1
++
++
+ def test_domains():
+     X, Y = Die('x', 6), Die('y', 6)
+     x, y = X.symbol, Y.symbol
+diff --git a/sympy/stats/tests/test_stochastic_process.py b/sympy/stats/tests/test_stochastic_process.py
+index b9544874a0..70a0a16223 100644
+--- a/sympy/stats/tests/test_stochastic_process.py
++++ b/sympy/stats/tests/test_stochastic_process.py
+@@ -515,7 +515,7 @@ def test_BernoulliProcess():
+     assert P(B[12] * B[5] > 0, B[4] < 1).round(2) == Float(0.36, 2)
+     assert P(Eq(B[2], 1), B[2] > 0) == 1.0
+     assert P(Eq(B[5], 3)) == 0
+-    assert P(Eq(B[1], 1), B[1] < 0) == 0
++    raises(ValueError, lambda: P(Eq(B[1], 1), B[1] < 0))
+     assert P(B[2] > 0, Eq(B[2], 1)) == 1
+     assert P(B[2] < 0, Eq(B[2], 1)) == 0
+     assert P(B[2] > 0, B[2]==7) == 0

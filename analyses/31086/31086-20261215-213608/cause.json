@@ -1,0 +1,9 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 29662,
+      "part": "Both hash mismatches with Python 5, for Ordinal.convert(5) and OmegaPower(0, 5)"
+    }
+  ]
+}

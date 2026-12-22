@@ -1,0 +1,22 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 6774, "kind": "same-cause", "part": "the two unexpanded Meijer G terms in the integral of the Bessel K derivative"},
+    {"issue": 11179, "kind": "same-cause", "part": "the empty solve_poly_system result for the degree-35 eliminant"},
+    {"issue": 13298, "kind": "same-cause", "part": "the positivity test for the sixth power multiplied by LambertW(1)"},
+    {"issue": 15743, "kind": "duplicate", "part": "the slow evalf of the cancelling sum over five CRootOf roots"},
+    {"issue": 17587, "kind": "same-cause", "part": "CSE reducing the exponential series about 1 to O(1)"},
+    {"issue": 22893, "kind": "same-cause", "part": "the limit with positive a and b and two exponential rates"},
+    {"issue": 23637, "kind": "same-cause", "part": "solve_poly_system returning only four pairs for the rationalized equations"},
+    {"issue": 23874, "kind": "same-cause", "part": "the false extended-negative result for the nested radical isolated in the comments"},
+    {"issue": 26510, "kind": "duplicate", "part": "the indefinite integral of x**(1+m)*cosh(b*x+a)"},
+    {"issue": 27443, "kind": "duplicate", "part": "the member comment querying Q.imaginary(x*y) for real x and imaginary y"},
+    {"issue": 28486, "kind": "same-cause", "part": "slow refinement of the degree-12 complex root at index 11"},
+    {"issue": 29480, "kind": "duplicate", "part": "the Q.imaginary(n*I) query under Q.zero(n)"},
+    {"issue": 29904, "kind": "duplicate", "part": "the Riccati TypeError for y' = x**2 - y**2"},
+    {"issue": 31254, "kind": "duplicate", "part": "the real solution set for 2*log(x) - log(x**2)"},
+    {"issue": 31282, "kind": "duplicate", "part": "P12, the quintic Product crash through fps and directly"},
+    {"issue": 31288, "kind": "duplicate", "part": "P11, the product of a linear factor and an unsolved quintic on master"},
+    {"issue": 31760, "kind": "same-cause", "part": "the missed jump of erf(1/x) in the definite integral and the direct atan(1/x) interval example"}
+  ]
+}

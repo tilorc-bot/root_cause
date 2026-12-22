@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "On master, solveset(Mod(2*2**x - 1, 42), x, S.Integers) returned a ConditionSet that contains -1. This is the only solution because 2**(x+1) - 1 is zero at -1, strictly between -1 and 0 for smaller integers, and odd for larger integers. The issue requests an explicit FiniteSet(-1) in place of the documented fallback for unsolved equations, which test_solve_modular in PR #31043 explicitly expects for this input."
+}

@@ -1,0 +1,15 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 12305, "part": "the EX division in the reported count_roots traceback"},
+    {"issue": 12870, "part": "the EX division failure in test_partial_simp"},
+    {"issue": 13491, "part": "the PolynomialDivisionFailed traceback for the inverse Laplace transform of the sum"},
+    {"issue": 14371, "part": "the third example, apart(z**2/(z+2+1j)**2, full=True)"},
+    {"issue": 14481, "part": "the EX division failure in test_partial_simp"},
+    {"issue": 16200, "part": "the EX division failure in the recorded test_partial_simp run"},
+    {"issue": 17841, "part": "integration of the derivative of 1/(x**2+x+I)"},
+    {"issue": 18447, "part": "the EX division failure in test_partial_simp"},
+    {"issue": 31286, "part": "R8, PolynomialDivisionFailed in rsolve_hyper on the cubic recurrence"},
+    {"issue": 31287, "part": "H6, time spent testing the remainder for zero in log_to_atan for both ratint examples"}
+  ]
+}

@@ -1,0 +1,37 @@
+Simplify ratios of gamma functions with integer differences directly
+
+Use the rising factorial of the denominator argument before splitting
+the two offsets separately. This retains common fractional shifts.
+Other gamma products keep the existing multiplication rules.
+
+diff --git a/sympy/simplify/gammasimp.py b/sympy/simplify/gammasimp.py
+--- a/sympy/simplify/gammasimp.py
++++ b/sympy/simplify/gammasimp.py
+@@ -69,6 +69,15 @@
+     gammas = {i for i in f if isinstance(i, gamma)}
+     if not gammas:
+         return expr  # avoid side effects like factoring
++    if expr.is_Mul and len(expr.args) == 2:
++        # Cancel a shift between arguments before normalizing either
++        # offset individually, e.g. gamma(x + 3/2)/gamma(x + 1/2).
++        num, den = expr.as_numer_denom()
++        if isinstance(num, gamma) and isinstance(den, gamma):
++            shift = num.args[0] - den.args[0]
++            if shift.is_Integer:
++                return _rf(den.args[0], shift)
++
+     f -= gammas
+     # keep only those without bound symbols
+     f = f & expr.as_dummy().atoms(Function)
+diff --git a/sympy/simplify/tests/test_gammasimp.py b/sympy/simplify/tests/test_gammasimp.py
+--- a/sympy/simplify/tests/test_gammasimp.py
++++ b/sympy/simplify/tests/test_gammasimp.py
+@@ -126,3 +126,8 @@
+     assert gammasimp(eq.subs(x, cos(x))).subs(cos(x), x) == ans
+     assert 1/gammasimp(1/eq) == ans
+     assert gammasimp(fx.subs(x, eq)).args[0] == ans
++
++
++def test_gamma_rational_offsets():
++    for shift in (S.Half, -S.Half, Rational(4, 3)):
++        assert gammasimp(gamma(x + shift + 1)/gamma(x + shift)) == x + shift

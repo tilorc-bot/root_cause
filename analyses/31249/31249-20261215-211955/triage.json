@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "On master, SymPy 1.14.0 and bcf9f79, nthroot_mod(4, 2, 12) returned 4 both by default and with all_roots=False. Squaring every residue from 0 through 11 modulo 12 gives exactly the roots [2, 4, 8, 10], matching all_roots=True and confirming that 2 is the least root. Both maintainers commenting on #31249 favor accepting any valid root in single-root mode, so I classify the docstring's promise of the smallest root as a documentation issue."
+}

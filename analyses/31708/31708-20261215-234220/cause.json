@@ -1,0 +1,35 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 30844,
+      "kind": "duplicate",
+      "part": "The srepr section's non-evaluable AccumulationBounds and ExprCondPair inside Piecewise"
+    },
+    {
+      "issue": 8467,
+      "kind": "same-cause",
+      "part": "MatrixElement entries in S(srepr(B)) after making a MatrixSymbol explicit"
+    },
+    {
+      "issue": 30900,
+      "kind": "same-cause",
+      "part": "The revisit of #8467 about MatrixElement and Str becoming undefined functions in S(srepr(...))"
+    },
+    {
+      "issue": 30902,
+      "kind": "same-cause",
+      "part": "Item 34, the missing ArrayDerivative constructor in srepr of a matrix derivative"
+    },
+    {
+      "issue": 10672,
+      "kind": "same-cause",
+      "part": "Item 2 as originally reported, when srepr(S.Integers) emitted Integers() and Integers was absent from the namespace"
+    },
+    {
+      "issue": 4447,
+      "kind": "same-cause",
+      "part": "Comment 36991675, the failed S(srepr(...)) checks for pi, E, I and zoo"
+    }
+  ]
+}

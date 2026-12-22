@@ -1,0 +1,35 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 19183,
+      "kind": "duplicate",
+      "part": "the dsolve TypeError for y' = 1 + x*y - y**2 in the final comment"
+    },
+    {
+      "issue": 20874,
+      "kind": "same-cause",
+      "part": "the 50-variable p1.gcd(p1 + 1) timing in comment 772914993"
+    },
+    {
+      "issue": 21694,
+      "kind": "same-cause",
+      "part": "the slow heuristic polynomial GCD in the three-equation solve"
+    },
+    {
+      "issue": 24537,
+      "kind": "same-cause",
+      "part": "expansion during cancel on the circuit expression"
+    },
+    {
+      "issue": 24955,
+      "kind": "same-cause",
+      "part": "the first traceback, comparing radical solutions in _is_special_case_of"
+    },
+    {
+      "issue": 31017,
+      "kind": "duplicate",
+      "part": "the dsolve TypeError for y' = x**2 - 5 - y**2 in section 3"
+    }
+  ]
+}

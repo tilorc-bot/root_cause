@@ -1,0 +1,50 @@
+Complete the ordering of OmegaPower terms
+
+Use functools.total_ordering to derive <=, > and >= from the existing
+lexicographic order and equality. This preserves NotImplemented for
+unsupported operands and allows reflected comparisons with integers.
+Comparison with integer zero still requires separate handling.
+
+diff --git a/sympy/sets/ordinals.py b/sympy/sets/ordinals.py
+index bd457bb125..db50b61a54 100644
+--- a/sympy/sets/ordinals.py
++++ b/sympy/sets/ordinals.py
+@@ -1,10 +1,12 @@
+ from __future__ import annotations
+ 
++from functools import total_ordering
+ from typing import cast
+ 
+ from sympy.core import Basic, Integer, S
+ 
+ 
++@total_ordering
+ class OmegaPower(Basic):
+     """
+     Represents ordinal exponential and multiplication terms one of the
+diff --git a/sympy/sets/tests/test_ordinals.py b/sympy/sets/tests/test_ordinals.py
+index c1e5297a34..2ff1115e1d 100644
+--- a/sympy/sets/tests/test_ordinals.py
++++ b/sympy/sets/tests/test_ordinals.py
+@@ -28,6 +28,21 @@ def test_comparison():
+     assert not Ordinal(OmegaPower(5, 3), OmegaPower(3, 2)) == Ordinal(OmegaPower(5, 3))
+     assert Ordinal(OmegaPower(omega, 3)) > Ordinal(OmegaPower(5, 3))
+ 
++
++def test_omegapower_ordering():
++    a = OmegaPower(1, 1)
++    b = OmegaPower(0, 5)
++    assert a >= b and b <= a
++    assert not (a <= b or b >= a)
++    assert a <= a and a >= a
++    assert a <= OmegaPower(1, 2)
++    assert 4 < b <= 5
++    assert 6 > b >= 5
++    assert b > 4
++    assert not (b > 5)
++    raises(TypeError, lambda: a >= 1.5)
++
++
+ def test_multiplication_with_integers():
+     w = omega
+     assert 3*w == w

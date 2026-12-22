@@ -1,0 +1,204 @@
+Preserve matrix Ne and distinguish numeric zero from false constraints
+
+Keep matrix Ne intact in solve. In reduce_inequalities, require all
+entries to agree for Eq and at least one to differ for Ne. Interpret
+numeric constants as equations, including the zero placeholder left by
+matrix expansion. Cover both input orders and multiple disjunctions.
+
+This retains the limitations of scalar inequality solving. It does
+not change Poly construction, Integer equality or symbolic shape support.
+
+diff --git a/sympy/solvers/inequalities.py b/sympy/solvers/inequalities.py
+index 490b17ee0c..c014422405 100644
+--- a/sympy/solvers/inequalities.py
++++ b/sympy/solvers/inequalities.py
+@@ -12,7 +12,8 @@
+ from sympy.core.singleton import S
+ from sympy.core.function import expand_mul
+ from sympy.functions.elementary.complexes import Abs
+-from sympy.logic import And
++from sympy.logic.boolalg import And, BooleanAtom, Or
++from sympy.matrices.matrixbase import MatrixBase
+ from sympy.polys import Poly, PolynomialError, parallel_poly_from_expr
+ from sympy.polys.polyutils import _nsort
+ from sympy.solvers.solveset import solvify, solveset
+@@ -1027,6 +1028,13 @@ def reduce_inequalities(inequalities, symbols=[]):
+ 
+     >>> reduce_inequalities(0 <= x + y*2 - 1, [x])
+     (x < oo) & (x >= 1 - 2*y)
++
++    Two explicit matrices differ when at least one pair of entries differs.
++
++    >>> from sympy import Matrix, Ne, Symbol, zeros
++    >>> t = Symbol('t', real=True)
++    >>> reduce_inequalities([t >= 0, Ne(Matrix([t, -t]), zeros(2, 1))], t)
++    0 < t
+     """
+     if not iterable(inequalities):
+         inequalities = [inequalities]
+@@ -1045,27 +1053,56 @@ def reduce_inequalities(inequalities, symbols=[]):
+     # make vanilla symbol real
+     recast = {i: Dummy(i.name, extended_real=True)
+         for i in gens if i.is_extended_real is None}
+-    inequalities = [i.xreplace(recast) for i in inequalities]
+     symbols = {i.xreplace(recast) for i in symbols}
+ 
++    # Expand explicit matrices before the scalar polynomial routines can
++    # interpret their entries as a list of coefficients.
++    scalar = []
++    disjunctions = []
++    for i in inequalities:
++        i = i.xreplace(recast)
++        if isinstance(i, MatrixBase):
++            scalar.extend(i)
++            continue
++        if isinstance(i, (Eq, Ne)) and any(isinstance(a, MatrixBase) for a in i.args):
++            lhs, rhs = i.args
++            if not (lhs.is_Matrix and rhs.is_Matrix and lhs.shape == rhs.shape):
++                i = S.true if isinstance(i, Ne) else S.false
++            elif isinstance(i, Eq):
++                scalar.extend(Eq(a, b) for a, b in zip(lhs, rhs))
++                continue
++            else:
++                # A single differing entry suffices. Or can simplify to
++                # a scalar relation or a Boolean, handled below as usual.
++                i = Or(*(Ne(a, b) for a, b in zip(lhs, rhs)))
++                if isinstance(i, Or):
++                    disjunctions.append(i)
++                    continue
++        scalar.append(i)
++
+     # prefilter
+     keep = []
+-    for i in inequalities:
+-        if not isinstance(i, Relational) and i not in (True, False):
++    for i in scalar:
++        # Numeric 0 and 1 are equations, even though they compare equal
++        # to Python False and True. All inputs have been sympified.
++        if not isinstance(i, (Relational, BooleanAtom)):
+             i = Eq(i, 0)
+-        if i == True:
++        if i is S.true:
+             continue
+-        elif i == False:
++        elif i is S.false:
+             return S.false
+         if not i.free_symbols and (i.lhs - i.rhs).is_number:
+             raise NotImplementedError(
+                 "could not determine truth value of %s" % i)
+         keep.append(i)
+-    inequalities = keep
+-    del keep
+ 
+     # solve system
+-    rv = _reduce_inequalities(inequalities, symbols)
++    rv = _reduce_inequalities(keep, symbols)
++
++    # Reduce each disjunction separately to avoid a Cartesian product
++    # of cases when several matrix inequalities are present.
++    for disj in disjunctions:
++        rv = And(rv, Or(*(reduce_inequalities(arg, symbols) for arg in disj.args)))
+ 
+     # restore original symbols and return
+     return rv.xreplace({v: k for k, v in recast.items()})
+diff --git a/sympy/solvers/solvers.py b/sympy/solvers/solvers.py
+index f902129d9c..d0b728c208 100644
+--- a/sympy/solvers/solvers.py
++++ b/sympy/solvers/solvers.py
+@@ -46,7 +46,7 @@
+ from sympy.simplify.fu import TR1, TR2i, TR10, TR11
+ from sympy.strategies.rl import rebuild
+ from sympy.matrices.exceptions import NonInvertibleMatrixError
+-from sympy.matrices import Matrix, zeros
++from sympy.matrices import Matrix, MatrixBase, zeros
+ from sympy.polys import roots, cancel, factor, Poly
+ from sympy.polys.solvers import sympy_eqs_to_ring, solve_lin_sys
+ from sympy.polys.polyerrors import GeneratorsNeeded, PolynomialError
+@@ -945,7 +945,9 @@ def _sympified_list(w):
+     # handle canonicalization of equation types
+     for i, fi in enumerate(f):
+         if isinstance(fi, (Eq, Ne)):
+-            if 'ImmutableDenseMatrix' in [type(a).__name__ for a in fi.args]:
++            # Only equality means that every entry of the difference
++            # vanishes. Keep matrix Ne intact for reduce_inequalities.
++            if isinstance(fi, Eq) and any(isinstance(a, MatrixBase) for a in fi.args):
+                 fi = fi.lhs - fi.rhs
+             else:
+                 L, R = fi.args
+diff --git a/sympy/solvers/tests/test_inequalities.py b/sympy/solvers/tests/test_inequalities.py
+index 1ab0146bf0..e3006d2a54 100644
+--- a/sympy/solvers/tests/test_inequalities.py
++++ b/sympy/solvers/tests/test_inequalities.py
+@@ -14,6 +14,7 @@
+ from sympy.functions.elementary.trigonometric import cos, sin, tan
+ from sympy.integrals.integrals import Integral
+ from sympy.logic.boolalg import And, Or
++from sympy.matrices.dense import Matrix
+ from sympy.polys.polytools import Poly, PurePoly
+ from sympy.sets.sets import FiniteSet, Interval, Union
+ from sympy.solvers.inequalities import (reduce_inequalities,
+@@ -223,6 +224,31 @@ def test_reduce_inequalities_boolean():
+     assert reduce_inequalities(x**2 >= 0) is S.true  # issue 10196
+ 
+ 
++def test_reduce_inequalities_matrix():
++    x = Symbol('x', real=True)
++    v = Matrix([x, -x])
++    z = Matrix.zeros(2, 1)
++    assert reduce_inequalities([x >= 0, v], x) == Eq(x, 0)
++    assert reduce_inequalities([x >= 0, Eq(v, z)], x) == Eq(x, 0)
++    assert reduce_inequalities([x >= 0, Ne(v, z)], x) == Lt(0, x)
++
++    assert reduce_inequalities(Ne(Matrix([x, 0]), z), x) == Ne(x, 0)
++    assert reduce_inequalities(Ne(v, Matrix([[x, -x]]), evaluate=False), x) is S.true
++
++    # Each Ne is an independent disjunction of entry comparisons.
++    first = Ne(Matrix([x, x**2]), Matrix([1, 1]))
++    second = Ne(Matrix([x, x**2]), Matrix([-1, 1]))
++    result = reduce_inequalities([first, second], x)
++    assert result.as_set() == S.Reals - FiniteSet(-1, 1)
++
++
++def test_reduce_inequalities_numeric_constants():
++    assert reduce_inequalities([0, x >= 0], x) == reduce_inequalities(x >= 0, x)
++    assert reduce_inequalities([1, x >= 0], x) is S.false
++    assert reduce_inequalities([True, x >= 0], x) == reduce_inequalities(x >= 0, x)
++    assert reduce_inequalities([False, x >= 0], x) is S.false
++
++
+ def test_reduce_inequalities_multivariate():
+     assert reduce_inequalities([Ge(x**2, 1), Ge(y**2, 1)]) == And(
+         Or(And(Le(S.One, x), Lt(x, oo)), And(Le(x, -1), Lt(-oo, x))),
+diff --git a/sympy/solvers/tests/test_solvers.py b/sympy/solvers/tests/test_solvers.py
+index 14a30fea9b..25771e8f6a 100644
+--- a/sympy/solvers/tests/test_solvers.py
++++ b/sympy/solvers/tests/test_solvers.py
+@@ -755,6 +755,28 @@ def test_solve_Matrix():
+     raises(ValueError, lambda: solve(grad_f, x))
+ 
+ 
++def test_solve_matrix_unequality():
++    # Issue 31729
++    x = Symbol('x', real=True)
++    for entries in ([x], [x, -x], [x, -2*x]):
++        v = Matrix(entries)
++        cond = Ne(v, Matrix.zeros(*v.shape))
++        assert solve(cond, x) == Ne(x, 0)
++        for system in ([cond, x >= 0], [x >= 0, cond]):
++            assert solve(system, x).as_set() == (x > 0).as_set()
++
++    # The entries can vanish separately at 1 and 2. Only 0 is excluded.
++    cond = Ne(Matrix([x*(x - 1), x*(x - 2)]), Matrix.zeros(2, 1))
++    assert solve(cond, x).as_set() == Ne(x, 0).as_set()
++
++
++def test_matrix_equation_with_inequality():
++    # The zero left by matrix expansion represents a trivial equation.
++    x = Symbol('x', real=True)
++    eq = Eq(Matrix([x, 0]), Matrix.zeros(2, 1))
++    assert solve([eq, x >= 0], x) == Eq(x, 0)
++
++
+ def test_solve_linear():
+     w = Wild('w')
+     assert solve_linear(x, x) == (0, 1)

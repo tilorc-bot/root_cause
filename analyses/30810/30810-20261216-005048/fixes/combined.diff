@@ -1,0 +1,108 @@
+Correct the astronomical unit, nautical mile and torr
+
+Use the exact IAU distance and international nautical mile, and give
+the torr its own scale of 1/760 atmosphere. Update the one-au light
+travel time test and cover all three definitions in #30810. The mmHg
+calculation and the general conversion algorithm are unchanged.
+
+diff --git a/sympy/physics/units/definitions/unit_definitions.py b/sympy/physics/units/definitions/unit_definitions.py
+index 0ae7274edf..92a2c37bad 100644
+--- a/sympy/physics/units/definitions/unit_definitions.py
++++ b/sympy/physics/units/definitions/unit_definitions.py
+@@ -179,7 +179,8 @@
+ mi.set_global_relative_scale_factor(5280, feet)
+ 
+ nmi = nautical_mile = nautical_miles = Quantity("nautical_mile")
+-nmi.set_global_relative_scale_factor(6076, feet)
++# International nautical mile (NIST SP 811, Appendix B)
++nmi.set_global_relative_scale_factor(1852, meter)
+ 
+ angstrom = angstroms = Quantity("angstrom", latex_repr=r'\r{A}')
+ angstrom.set_global_relative_scale_factor(Rational(1, 10**10), meter)
+@@ -324,9 +325,11 @@
+ psi = Quantity("psi")
+ 
+ dHg0 = 13.5951  # approx value at 0 C
+-mmHg = torr = Quantity("mmHg")
++mmHg = Quantity("mmHg")
++torr = Quantity("torr", abbrev="Torr")
+ 
+ atmosphere.set_global_relative_scale_factor(101325, pascal)
++torr.set_global_relative_scale_factor(Rational(1, 760), atmosphere)
+ bar.set_global_relative_scale_factor(100, kPa)
+ pound.set_global_relative_scale_factor(Rational(45359237, 100000000), kg)
+ 
+diff --git a/sympy/physics/units/systems/si.py b/sympy/physics/units/systems/si.py
+index 0dbe3c0c06..791d7ff577 100644
+--- a/sympy/physics/units/systems/si.py
++++ b/sympy/physics/units/systems/si.py
+@@ -264,7 +264,8 @@
+ SI.set_quantity_scale_factor(lightyear, speed_of_light*julian_year)
+ 
+ SI.set_quantity_dimension(astronomical_unit, length)
+-SI.set_quantity_scale_factor(astronomical_unit, 149597870691*meter)
++# IAU 2012 Resolution B2 defines the astronomical unit exactly.
++SI.set_quantity_scale_factor(astronomical_unit, 149597870700*meter)
+ 
+ # Fundamental Planck units:
+ 
+diff --git a/sympy/physics/units/tests/test_quantities.py b/sympy/physics/units/tests/test_quantities.py
+index a5254eb92e..567d60b8da 100644
+--- a/sympy/physics/units/tests/test_quantities.py
++++ b/sympy/physics/units/tests/test_quantities.py
+@@ -245,11 +245,14 @@ def test_units():
+     # TODO: need better simplification routine:
+     assert str(convert_to(grams/amu, grams).n(2)) == '6.0e+23'
+ 
+-    # Light from the sun needs about 8.3 minutes to reach earth
++    au_meters = 149597870700
++    assert convert_to(au, meter) == au_meters*meter
++
++    # Light travel time across one astronomical unit in minutes
+     t = (1*au / speed_of_light) / minute
+     # TODO: need a better way to simplify expressions containing units:
+     t = convert_to(convert_to(t, meter / minute), meter)
+-    assert t.simplify() == Rational(49865956897, 5995849160)
++    assert t.simplify() == Rational(au_meters, 299792458*60)
+ 
+     # TODO: fix this, it should give `m` without `Abs`
+     assert sqrt(m**2) == m
+@@ -260,6 +263,15 @@ def test_units():
+     assert (t * m/s).integrate((t, 1*s, 5*s)) == 12*m*s
+ 
+ 
++def test_torr_and_mmHg():
++    from sympy.physics.units import atmosphere, mmHg, pascal, torr
++
++    assert torr != mmHg
++    assert convert_to(760*torr, atmosphere) == atmosphere
++    assert convert_to(torr, pascal) == Rational(101325, 760)*pascal
++    assert abs(convert_to(mmHg, pascal)/pascal - 133.322387415) < 1e-12
++
++
+ def test_issue_quart():
+     assert convert_to(4 * quart / inch ** 3, meter) == 231
+     assert convert_to(4 * quart / inch ** 3, millimeter) == 231
+diff --git a/sympy/physics/units/tests/test_util.py b/sympy/physics/units/tests/test_util.py
+index 7580f7c8d5..3ddbcd4d5a 100644
+--- a/sympy/physics/units/tests/test_util.py
++++ b/sympy/physics/units/tests/test_util.py
+@@ -9,8 +9,8 @@
+ from sympy.physics.units.quantities import Quantity
+ from sympy.physics.units import (
+     G, centimeter, coulomb, day, degree, gram, hbar, hour, inch, joule, kelvin,
+-    kilogram, kilometer, length, meter, mile, minute, newton, planck,
+-    planck_length, planck_mass, planck_temperature, planck_time, radians,
++    kilogram, kilometer, length, meter, mile, minute, nautical_mile, newton,
++    planck, planck_length, planck_mass, planck_temperature, planck_time, radians,
+     second, speed_of_light, steradian, time, km, ft, m)
+ from sympy.physics.units.util import convert_to, check_dimensions
+ from sympy.testing.pytest import raises
+@@ -56,6 +56,7 @@ def test_convert_to_quantities():
+     assert convert_to(day, second) == 86400*second
+     assert convert_to(2*hour, minute) == 120*minute
+     assert convert_to(mile, meter) == 201168*meter/125
++    assert convert_to(nautical_mile, meter) == 1852*meter
+     assert convert_to(mile/hour, kilometer/hour) == 25146*kilometer/(15625*hour)
+     assert convert_to(3*newton, meter/second) == 3*newton
+     assert convert_to(3*newton, kilogram*meter/second**2) == 3*meter*kilogram/second**2

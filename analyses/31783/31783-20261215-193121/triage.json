@@ -1,0 +1,4 @@
+{
+  "verdict": "unclear",
+  "reason": "On master, expanding 2**((x*(y + 1) + 1)**2) leaves 2**(x**2*y**2 + 2*x**2*y + x**2) as one factor, which a second expand splits into three. Adding the exponents of 2 in either product gives x**2*y**2 + 2*x**2*y + x**2 + 2*x*y + 2*x + 1, exactly the original square. The expand documentation warns that hint order can limit expansion, but whether one call must fully split powers like this remains unsettled in enhancement #6437 and the maintainer discussion in #31783."
+}

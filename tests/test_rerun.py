@@ -1,10 +1,12 @@
 import json
+import os
+import shutil
 import subprocess
 import sys
 
 from catalogue import empty_catalogue, fix_mul, load_script, new_sympy, publish, quiet, run_id
 import pytest
-from conftest import TOOLS, commit_all
+from conftest import TOOLS, commit_all, git
 
 from commit_log import record
 from rerun import rerun
@@ -66,9 +68,10 @@ def test_lines_are_for_the_current_run_once_it_is_published(tmp_path):
     root, sympy, c1 = setup(tmp_path, (102,))
     # Issue 102 is triaged again; its new entry has one check, and its publication lines are not there yet.
     (root / "entries" / "102" / "repro.py").write_text("print('OK [only]')\n")
+    new = dict(json.loads((root / "runs.jsonl").read_text().splitlines()[0]), id=run_id(102, 1))
     with open(root / "runs.jsonl", "a") as f:
-        f.write(json.dumps(dict(json.loads((root / "runs.jsonl").read_text().splitlines()[0]),
-                                id=run_id(102, 1))) + "\n")
+        f.write(json.dumps(new) + "\n")
+    (root / "entries" / "102" / "run.json").write_text(json.dumps(new) + "\n")  # the new default
     messages = []
     assert rerun(root, sympy, c1, "2026-12-16", issues=[102], log=messages.append) == []
     assert messages == [f"102: run {run_id(102, 1)} has no publication lines in measurements.jsonl yet; skipped"]
@@ -134,3 +137,52 @@ def test_a_time_out_under_load_is_measured_again_alone(tmp_path):
     (root / "entries" / "103" / "repro.py").write_text(load_script(counter, 1, hard=True))
     lines = rerun(root, sympy, c1, "2026-12-16", issues=[103], timeout=2, log=quiet)
     assert counter.read_text() == "2" and outcomes(lines) == [("103/add 0 0", "ok", None)]
+
+
+def decide_script():
+    """The shell script of the rerun workflow's decide step."""
+    lines = (TOOLS.parent / ".github" / "workflows" / "rerun.yml").read_text().split("\n")
+    start = next(n for n, x in enumerate(lines) if x.strip() == "- id: decide") + 1
+    assert lines[start].strip() == "run: |"
+    indent = len(lines[start]) - len(lines[start].lstrip()) + 2
+    body = []
+    for x in lines[start + 1:]:
+        if x.strip() and len(x) - len(x.lstrip()) < indent:
+            break
+        body.append(x[indent:])
+    return "\n".join(body)
+
+
+def test_the_workflow_reruns_after_a_new_default(tmp_path):
+    """The rerun workflow measures again when an issue gets another default (only its run.json changes), not only
+    when SymPy master moves or a run is added; a change elsewhere does not start it."""
+    head = "a" * 40
+    root = tmp_path / "cat"
+    (root / "entries" / "1").mkdir(parents=True)
+    (root / "runs.jsonl").write_text('{"id": "1-20261215-120000"}\n{"id": "1-20261216-120000"}\n')
+    (root / "entries" / "1" / "run.json").write_text('{"id": "1-20261216-120000"}\n')
+    (root / "state.json").write_text(json.dumps({"cross_checked_runs": [], "rerun_commit": head}) + "\n")
+    git(root, "init", "-q")
+    commit_all(root, f"Re-run the scripts on SymPy {head}")
+    # git, except that ls-remote answers with the SymPy master the last re-run measured.
+    shim = tmp_path / "bin"
+    shim.mkdir()
+    real = shutil.which("git")
+    (shim / "git").write_text(f'#!/bin/sh\nif [ "$1" = ls-remote ]; then printf "{head}\\trefs/heads/master\\n"; '
+                              f'exit 0; fi\nexec {real} "$@"\n')
+    (shim / "git").chmod(0o755)
+
+    def decide():
+        out = tmp_path / "output"
+        out.write_text("")
+        env = dict(os.environ, PATH=f"{shim}{os.pathsep}{os.environ['PATH']}", GITHUB_OUTPUT=str(out))
+        subprocess.run(["bash", "-e", "-c", decide_script()], cwd=root, env=env, check=True, capture_output=True)
+        return out.read_text()
+
+    assert decide() == "run=false\n"
+    (root / "notes.txt").write_text("x")
+    commit_all(root, "something else")
+    assert decide() == "run=false\n"
+    (root / "entries" / "1" / "run.json").write_text('{"id": "1-20261215-120000"}\n')
+    commit_all(root, "the first analysis as the default")
+    assert decide() == "run=true\n"

@@ -1,0 +1,242 @@
+Normalize negative matrix indices and reject flat access with zero columns
+
+Translate valid negative row and column offsets before evaluating or
+storing an element. Preserve undecided bounds with Piecewise, and use
+the shorter axis when the diagonal length is unknown. Reject flat keys
+on zero-width matrices before division.
+
+Indices of unknown sign keep their existing symbolic form. Flat indexing
+still requires a known column count.
+
+diff --git a/sympy/matrices/expressions/diagonal.py b/sympy/matrices/expressions/diagonal.py
+index dc5e53d3bc..09fa12e76e 100644
+--- a/sympy/matrices/expressions/diagonal.py
++++ b/sympy/matrices/expressions/diagonal.py
+@@ -6,6 +6,7 @@
+ from sympy.core import S, Eq, Ge, Integer
+ from sympy.core.add import Add
+ from sympy.core.mul import Mul
++from sympy.functions.elementary.miscellaneous import Min
+ from sympy.functions.special.tensor_functions import KroneckerDelta
+ 
+ 
+@@ -225,6 +226,14 @@ def shape(self):
+     def diagonal_length(self):
+         return self.shape[0]
+ 
++    def _normalize_indices(self, i, j):
++        i, j, condition = super()._normalize_indices(i, j)
++        if i.is_negative and self.rows is None:
++            # Both coordinates count back from the end of the diagonal.
++            i += Min(*self.arg.shape)
++            condition &= i >= 0
++        return i, j, condition
++
+     def _entry(self, i, j, **kwargs):
+         return self.arg._entry(i, i, **kwargs)
+ 
+diff --git a/sympy/matrices/expressions/matexpr.py b/sympy/matrices/expressions/matexpr.py
+index 6ab41a64f1..082ed9f2d4 100644
+--- a/sympy/matrices/expressions/matexpr.py
++++ b/sympy/matrices/expressions/matexpr.py
+@@ -9,6 +9,7 @@
+ from sympy.core.sympify import SympifyError, _sympify
+ from sympy.external.gmpy import SYMPY_INTS
+ from sympy.functions import conjugate, adjoint
++from sympy.functions.elementary.piecewise import Piecewise
+ from sympy.functions.special.tensor_functions import KroneckerDelta
+ from sympy.matrices.exceptions import NonSquareMatrixError
+ from sympy.matrices.kind import MatrixKind
+@@ -51,6 +52,18 @@ class MatrixExpr(Expr):
+     >>> y = MatrixSymbol('y', 3, 1)
+     >>> x = (A.T*A).I * A * y
+ 
++    Negative element indices count from the end of each axis. A single
++    integer index counts entries in row-major order.
++
++    >>> A[-1, 0]
++    A[2, 0]
++    >>> A[-1]
++    A[2, 2]
++
++    An out-of-range index raises ``IndexError``. If a symbolic dimension
++    makes the validity of a negative index undecidable, the result is a
++    ``Piecewise`` expression with ``nan`` for the out-of-range case.
++
+     See Also
+     ========
+ 
+@@ -292,6 +305,22 @@ def is_valid(idx):
+                 (i >= -self.rows) != False and (i < self.rows) != False) and
+                 (j >= -self.cols) != False and (j < self.cols) != False)
+ 
++    def _normalize_indices(self, i, j):
++        """Translate negative indices after checking the original bounds.
++
++        Keep undecided bounds so that substituting a smaller dimension
++        cannot turn an out-of-range offset into a second negative index.
++        Leave indices of unknown sign alone, e.g. summation indices.
++        """
++        condition = S.true
++        if i.is_negative and self.rows is not None:
++            i += self.rows
++            condition = i >= 0
++        if j.is_negative:
++            j += self.cols
++            condition &= j >= 0
++        return i, j, condition
++
+     def __getitem__(self, key):
+         if not isinstance(key, tuple) and isinstance(key, slice):
+             from sympy.matrices.expressions.slice import MatrixSlice
+@@ -302,9 +331,7 @@ def __getitem__(self, key):
+                 from sympy.matrices.expressions.slice import MatrixSlice
+                 return MatrixSlice(self, i, j)
+             i, j = _sympify(i), _sympify(j)
+-            if self.valid_index(i, j) != False:
+-                return self._entry(i, j)
+-            else:
++            if not self.valid_index(i, j):
+                 raise IndexError("Invalid indices (%s, %s)" % (i, j))
+         elif isinstance(key, (SYMPY_INTS, Integer)):
+             # row-wise decomposition of matrix
+@@ -314,18 +341,25 @@ def __getitem__(self, key):
+                 raise IndexError(filldedent('''
+                     Single indexing is only supported when the number
+                     of columns is known.'''))
++            if cols == 0:
++                raise IndexError("Invalid index %s" % key)
+             key = _sympify(key)
+             i = key // cols
+             j = key % cols
+-            if self.valid_index(i, j) != False:
+-                return self._entry(i, j)
+-            else:
++            if not self.valid_index(i, j):
+                 raise IndexError("Invalid index %s" % key)
+         elif isinstance(key, (Symbol, Expr)):
+             raise IndexError(filldedent('''
+                 Only integers may be used when addressing the matrix
+                 with a single index.'''))
+-        raise IndexError("Invalid index, wanted %s[i,j]" % self)
++        else:
++            raise IndexError("Invalid index, wanted %s[i,j]" % self)
++
++        i, j, condition = self._normalize_indices(i, j)
++        result = self._entry(i, j)
++        if condition is S.true:
++            return result
++        return Piecewise((result, condition), (S.NaN, True))
+ 
+     def _is_shape_symbolic(self) -> bool:
+         return (not isinstance(self.rows, (SYMPY_INTS, Integer))
+@@ -576,8 +610,14 @@ def __new__(cls, name, n, m):
+                     raise TypeError("First argument of MatrixElement should be a matrix")
+             if not getattr(name, 'valid_index', lambda n, m: True)(n, m):
+                 raise IndexError('indices out of range')
++        # Direct construction and substitution can bypass __getitem__.
++        condition = S.true
++        if isinstance(name, MatrixExpr):
++            n, m, condition = name._normalize_indices(n, m)
+         obj = Expr.__new__(cls, name, n, m)
+-        return obj
++        if condition is S.true:
++            return obj
++        return Piecewise((obj, condition), (S.NaN, True))
+ 
+     @property
+     def symbol(self):
+diff --git a/sympy/matrices/expressions/tests/test_indexing.py b/sympy/matrices/expressions/tests/test_indexing.py
+index 3adf83b65f..b1dec22a90 100644
+--- a/sympy/matrices/expressions/tests/test_indexing.py
++++ b/sympy/matrices/expressions/tests/test_indexing.py
+@@ -1,10 +1,14 @@
+ from __future__ import annotations
+ from sympy.concrete.summations import Sum
++from sympy.core.function import Lambda
++from sympy.core.singleton import S
+ from sympy.core.symbol import symbols, Symbol, Dummy
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.special.tensor_functions import KroneckerDelta
+ from sympy.matrices.dense import eye
+ from sympy.matrices.expressions.blockmatrix import BlockMatrix
++from sympy.matrices.expressions.diagonal import DiagonalOf
++from sympy.matrices.expressions.funcmatrix import FunctionMatrix
+ from sympy.matrices.expressions.hadamard import HadamardPower
+ from sympy.matrices.expressions.matexpr import (MatrixSymbol,
+     MatrixExpr, MatrixElement)
+@@ -42,6 +46,60 @@ def test_symbolic_indexing():
+     # that all of these features are present
+ 
+ 
++def test_negative_indices():
++    F = FunctionMatrix(2, 3, Lambda((i, j), 10*i + j))
++    explicit = F.as_explicit()
++    for r in range(-2, 2):
++        for c in range(-3, 3):
++            assert F[r, c] == explicit[r, c]
++    for k in range(-6, 6):
++        assert F[k] == explicit[k]
++    raises(IndexError, lambda: F[-3, 0])
++    raises(IndexError, lambda: F[0, -4])
++    raises(IndexError, lambda: F[-7])
++
++    assert Identity(3)[-1, 2] == Identity(3)[-1] == 1
++    M = MatrixSymbol('M', 10, 10)
++    assert M[2:8:2, 3:9:2][-1, -1] == M[6, 7]
++    assert (A*B)[-1, 0] == (A*B)[1, 0]
++    assert BlockMatrix([[A, B]])[0, -1] == B[0, 1]
++
++
++def test_negative_matrix_element():
++    assert A[-1, 0] == MatrixElement(A, -1, 0) == A[1, 0]
++    assert A[i, j].subs(j, -1) == A[i, 1]
++    assert A[-1, 0].diff(A[1, 0]) == 1
++    assert A[1, 0].diff(A[-1, 0]) == 1
++    raises(IndexError, lambda: MatrixElement(A, -3, 0))
++    raises(IndexError, lambda: A[i, 0].subs(i, -3))
++
++
++def test_negative_indices_symbolic_shape():
++    r, c = symbols('r c', positive=True, integer=True)
++    M = MatrixSymbol('M', r, c)
++    assert M[-1, -1] == M[r - 1, c - 1]
++    assert M[-r, 0] == M[0, 0]
++    assert M[-1, 0].diff(M[r - 1, 0]) == 1
++    V = MatrixSymbol('V', r, 4)
++    assert V[-1] == V[r - 1, 3]
++    raises(IndexError, lambda: M[-r - 1, 0])
++
++    # An offset whose validity depends on the shape must not wrap twice.
++    entry = M[-2, -2]
++    assert entry == MatrixElement(M, -2, -2)
++    assert entry.subs({r: 3, c: 4}) == MatrixSymbol('M', 3, 4)[1, 2]
++    assert entry.subs(r, 1) is S.NaN
++    assert entry.subs(c, 1) is S.NaN
++    assert M[-2, 0].diff(M[r - 2, 0]).subs(r, 3) == 1
++    assert Identity(r)[-2, 0].subs(r, 2) == 1
++    assert Identity(r)[-2, 0].subs(r, 1) is S.NaN
++
++    # An unknown diagonal length depends on the shorter axis.
++    last = DiagonalOf(M)[-1]
++    assert last.subs({r: 3, c: 4}) == MatrixSymbol('M', 3, 4)[2, 2]
++    assert last.subs({r: 4, c: 3}) == MatrixSymbol('M', 4, 3)[2, 2]
++
++
+ def test_add_index():
+     assert (X + Y)[i, j] == X[i, j] + Y[i, j]
+ 
+diff --git a/sympy/matrices/expressions/tests/test_matexpr.py b/sympy/matrices/expressions/tests/test_matexpr.py
+index 60b38ad297..604c3942c9 100644
+--- a/sympy/matrices/expressions/tests/test_matexpr.py
++++ b/sympy/matrices/expressions/tests/test_matexpr.py
+@@ -230,6 +230,9 @@ def test_single_indexing():
+     assert A[3] == A[1, 0]
+     assert list(A[:2, :2]) == [A[0, 0], A[0, 1], A[1, 0], A[1, 1]]
+     raises(IndexError, lambda: A[6])
++    empty = MatrixSymbol("E", 2, 0)
++    raises(IndexError, lambda: empty[0])
++    raises(IndexError, lambda: empty[-1])
+     raises(IndexError, lambda: A[n])
+     B = MatrixSymbol('B', n, m)
+     raises(IndexError, lambda: B[1])

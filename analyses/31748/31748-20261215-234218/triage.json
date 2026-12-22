@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, with Q.fullrank(A) for a 2×3 MatrixSymbol A, ask returns True for positive definiteness of both A.T*M*A (assuming Q.positive_definite(M)) and A.T*A. The cited test also expects True for the first product via _ask_recursive. Even at full row rank, a wide A has a nonzero vector v with A*v = 0 by rank-nullity, so both products annihilate v and both answers should be False."
+}

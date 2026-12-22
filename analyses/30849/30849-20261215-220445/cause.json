@@ -1,0 +1,10 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 17594, "part": "The wrong solution of the two exponential equations with 4**x and 4**y on master"},
+    {"issue": 19814, "part": "The solution question for the same exponential system with unrestricted symbols on master, excluding the historical AttributeError"},
+    {"issue": 27191, "part": "The _eval_conjugate exception for the 4 by 4 unitary matrix with unrestricted entries"},
+    {"issue": 29315, "part": "The whole issue"},
+    {"issue": 31275, "part": "V277, the unrestricted second coordinate in test_issue_19814"}
+  ]
+}

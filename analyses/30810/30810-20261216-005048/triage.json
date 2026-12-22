@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, convert_to(astronomical_unit, meter) gives 149597870691 m, 9 m short of the exact 149597870700 m defined by IAU 2012 Resolution B2. Converting nautical_mile to meters gives 1157478/625 m (1851.9648 m), whereas the 1929 International Hydrographic Conference defined the international nautical mile as exactly 1852 m. Converting torr to pascals gives 133.322387415 Pa, the conventional mmHg value, but one torr is 1/760 of a standard atmosphere, or exactly 101325/760 Pa (about 133.322368421 Pa)."
+}

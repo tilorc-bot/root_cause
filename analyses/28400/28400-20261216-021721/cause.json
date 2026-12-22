@@ -1,0 +1,28 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 10006, "kind": "same-cause", "part": "the indefinite integral of abs(sin(x)) in comment 1843359121"},
+    {"issue": 10140, "kind": "same-cause", "part": "the single interval for cos(x) < 0 over the reals"},
+    {"issue": 13273, "kind": "same-cause", "part": "the original function_range hang for exp(x)*sin(x) - 1"},
+    {"issue": 13290, "kind": "same-cause", "part": "the solveset result for cos(x) < 1/2"},
+    {"issue": 15402, "kind": "duplicate", "part": "the definite integral of abs(sin(x)) from 0 to 7*pi"},
+    {"issue": 17791, "kind": "duplicate", "part": "the integral of Abs(sin(x)) from 0 to 4 + 2*pi"},
+    {"issue": 18346, "kind": "same-cause", "part": "the one-interval result for solveset(Gt(sin(x), 0), x, S.Reals)"},
+    {"issue": 18384, "kind": "duplicate", "part": "the definite integral of abs(sin(phi)*cos(phi)) from pi to 2*pi"},
+    {"issue": 19997, "kind": "same-cause", "part": "the real solution set of sin(x) < cos(x)"},
+    {"issue": 20745, "kind": "same-cause", "part": "the solveset(cos(x) > 0, x, Reals) example in comment 758130795"},
+    {"issue": 20755, "kind": "same-cause", "part": "the zero expectations of Abs(cos(U)) and Abs(1/cos(U)) for U uniform on [-1, 1]"},
+    {"issue": 21387, "kind": "duplicate", "part": "the integral of abs(cos(t))*sin(t) from -pi to pi"},
+    {"issue": 23223, "kind": "duplicate", "part": "the absolute cosine integral across zero and the absolute sine and sine-cosine product examples with numeric bounds"},
+    {"issue": 25052, "kind": "duplicate", "part": "the opening integral of Abs(cos(x)) from -pi/2 to 0"},
+    {"issue": 25066, "kind": "duplicate", "part": "both negative-axis integrals of absolute cosine and absolute sine"},
+    {"issue": 25992, "kind": "same-cause", "part": "the function_range loop over an iterable union of image sets"},
+    {"issue": 27379, "kind": "duplicate", "part": "both Abs(cos(x)) and sqrt(cos(x)**2) on [-pi/2, 0]"},
+    {"issue": 27573, "kind": "same-cause", "part": "the real solution set of sin(x) > 0"},
+    {"issue": 29072, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 30319, "kind": "duplicate", "part": "example 1, both integrals of Abs(sin(n*x)) on [0, n*pi]"},
+    {"issue": 30499, "kind": "same-cause", "part": "the function_range hang for sin(exp(x)) on the reported commit"},
+    {"issue": 31275, "kind": "same-cause", "part": "V83, the incorrect Piecewise._intervals expectation and its two integral examples"},
+    {"issue": 31286, "kind": "same-cause", "part": "I3, periodic inequalities on explicit finite domains"}
+  ]
+}

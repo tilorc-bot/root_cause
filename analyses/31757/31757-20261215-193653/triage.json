@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, simplify preserves a*b*a alone, but both simplify and combsimp turn binomial(n, k)*a*b*a into binomial(n, k)*a**2*b for noncommutative a and b, and combsimp gives the same wrong result with the equivalent factorial ratio. For the reported matrices, AB = diag(1, 0) and A**2 = 0, so at n = 3 and k = 1 the original product is 3A while the returned product is zero."
+}

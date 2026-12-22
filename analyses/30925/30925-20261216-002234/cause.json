@@ -1,0 +1,15 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 21063,
+      "kind": "same-cause",
+      "part": "the Gaussian integral with Mul(-1, oo, evaluate=False) as its lower bound"
+    },
+    {
+      "issue": 31279,
+      "kind": "same-cause",
+      "part": "E13, loss of the imaginary component in evalf, float and complex of oo*(1 + I)"
+    }
+  ]
+}

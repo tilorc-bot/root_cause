@@ -1,0 +1,66 @@
+Account for real zero factors in the imaginary product predicate
+
+Odd imaginary parity implies a strictly imaginary result only if
+each real factor is nonzero. Leave unclassified factors and the
+power predicate to the existing inference rules.
+
+diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/sets.py
+--- a/sympy/assumptions/handlers/sets.py
++++ b/sympy/assumptions/handlers/sets.py
+@@ -580,22 +580,27 @@
+ @ImaginaryPredicate.register(Mul) # type:ignore
+ def _(expr, assumptions):
+     """
+-    * Real*Imaginary      -> Imaginary
+-    * Imaginary*Imaginary -> Real
++    * Nonzero real * Imaginary -> Imaginary
++    * Imaginary * Imaginary    -> Real
+     """
+     if expr.is_number:
+         return _Imaginary_number(expr, assumptions)
+-    result = False
+-    reals = 0
++    odd = False
++    maybe_zero = False
+     for arg in expr.args:
+         if _ask_recursive(Q.imaginary(arg), assumptions):
+-            result = result ^ True
+-        elif not _ask_recursive(Q.real(arg), assumptions):
+-            break
+-    else:
+-        if reals == len(expr.args):
+-            return False
+-        return result
++            odd = not odd
++        elif _ask_recursive(Q.real(arg), assumptions):
++            zero = _ask_recursive(Q.zero(arg), assumptions)
++            if zero:
++                return False
++            if zero is None:
++                maybe_zero = True
++        else:
++            return None
++    if odd and maybe_zero:
++        return None
++    return odd
+ 
+ @ImaginaryPredicate.register(Pow) # type:ignore
+ def _(expr, assumptions):
+diff --git a/sympy/assumptions/tests/test_query.py b/sympy/assumptions/tests/test_query.py
+--- a/sympy/assumptions/tests/test_query.py
++++ b/sympy/assumptions/tests/test_query.py
+@@ -1618,10 +1618,12 @@
+     assert _ask_recursive(Q.imaginary(x + y + z),
+         Q.real(x) & Q.imaginary(y) & Q.imaginary(z)) is False
+ 
+-    assert _ask_recursive(Q.imaginary(I*x), Q.real(x)) is True
++    assert _ask_recursive(Q.imaginary(I*x), Q.real(x)) is None
+     assert _ask_recursive(Q.imaginary(I*x), Q.imaginary(x)) is False
+     assert _ask_recursive(Q.imaginary(I*x), Q.complex(x)) is None
+-    assert _ask_recursive(Q.imaginary(x*y), Q.imaginary(x) & Q.real(y)) is True
++    assert _ask_recursive(Q.imaginary(x*y), Q.imaginary(x) & Q.real(y)) is None
++    assert ask(Q.imaginary(x*y), Q.imaginary(x) & Q.zero(y)) is False
++    assert ask(Q.imaginary(x*y), Q.imaginary(x) & Q.nonzero(y)) is True
+     assert _ask_recursive(Q.imaginary(x*y), Q.real(x) & Q.real(y)) is False
+ 
+     assert _ask_recursive(Q.imaginary(I**x), Q.negative(x)) is None

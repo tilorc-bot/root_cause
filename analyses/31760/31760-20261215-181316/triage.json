@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, integrate(exp(-1/x**2)/x**2, (x, -1, 1)) returns -sqrt(pi)*erf(1), as does setting a real or unconstrained shift to zero after integration. By evenness and u = 1/x on the positive half, the integral is twice the Gaussian tail from 1 to infinity, sqrt(pi)*erfc(1) ≈ 0.278806, in agreement with integrating the halves separately. Doubling the positive-half integrals also confirms wrong results for sin(1/x)/x and tanh(1/x).diff(x), while atan(1/x)._eval_interval(x, -S.One, S.One) gives pi/2 and integrating its derivative -1/(1+x**2) correctly gives -pi/2."
+}

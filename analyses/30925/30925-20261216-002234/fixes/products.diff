@@ -1,0 +1,75 @@
+Evaluate products over integer ranges with automatic evaluation off
+
+Use native integer ranges in the direct product routine so symbolic
+subtraction cannot send a finite product through Euler-Maclaurin.
+Respect empty and reversed ranges and avoid expanding constant terms.
+This leaves symbolic and infinite limits, logarithms and infinite
+factors to their existing evaluators.
+
+diff --git a/sympy/core/evalf.py b/sympy/core/evalf.py
+index 0acc81a7d2..0c64c4e0ad 100644
+--- a/sympy/core/evalf.py
++++ b/sympy/core/evalf.py
+@@ -18,6 +18,7 @@
+     local_workprec,
+ )
+ 
++from .parameters import global_parameters
+ from .sympify import sympify
+ from .singleton import S
+ from sympy.external.gmpy import SYMPY_INTS
+@@ -1401,6 +1402,25 @@ def summand(k, _term=[term0]):
+ 
+ 
+ def evalf_prod(expr: 'Product', prec: int, options: OPT_DICT) -> TMP_RES:
++    if not global_parameters.evaluate and all(
++            a.is_Integer and b.is_Integer for _, a, b in expr.limits):
++        # Both the bound test below and Product.doit() rely on evaluating
++        # differences of bounds. Use Python integers for the ranges and
++        # leave the resulting factors to the numerical evaluator.
++        from .power import Pow
++        term = expr.function
++        for i, a, b in expr.limits:
++            start, stop = int(a), int(b)
++            if not term.has(i):
++                term = Pow(term, stop - start + 1, evaluate=False)
++            elif start > stop:
++                # Karr convention, including the empty product.
++                term = expr._eval_product_direct(term, (i, stop + 1, start - 1))
++                term = Pow(term, S.NegativeOne, evaluate=False)
++            else:
++                term = expr._eval_product_direct(term, (i, start, stop))
++        return evalf(term, prec, options)
++
+     if all((l[1] - l[2]).is_Integer for l in expr.limits):
+         result = evalf(expr.doit(), prec=prec, options=options)
+     else:
+diff --git a/sympy/core/tests/test_evalf.py b/sympy/core/tests/test_evalf.py
+index fdcb0cfc31..648def5a63 100644
+--- a/sympy/core/tests/test_evalf.py
++++ b/sympy/core/tests/test_evalf.py
+@@ -416,6 +416,24 @@ def test_evalf_product():
+     assert Product(n, (n, -1, 3)).evalf() == 0
+ 
+ 
++def test_evalf_product_evaluate_false():
++    k = Symbol('k', integer=True)
++    for lo, hi, expected in [(1, 4, 24), (2, 5, 120), (-1, 2, 0),
++                             (3, 3, 3), (4, 3, 1), (6, 1, Rational(1, 120))]:
++        p = Product(k, (k, lo, hi))
++        with evaluate(False):
++            result = p.evalf(30)
++        assert result == sympify(expected).evalf(30)
++
++    nested = Product(k + n, (k, 1, 3), (n, 1, 2))
++    shifted = Product(k + x, (k, 1, 3))
++    constant = Product(2, (k, 1, 10))
++    with evaluate(False):
++        assert nested.evalf() == 1440.0
++        assert shifted.evalf(subs={x: 2}) == 60.0
++        assert constant.evalf() == 1024.0
++
++
+ def test_evalf_py_methods():
+     assert abs(float(pi + 1) - 4.1415926535897932) < 1e-10
+     assert abs(complex(pi + 1) - 4.1415926535897932) < 1e-10

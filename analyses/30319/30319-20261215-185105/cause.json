@@ -1,0 +1,21 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 15402, "part": "the integral of Abs(sin(x)) up to 7*pi"},
+    {"issue": 17791, "part": "the upper limit 4 + 2*pi"},
+    {"issue": 18384, "part": "the whole issue"},
+    {"issue": 20755, "part": "the expectations of Abs(cos(U)) and Abs(1/cos(U))"},
+    {"issue": 21387, "part": "the integral using Abs(cos(t))*sin(t)"},
+    {"issue": 23223, "part": "the integral of Abs(cos(theta)) over [-pi/2, pi/2]"},
+    {"issue": 25052, "part": "the original Abs(cos(x)) integral and, separately, the real-symbol hyperexpand example in comment 1540886537"},
+    {"issue": 25066, "part": "the two absolute-value integrals with nonpositive bounds"},
+    {"issue": 25123, "part": "hyperexpand(Y) for a real symbol subsequently evaluated at -1"},
+    {"issue": 27379, "part": "the Abs(cos(x)) and sqrt(cos(x)**2) integrals"},
+    {"issue": 28400, "part": "the sin(2*x) example and the same integral for positive integer frequencies greater than one"},
+    {"issue": 29072, "part": "the whole issue"},
+    {"issue": 30236, "part": "the reciprocal radical 1/(x*sqrt(x**2 - a**2)) with positive a and x < -a in comment 5352598498"},
+    {"issue": 31275, "part": "V83, the periodic condition in test__intervals and the two definite integrals"},
+    {"issue": 31287, "part": "G2, the recursive Mellin rewrite of 1/((x+1)*(x+2)) and its use in the sine integral"},
+    {"issue": 31760, "part": "the fixed pole at zero in the exp(-1/x**2)/x**2 integral and the direct atan(1/x)._eval_interval example"}
+  ]
+}

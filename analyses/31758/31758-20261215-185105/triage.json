@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "At zero on master, limit gave -pi/2 for atan(1/x) from the left, but returned exp(pi/2) for exp(atan(1/x)) and 1 for exp(floor(x)) from the left, from the right and two-sided. As x approaches zero from the left and right, 1/x tends to negative and positive infinity respectively, so atan tends to -pi/2 and pi/2, while floor(x) is -1 and 0 on the respective sides. Continuity and strict increase of exp give left limits exp(-pi/2) and exp(-1), each distinct from its right limit, so both two-sided calls should raise ValueError as in test_frac in sympy/series/tests/test_limits.py."
+}

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, both membership tests pass, but iterating either set yields Python tuples that raise AttributeError on subs, free_symbols and atoms. Set.kind documents TupleKind for product elements, and DisjointUnion is documented as a union of products pairing each value with its zero-based set index. With explicit SymPy Tuples, substituting 3 for x gives (3, 1) and (3, 2) for the product, (3, 0) and (1, 1) for the disjoint union, and ((3, 1), 3) and ((3, 2), 3) for the nested product."
+}

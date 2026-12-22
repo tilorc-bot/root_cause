@@ -1,0 +1,50 @@
+Avoid ordering complex exponents in the hypergeometric ODE solver
+
+Use the explicit minus-square-root solution of c*(c-2) = constant
+for numeric and symbolic coefficients alike. This is the smaller
+root when both are real. Other singularity patterns are unchanged.
+
+diff --git a/sympy/solvers/ode/hypergeometric.py b/sympy/solvers/ode/hypergeometric.py
+--- a/sympy/solvers/ode/hypergeometric.py
++++ b/sympy/solvers/ode/hypergeometric.py
+@@ -27,7 +27,7 @@
+ from sympy.core import S, Pow
+ from sympy.core.function import expand
+ from sympy.core.relational import Eq
+-from sympy.core.symbol import Symbol, Wild
++from sympy.core.symbol import Wild
+ from sympy.functions import exp, sqrt, hyper
+ from sympy.integrals import Integral
+ from sympy.polys import roots, gcd
+@@ -191,14 +191,9 @@
+     for key in [x**2, x, 1]:
+         eqs.append(Eq(dict_I[key], dict_I0[key]))
+ 
+-    # We can have many possible roots for the equation.
+-    # I am selecting the root on the basis that when we have
+-    # standard equation eq = x*(x-1)*f(x).diff(x, 2) + ((a+b+1)*x-c)*f(x).diff(x) + a*b*f(x)
+-    # then root should be a, b, c.
+-
+-    _c = 1 - factor(sqrt(1+eqs[2].lhs))
+-    if not _c.has(Symbol):
+-        _c = min(list(roots(eqs[2], c)))
++    # Choose the smaller root of c*(c - 2) when the roots are
++    # real. The same formula selects a branch for complex roots.
++    _c = 1 - factor(sqrt(1 + eqs[2].lhs))
+     _s = factor(sqrt(eqs[0].lhs + 1))
+     _r = _c - factor(sqrt(_c**2 + _s**2 + eqs[1].lhs - 2*_c))
+     _a = (_r + _s)/2
+diff --git a/sympy/solvers/ode/tests/test_ode.py b/sympy/solvers/ode/tests/test_ode.py
+--- a/sympy/solvers/ode/tests/test_ode.py
++++ b/sympy/solvers/ode/tests/test_ode.py
+@@ -1199,3 +1199,10 @@
+ 
+     ode = Eq(Derivative(f(x), x), f(x)*(1 - f(x)))
+     assert dsolve(ode, f(x), ics={f(0): 0}) == Eq(f(x), 0)
++
++
++def test_complex_hypergeometric_exponents():
++    eq = f(x).diff(x, 2) + f(x).diff(x)/(x + 2) + f(x)/(x + 1)**2
++    sol = dsolve(eq)
++    assert sol.lhs == f(x)
++    assert {C1, C2} <= sol.rhs.free_symbols

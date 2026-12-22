@@ -12,7 +12,7 @@ timed out (killed, or a check of kind timeout) runs once more alone, and
 that result counts, so that a time-out is never an effect of the load; and prints a
 baseline line (job "rerun") for each check on stdout, as JSON lines: on the
 commit of PATH (git rev-parse HEAD), dated today (UTC), for the entry's
-current run (the last line for its issue in runs.jsonl). A run is measured
+current run (the run its entries/<issue>/run.json names). A run is measured
 only once its own publication lines (job "check") are in measurements.jsonl.
 Progress goes to stderr.
 
@@ -91,7 +91,7 @@ def published(root, runs, measurements):
     """The current runs these jobs may measure: at once when the entry has no repro.py,
     else once the log has a baseline line of job "check" for the run (its publication lines)."""
     checked = {m["run"] for m in measurements if m["job"] == "check" and "with_fix" not in m}
-    return {run for issue, run in current_runs(runs).items()
+    return {run for issue, run in current_runs(runs, root).items()
             if run in checked or not (Path(root) / "entries" / str(issue) / "repro.py").is_file()}
 
 
@@ -110,10 +110,10 @@ def rerun(root, sympy, commit, date, issues=None, jobs=1, timeout=DEFAULT_TIMEOU
     preflight(sympy, timeout)
     runs = read_jsonl(root / "runs.jsonl")
     measurements = read_jsonl(root / "measurements.jsonl")
-    current = current_runs(runs)
+    current = current_runs(runs, root)
     ready = published(root, runs, measurements)
     known = {}  # run id -> names of the checks with a baseline line, from the log
-    for check, line in baseline_status(measurements, runs).items():
+    for check, line in baseline_status(measurements, runs, root).items():
         known.setdefault(line["run"], []).append(check)
     if issues is None:
         issues = sorted(int(p.parent.name) for p in (root / "entries").glob("*/repro.py") if p.parent.name.isdigit())

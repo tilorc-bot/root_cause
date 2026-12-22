@@ -1,0 +1,124 @@
+Evaluate a logarithm with a base numerically under evaluate(False)
+
+Use change of base with guard digits and the natural log evaluator
+when automatic simplification cannot reduce a two-argument log. Keep
+the usual exact reductions when automatic evaluation is enabled.
+This leaves the multiplication and product-bound issues separate.
+
+diff --git a/sympy/core/evalf.py b/sympy/core/evalf.py
+index 0acc81a7d2..51073fa882 100644
+--- a/sympy/core/evalf.py
++++ b/sympy/core/evalf.py
+@@ -11,13 +11,14 @@
+     inf as mpmath_inf, make_mpf, make_mpc, mpc, mpf,
+     MPZ, from_int, from_man_exp, from_rational, fhalf, fnan, finf, fninf,
+     fnone, fone, fzero, mpf_abs, mpf_add, mpf_atan, mpf_atan2, mpf_cmp,
+-    mpf_cos, mpf_e, mpf_exp, mpf_ln, mpf_lt, mpf_mul, mpf_neg, mpf_pi,
++    mpf_cos, mpf_div, mpf_e, mpf_exp, mpf_ln, mpf_lt, mpf_mul, mpf_neg, mpf_pi,
+     mpf_pow, mpf_pow_int, mpf_shift, mpf_sin, mpf_sqrt, normalize,
+-    round_nearest, to_int, to_str, mpf_tan, mpc_abs, mpc_pow, mpc_pow_mpf,
++    round_nearest, to_int, to_str, mpf_tan, mpc_abs, mpc_div, mpc_pow, mpc_pow_mpf,
+     mpc_pow_int, mpc_sqrt, mpc_exp, dps_to_prec, prec_to_dps,
+     local_workprec,
+ )
+ 
++from .parameters import global_parameters
+ from .sympify import sympify
+ from .singleton import S
+ from sympy.external.gmpy import SYMPY_INTS
+@@ -1019,10 +1020,44 @@ def evalf_trig(v: cos | sin | tan, prec: int, options: OPT_DICT) -> TMP_RES:
+ 
+ 
+ def evalf_log(expr: 'log', prec: int, options: OPT_DICT) -> TMP_RES:
+-    if len(expr.args)>1:
+-        expr = expr.doit()
+-        return evalf(expr, prec, options)
+-    arg = expr.args[0]
++    if len(expr.args) == 1:
++        return _evalf_ln(expr.args[0], prec, options)
++
++    # Keep exact simplifications (e.g. powers of the base). With automatic
++    # evaluation disabled, doit() can return the same two-argument log.
++    if global_parameters.evaluate:
++        return evalf(expr.doit(), prec, options)
++
++    # Change base numerically, retaining the extra precision needed for
++    # division and the near-one handling in the natural logarithm.
++    arg, base = expr.args
++    num = _evalf_ln(arg, prec + 10, options)
++    den = _evalf_ln(base, prec + 10, options)
++    # In the change-of-base formula, log(0) is complex infinity.
++    if num is S.ComplexInfinity or num[0] == fninf:
++        if den is S.ComplexInfinity or den[0] in _infs_nan:
++            return fnan, None, prec, None
++        return S.ComplexInfinity
++    if den is S.ComplexInfinity or den[0] in (finf, fninf):
++        if num[0] in _infs_nan:
++            return fnan, None, prec, None
++        return None, None, None, None
++
++    a, b, _, _ = num
++    c, d, _, _ = den
++    if iszero(c) and iszero(d):
++        if iszero(a) and iszero(b):
++            return fnan, None, prec, None
++        return S.ComplexInfinity
++    if iszero(b) and iszero(d):
++        return mpf_div(a or fzero, c, prec, rnd), None, prec, None
++    re, im = mpc_div((a or fzero, b or fzero), (c or fzero, d or fzero), prec, rnd)
++    if re == im == fzero:
++        return None, None, None, None
++    return finalize_complex(re, im, prec)
++
++
++def _evalf_ln(arg: Expr, prec: int, options: OPT_DICT) -> TMP_RES:
+     workprec = prec + 10
+     result = evalf(arg, workprec, options)
+     if result is S.ComplexInfinity:
+diff --git a/sympy/core/tests/test_evalf.py b/sympy/core/tests/test_evalf.py
+index fdcb0cfc31..e141535683 100644
+--- a/sympy/core/tests/test_evalf.py
++++ b/sympy/core/tests/test_evalf.py
+@@ -175,6 +175,22 @@ def test_evalf_logs():
+     assert NS('-2*I*log(-(-1)**(S(1)/9))', 15) == '-5.58505360638185'
+ 
+ 
++def test_evalf_log_base_evaluate_false():
++    near_one = 1 + Rational(1, 10**60)
++    for arg, base in [(2, 3), (8, 2), (2, I), (-2, -3), (1 + I, 1 - I),
++                      (2, near_one)]:
++        expected = log(arg, base).evalf(45)
++        with evaluate(False):
++            result = log(arg, base, evaluate=False).evalf(45)
++        assert abs(result - expected) <= abs(expected)*10**-44
++    with evaluate(False):
++        assert log(0, 2, evaluate=False).evalf() is zoo
++        assert log(2, 0, evaluate=False).evalf() is S.Zero
++        assert log(1, 1, evaluate=False).evalf() is nan
++        assert log(2, 1, evaluate=False).evalf() is zoo
++        assert log(x, 2, evaluate=False).evalf(subs={x: 8}) == 3.0
++
++
+ def test_evalf_trig():
+     assert NS('sin(1)', 15) == '0.841470984807897'
+     assert NS('cos(1)', 15) == '0.540302305868140'
+diff --git a/sympy/external/mpmath.py b/sympy/external/mpmath.py
+index cc65205c81..36b585d87e 100644
+--- a/sympy/external/mpmath.py
++++ b/sympy/external/mpmath.py
+@@ -62,6 +62,7 @@
+     int_types,
+     isqrt,
+     mpc_abs,
++    mpc_div,
+     mpc_exp,
+     mpc_pow,
+     mpc_pow_int,
+@@ -164,6 +165,7 @@ def repr_dps(n: int) -> int:
+     "mpi",
+     "mpnumeric",
+     "mpc_abs",
++    "mpc_div",
+     "mpc_exp",
+     "mpc_pow",
+     "mpc_pow_int",

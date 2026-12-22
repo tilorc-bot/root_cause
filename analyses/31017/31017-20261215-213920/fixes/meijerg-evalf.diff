@@ -1,0 +1,31 @@
+Respect failed numerical evaluation of a Meijer G argument
+
+Propagate the evalf protocol's None before examining polar factors.
+This leaves values at complex infinity unevaluated and does not assign
+a limit to functions with direction-dependent behavior.
+
+diff --git a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
+--- a/sympy/functions/special/hyper.py
++++ b/sympy/functions/special/hyper.py
+@@ -711,6 +711,8 @@
+         # (carefully so as not to loose the branch information), and evaluate
+         # G(z'**(1/r)) = G(z'**n) = G(z).
+         znum = self.argument._eval_evalf(prec)
++        if znum is None:
++            return None
+         if znum.has(exp_polar):
+             znum, branch = znum.as_coeff_mul(exp_polar)
+             if len(branch) != 1:
+diff --git a/sympy/functions/special/tests/test_hyper.py b/sympy/functions/special/tests/test_hyper.py
+--- a/sympy/functions/special/tests/test_hyper.py
++++ b/sympy/functions/special/tests/test_hyper.py
+@@ -406,3 +406,9 @@
+         1 - x + x**2/4 - 3*x**3/4 - 15*x**4/64 - 93*x**5/64 + O(x**6)
+     assert (pi/2*hyper((-S(1)/2, S(1)/2), (1,), 4*x/(x + 1))).nseries(x) == \
+         pi/2 - pi*x/2 + pi*x**2/8 - 3*pi*x**3/8 - 15*pi*x**4/128 - 93*pi*x**5/128 + O(x**6)
++
++
++def test_meijerg_complex_infinity():
++    g = meijerg([], [], [0], [], S.ComplexInfinity)
++    assert g.evalf() == g
++    assert g.is_finite is None

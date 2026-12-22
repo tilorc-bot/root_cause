@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, solveset(log(x) + log(x - 1) - log(2), x, S.Reals) returns {-1, 2}, but substitution at -1 gives 2*pi*I and only 2 satisfies the equation. In W3, dsolve returns y = C1*x even though substitution requires C1**4 + C1 = 0. Several examples now pass, including all three W1 recurrences, and I count W15 as intended field arithmetic under the maintainers' ruling in #5555."
+}

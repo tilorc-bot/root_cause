@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "I ran all nine expressions on master and compared their runtime types with SymPy's operator signatures because neither Pyright nor mypy was installed. Both M * X and X * M produce MatMul, which is outside the MutableDenseMatrix return type declared by the matching multiplication overloads on M. The four mixed sums and differences yield MatAdd without a matching typed signature, and X + X, X - X and X * X yield MatMul, ZeroMatrix and MatPow respectively with no declared return types."
+}

@@ -1,0 +1,106 @@
+Verify pulled-back Gauss hypergeometric solutions in checkodesol
+
+Reduce the second derivative by the hypergeometric equation before
+expanding parameter shifts. Both remaining coefficients must vanish
+for each term separately. Fall back to direct substitution outside
+this homogeneous linear case or when the test is inconclusive.
+
+diff --git a/sympy/solvers/ode/subscheck.py b/sympy/solvers/ode/subscheck.py
+--- a/sympy/solvers/ode/subscheck.py
++++ b/sympy/solvers/ode/subscheck.py
+@@ -1,12 +1,13 @@
+ from __future__ import annotations
+-from sympy.core import S, Pow
+-from sympy.core.function import (Derivative, AppliedUndef, diff)
++from sympy.core import Add, S, Pow
++from sympy.core.function import (Derivative, AppliedUndef, diff, expand_mul)
+ from sympy.core.relational import Equality, Eq
+ from sympy.core.symbol import Dummy
+ from sympy.core.sympify import sympify
+ 
+ from sympy.logic.boolalg import BooleanAtom
+-from sympy.functions import exp
++from sympy.functions import exp, hyper
++from sympy.polys.polytools import cancel
+ from sympy.series import Order
+ from sympy.simplify.simplify import simplify, posify, besselsimp
+ from sympy.simplify.trigsimp import trigsimp
+@@ -43,6 +44,40 @@
+         else:
+             reps[d] = d.xreplace({func: new}).doit(deep=False)
+     return eq.xreplace(reps)
++
++
++def _check_hypergeometric(ode, sol, func):
++    """Sufficient test for a sum of terms v(x)*2F1(a, b; c; z(x))."""
++    x, = func.args
++    dy, ddy = func.diff(x), func.diff(x, 2)
++    ode = expand_mul(ode)
++    p, q, r = (ode.coeff(d) for d in (ddy, dy, func))
++    if not p or any(t.has(func) for t in (p, q, r)):
++        return False
++    if ode != expand_mul(p*ddy + q*dy + r*func):
++        return False
++
++    for term in Add.make_args(expand_mul(sol)):
++        v, h = term.as_independent(hyper, as_Add=False)
++        if not isinstance(h, hyper) or len(h.ap) != 2 or len(h.bq) != 1:
++            return False
++        if h.ap.has(x) or h.bq.has(x) or not h.argument.has(x):
++            return False
++        a, b = h.ap
++        c, = h.bq
++        if c.is_integer and c.is_nonpositive:
++            return False
++        z = h.argument
++        # Divide by v and eliminate F'' using
++        # z*(1-z)*F'' = a*b*F - (c - (a+b+1)*z)*F'.
++        u = cancel(v.diff(x)/v)
++        dz = z.diff(x)
++        k = dz**2/(z*(1 - z))
++        if cancel(p*(u.diff(x) + u**2 + k*a*b) + q*u + r):
++            return False
++        if cancel(p*(dz.diff(x) + 2*u*dz - k*(c - (a+b+1)*z)) + q*dz):
++            return False
++    return True
+ 
+ 
+ def checkodesol(ode, sol, func=None, order='auto', solve_for_func=True):
+@@ -150,6 +185,10 @@
+                 solve_for_func=False)
+ 
+     x = func.args[0]
++
++    if solved and order == 2 and sol.rhs.has(hyper):
++        if _check_hypergeometric(ode.lhs - ode.rhs, sol.rhs, func):
++            return True, S.Zero
+ 
+     # Handle series solutions here
+     if sol.has(Order):
+diff --git a/sympy/solvers/ode/tests/test_subscheck.py b/sympy/solvers/ode/tests/test_subscheck.py
+--- a/sympy/solvers/ode/tests/test_subscheck.py
++++ b/sympy/solvers/ode/tests/test_subscheck.py
+@@ -11,7 +11,7 @@
+ 
+ from sympy.solvers.ode.subscheck import checkodesol, checksysodesol
+ 
+-from sympy.functions import besselj, bessely
++from sympy.functions import besselj, bessely, hyper
+ 
+ from sympy.testing.pytest import raises, slow
+ 
+@@ -202,3 +202,14 @@
+     eq = (Eq(x(t),t*diff(x(t),t)+diff(x(t),t)*diff(y(t),t)), Eq(y(t),t*diff(y(t),t)+diff(y(t),t)**2))
+     sol = {Eq(x(t), C1*C2 + C1*t), Eq(y(t), C2**2 + C2*t)}
+     assert checksysodesol(eq, sol) == (True, [0, 0])
++
++
++def test_hypergeometric_substitution():
++    from sympy.solvers.ode.subscheck import _check_hypergeometric
++    y = f(x)
++    # Pull the Gauss equation with (a, b, c) = (1, 2, 4) back by z = x**2.
++    sol = hyper([1, 2], [4], x**2)
++    ode = x*(1-x**2)*y.diff(x, 2) + 7*(1-x**2)*y.diff(x) - 8*x*y
++    assert checkodesol(ode, Eq(y, sol), y) == (True, 0)
++    assert not _check_hypergeometric(ode + y, sol, y)
++    assert not _check_hypergeometric(ode + 1, sol, y)

@@ -1,0 +1,11 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 17594, "kind": "duplicate", "part": "the exponential system with sums of powers of 2 and 4"},
+    {"issue": 19814, "kind": "same-cause", "part": "solving the same two exponential equations with unconstrained m and n"},
+    {"issue": 24269, "kind": "same-cause", "part": "the ProductSet error in the Lagrange multiplier system"},
+    {"issue": 27191, "kind": "same-cause", "part": "the conjugation error with unconstrained matrix entries"},
+    {"issue": 29315, "kind": "duplicate", "part": "the whole issue"},
+    {"issue": 31275, "kind": "duplicate", "part": "V277, the expected result in test_issue_19814"}
+  ]
+}

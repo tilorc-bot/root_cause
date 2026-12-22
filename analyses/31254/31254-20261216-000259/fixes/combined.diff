@@ -1,0 +1,315 @@
+Preserve principal branches and singularities in solveset
+
+Verify exponentiated log sums against the original equation, discard
+impossible principal-log targets during inversion, and retain holes in
+identities that simplify to zero during expansion. Includes the tests
+and corrected logarithmic solver documentation for #31254 and #31017 W8.
+
+Some parameter-dependent equations still need a ConditionSet. Inversion
+only filters provably invalid targets in finite sets, and detecting holes
+after expansion is limited by singularities().
+
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+index 01ac6836e4..2c0d5288d8 100644
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -33,7 +33,7 @@
+ from sympy.polys.matrices.linsolve import _linear_eq_to_dict
+ from sympy.polys.polyroots import UnsolvableFactorError
+ from sympy.simplify.simplify import simplify, fraction, trigsimp, nsimplify
+-from sympy.simplify import powdenest, logcombine
++from sympy.simplify import powdenest
+ from sympy.functions import (log, tan, cot, sin, cos, sec, csc, exp,
+                              acos, asin, atan, acot, acsc, asec,
+                              piecewise_fold, Piecewise)
+@@ -215,6 +215,14 @@ def invert_real(f_x, y, x):
+     return _invert(f_x, y, x, S.Reals)
+ 
+ 
++def _log_targets(g_ys):
++    """Discard targets provably outside the principal logarithm's range."""
++    if not isinstance(g_ys, FiniteSet):
++        return g_ys
++    strip = Interval.Lopen(-pi, pi)
++    return FiniteSet(*(y for y in g_ys if strip.contains(im(y)) is not S.false))
++
++
+ def _invert_real(f, g_ys, symbol):
+     """Helper function for _invert."""
+ 
+@@ -234,6 +242,8 @@ def _invert_real(f, g_ys, symbol):
+             )):
+         if len(f.args) > 1:
+             raise ValueError("Only functions with one argument are supported.")
++        if isinstance(f, log):
++            g_ys = _log_targets(g_ys)
+         return _invert_real(f.args[0],
+                             imageset(Lambda(n, f.inverse()(n)), g_ys),
+                             symbol)
+@@ -554,6 +564,8 @@ def _invert_complex(f, g_ys, symbol):
+        not isinstance(f, exp):
+         if len(f.args) > 1:
+             raise ValueError("Only functions with one argument are supported.")
++        if isinstance(f, log):
++            g_ys = _log_targets(g_ys)
+         return _invert_complex(f.args[0],
+                                imageset(Lambda(n, f.inverse()(n)), g_ys), symbol)
+ 
+@@ -1296,6 +1308,14 @@ def _solveset(f, symbol, domain, _check=False):
+     # for ordinary equations, expansion can settle independence immediately
+     # without needing to solve further
+     if expanded.is_zero:
++        # Expansion can cancel terms that are undefined at some points,
++        # e.g. log(2*x) - log(x) - log(2) at x = 0.
++        if f.has(symbol):
++            from sympy.calculus.singularities import singularities
++            try:
++                return domain - singularities(f, symbol, domain)
++            except NotImplementedError:
++                return ConditionSet(symbol, Eq(f, 0), domain)
+         return domain
+     elif not expanded.has(symbol):
+         return S.EmptySet
+@@ -1948,20 +1968,7 @@ def _is_exponential(f, symbol):
+ 
+ def _solve_logarithm(lhs, rhs, symbol, domain):
+     r"""
+-    Helper to solve logarithmic equations which are reducible
+-    to a single instance of `\log`.
+-
+-    Logarithmic equations are (currently) the equations that contains
+-    `\log` terms which can be reduced to a single `\log` term or
+-    a constant using various logarithmic identities.
+-
+-    For example:
+-
+-    .. math:: \log(x) + \log(x - 4)
+-
+-    can be reduced to:
+-
+-    .. math:: \log(x(x - 4))
++    Solve a sum of logarithms by exponentiating and checking the branch.
+ 
+     Parameters
+     ==========
+@@ -1989,50 +1996,75 @@ def _solve_logarithm(lhs, rhs, symbol, domain):
+     >>> x = symbols('x')
+     >>> f = log(x - 3) + log(x + 3)
+     >>> solve_log(f, 0, x, S.Reals)
+-    {-sqrt(10), sqrt(10)}
+-
+-    * Proof of correctness
+-
+-    A logarithm is another way to write exponent and is defined by
+-
+-    .. math:: {\log_b x} = y \enspace if \enspace b^y = x
+-
+-    When one side of the equation contains a single logarithm, the
+-    equation can be solved by rewriting the equation as an equivalent
+-    exponential equation as defined above. But if one side contains
+-    more than one logarithm, we need to use the properties of logarithm
+-    to condense it into a single logarithm.
+-
+-    Take for example
+-
+-    .. math:: \log(2x) - 15 = 0
++    {sqrt(10)}
++    >>> from sympy import I, pi
++    >>> solve_log(f, 2*pi*I, x, S.Reals)
++    {-sqrt(10)}
+ 
+-    contains single logarithm, therefore we can directly rewrite it to
+-    exponential form as
+-
+-    .. math:: x = \frac{e^{15}}{2}
+-
+-    But if the equation has more than one logarithm as
+-
+-    .. math:: \log(x - 3) + \log(x + 3) = 0
+-
+-    we use logarithmic identities to convert it into a reduced form
+-
+-    Using,
+-
+-    .. math:: \log(a) + \log(b) = \log(ab)
+-
+-    the equation becomes,
+-
+-    .. math:: \log((x - 3)(x + 3))
++    Explanation
++    ===========
+ 
+-    This equation contains one logarithm and can be solved by rewriting
+-    to exponents.
++    For finite values, exponentiating both sides preserves equality up
++    to a multiple of `2\pi i`. The original equation holds precisely when
++    the imaginary parts also agree. For example, both equations above
++    give `(x-3)(x+3) = 1`. At `-\sqrt{10}` both arguments are negative,
++    so the imaginary part of the sum is `2\pi`, whereas at `\sqrt{10}`
++    it is zero.
+     """
+-    new_lhs = logcombine(lhs, force=True)
+-    new_f = new_lhs - rhs
++    f = lhs - rhs
++    if not lhs.is_Add:
++        return _solveset(f, symbol, domain)
++
++    # Clear rational coefficients before exponentiation to avoid
++    # introducing radicals, e.g. for (log(a) + log(b))/2.
++    content, primitive = lhs.as_content_primitive()
++    product = Mul(*(exp(term) for term in Add.make_args(primitive)))
++    if any(term.has(symbol) for term in product.atoms(log)):
++        # A symbolic coefficient or nested log can lead back to this solver.
++        return ConditionSet(symbol, Eq(f, 0), domain)
++
++    target = rhs/content
++    equation = product - exp(target)
++    if not equation.has(symbol) and equation.is_zero is None:
++        # Whether the product equation is an identity depends on parameters.
++        return ConditionSet(symbol, Eq(f, 0), domain)
++    candidates = _solveset(equation, symbol, domain)
++    if candidates is S.EmptySet:
++        return candidates
++    if f.free_symbols - {symbol}:
++        # The choice of branch can depend on the parameters.
++        return ConditionSet(symbol, Eq(f, 0), candidates)
++
++    if isinstance(candidates, FiniteSet):
++        # Use the same scale as the exponential equation. Even for a
++        # tiny common coefficient, branches then differ by at least 2*pi.
++        residual = primitive - target
++        verified = []
++        unknown = []
++        for s in candidates:
++            if not domain_check(f, symbol, s):
++                continue
++            ok = checksol(residual, symbol, s, force=False)
++            if ok:
++                verified.append(s)
++            elif ok is None:
++                unknown.append(s)
++        unresolved = ConditionSet(symbol, Eq(f, 0), FiniteSet(*unknown))
++        return FiniteSet(*verified) | unresolved
++
++    if candidates == domain and domain.is_subset(S.Reals):
++        from sympy.calculus.singularities import singularities
++        from sympy.functions.elementary.trigonometric import atan2
++        # For real arguments rewriting arg via atan2 makes the jump
++        # between 0 and pi explicit as a Piecewise.
++        phase = im(f).rewrite(atan2).rewrite(atan)
++        try:
++            solutions = solveset(phase, symbol, domain)
++            return solutions - singularities(f, symbol, domain)
++        except NotImplementedError:
++            pass
+ 
+-    return _solveset(new_f, symbol, domain)
++    return ConditionSet(symbol, Eq(f, 0), candidates)
+ 
+ 
+ def _is_logarithmic(f, symbol):
+diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
+index 248eb3daee..6757206f7c 100644
+--- a/sympy/solvers/tests/test_solveset.py
++++ b/sympy/solvers/tests/test_solveset.py
+@@ -83,6 +83,15 @@ def assert_close_nl(sol1, sol2):
+         assert all(isclose(v1, v2) for v1, v2 in zip(s1, s2))
+ 
+ 
++def test_invert_log_principal_range():
++    for domain in [S.Reals, S.Complexes]:
++        assert solveset(log(x) - 2*pi*I, x, domain) is S.EmptySet
++        assert solveset(log(x) + pi*I, x, domain) is S.EmptySet
++        assert solveset(log(x) - pi*I, x, domain) == FiniteSet(-1)
++        assert solveset(log(x**2 - 9) - 2*pi*I, x, domain) is S.EmptySet
++        assert solveset(log(x) - 1 - pi*I, x, domain) == FiniteSet(-E)
++
++
+ @_both_exp_pow
+ def test_invert_real():
+     x = Symbol('x', real=True)
+@@ -673,6 +682,15 @@ def test_solve_rational():
+         FiniteSet(S.Zero, S(14))
+ 
+ 
++def test_solveset_expanded_identity():
++    # Expansion removes both logs but the original equation excludes zero.
++    f = log(x) - log(2*x) + log(2)
++    assert solveset(f, x, S.Reals) == S.Reals - FiniteSet(0)
++    assert solveset(f, x, FiniteSet(-1, 0, 1)) == FiniteSet(-1, 1)
++    assert solveset(f, x, S.Complexes) == S.Complexes - FiniteSet(0)
++    assert solveset(x*(1 + 1/x) - x - 1, x, S.Reals) == S.Reals - FiniteSet(0)
++
++
+ def test_issue_23254():
+     expr = x/(x - 1) - 1/(x - 1) - 1
+     assert solveset(expr, x) == S.Complexes - FiniteSet(1)
+@@ -3229,21 +3247,51 @@ def test_solve_exponential():
+ 
+ # logarithmic tests
+ def test_logarithmic():
+-    assert solveset_real(log(x - 3) + log(x + 3), x) == FiniteSet(
+-        -sqrt(10), sqrt(10))
++    assert solveset_real(log(x - 3) + log(x + 3), x) == FiniteSet(sqrt(10))
+     assert solveset_real(log(x + 1) - log(2*x - 1), x) == FiniteSet(2)
+     assert solveset_real(log(x + 3) + log(1 + 3/x) - 3, x) == FiniteSet(
+         -3 + sqrt(-12 + exp(3))*exp(Rational(3, 2))/2 + exp(3)/2,
+         -sqrt(-12 + exp(3))*exp(Rational(3, 2))/2 - 3 + exp(3)/2)
+ 
+     eq = z - log(x) + log(y/(x*(-1 + y**2/x**2)))
+-    assert solveset_real(eq, x) == \
+-        Intersection(S.Reals, FiniteSet(-sqrt(y**2 - y*exp(z)),
+-            sqrt(y**2 - y*exp(z)))) - \
+-        Intersection(S.Reals, FiniteSet(-sqrt(y**2), sqrt(y**2)))
++    # The branch at the candidate roots depends on the parameters.
++    root = sqrt(y**2 - y*exp(z))
++    candidates = (Intersection(S.Reals, FiniteSet(-root, root))
++                  - Intersection(S.Reals, FiniteSet(-sqrt(y**2), sqrt(y**2))))
++    assert solveset_real(eq, x) == ConditionSet(x, Eq(eq, 0), candidates)
+     assert solveset_real(
+         log(3*x) - log(-x + 1) - log(4*x + 1), x) == FiniteSet(Rational(-1, 2), S.Half)
+-    assert solveset(log(x**y) - y*log(x), x, S.Reals) == S.Reals
++    eq = log(x**y) - y*log(x)
++    assert solveset_real(eq, x) == ConditionSet(x, Eq(eq, 0), S.Reals)
++
++
++def test_logarithm_branches():
++    # Issues 31254 and 31017 (W8)
++    f = log(x - 3) + log(x + 3)
++    assert solveset_real(f - 2*pi*I, x) == FiniteSet(-sqrt(10))
++    assert solveset_real(f - pi*I, x) == FiniteSet(-sqrt(8), sqrt(8))
++    assert solveset_real(f/2, x) == FiniteSet(sqrt(10))
++    assert solveset_real(f/10**12, x) == FiniteSet(sqrt(10))
++    assert solveset_real(log(x) + log(x - 1) - log(2), x) == FiniteSet(2)
++    assert solveset_real(log(x) - log(2*x + 1), x) == FiniteSet(-1)
++
++    # The product equation has a root at zero where both logs are undefined.
++    assert solveset_real(log(x) + log((1 + x)/x), x) is S.EmptySet
++
++    f = 2*log(x) - log(x**2)
++    positive = Interval.open(0, oo)
++    negative = Interval.open(-oo, 0)
++    assert solveset_real(f, x) == positive
++    assert solveset_real(f - 2*pi*I, x) == negative
++    assert solveset_real(f - y, x) == ConditionSet(x, Eq(f - y, 0), S.Reals)
++    assert solveset(f, x, negative) is S.EmptySet
++    assert solveset(f, x, Interval(0, 1)) == Interval.Lopen(0, 1)
++    assert solveset_real(log(x) + log(1/x), x) == positive
++    # A pole and a zero of the arguments both disappear on multiplication.
++    g = (x - 1)/(x + 2)
++    assert solveset_real(log(g) + log(1/g), x) == (
++        Interval.open(-oo, -2) | Interval.open(1, oo))
++
+ 
+ @XFAIL
+ def test_uselogcombine_2():
+@@ -3272,7 +3320,8 @@ def test_is_logarithmic():
+ 
+ def test_solve_logarithm():
+     y = Symbol('y')
+-    assert _solve_logarithm(log(x**y) - y*log(x), 0, x, S.Reals) == S.Reals
++    eq = log(x**y) - y*log(x)
++    assert _solve_logarithm(eq, 0, x, S.Reals) == ConditionSet(x, Eq(eq, 0), S.Reals)
+     y = Symbol('y', positive=True)
+     assert _solve_logarithm(log(x)*log(y), 0, x, S.Reals) == FiniteSet(1)
+ 

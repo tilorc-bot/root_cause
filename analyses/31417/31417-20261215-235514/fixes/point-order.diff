@@ -1,0 +1,110 @@
+Determine elliptic curve point orders by successive addition
+
+Use the first multiple at infinity, with Mazur's bound over QQ and
+Hasse's bound over finite fields. This avoids coordinate shortcuts
+that misidentify points of orders two and three or miss fractional
+torsion. The candidate search in torsion_points() is unchanged.
+
+diff --git a/sympy/ntheory/elliptic_curve.py b/sympy/ntheory/elliptic_curve.py
+index 062a430c0f..88627d65f6 100644
+--- a/sympy/ntheory/elliptic_curve.py
++++ b/sympy/ntheory/elliptic_curve.py
+@@ -1,4 +1,7 @@
+ from __future__ import annotations
++
++from math import isqrt
++
+ from sympy.core.numbers import oo
+ from sympy.core.symbol import symbols
+ from sympy.polys.domains import FiniteField, QQ, RationalField, FF
+@@ -372,29 +375,30 @@ def __sub__(self, other):
+ 
+     def order(self):
+         """
+-        Return point order n where nP = 0.
++        Return the least positive integer n for which nP is the point
++        at infinity, or ``oo`` if P has infinite order.
++
++        Examples
++        ========
+ 
++        >>> from sympy.ntheory.elliptic_curve import EllipticCurve
++        >>> E = EllipticCurve(4, 0, a1=-2, a3=2)
++        >>> E(0, 0).order()
++        3
+         """
+         if self.z == 0:
+             return 1
+-        if self.y == 0:  # P = -P
+-            return 2
+-        p = self * 2
+-        if p.y == -self.y:  # 2P = -P
+-            return 3
+-        i = 2
+-        if self._domain != QQ:
+-            while int(p.x) == p.x and int(p.y) == p.y:
+-                p = self + p
+-                i += 1
+-                if p.z == 0:
+-                    return i
+-            return oo
+-        while p.x.numerator == p.x and p.y.numerator == p.y:
+-            p = self + p
+-            i += 1
+-            if i > 12:
+-                return oo
+-            if p.z == 0:
+-                return i
++        if self._domain == QQ:
++            # By Mazur's theorem a rational torsion point has order at most 12.
++            bound = 12
++        else:
++            # Hasse's bound on the number of points over a finite field.
++            q = self._curve.characteristic
++            bound = q + 1 + isqrt(4*q)
++
++        multiple = self
++        for n in range(2, bound + 1):
++            multiple += self
++            if multiple.z == 0:
++                return n
+         return oo
+diff --git a/sympy/ntheory/tests/test_elliptic_curve.py b/sympy/ntheory/tests/test_elliptic_curve.py
+index e9edde6841..d6ec7b453d 100644
+--- a/sympy/ntheory/tests/test_elliptic_curve.py
++++ b/sympy/ntheory/tests/test_elliptic_curve.py
+@@ -1,4 +1,5 @@
+ from __future__ import annotations
++from sympy.core.numbers import Rational, oo
+ from sympy.ntheory.elliptic_curve import EllipticCurve, EllipticCurvePoint
+ 
+ 
+@@ -25,3 +26,28 @@ def test_elliptic_curve():
+     # Issue 28529
+     curv = EllipticCurve(0, 0, 0, 1, 1, 0)
+     assert (curv(0,0,1) + -curv(0,0,1)).z == 0
++
++
++def test_point_order():
++    # On a general Weierstrass model y = 0 need not mean P = -P.
++    E = EllipticCurve(4, 0, a1=-2, a3=2)
++    assert EllipticCurvePoint.point_at_infinity(E).order() == 1
++    assert E(0, 0).order() == E(0, -2).order() == 3
++    assert EllipticCurve(1, -1, a3=2)(0, -1).order() == 2
++    assert EllipticCurve(0, 0, a2=-1, a3=1)(0, 0).order() == 5
++    assert EllipticCurve(-1, 0, a1=2, a3=2)(0, 0).order() == oo
++
++    # The y-coordinates of 2P and -P can agree even when the points differ.
++    E = EllipticCurve(-3, 3)
++    assert E(1, 1).order() == oo
++    assert len(E.torsion_points()) == 1
++    assert EllipticCurve(2, 1, modulus=5)(1, 2).order() == 7
++
++    # A rational torsion point can have nonintegral multiples.
++    E = EllipticCurve(0, Rational(1, 64))
++    assert E(Rational(1, 2), Rational(3, 8)).order() == 6
++
++    # The upper bound is attained. Neither 4P nor 6P is the identity.
++    P = EllipticCurve(0, 0, a1=43, a2=-210, a3=-210)(0, 0)
++    assert (4*P).z and (6*P).z and (12*P).z == 0
++    assert P.order() == 12

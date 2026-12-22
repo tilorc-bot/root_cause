@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "On master, print_tree(sin(x + y) + cos(x*y), assumptions=False) printed the full tree in .args order and omitted assumptions as documented. The proposed max_depth and show_args keywords each raised TypeError, consistent with the documented signature print_tree(node, assumptions=True). Issue #31305 explicitly presents these options, configurable node details and clearer display of shared subexpressions as enhancements and reports no failure of existing behaviour."
+}

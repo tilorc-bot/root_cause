@@ -6,7 +6,16 @@
 
 validate checks every line of both tables, that every run and fix_run id
 exists in runs.jsonl, that every run's issue has an entries/<issue>/ folder
-and that every folder has a run.
+and that every folder has a run. It also checks the analyses: every run has
+its folder analyses/<issue>/<run id>/, every folder there belongs to a run,
+each such folder's run.json equals its run's line and the folder passes
+lint.py in its run's entry format; and each entries/<issue>/ (the default
+entry) has a run.json naming a run of the issue and is the same, byte for
+byte, as that run's analysis folder, run.json included. Neither kind of
+folder is, or holds, a symbolic link. A run.json must itself be a valid run
+line before it is compared with the log's. The issue's current
+run is the one its entries/<issue>/run.json names, not necessarily its last
+line in runs.jsonl.
 
 append validates the lines in FILE (JSON lines) and appends them to the
 table. For measurements only the lines the append rules select are added:
@@ -24,6 +33,7 @@ table. For measurements only the lines the append rules select are added:
 import argparse
 import datetime
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -31,6 +41,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RUN_KEYS = ("id", "issue", "format", "steps", "codex", "image", "python",
             "pipeline_commit", "sympy_commit", "cache_commit", "date")
+OPTIONAL_RUN_KEYS = ("engine",)  # absent means "codex"
+ENGINES = ("codex", "claude")  # the tool that ran the session; "codex" holds that tool's version
+RUN_FILE = "run.json"  # in every entry folder: that folder's run line, written by the publisher
+ANALYSES = "analyses"  # analyses/<issue>/<run id>/: every run's entry, as it wrote it
 FORMATS = (1, 2, 3)  # entry format versions; see tools/lint.py
 STEP_NAMES = ("triage", "cause", "fix")
 STEP_KEYS = ("model", "effort", "prompt", "seconds", "tokens")
@@ -92,9 +106,11 @@ def run_problems(run):
     """Problems with one runs.jsonl line, on its own."""
     if not isinstance(run, dict):
         return ["not a JSON object"]
-    if set(run) != set(RUN_KEYS):
-        return [f"keys must be exactly {', '.join(RUN_KEYS)}"]
+    if not set(RUN_KEYS) <= set(run) <= set(RUN_KEYS + OPTIONAL_RUN_KEYS):
+        return [f"keys must be exactly {', '.join(RUN_KEYS)}, and optionally {', '.join(OPTIONAL_RUN_KEYS)}"]
     problems = []
+    if "engine" in run and run["engine"] not in ENGINES:
+        problems.append(f"engine must be one of {', '.join(ENGINES)}")
     m = RUN_ID.match(run["id"]) if isinstance(run["id"], str) else None
     if not m:
         problems.append("id must look like <issue>-<YYYYMMDD>-<HHMMSS>")
@@ -173,11 +189,16 @@ def measurement_problems(line):
         problems.append("check and run are for different issues")
     if "with_fix" in line and line["with_fix"].split("/")[0] != line["fix_run"].split("-")[0]:
         problems.append("with_fix and fix_run are for different issues")
+    # A check line measures an entry with its own fixes; a cross-check, an entry with another issue's fixes.
+    if "with_fix" in line and line["job"] == "check" and line["fix_run"] != line["run"]:
+        problems.append("a check line with a fix must have fix_run equal to run")
+    if "with_fix" in line and line["job"] == "cross-check" and line["fix_run"] == line["run"]:
+        problems.append("a cross-check line must have a fix_run other than run")
     return problems
 
 
 def validate(root=ROOT):
-    """Return the problems with runs.jsonl, measurements.jsonl and their links to entries/."""
+    """Return the problems with runs.jsonl, measurements.jsonl and their links to entries/ and analyses/."""
     root = Path(root)
     problems = []
     tables = {}
@@ -211,6 +232,128 @@ def validate(root=ROOT):
     for name in sorted(folders):
         if not name.isdigit() or int(name) not in run_issues:
             problems.append(f"entries/{name}/: no run for this folder in runs.jsonl")
+    good = [r for r in tables["runs.jsonl"] if not run_problems(r)]
+    problems += analysis_problems(root, good)
+    return problems
+
+
+def engine(run):
+    """The engine that ran the session of a run line: "codex" or "claude"."""
+    return run.get("engine", "codex")
+
+
+def folder_files(path):
+    """{path relative to `path`: (bytes, executable)} for every file below the folder ({} when it is none)."""
+    path = Path(path)
+    if not path.is_dir():
+        return {}
+    return {p.relative_to(path).as_posix(): (p.read_bytes(), os.access(p, os.X_OK))
+            for p in sorted(path.rglob("*")) if p.is_file()}
+
+
+def links(path):
+    """The symbolic links among `path` and everything below it, relative to `path` ("." for `path` itself), without
+    following any: links to folders and dangling links included."""
+    path = Path(path)
+    if path.is_symlink():
+        return ["."]
+    found = []
+    for top, dirs, files in os.walk(path):  # os.walk does not descend into a link to a folder
+        for name in sorted(dirs + files):
+            p = Path(top) / name
+            if p.is_symlink():
+                found.append(p.relative_to(path).as_posix())
+    return sorted(found)
+
+
+def link_problems(path):
+    """Problems for the symbolic links of an entry or analysis folder, which holds regular files only."""
+    return [f"{'the folder itself' if p == '.' else p}: a symbolic link (an entry holds regular files only)"
+            for p in links(path)]
+
+
+def analysis_folder(root, run):
+    """analyses/<issue>/<run id>/: the entry as `run` wrote it."""
+    return Path(root) / ANALYSES / str(run["issue"]) / run["id"]
+
+
+def read_run_file(folder):
+    """The JSON value of folder/run.json; None when it is missing or not JSON."""
+    try:
+        return json.loads((Path(folder) / RUN_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def run_file_problems(folder, run):
+    """Problems with folder/run.json, which must hold the line of `run`."""
+    if not (Path(folder) / RUN_FILE).is_file():
+        return [f"{RUN_FILE}: missing"]
+    data = read_run_file(folder)
+    if not isinstance(data, dict) or data.get("id") != run["id"]:
+        return [f"{RUN_FILE}: must be the line of run {run['id']}, but its id is "
+                f"{data.get('id') if isinstance(data, dict) else None!r}"]
+    # A valid run line first: Python's == takes true for 1 and 1.0 for 1, which a run line may not hold.
+    found = run_problems(data)
+    if found:
+        return [f"{RUN_FILE}: {p}" for p in found]
+    if data != run:
+        return [f"{RUN_FILE}: differs from the line of run {run['id']} in runs.jsonl"]
+    return []
+
+
+def analysis_problems(root, runs, linted=()):
+    """Problems with analyses/ and the run.json files, for the valid run lines `runs` (see validate). The analysis
+    folders of the runs in `linted` are not linted here (the caller checks them otherwise)."""
+    from lint import lint  # lint.py is in this folder; imported here, as only these checks need it
+
+    root = Path(root)
+    problems = []
+    by_id = {r["id"]: r for r in runs}
+    present = {}
+    top = root / ANALYSES
+    for issue_dir in sorted(top.iterdir()) if top.is_dir() else []:
+        if issue_dir.is_symlink() or not issue_dir.is_dir() or not issue_dir.name.isdigit():
+            problems.append(f"{ANALYSES}/{issue_dir.name}: not a folder named by an issue number")
+            continue
+        for folder in sorted(issue_dir.iterdir()):
+            run = by_id.get(folder.name)
+            if not folder.is_dir() or run is None or str(run["issue"]) != issue_dir.name:
+                problems.append(f"{ANALYSES}/{issue_dir.name}/{folder.name}: no run of issue {issue_dir.name} "
+                                "with this id in runs.jsonl")
+            else:
+                present[folder.name] = folder
+    for run in runs:
+        where = f"{ANALYSES}/{run['issue']}/{run['id']}/"
+        if run["id"] not in present:
+            problems.append(f"runs.jsonl: run {run['id']} has no {where} folder")
+            continue
+        found = link_problems(present[run["id"]]) or run_file_problems(present[run["id"]], run)
+        if not found and run["id"] not in linted:
+            found = lint(present[run["id"]], entry_format=run["format"])
+        problems += [f"{where}: {p}" for p in found]
+    entries = root / "entries"
+    for entry in sorted(entries.iterdir(), key=lambda p: p.name) if entries.is_dir() else []:
+        if not entry.is_dir() or not entry.name.isdigit() or int(entry.name) not in {r["issue"] for r in runs}:
+            continue  # reported by validate
+        found = link_problems(entry)  # folder_files below would read through a link
+        if found:
+            problems += [f"entries/{entry.name}/: {p}" for p in found]
+            continue
+        if not (entry / RUN_FILE).is_file():
+            problems.append(f"entries/{entry.name}/: {RUN_FILE}: missing")
+            continue
+        data = read_run_file(entry)
+        run = by_id.get(data.get("id")) if isinstance(data, dict) and isinstance(data.get("id"), str) else None
+        if run is None or str(run["issue"]) != entry.name:
+            problems.append(f"entries/{entry.name}/: {RUN_FILE}: does not name a run of issue {entry.name} in "
+                            "runs.jsonl")
+            continue
+        found = run_file_problems(entry, run)
+        problems += [f"entries/{entry.name}/: {p}" for p in found]
+        if not found and run["id"] in present and folder_files(entry) != folder_files(present[run["id"]]):
+            problems.append(f"entries/{entry.name}/: differs from {ANALYSES}/{entry.name}/{run['id']}/, the "
+                            "analysis its run.json names")
     return problems
 
 
@@ -226,18 +369,28 @@ def write_state(root, state):
     (Path(root) / "state.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 
-def current_runs(runs):
-    """Map each issue to the id of its current run (the last line for the issue)."""
-    return {run["issue"]: run["id"] for run in runs}
+def current_runs(runs, root=None):
+    """Map each issue to the id of its current run: the run that wrote its default entry, which
+    entries/<issue>/run.json names (in the catalogue at `root`). For an issue whose entry has no such run.json
+    naming one of its runs (a catalogue from before run.json), and without `root`, the last line for the issue."""
+    current = {run["issue"]: run["id"] for run in runs}
+    if root is not None:
+        ids = {(run["issue"], run["id"]) for run in runs}
+        for issue in current:
+            data = read_run_file(Path(root) / "entries" / str(issue))
+            if isinstance(data, dict) and (issue, data.get("id")) in ids:
+                current[issue] = data["id"]
+    return current
 
 
 def outcome(line):
     return line["result"], line.get("kind")
 
 
-def baseline_status(measurements, runs=None):
-    """Map each check to its last baseline line. With `runs`, only checks of each issue's current run."""
-    current = set(current_runs(runs).values()) if runs is not None else None
+def baseline_status(measurements, runs=None, root=None):
+    """Map each check to its last baseline line. With `runs`, only checks of each issue's current run (in the
+    catalogue at `root`, see current_runs)."""
+    current = set(current_runs(runs, root).values()) if runs is not None else None
     status = {}
     for line in measurements:
         if "with_fix" not in line and (current is None or line["run"] in current):

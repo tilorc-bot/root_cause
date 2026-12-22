@@ -1,0 +1,42 @@
+Retain the branch contribution in polar Ei rewrites
+
+Only the ordinary negative real axis takes the real principal value.
+The hyperbolic integrals already carry the lip of the cut for polar
+arguments. Leave arguments of unknown sign unchanged.
+
+diff --git a/sympy/functions/special/error_functions.py b/sympy/functions/special/error_functions.py
+--- a/sympy/functions/special/error_functions.py
++++ b/sympy/functions/special/error_functions.py
+@@ -1230,7 +1230,8 @@
+         return li(exp(z))
+ 
+     def _eval_rewrite_as_Si(self, z, **kwargs):
+-        if z.is_negative:
++        # Polar arguments distinguish the two sides of the cut.
++        if z.is_negative and not z.is_polar:
+             return Shi(z) + Chi(z) - I*pi
+         else:
+             return Shi(z) + Chi(z)
+diff --git a/sympy/functions/special/tests/test_error_functions.py b/sympy/functions/special/tests/test_error_functions.py
+--- a/sympy/functions/special/tests/test_error_functions.py
++++ b/sympy/functions/special/tests/test_error_functions.py
+@@ -502,7 +502,7 @@
+         z**2/4 + z**3/18 - z**4/96 + z**5/600 + O(z**6)
+ 
+     assert expint(4, z).series(z) == Rational(1, 3) - z/2 + z**2/2 + \
+-        z**3*(log(z)/6 - Rational(11, 36) + EulerGamma/6 - I*pi/6) - z**4/24 + \
++        z**3*(log(z)/6 - Rational(11, 36) + EulerGamma/6) - z**4/24 + \
+         z**5/240 + O(z**6)
+ 
+     assert expint(n, x).series(x, oo, n=3) == \
+@@ -1127,3 +1127,10 @@
+     expected = Float('7.1180791906932412294852794865326e-43', 50)
+     assert result.is_Float
+     assert abs(result - expected) < 1e-55
++
++
++def test_ei_polar_rewrite():
++    assert Ei(exp_polar(I*pi)).rewrite(Si) == Chi(1) - Shi(1) + I*pi
++    assert Ei(-1).rewrite(Si) == Chi(-1) - Shi(1) - I*pi
++    assert expint(2, x).series(x, 0, 3).expand() == (
++        1 + x*log(x) + EulerGamma*x - x - x**2/2 + O(x**3))

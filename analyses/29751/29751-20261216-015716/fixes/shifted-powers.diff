@@ -1,0 +1,128 @@
+Preserve the branch of shifted powers in Meijer G antiderivatives
+
+Use an independent variable for translations so sign assumptions on x
+do not follow it to x - a. For a power of a - x, use t = a - x and
+include the minus sign from dx. This keeps the power intact when
+_split_mul extracts powers of t. Skip a shift if the required directions
+conflict.
+
+This fixes both beta integrals in #29751. It does not address arbitrary
+complex scales or analytic continuation of hypergeometric functions.
+On [1, 2] these examples can now retain exp_polar in the hypergeometric
+argument and remain symbolic under evalf.
+
+diff --git a/sympy/integrals/meijerint.py b/sympy/integrals/meijerint.py
+index 09955ea0b0..85557142db 100644
+--- a/sympy/integrals/meijerint.py
++++ b/sympy/integrals/meijerint.py
+@@ -425,6 +425,16 @@ def _find_splitting_points(expr, x):
+     return res
+ 
+ 
++def _power_coeff(a, x):
++    """Return c for a factor (c*x)**s with c and s independent of x."""
++    if a.is_Pow and x not in a.exp.free_symbols:
++        c, terms = a.base.as_coeff_mul(x)
++        if terms != (x,):
++            c, terms = expand_mul(a.base).as_coeff_mul(x)
++        if terms == (x,):
++            return c
++
++
+ def _split_mul(f, x):
+     """
+     Split expression ``f`` into fac, po, g, where fac is a constant factor,
+@@ -451,15 +461,12 @@ def _split_mul(f, x):
+         elif x not in a.free_symbols:
+             fac *= a
+         else:
+-            if a.is_Pow and x not in a.exp.free_symbols:
+-                c, t = a.base.as_coeff_mul(x)
+-                if t != (x,):
+-                    c, t = expand_mul(a.base).as_coeff_mul(x)
+-                if t == (x,):
+-                    po *= x**a.exp
+-                    fac *= unpolarify(polarify(c**a.exp, subs=False))
+-                    continue
+-            g *= a
++            c = _power_coeff(a, x)
++            if c is None:
++                g *= a
++            else:
++                po *= x**a.exp
++                fac *= unpolarify(polarify(c**a.exp, subs=False))
+ 
+     return fac, po, g
+ 
+@@ -1650,6 +1657,22 @@ def _rewrite2(f, x):
+                 return fac, po, g1[0], g2[0], cond
+ 
+ 
++def _power_direction(f, x):
++    """Orient x so that noninteger powers of real multiples of x have
++    positive coefficients. Opposite signs rule out this substitution.
++    """
++    direction = None
++    for factor in Mul.make_args(f):
++        c = _power_coeff(factor, x)
++        if c is None or factor.exp.is_integer or not (c.is_positive or c.is_negative):
++            continue
++        s = -1 if c.is_negative else 1
++        if direction is not None and direction != s:
++            return None
++        direction = s
++    return direction or 1
++
++
+ def meijerint_indefinite(f, x):
+     """
+     Compute an indefinite integral of ``f`` by rewriting it as a G function.
+@@ -1665,11 +1688,23 @@ def meijerint_indefinite(f, x):
+     """
+     f = sympify(f)
+     results = []
++    u = _dummy('t', 'meijerint-shift', f)
+     for a in sorted(_find_splitting_points(f, x) | {S.Zero}, key=default_sort_key):
+-        res = _meijerint_indefinite_1(f.subs(x, x + a), x)
++        # The sign of x need not be the sign of x - a.
++        t = x if a == 0 else u
++        g = f.subs(x, a + t)
++        # Use t = a - x for powers of a - x. Otherwise _split_mul
++        # separates (-t)**q into (-1)**q*t**q, invalid for negative t.
++        direction = _power_direction(g, t)
++        if direction is None:
++            continue
++        if direction == -1:
++            t = u
++            g = f.subs(x, a - t)
++        res = _meijerint_indefinite_1(g, t)
+         if not res:
+             continue
+-        res = res.subs(x, x - a)
++        res = direction * res.subs(t, direction * (x - a))
+         if _has(res, hyper, meijerg):
+             results.append(res)
+         else:
+diff --git a/sympy/integrals/tests/test_meijerint.py b/sympy/integrals/tests/test_meijerint.py
+index fd3eb4c914..717ebfcb7b 100644
+--- a/sympy/integrals/tests/test_meijerint.py
++++ b/sympy/integrals/tests/test_meijerint.py
+@@ -387,6 +387,18 @@ def test_linear_subs():
+     assert integrate(besselj(1, x - 1), x, meijerg=True) == -besselj(0, 1 - x)
+ 
+ 
++def test_issue_29751():
++    # Shifting to x = 1 must preserve the branch of (1 - x)**q.
++    for p, q in [(Rational(1, 3), S.Half), (Rational(-3, 4), -S.Half)]:
++        result = integrate(x**p * (1 - x)**q, (x, 0, 1))
++        assert hyperexpand(result) == gamma(p + 1)*gamma(q + 1)/gamma(p + q + 2)
++
++    # Check the shifted primitive itself, on both sides of the branch point.
++    f = sqrt(1 - x)*exp(1 - x)
++    F = meijerint_indefinite(f, x)
++    assert simplify(F.diff(x) - f) == 0
++
++
+ @slow
+ def test_probability():
+     # various integrals from probability theory

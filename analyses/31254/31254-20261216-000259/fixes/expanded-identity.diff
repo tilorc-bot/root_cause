@@ -1,0 +1,47 @@
+Preserve singularities when expansion gives zero in solveset
+
+Subtract singularities of the unexpanded expression before returning
+the whole domain. This excludes zero from log(x) - log(2*x) + log(2)
+and also covers rational cancellations. This relies on singularities()
+and cannot recover restrictions lost before the solver receives f.
+It leaves logarithmic branch selection unchanged.
+
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+index 01ac6836e4..94beec0329 100644
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -1296,6 +1296,14 @@ def _solveset(f, symbol, domain, _check=False):
+     # for ordinary equations, expansion can settle independence immediately
+     # without needing to solve further
+     if expanded.is_zero:
++        # Expansion can cancel terms that are undefined at some points,
++        # e.g. log(2*x) - log(x) - log(2) at x = 0.
++        if f.has(symbol):
++            from sympy.calculus.singularities import singularities
++            try:
++                return domain - singularities(f, symbol, domain)
++            except NotImplementedError:
++                return ConditionSet(symbol, Eq(f, 0), domain)
+         return domain
+     elif not expanded.has(symbol):
+         return S.EmptySet
+diff --git a/sympy/solvers/tests/test_solveset.py b/sympy/solvers/tests/test_solveset.py
+index 248eb3daee..ef9d938b71 100644
+--- a/sympy/solvers/tests/test_solveset.py
++++ b/sympy/solvers/tests/test_solveset.py
+@@ -673,6 +673,15 @@ def test_solve_rational():
+         FiniteSet(S.Zero, S(14))
+ 
+ 
++def test_solveset_expanded_identity():
++    # Expansion removes both logs but the original equation excludes zero.
++    f = log(x) - log(2*x) + log(2)
++    assert solveset(f, x, S.Reals) == S.Reals - FiniteSet(0)
++    assert solveset(f, x, FiniteSet(-1, 0, 1)) == FiniteSet(-1, 1)
++    assert solveset(f, x, S.Complexes) == S.Complexes - FiniteSet(0)
++    assert solveset(x*(1 + 1/x) - x - 1, x, S.Reals) == S.Reals - FiniteSet(0)
++
++
+ def test_issue_23254():
+     expr = x/(x - 1) - 1/(x - 1) - 1
+     assert solveset(expr, x) == S.Complexes - FiniteSet(1)

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, order() gives 3 for (1, 1) on y² = x³ − 3x + 3, and torsion_points() returns O and (1, ±1). Rational torsion injects into the groups of points modulo the good primes 17 and 19, whose sizes by direct count are 23 and 25, so O is the only rational torsion point. For the other examples in the order reported, independent chord-and-tangent calculations first reach O at 7, 5, 2, 2 and 6 respectively, whereas order() gives 3, 2, 3, 4 and oo."
+}

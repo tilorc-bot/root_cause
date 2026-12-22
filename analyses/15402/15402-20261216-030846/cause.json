@@ -1,0 +1,27 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {"issue": 10006, "kind": "same-cause", "part": "the indefinite integral of abs(sin(x)) for real x", "comment": 1843359121, "own_part": "the definite integral of abs(sin(x))"},
+    {"issue": 10033, "kind": "duplicate", "part": "solveset(sin(x) <= 0, x, S.Reals) misses other periods", "comment": 362829395, "own_part": "solveset(sin(x) >= 0) over the reals"},
+    {"issue": 10140, "kind": "duplicate", "part": "the single interval returned for cos(x) < 0 over the reals", "own_part": "solveset(sin(x) >= 0) over the reals"},
+    {"issue": 13290, "kind": "duplicate", "part": "the first example, solveset(cos(x) < S.Half, x, S.Reals)", "own_part": "solveset(sin(x) >= 0) over the reals"},
+    {"issue": 17791, "kind": "duplicate", "part": "the whole issue", "own_part": "the definite integral of abs(sin(x))"},
+    {"issue": 18346, "kind": "duplicate", "part": "the whole issue", "own_part": "solveset(sin(x) >= 0) over the reals"},
+    {"issue": 18384, "kind": "duplicate", "part": "the whole issue", "own_part": "the definite integral of abs(sin(x))"},
+    {"issue": 19997, "kind": "duplicate", "part": "the whole issue", "own_part": "solveset(sin(x) >= 0) over the reals"},
+    {"issue": 20745, "kind": "duplicate", "part": "In [7], the incomplete real solution of cos(x) > 0", "comment": 758130795, "own_part": "solveset(sin(x) >= 0) over the reals"},
+    {"issue": 20755, "kind": "same-cause", "part": "the zero expectations of Abs(cos(U)) and Abs(1/cos(U)) for U uniform on [-1, 1]", "own_part": "the definite integral of an absolute trigonometric function"},
+    {"issue": 21387, "kind": "duplicate", "part": "the whole issue", "own_part": "the definite integral of an absolute trigonometric function"},
+    {"issue": 23223, "kind": "duplicate", "part": "the abs(cos(theta)) integral and the numerical bounds examples with abs(sin(theta)) and abs(sin(x)*cos(x))", "own_part": "the definite integral of an absolute trigonometric function"},
+    {"issue": 25052, "kind": "duplicate", "part": "the original abs(cos(x)) integral over [-pi/2, 0] and its Piecewise interval evaluation", "own_part": "the definite integral and Piecewise interval evaluation"},
+    {"issue": 25066, "kind": "duplicate", "part": "the whole issue", "own_part": "the definite integral of an absolute trigonometric function"},
+    {"issue": 26068, "kind": "same-cause", "part": "the complex result for the integral of sqrt(Abs(cos(2*tau))) over [0, 2*pi]", "own_part": "the definite integral of an absolute trigonometric function"},
+    {"issue": 27379, "kind": "duplicate", "part": "the whole issue", "own_part": "the definite integral of an absolute trigonometric function"},
+    {"issue": 27573, "kind": "duplicate", "part": "the whole issue", "own_part": "solveset(sin(x) >= 0) over the reals"},
+    {"issue": 28400, "kind": "duplicate", "part": "the definite integrals with integer frequencies 2 and 3", "own_part": "the definite integral of abs(sin(x))"},
+    {"issue": 29072, "kind": "duplicate", "part": "the whole issue", "own_part": "the definite integral of abs(sin(x))"},
+    {"issue": 30319, "kind": "duplicate", "part": "example 1, Abs(sin(n*x)) over [0, n*pi] for n = 2 and 3", "own_part": "the definite integral of abs(sin(x))"},
+    {"issue": 31275, "kind": "duplicate", "part": "V83, the incomplete Piecewise._intervals result and the two wrong definite integrals", "comment": 7094020301, "own_part": "the Piecewise example with sin(x) >= 0"},
+    {"issue": 31286, "kind": "duplicate", "part": "I3, solve_univariate_inequality and solveset on explicit finite domains", "comment": 7106921160, "own_part": "not reported in this issue: the solveset check for sin(x) >= 0 on the suggested domain [0, 7*pi]"}
+  ]
+}

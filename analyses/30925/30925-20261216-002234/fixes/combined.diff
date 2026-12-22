@@ -1,0 +1,333 @@
+Handle infinity products, log bases and integer ranges in evalf
+
+Keep finite factors and their direction in products with signed
+infinities, and handle zoo directly. Under evaluate(False), use
+numerical change of base and native integer ranges for finite products.
+Leave symbolic and infinite product bounds and integration-specific
+handling of unevaluated endpoints unchanged.
+
+diff --git a/sympy/core/evalf.py b/sympy/core/evalf.py
+index 0acc81a7d2..1efa5c2b7b 100644
+--- a/sympy/core/evalf.py
++++ b/sympy/core/evalf.py
+@@ -11,13 +11,14 @@
+     inf as mpmath_inf, make_mpf, make_mpc, mpc, mpf,
+     MPZ, from_int, from_man_exp, from_rational, fhalf, fnan, finf, fninf,
+     fnone, fone, fzero, mpf_abs, mpf_add, mpf_atan, mpf_atan2, mpf_cmp,
+-    mpf_cos, mpf_e, mpf_exp, mpf_ln, mpf_lt, mpf_mul, mpf_neg, mpf_pi,
++    mpf_cos, mpf_div, mpf_e, mpf_exp, mpf_ln, mpf_lt, mpf_mul, mpf_neg, mpf_pi,
+     mpf_pow, mpf_pow_int, mpf_shift, mpf_sin, mpf_sqrt, normalize,
+-    round_nearest, to_int, to_str, mpf_tan, mpc_abs, mpc_pow, mpc_pow_mpf,
++    round_nearest, to_int, to_str, mpf_tan, mpc_abs, mpc_div, mpc_pow, mpc_pow_mpf,
+     mpc_pow_int, mpc_sqrt, mpc_exp, dps_to_prec, prec_to_dps,
+     local_workprec,
+ )
+ 
++from .parameters import global_parameters
+ from .sympify import sympify
+ from .singleton import S
+ from sympy.external.gmpy import SYMPY_INTS
+@@ -694,32 +695,36 @@ def evalf_mul(v: 'Mul', prec: int, options: OPT_DICT) -> TMP_RES:
+     working_prec = prec + len(flat_factors) + int(have_exact) + 5
+     results: list[TMP_RES] = []
+ 
+-    # see if any argument is NaN or oo and thus warrants a special return
+-    has_zero = False
+-    special = []
+-    from .numbers import Float
++    # Keep the direction of signed infinities in the ordinary product.
++    # Their magnitude is applied only after multiplying the finite factors.
++    has_zero = has_zoo = False
++    infinite_scale = False
+     for arg in flat_factors:
+         result = evalf(arg, working_prec, options)
+-        results.append(result)
+         if result is S.ComplexInfinity:
+-            special.append(result)
++            has_zoo = True
+             continue
+-        if result[0] is None:
+-            if result[1] is None:
+-                has_zero = True
+-            continue
+-        num = Float._new(result[0], 1)
+-        if num is S.NaN:
+-            return fnan, None, prec, None
+-        if num.is_infinite:
+-            special.append(num)
+-    if special:
+-        if has_zero:
++        re, im, re_acc, im_acc = result
++        if re == fnan or im == fnan:
+             return fnan, None, prec, None
+-        from .mul import Mul
+-        return evalf(Mul(*special), prec + 4, {})
++        if iszero(re) and iszero(im):
++            has_zero = True
++            continue
++        if re in (finf, fninf) and iszero(im):
++            infinite_scale = True
++            result = (fnone if re == fninf else fone, None, re_acc, None)
++        elif im in (finf, fninf) and iszero(re):
++            infinite_scale = True
++            result = (None, fnone if im == fninf else fone, None, im_acc)
++        results.append(result)
+     if has_zero:
++        if has_zoo or infinite_scale or any(
++                re in (finf, fninf) or im in (finf, fninf)
++                for re, im, _, _ in results):
++            return fnan, None, prec, None
+         return None, None, None, None
++    if has_zoo:
++        return S.ComplexInfinity
+ 
+     # With guard digits, multiplication in the real case does not destroy
+     # accuracy. This is also true in the complex case when considering the
+@@ -766,28 +771,26 @@ def evalf_mul(v: 'Mul', prec: int, options: OPT_DICT) -> TMP_RES:
+         acc = min(acc, w_acc)
+     sign = (direction & 2) >> 1
+     if not complex_factors:
+-        v = normalize(sign, man, exp, man.bit_length(), prec, rnd)
++        if infinite_scale:
++            v = fninf if sign else finf
++        else:
++            v = normalize(sign, man, exp, man.bit_length(), prec, rnd)
+         # multiply by i
+         if direction & 1:
+             return None, v, None, acc
+         else:
+             return v, None, acc, None
+     else:
+-        # initialize with the first term
++        # Scale the first complex factor componentwise. Treating a real
++        # multiplier as complex would introduce spurious 0*inf products.
++        re, im, re_acc, im_acc = complex_factors[0]
++        acc = min(acc, complex_accuracy((re, im, re_acc, im_acc)))
+         if (man, exp, bc) != start:
+-            # there was a real part; give it an imaginary part
+-            re, im = (sign, man, exp, man.bit_length()), (0, MPZ(0), 0, 0)
+-            i0 = 0
+-        else:
+-            # there is no real part to start (other than the starting 1)
+-            wre, wim, wre_acc, wim_acc = complex_factors[0]
+-            acc = min(acc,
+-                      complex_accuracy((wre, wim, wre_acc, wim_acc)))
+-            re = wre
+-            im = wim
+-            i0 = 1
++            scale = (sign, man, exp, man.bit_length())
++            re = mpf_mul(scale, re, working_prec)
++            im = mpf_mul(scale, im, working_prec)
+ 
+-        for wre, wim, wre_acc, wim_acc in complex_factors[i0:]:
++        for wre, wim, wre_acc, wim_acc in complex_factors[1:]:
+             # acc is the overall accuracy of the product; we aren't
+             # computing exact accuracies of the product.
+             acc = min(acc,
+@@ -805,6 +808,12 @@ def evalf_mul(v: 'Mul', prec: int, options: OPT_DICT) -> TMP_RES:
+         # multiply by I
+         if direction & 1:
+             re, im = mpf_neg(im), re
++        if infinite_scale:
++            # An exactly zero component remains zero under real scaling.
++            if re not in (fzero, fnan):
++                re = fninf if re[0] else finf
++            if im not in (fzero, fnan):
++                im = fninf if im[0] else finf
+         return re, im, acc, acc
+ 
+ 
+@@ -1019,10 +1028,44 @@ def evalf_trig(v: cos | sin | tan, prec: int, options: OPT_DICT) -> TMP_RES:
+ 
+ 
+ def evalf_log(expr: 'log', prec: int, options: OPT_DICT) -> TMP_RES:
+-    if len(expr.args)>1:
+-        expr = expr.doit()
+-        return evalf(expr, prec, options)
+-    arg = expr.args[0]
++    if len(expr.args) == 1:
++        return _evalf_ln(expr.args[0], prec, options)
++
++    # Keep exact simplifications (e.g. powers of the base). With automatic
++    # evaluation disabled, doit() can return the same two-argument log.
++    if global_parameters.evaluate:
++        return evalf(expr.doit(), prec, options)
++
++    # Change base numerically, retaining the extra precision needed for
++    # division and the near-one handling in the natural logarithm.
++    arg, base = expr.args
++    num = _evalf_ln(arg, prec + 10, options)
++    den = _evalf_ln(base, prec + 10, options)
++    # In the change-of-base formula, log(0) is complex infinity.
++    if num is S.ComplexInfinity or num[0] == fninf:
++        if den is S.ComplexInfinity or den[0] in _infs_nan:
++            return fnan, None, prec, None
++        return S.ComplexInfinity
++    if den is S.ComplexInfinity or den[0] in (finf, fninf):
++        if num[0] in _infs_nan:
++            return fnan, None, prec, None
++        return None, None, None, None
++
++    a, b, _, _ = num
++    c, d, _, _ = den
++    if iszero(c) and iszero(d):
++        if iszero(a) and iszero(b):
++            return fnan, None, prec, None
++        return S.ComplexInfinity
++    if iszero(b) and iszero(d):
++        return mpf_div(a or fzero, c, prec, rnd), None, prec, None
++    re, im = mpc_div((a or fzero, b or fzero), (c or fzero, d or fzero), prec, rnd)
++    if re == im == fzero:
++        return None, None, None, None
++    return finalize_complex(re, im, prec)
++
++
++def _evalf_ln(arg: Expr, prec: int, options: OPT_DICT) -> TMP_RES:
+     workprec = prec + 10
+     result = evalf(arg, workprec, options)
+     if result is S.ComplexInfinity:
+@@ -1401,6 +1444,25 @@ def summand(k, _term=[term0]):
+ 
+ 
+ def evalf_prod(expr: 'Product', prec: int, options: OPT_DICT) -> TMP_RES:
++    if not global_parameters.evaluate and all(
++            a.is_Integer and b.is_Integer for _, a, b in expr.limits):
++        # Both the bound test below and Product.doit() rely on evaluating
++        # differences of bounds. Use Python integers for the ranges and
++        # leave the resulting factors to the numerical evaluator.
++        from .power import Pow
++        term = expr.function
++        for i, a, b in expr.limits:
++            start, stop = int(a), int(b)
++            if not term.has(i):
++                term = Pow(term, stop - start + 1, evaluate=False)
++            elif start > stop:
++                # Karr convention, including the empty product.
++                term = expr._eval_product_direct(term, (i, stop + 1, start - 1))
++                term = Pow(term, S.NegativeOne, evaluate=False)
++            else:
++                term = expr._eval_product_direct(term, (i, start, stop))
++        return evalf(term, prec, options)
++
+     if all((l[1] - l[2]).is_Integer for l in expr.limits):
+         result = evalf(expr.doit(), prec=prec, options=options)
+     else:
+@@ -1484,7 +1546,7 @@ def _create_evalf_table():
+     from .add import Add
+     from .mul import Mul
+     from .numbers import Exp1, Float, Half, ImaginaryUnit, Integer, NaN, NegativeOne, One, Pi, Rational, \
+-        Zero, ComplexInfinity, AlgebraicNumber
++        Zero, Infinity, NegativeInfinity, ComplexInfinity, AlgebraicNumber
+     from .power import Pow
+     from .symbol import Dummy, Symbol
+     from sympy.functions.elementary.complexes import Abs, im, re
+@@ -1506,6 +1568,8 @@ def _create_evalf_table():
+         Exp1: lambda x, prec, options: (mpf_e(prec), None, prec, None),
+         ImaginaryUnit: lambda x, prec, options: (None, fone, None, prec),
+         NegativeOne: lambda x, prec, options: (fnone, None, prec, None),
++        Infinity: lambda x, prec, options: (finf, None, prec, None),
++        NegativeInfinity: lambda x, prec, options: (fninf, None, prec, None),
+         ComplexInfinity: lambda x, prec, options: S.ComplexInfinity,
+         NaN: lambda x, prec, options: (fnan, None, prec, None),
+ 
+diff --git a/sympy/core/tests/test_evalf.py b/sympy/core/tests/test_evalf.py
+index fdcb0cfc31..716eb67f8d 100644
+--- a/sympy/core/tests/test_evalf.py
++++ b/sympy/core/tests/test_evalf.py
+@@ -175,6 +175,22 @@ def test_evalf_logs():
+     assert NS('-2*I*log(-(-1)**(S(1)/9))', 15) == '-5.58505360638185'
+ 
+ 
++def test_evalf_log_base_evaluate_false():
++    near_one = 1 + Rational(1, 10**60)
++    for arg, base in [(2, 3), (8, 2), (2, I), (-2, -3), (1 + I, 1 - I),
++                      (2, near_one)]:
++        expected = log(arg, base).evalf(45)
++        with evaluate(False):
++            result = log(arg, base, evaluate=False).evalf(45)
++        assert abs(result - expected) <= abs(expected)*10**-44
++    with evaluate(False):
++        assert log(0, 2, evaluate=False).evalf() is zoo
++        assert log(2, 0, evaluate=False).evalf() is S.Zero
++        assert log(1, 1, evaluate=False).evalf() is nan
++        assert log(2, 1, evaluate=False).evalf() is zoo
++        assert log(x, 2, evaluate=False).evalf(subs={x: 8}) == 3.0
++
++
+ def test_evalf_trig():
+     assert NS('sin(1)', 15) == '0.841470984807897'
+     assert NS('cos(1)', 15) == '0.540302305868140'
+@@ -416,6 +432,24 @@ def test_evalf_product():
+     assert Product(n, (n, -1, 3)).evalf() == 0
+ 
+ 
++def test_evalf_product_evaluate_false():
++    k = Symbol('k', integer=True)
++    for lo, hi, expected in [(1, 4, 24), (2, 5, 120), (-1, 2, 0),
++                             (3, 3, 3), (4, 3, 1), (6, 1, Rational(1, 120))]:
++        p = Product(k, (k, lo, hi))
++        with evaluate(False):
++            result = p.evalf(30)
++        assert result == sympify(expected).evalf(30)
++
++    nested = Product(k + n, (k, 1, 3), (n, 1, 2))
++    shifted = Product(k + x, (k, 1, 3))
++    constant = Product(2, (k, 1, 10))
++    with evaluate(False):
++        assert nested.evalf() == 1440.0
++        assert shifted.evalf(subs={x: 2}) == 60.0
++        assert constant.evalf() == 1024.0
++
++
+ def test_evalf_py_methods():
+     assert abs(float(pi + 1) - 4.1415926535897932) < 1e-10
+     assert abs(complex(pi + 1) - 4.1415926535897932) < 1e-10
+@@ -537,6 +571,28 @@ def test_evalf_mul():
+     assert NS(product(1 + sqrt(n)*I, (n, 1, 500)), 1) == '5.e+567 + 2.e+568*I'
+ 
+ 
++def test_evalf_mul_infinities():
++    for inf in (oo, -oo):
++        assert Mul(-1, inf, evaluate=False).evalf() == -inf
++        assert Mul(inf, 3, -2, evaluate=False).evalf() == -inf
++        assert Mul(-2, -3, inf, evaluate=False).evalf() == inf
++        assert Mul(-1, inf, -oo, evaluate=False).evalf() == inf
++        assert Mul(0, inf, evaluate=False).evalf() is nan
++    assert Mul(-x, oo, evaluate=False).evalf(subs={x: 2}) == -oo
++    assert (oo*(1 + I)).evalf() == oo + oo*I
++    assert Mul(2, oo + I, evaluate=False).evalf() == oo + 2.0*I
++    assert Mul(0, oo + I, evaluate=False).evalf() is nan
++    assert Mul(-oo, 1 + I, 1 - I, evaluate=False).evalf() == -oo
++    assert Mul(oo, I, I, evaluate=False).evalf() == -oo
++
++    with evaluate(False):
++        assert Mul(zoo, zoo, evaluate=False).evalf() is zoo
++        assert Mul(zoo, zoo, oo, evaluate=False).evalf() is zoo
++        assert Mul(zoo, zoo, 0, evaluate=False).evalf() is nan
++        assert Mul(zoo, nan, evaluate=False).evalf() is nan
++        assert Mul(-1, oo, evaluate=False).evalf() is S.NegativeInfinity
++
++
+ def test_evalf_mul_factored_float():
+     c = Float('0.1')
+     n = 10**20
+diff --git a/sympy/external/mpmath.py b/sympy/external/mpmath.py
+index cc65205c81..36b585d87e 100644
+--- a/sympy/external/mpmath.py
++++ b/sympy/external/mpmath.py
+@@ -62,6 +62,7 @@
+     int_types,
+     isqrt,
+     mpc_abs,
++    mpc_div,
+     mpc_exp,
+     mpc_pow,
+     mpc_pow_int,
+@@ -164,6 +165,7 @@ def repr_dps(n: int) -> int:
+     "mpi",
+     "mpnumeric",
+     "mpc_abs",
++    "mpc_div",
+     "mpc_exp",
+     "mpc_pow",
+     "mpc_pow_int",

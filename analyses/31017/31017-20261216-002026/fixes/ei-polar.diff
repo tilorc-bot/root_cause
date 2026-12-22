@@ -1,0 +1,42 @@
+Preserve the logarithmic jump in the Si rewrite of polar Ei
+
+The correction on the negative real axis belongs to ordinary real
+arguments. Chi already includes the phase on the polar surface. This
+does not change branch conventions for ordinary negative reals.
+
+diff --git a/sympy/functions/special/error_functions.py b/sympy/functions/special/error_functions.py
+--- a/sympy/functions/special/error_functions.py
++++ b/sympy/functions/special/error_functions.py
+@@ -1230,7 +1230,7 @@
+         return li(exp(z))
+ 
+     def _eval_rewrite_as_Si(self, z, **kwargs):
+-        if z.is_negative:
++        if z.is_negative and not z.is_polar:
+             return Shi(z) + Chi(z) - I*pi
+         else:
+             return Shi(z) + Chi(z)
+diff --git a/sympy/functions/special/tests/test_error_functions.py b/sympy/functions/special/tests/test_error_functions.py
+--- a/sympy/functions/special/tests/test_error_functions.py
++++ b/sympy/functions/special/tests/test_error_functions.py
+@@ -502,7 +502,7 @@
+         z**2/4 + z**3/18 - z**4/96 + z**5/600 + O(z**6)
+ 
+     assert expint(4, z).series(z) == Rational(1, 3) - z/2 + z**2/2 + \
+-        z**3*(log(z)/6 - Rational(11, 36) + EulerGamma/6 - I*pi/6) - z**4/24 + \
++        z**3*(log(z)/6 - Rational(11, 36) + EulerGamma/6) - z**4/24 + \
+         z**5/240 + O(z**6)
+ 
+     assert expint(n, x).series(x, oo, n=3) == \
+@@ -1127,3 +1127,11 @@
+     expected = Float('7.1180791906932412294852794865326e-43', 50)
+     assert result.is_Float
+     assert abs(result - expected) < 1e-55
++
++
++def test_polar_Ei_rewrite():
++    t = Symbol('t', positive=True)
++    assert Ei(t*exp_polar(I*pi)).rewrite(Si) == Chi(t) - Shi(t) + I*pi
++    assert Ei(-t).rewrite(Si) == Chi(-t) - Shi(t) - I*pi
++    assert expint(2, x).series(x, 0, 3) == (
++        1 + x*(log(x) + EulerGamma - 1) - x**2/2 + O(x**3))

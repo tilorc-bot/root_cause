@@ -1,0 +1,49 @@
+Verify univariate polynomial identities at CRootOf by division
+
+An exactly vanishing residual can force expensive numerical root
+refinement. Before numerical checking, certify a zero remainder
+against the defining polynomial. Other residuals continue through
+the existing checks.
+
+diff --git a/sympy/solvers/solvers.py b/sympy/solvers/solvers.py
+--- a/sympy/solvers/solvers.py
++++ b/sympy/solvers/solvers.py
+@@ -51,6 +51,7 @@
+ from sympy.polys.solvers import sympy_eqs_to_ring, solve_lin_sys
+ from sympy.polys.polyerrors import GeneratorsNeeded, PolynomialError
+ from sympy.polys.polytools import gcd
++from sympy.polys.rootoftools import CRootOf
+ from sympy.utilities.lambdify import lambdify
+ from sympy.utilities.misc import filldedent, debugf
+ from sympy.utilities.iterables import (connected_components,
+@@ -352,6 +353,17 @@
+         if numerical and val.is_number:
+             if val is S.NaN:
+                 return False
++            if val.has(CRootOf):
++                # Certify polynomial identities before trying to
++                # resolve exact cancellation by root refinement.
++                roots = val.atoms(CRootOf)
++                if len(roots) == 1:
++                    root, = roots
++                    x = root.poly.gen
++                    p = val.xreplace({root: x}).as_poly(x)
++                    if p is not None and (p.domain.is_ZZ or p.domain.is_QQ):
++                        if p.rem(root.poly).is_zero:
++                            return True
+             val_n = val.n(18).n(12, chop=True)
+             if val_n is S.NaN:
+                 return False
+diff --git a/sympy/solvers/tests/test_solvers.py b/sympy/solvers/tests/test_solvers.py
+--- a/sympy/solvers/tests/test_solvers.py
++++ b/sympy/solvers/tests/test_solvers.py
+@@ -2803,3 +2803,9 @@
+     eq = (-d**2/(48*d + 48*c) - d*c/(24*d + 24*c) + d/48
+         - c**2/(48*d + 48*c) + c/48)
+     assert solve([x*a - x*b, eq], x) == {x: 0}
++
++
++def test_checksol_algebraic_residual():
++    g = x**5 - x - 1
++    r = CRootOf(g**2 - 2, 8)
++    assert checksol(y**2 - 2, y, g.subs(x, r)) is True

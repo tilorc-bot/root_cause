@@ -1,0 +1,62 @@
+{
+  "cause_in": "sympy",
+  "same_cause_as": [
+    {
+      "issue": 31643,
+      "kind": "duplicate",
+      "part": "the five slow minimal_polynomial zero tests for trigonometric sums",
+      "quote": "Once rewritten, zero tests of short sums at a common denominator are slow.",
+      "own_part": "the minpoly timeout in comment 60989070"
+    },
+    {
+      "issue": 21430,
+      "kind": "same-cause",
+      "part": "slow minpoly of sin(arg)/cos(arg) for arg = 13*pi/45",
+      "comment": 832258663,
+      "quote": "In [13]: minpoly(sin(arg)/cos(arg))",
+      "own_part": "the minpoly timeout in comment 60989070"
+    },
+    {
+      "issue": 8354,
+      "kind": "same-cause",
+      "part": "the whole issue",
+      "own_part": "the minpoly timeout in comment 60989070"
+    },
+    {
+      "issue": 19195,
+      "kind": "same-cause",
+      "part": "the whole issue",
+      "own_part": "the minpoly timeout in comment 60989070"
+    },
+    {
+      "issue": 21528,
+      "kind": "same-cause",
+      "part": "the minpoly stall inside the equality test, isolated as minpoly(e)",
+      "comment": 849535813,
+      "quote": "In [4]: e = -sqrt(11) + sqrt(10) + 2*sqrt(7) - sqrt(2)*(4 + I) + I",
+      "own_part": "the minpoly timeout in comment 60989070"
+    },
+    {
+      "issue": 22400,
+      "kind": "same-cause",
+      "part": "the whole issue",
+      "own_part": "the minpoly timeout in comment 60989070"
+    },
+    {
+      "issue": 23677,
+      "kind": "same-cause",
+      "part": "slow minimal_polynomial of the rational expression in two cubic CRootOf values",
+      "comment": 1165696018,
+      "quote": "However for some examples `minimal_polynomial` is very slow (was also the case before).",
+      "own_part": "the minpoly timeout in comment 60989070"
+    },
+    {
+      "issue": 5461,
+      "kind": "same-cause",
+      "part": "slow minpoly(r) after substituting the first radical root of x**4 - 3*x + 4",
+      "comment": 6765628803,
+      "quote": ">>> minpoly(r)  # slow",
+      "own_part": "the minpoly timeout in comment 60989070"
+    }
+  ]
+}

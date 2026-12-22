@@ -1,0 +1,46 @@
+Keep implicit logarithmic ODE solutions when inversion needs cubics
+
+Avoid expanding general cubic radicals in the inversion of logarithmic
+first integrals. The implicit equation is already a solution and is
+much cheaper to verify. This does not change standalone solve or the
+preprocessing of symbolic polynomials.
+
+diff --git a/sympy/solvers/ode/ode.py b/sympy/solvers/ode/ode.py
+--- a/sympy/solvers/ode/ode.py
++++ b/sympy/solvers/ode/ode.py
+@@ -1728,7 +1728,20 @@
+         # The solution is not solved, so try to solve it
+         try:
+             floats = any(i.is_Float for i in eq.atoms(Number))
+-            eqsol = solve(eq, func, force=True, rational=False if floats else None)
++            # Inverting a logarithmic first integral can produce
++            # unwieldy cubic radicals. Keep an implicit solution if
++            # the cubic cannot be solved without the general formula.
++            cubics = True
++            if eq.lhs.has(log) and eq.rhs.has(log):
++                combined = logcombine(eq.lhs - eq.rhs, force=True)
++                _, dep = combined.as_independent(func, as_Add=True)
++                if isinstance(dep, log):
++                    num, den = cancel(dep.args[0]).as_numer_denom()
++                    polys = [p.as_poly(func) for p in (num, den)]
++                    if all(p is not None for p in polys):
++                        cubics = max(p.degree() for p in polys) != 3
++            eqsol = solve(eq, func, force=True, rational=False if floats else None,
++                          cubics=cubics)
+             if not eqsol:
+                 raise NotImplementedError
+         except (NotImplementedError, PolynomialError):
+diff --git a/sympy/solvers/ode/tests/test_ode.py b/sympy/solvers/ode/tests/test_ode.py
+--- a/sympy/solvers/ode/tests/test_ode.py
++++ b/sympy/solvers/ode/tests/test_ode.py
+@@ -1199,3 +1199,10 @@
+ 
+     ode = Eq(Derivative(f(x), x), f(x)*(1 - f(x)))
+     assert dsolve(ode, f(x), ics={f(0): 0}) == Eq(f(x), 0)
++
++
++def test_implicit_logarithmic_first_integral():
++    y = f(x)
++    eq = y.diff(x) - (2*x**3*y - y**4)/(x**4 - 2*x*y**3)
++    sol = dsolve(eq, y, hint='1st_homogeneous_coeff_subs_dep_div_indep')
++    assert checkodesol(eq, sol, y, solve_for_func=False) == (True, 0)

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, solveset returns Reals for 2*log(x) - log(x**2), although the principal logarithm gives a residual of 0 for x > 0 and 2*pi*I for x < 0, with no value at zero. For log(x-3) + log(x+3), it returns both roots of x**2 - 9 = 1 for either target, but substitution gives 0 at sqrt(10) and 2*pi*I at -sqrt(10). It also includes zero for log(x) - log(2*x) + log(2) despite log(0) being undefined, and correctly returns {2} for log(x+1) = log(2*x-1) by equality of the arguments."
+}
