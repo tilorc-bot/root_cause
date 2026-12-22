@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "A maintainer's proposal to centralise and validate doctest exclusion lists (test infrastructure), which reports no wrong SymPy result; its trigger, the moved biomechanics documents, was corrected by commit 8b2c67ee5b, and every explicit doc/sympy/examples path in bin/doctest and bin/test_optional_dependencies.py exists on master. Its factual claims do hold on master: _get_doctest_blacklist() in sympy/testing/runtests.py still lists paths that no longer exist (e.g. doc/src/modules/physics/mechanics/autolev_parser.rst), and sympy.doctest('doc/src/no/such/file.rst', subprocess=False) matches no file and returns True. Making an empty match fail is new behaviour the issue asks for, not a documented promise that doctest() breaks."
+}
