@@ -1,0 +1,7 @@
+{
+  "candidates": [
+    {"issue": 29731, "why": "Same bug with an extra factor j: gosper_term returns -(j - 1)/(n - 1), valid only for n != 1, the factor n - 1 cancels at the limits, and doit() gives 0 although the sum is 1 at n = 1. Making gosper_term reject certificates with a symbolic denominator corrects both this sum and the one in #30593."},
+    {"issue": 8077, "why": "Same bug for binomial(n, k)*(n - k)**4*(-1)**k (and **2): doit() gives 0, wrong for n <= 4 (n <= 2). After expansion gosper_sum returns 0 for each (-1)**k*k**i*binomial(n, k), i = 0..4, from certificates with denominators such as n - 1 and (n - 1)*(n - 2); for i >= 1 direct summation is nonzero at n = 1..i."},
+    {"issue": 31288, "why": "Item S4 only: Sum(k*r**(2*k), (k, 0, n)) is nan at r = 1. gosper_term likewise returns a certificate valid only for r**2 != 1 and drops the condition. Weaker link: here the pole stays visible in the result, and the check in eval_sum_symbolic adds a branch for r = -1 but not r = 1."}
+  ]
+}
