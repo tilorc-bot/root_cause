@@ -1,0 +1,4 @@
+{
+  "verdict": "missing-feature",
+  "reason": "On master (3de2294ddc) `integrate(1/(x*sqrt(exp(x))), x)` with a plain Symbol returns the unevaluated Integral, as do 1.9, 1.12, 1.13.3 and 1.14.0, so it is neither a wrong result nor a regression within those versions; the calculus tutorial documents that `integrate` returns an unevaluated Integral when it is unable to compute one. With x real or positive the integrand becomes exp(-x/2)/x and SymPy returns Ei(x*exp_polar(I*pi)/2). The issue's last antiderivative, exp(-x/2)*sqrt(exp(x))*Ei(-x/2), is also valid for complex x away from branch cuts (its derivative simplifies to exp(-x)*sqrt(exp(x))/x, and matched the integrand numerically at 4 real and complex points), so what is missing is support for this form, not a correction."
+}
