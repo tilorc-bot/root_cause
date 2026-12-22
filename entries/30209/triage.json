@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue asks for benchmarks of satask's early-return and non-early-return paths, to guard against possible regressions from the design proposed in #30206; it reports no wrong result, exception or measured slowdown. On master I counted SATSolver.solve calls for satask(Q.positive(x), Q.positive(x)), satask(Q.negative(x), Q.positive(x)) and satask(Q.positive(x), Q.positive(y)): they correctly return True, False and None with 2 calls each by default, and with early_return=True 0, 0 and 2, so the feared third call does not occur in these cases. I did not measure time or memory; whether to add the benchmarks is a development task, not a defect."
+}
