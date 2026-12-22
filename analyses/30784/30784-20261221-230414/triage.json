@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master, for X = LogitNormal('X', 1, 2), cdf(X)(2) evaluates to 0.2927 + 0.9911*I and cdf(X)(-1) to -0.2805 + 0.4529*I (the unevaluated forms are equivalent to those in the issue, but its decimal values, 15.163 - 4.632*I and -14.163 - 4.632*I, are wrong), while at 1/4 and 3/4 the cdf agrees with numerical integration of the density. The correct values are 1 and 0, because a cdf is P(X <= x) and SymPy declares the support as Interval.open(0, 1); Uniform and Kumaraswamy already return 0 and 1 at these points. Not reported in the issue: the cdf at the endpoints 0 and 1 gives erf(zoo)/2 + 1/2, and the cdf of Beta('B', 2, 3), which is computed by integration, gives 8 at x = 2."
+}

@@ -1,0 +1,62 @@
+stats: make the LogitNormal cdf 0 below and 1 above its support
+
+LogitNormalDistribution._cdf returned a formula that only holds for
+0 < x < 1. Outside the support it takes the logarithm of a negative number,
+so cdf(X)(2) and cdf(X)(-1) were complex. At 0 and 1 it gave erf(zoo).
+
+Return a Piecewise that is 0 for x <= 0 and 1 for x >= 1, as Uniform and
+Kumaraswamy do. The formula is used only for 0 < x < 1, without the
+endpoints, because it is undefined there. The docstring and test_logitnormal
+showed the bare formula and are updated; the test now also covers points
+outside the support, the endpoints and the median.
+
+Not changed: the cdfs of Rayleigh, Maxwell, Gompertz, LogLogistic, Levy,
+LogCauchy and GaussianInverse have the same omission below their support
+(issue 31294, item C5). The densities outside the support, and the missing
+upper bound in the generic compute_cdf, are also left alone.
+
+diff --git a/sympy/stats/crv_types.py b/sympy/stats/crv_types.py
+index eb0d46cf64..ed22255f58 100644
+--- a/sympy/stats/crv_types.py
++++ b/sympy/stats/crv_types.py
+@@ -2722,7 +2722,10 @@ def pdf(self, x):
+ 
+     def _cdf(self, x):
+         mu, s = self.mu, self.s
+-        return (S.One/2)*(1 + erf((self._logit(x) - mu)/(sqrt(2*s**2))))
++        return Piecewise(
++            (S.Zero, x <= S.Zero),
++            ((S.One/2)*(1 + erf((self._logit(x) - mu)/(sqrt(2*s**2)))), x < S.One),
++            (S.One, True))
+ 
+ 
+ def LogitNormal(name, mu, s):
+@@ -2774,7 +2777,7 @@ def LogitNormal(name, mu, s):
+     sqrt(2)*exp(-(log(z/(1 - z)) - mu)**2/(2*s**2))/(2*sqrt(pi)*s*z*(1 - z))
+ 
+     >>> cdf(X)(z)
+-    erf(sqrt(2)*(log(z/(1 - z)) - mu)/(2*s))/2 + 1/2
++    Piecewise((0, z <= 0), (erf(sqrt(2)*(log(z/(1 - z)) - mu)/(2*s))/2 + 1/2, z < 1), (1, True))
+ 
+ 
+     References
+diff --git a/sympy/stats/tests/test_continuous_rv.py b/sympy/stats/tests/test_continuous_rv.py
+index 699107a578..2fcd01ad19 100644
+--- a/sympy/stats/tests/test_continuous_rv.py
++++ b/sympy/stats/tests/test_continuous_rv.py
+@@ -916,7 +916,14 @@ def test_logitnormal():
+     x = Symbol('x')
+ 
+     assert density(X)(x) == sqrt(2)*exp(-(-mu + log(x/(1 - x)))**2/(2*s**2))/(2*sqrt(pi)*s*x*(1 - x))
+-    assert cdf(X)(x) == erf(sqrt(2)*(-mu + log(x/(1 - x)))/(2*s))/2 + S(1)/2
++    assert cdf(X)(x) == Piecewise(
++        (0, x <= 0),
++        (erf(sqrt(2)*(-mu + log(x/(1 - x)))/(2*s))/2 + S(1)/2, x < 1),
++        (1, True))
++    # The cdf is 0 below and 1 above the support (0, 1), see issue 30784
++    assert [cdf(X)(i) for i in (-1, 0, 1, 2)] == [0, 0, 1, 1]
++    assert cdf(X)(S.Half) == S.Half - erf(sqrt(2)*mu/(2*s))/2
++    assert median(LogitNormal('x', 0, 1)) == FiniteSet(S.Half)
+ 
+ def test_lognormal():
+     mean = Symbol('mu', real=True)
