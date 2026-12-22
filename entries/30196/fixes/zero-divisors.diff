@@ -1,0 +1,178 @@
+fix(polys): recognise zero divisors in FiniteExtension
+
+If the ground domain is a field then FiniteExtension has is_Field=True even
+if the modulus is reducible. In QQ[x]/(x**2 - 1) the zero divisor x - 1 was
+therefore reported as a unit by is_unit, and 1 % (x - 1) gave 0 although
+1 / (x - 1) raises ZeroDivisionError.
+
+Now is_unit checks the element against the modulus, using a gcd or, if the
+ground domain is itself a FiniteExtension that might have zero divisors, the
+norm. The % operator raises ZeroDivisionError if the divisor is not a unit,
+as / already does.
+
+test_FiniteExtension_mod asserted that 1 % (x**2 - 1) is 0 modulo x**3 + 1.
+Both polynomials are divisible by x + 1, so that divisor is a zero divisor and
+the assertion is changed to expect ZeroDivisionError.
+
+Not changed:
+
+- is_Field is still True for a reducible modulus over a field. That is a
+  deliberate assumption which is tested, and it also selects the code that
+  computes inverses.
+- gcd, lcm, div, rem, revert etc and the RingExtension interface are still
+  not implemented for FiniteExtension.
+- If the ground domain is not a field then is_unit still gives None for
+  elements that are not in the ground domain.
+- Division can still fail for some units, if the ground domain has zero
+  divisors or because of gh-30158.
+
+diff --git a/sympy/polys/agca/extensions.py b/sympy/polys/agca/extensions.py
+index c10835854e..5ec933cd03 100644
+--- a/sympy/polys/agca/extensions.py
++++ b/sympy/polys/agca/extensions.py
+@@ -158,6 +158,11 @@ def __mod__(f, g):
+         except NotInvertible:
+             raise ZeroDivisionError(f"{f} % {g}")
+ 
++        # _divcheck accepts any nonzero divisor if the extension is assumed to
++        # be a field but a zero divisor is possible if modulus is reducible.
++        if not f.ext.is_unit(g):
++            raise ZeroDivisionError(f"{f} % {g}")
++
+         # Division where defined is always exact so there is no remainder
+         return f.ext.zero
+ 
+@@ -356,9 +361,56 @@ def is_negative(self, a):
+         return False
+ 
+     def is_unit(self, a):
++        """Returns True if ``a`` is a unit in this domain.
++
++        Examples
++        ========
++
++        If the modulus is reducible then not every nonzero element is a unit,
++        even if the ground domain is a field:
++
++        >>> from sympy import Poly, QQ
++        >>> from sympy.abc import x
++        >>> from sympy.polys.agca.extensions import FiniteExtension
++        >>> K = FiniteExtension(Poly(x**2 - 1, x, domain=QQ))
++        >>> K.is_unit(K(x))
++        True
++        >>> K.is_unit(K(x - 1))
++        False
++        >>> K(x - 1) * K(x + 1)
++        0
++
++        """
+         if self.is_Field:
+-            return bool(a)
++            # is_Field only says that the ground domain is a field. The modulus
++            # might be reducible and then not every nonzero element is a unit.
++            if not a:
++                return False
++            elif a.is_ground:
++                return self.domain.is_unit(a.to_ground())
++            elif self.domain.is_FiniteExtension:
++                # The ground domain might also have zero divisors so gcd can
++                # not be used but a is a unit if and only if its norm is.
++                return self.domain.is_unit(self._norm(a))
++            else:
++                return a.rep.gcd(self.mod).is_ground
+         elif a.is_ground:
+             return self.domain.is_unit(a.to_ground())
+ 
++    def _norm(self, a):
++        """Norm of ``a`` over the ground domain, up to sign.
++
++        This is the determinant of multiplication by ``a``. It is computed
++        without division in the ground domain.
++        """
++        from sympy.polys.matrices import DomainMatrix
++
++        n, K = self.rank, self.domain
++        rows = []
++        for b in self.basis:
++            coeffs = (a * b).rep.to_list()
++            rows.append([K.zero] * (n - len(coeffs)) + coeffs)
++
++        return DomainMatrix(rows, (n, n), K).charpoly_berk()[-1]
++
+ FiniteExtension = MonogenicFiniteExtension
+diff --git a/sympy/polys/agca/tests/test_extensions.py b/sympy/polys/agca/tests/test_extensions.py
+index 195f389555..86d4cbc1f3 100644
+--- a/sympy/polys/agca/tests/test_extensions.py
++++ b/sympy/polys/agca/tests/test_extensions.py
+@@ -1,7 +1,8 @@
+ from __future__ import annotations
+ from sympy.core.symbol import symbols
++from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.trigonometric import (cos, sin)
+-from sympy.polys import QQ, ZZ
++from sympy.polys import GF, QQ, ZZ
+ from sympy.polys.polytools import Poly
+ from sympy.polys.polyerrors import NotInvertible
+ from sympy.polys.agca.extensions import FiniteExtension
+@@ -78,11 +79,13 @@ def test_FiniteExtension_mod():
+     K = FiniteExtension(Poly(x**3 + 1, x, domain=QQ))
+     xf = K(x)
+     assert (xf**2 - 1) % 1 == K.zero
+-    assert 1 % (xf**2 - 1) == K.zero
++    assert 1 % (xf - 1) == K.zero
+     assert (xf**2 - 1) / (xf - 1) == xf + 1
+     assert (xf**2 - 1) // (xf - 1) == xf + 1
+     assert (xf**2 - 1) % (xf - 1) == K.zero
+     raises(ZeroDivisionError, lambda: (xf**2 - 1) % 0)
++    # x + 1 divides both x**2 - 1 and x**3 + 1 so x**2 - 1 is a zero divisor
++    raises(ZeroDivisionError, lambda: 1 % (xf**2 - 1))
+     raises(TypeError, lambda: xf % [])
+     raises(TypeError, lambda: [] % xf)
+ 
+@@ -158,6 +161,46 @@ def test_FiniteExtension_division_ring():
+             raises(NotImplementedError, lambda: xK % xK)
+ 
+ 
++def test_FiniteExtension_zero_divisors():
++    # https://github.com/sympy/sympy/issues/30196
++    # A nonzero element is not always a unit if the modulus is reducible.
++    def check(K, units, nonunits):
++        for a in units:
++            assert K.is_unit(a) is True
++            assert K.one % a == K.zero
++            assert a * (K.one / a) == K.one
++        for a in nonunits:
++            assert K.is_unit(a) is False
++            raises(ZeroDivisionError, lambda: K.one % a)
++            raises(ZeroDivisionError, lambda: K.one / a)
++
++    for dom in QQ, GF(5), QQ.frac_field(t), QQ.algebraic_field(sqrt(2)):
++        K = FiniteExtension(Poly(x**2 - 1, x, domain=dom))
++        check(K, [K.one, K(2), K(x), K(x + 2)], [K.zero, K(x - 1), K(x + 1)])
++
++    K = FiniteExtension(Poly(x**2, x, domain=QQ))
++    check(K, [K(x + 1)], [K.zero, K(x)])
++
++    K = FiniteExtension(Poly(x**2 - 2, x, domain=QQ))
++    check(K, [K(x), K(x - 1), K(x + 1)], [K.zero])
++
++    # y**2 - 2 is irreducible over QQ but not over QQ[x]/(x**2 - 2)
++    K2 = FiniteExtension(Poly(y**2 - 2, y, domain=K))
++    xK, yK = K2.from_sympy(x), K2.from_sympy(y)
++    check(K2, [xK, yK, yK + 1], [K2.zero, yK - xK, yK + xK])
++
++    # The ground domain has zero divisors
++    K = FiniteExtension(Poly(x**2 - 1, x, domain=QQ))
++    K2 = FiniteExtension(Poly(y**2 - 2, y, domain=K))
++    xK, yK = K2.from_sympy(x), K2.from_sympy(y)
++    check(K2, [xK, yK, xK*yK], [K2.zero, xK - 1, (xK - 1)*yK])
++    # Here the leading coefficient is a zero divisor but this is a unit.
++    a = (xK + 1)*yK + (1 - xK)
++    assert a * ((xK + 1)*yK/8 + (1 - xK)/4) == K2.one
++    assert K2.is_unit(a) is True
++    assert K2.one % a == K2.zero
++
++
+ def test_FiniteExtension_Poly():
+     K = FiniteExtension(Poly(x**2 - 2))
+     p = Poly(x, y, domain=K)

@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "In K = QQ[x]/(x**2 - 1) on master, K.is_unit(K(x - 1)) returns True and K.one % K(x - 1) returns 0; both are wrong because (x - 1)*(x + 1) == 0 in K, so x - 1 has no inverse and does not divide 1 (K.one / K(x - 1) correctly raises ZeroDivisionError). K.is_Field being True is not counted or checked: it is a deliberate assumption, asserted for this modulus in test_FiniteExtension_division_ring and described as decided in #20631, although a collaborator in #20582 thought a reducible modulus should not count as a field. The absent gcd, gcdex, lcm, div, rem and revert (NotImplementedError even for the irreducible x**2 - 2) and the RingExtension interface are missing features, also not checked."
+}
