@@ -1,0 +1,43 @@
+manualintegrate: do not return 0 for an undefined antiderivative
+
+The step that removes constants of integration replaces everything free of
+the integration variable by 0. That includes nan and zoo, so a rule that
+failed looked like a valid antiderivative 0. Return an unevaluated
+Integral in that case, so that integrate can try its other methods and a
+definite integral can still be evaluated numerically.
+
+Not fixed: why the rules give nan for the integral of issue 30442. With
+this change alone that integral stays unevaluated.
+
+diff --git a/sympy/integrals/manualintegrate.py b/sympy/integrals/manualintegrate.py
+index 087e57c04e..0b041d9adb 100644
+--- a/sympy/integrals/manualintegrate.py
++++ b/sympy/integrals/manualintegrate.py
+@@ -4120,6 +4120,11 @@ def manualintegrate(f, var):
+     sympy.integrals.integrals.Integral
+     """
+     result = integral_steps(f, var).eval()
++    if result in (S.NaN, S.ComplexInfinity):
++        # The rules failed to produce an antiderivative. Do not let this be
++        # removed below as if it were a constant of integration.
++        return Integral(f, var)
++
+     # If we got Piecewise with two parts, put generic first
+     if isinstance(result, Piecewise) and len(result.args) == 2:
+         cond = result.args[0][1]
+diff --git a/sympy/integrals/tests/test_manual.py b/sympy/integrals/tests/test_manual.py
+index 50f9e320bd..7616d0fbea 100644
+--- a/sympy/integrals/tests/test_manual.py
++++ b/sympy/integrals/tests/test_manual.py
+@@ -1471,3 +1471,11 @@ def test_manualintegrate_trig_log_hang():
+     expr = log((cos(x)/2 + 1) / (1 - cos(x)/2)) / cos(x)
+     res = manualintegrate(expr, x)
+     assert res is not None
++
++
++def test_manualintegrate_undefined_antiderivative():
++    # An undefined antiderivative must not be dropped as if it were a
++    # constant of integration, see issue 30442
++    f = -1/(cot(x + pi/4)*cot(2*x + pi/4) - 1)
++    F = manualintegrate(f, x)
++    assert abs((F.diff(x) - f).subs(x, S(3)/5).evalf()) < 1e-10

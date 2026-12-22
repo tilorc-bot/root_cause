@@ -1,0 +1,61 @@
+manualintegrate: handle phases where the generic antiderivative is undefined
+
+The Bioche substitution integrates with the phase as a symbolic parameter
+and puts its value in afterwards. The generic antiderivative can be
+undefined at that value although the integrand is not, for example where
+two residues of the rational function coincide. The result was then nan
+(returned as 0) or contained zoo.
+
+ReparameterizationRule.eval now checks for this, and in that case puts the
+value into the rule tree before integrating. If the result is still
+undefined, it returns an unevaluated Integral.
+
+Not changed: ratint itself, so an answer computed with a symbolic
+parameter can still be undefined when the user substitutes such a value
+later (item H5 of issue 31287); and the last step of manualintegrate,
+which drops a nan from any other rule as a constant of integration.
+
+diff --git a/sympy/integrals/manualintegrate.py b/sympy/integrals/manualintegrate.py
+index 087e57c04e..d24c2d650d 100644
+--- a/sympy/integrals/manualintegrate.py
++++ b/sympy/integrals/manualintegrate.py
+@@ -332,7 +332,16 @@ def __init__(
+         self.substep = substep
+ 
+     def eval(self) -> Expr:
+-        return self.substep.eval().xreplace(self.replacements)
++        undefined = (S.NaN, S.ComplexInfinity)
++        result = self.substep.eval().xreplace(self.replacements)
++        if result.has(*undefined):
++            # The antiderivative for generic parameters can be undefined at
++            # these values although the integrand is not, e.g. where two
++            # residues coincide. Restore the parameters before integrating.
++            result = _rule_xreplace(self.substep, self.replacements).eval()
++            if result.has(*undefined):
++                return Integral(self.integrand, self.variable)
++        return result
+ 
+     def contains_dont_know(self) -> bool:
+         return self.substep.contains_dont_know()
+diff --git a/sympy/integrals/tests/test_manual.py b/sympy/integrals/tests/test_manual.py
+index 50f9e320bd..c6412af23d 100644
+--- a/sympy/integrals/tests/test_manual.py
++++ b/sympy/integrals/tests/test_manual.py
+@@ -309,6 +309,17 @@ def test_manualintegrate_bioche_phase_parametrization():
+     assert bioche_substitution((f, x)) is None
+     assert not manualintegrate(f, x).has(S.ComplexInfinity, S.NaN)
+ 
++    # The antiderivative for a generic phase is undefined at these phases,
++    # see issue 30442
++    f = -1/(cot(x + pi/4)*cot(2*x + pi/4) - 1)
++    result = integrate(f, (x, pi/6, pi/4), manual=True)
++    assert abs((result - (pi/24 + log(2)/6)).evalf()) < 1e-10
++    for f in (1/(cot(x)*cot(2*x + pi/4) - 1),
++              1/(cot(x)*cot(2*x + atan(5*sqrt(5)/8)) - 2)):
++        F = manualintegrate(f, x)
++        assert not F.has(Integral, S.ComplexInfinity, S.NaN)
++        assert abs((F.diff(x) - f).subs(x, S(3)/5).evalf()) < 1e-10
++
+ 
+ @slow
+ def test_manualintegrate_trigpowers():

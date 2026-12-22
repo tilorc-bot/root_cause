@@ -1,0 +1,4 @@
+{
+  "verdict": "confirmed",
+  "reason": "On master 3de2294ddc, integrate(-1/(cot(x + pi/4)*cot(2*x + pi/4) - 1), (x, pi/6, pi/4), manual=True) returns exactly 0, because manualintegrate returns the antiderivative 0, whose derivative is not the integrand. The integrand equals 1/2 + cos(x)/(2*sin(3*x)), which is positive and continuous on [pi/6, pi/4], and integrating that by hand gives pi/24 + log(2)/6 = 0.246424, which Integral(...).evalf() and mpmath.quad also give. The problem is wider than reported: integrate without manual=True also returns 0 for the same integral (not a check in repro.py, as the issue does not report it)."
+}
