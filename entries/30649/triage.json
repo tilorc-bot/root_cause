@@ -1,0 +1,4 @@
+{
+  "verdict": "unclear",
+  "reason": "On master 3de2294ddc, `trigsimp` returns the issue's expression unchanged and `simplify` only distributes it (12 to 14 ops, still equal to the input: `r.equals(e)` is True), while `exptrigsimp(e)` gives `cos(theta_1)*cos(theta_2) + cos(theta_1)`, so this is a missed simplification and not a wrong value. Whether `trigsimp` should convert complex exponentials is the open question of #11459 (labelled \"Needs Decision\"): a maintainer first said there that it should return `cos(x)`, then was unsure whether it should call `exptrigsimp` or only mention it in the docstring, and nobody settled it. For `simplify`, which does turn `exp(I*x)/2 + exp(-I*x)/2` alone into `cos(x)`, the docstring calls the function heuristic and says the result may be more complicated than the input, so no documentation defines the form the reporter expects and a maintainer has to decide."
+}
