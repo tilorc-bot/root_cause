@@ -1,0 +1,4 @@
+{
+  "verdict": "not-a-bug-report",
+  "reason": "The issue asks for a new code-quality check that forbids importing mpmath directly instead of through sympy/external/mpmath.py; it reports no input for which SymPy gives a wrong result or an error. On master (3de2294ddc) the suggested import from sympy.external.mpmath works, sympy/testing/tests/test_code_quality.py has no rule about mpmath imports, and an AST scan finds direct imports in 8 non-test files besides the wrapper (e.g. sympy/core/function.py:63, sympy/codegen/cfunctions.py:10, and sympy/__init__.py:24), so the request is still open."
+}
