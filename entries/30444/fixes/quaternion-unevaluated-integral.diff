@@ -1,0 +1,85 @@
+Keep Integral(Quaternion) unevaluated
+
+The Integral constructor calls Quaternion._eval_Integral, which called
+Quaternion.integrate and so evaluated the integral. It now returns the
+quaternion of the unevaluated component integrals, as the hook of the
+sympy.vector classes does. doit() and integrate() give the same values as
+before, and Quaternion.integrate still evaluates.
+
+integrate() now also passes its options on to the components: options such as
+conds='none' were silently ignored for a Quaternion.
+
+Code that relied on Integral(q, x) being evaluated needs doit() or
+integrate(q, x) instead.
+
+Not changed: integrate() of a sympy.vector vector still returns unevaluated
+component integrals, and the renaming and restructuring of the
+_eval_Integral/_eval_integral methods proposed in issue 30444 is not done.
+
+diff --git a/sympy/algebras/quaternion.py b/sympy/algebras/quaternion.py
+index 08fe12e5ce..d9dd37f90d 100644
+--- a/sympy/algebras/quaternion.py
++++ b/sympy/algebras/quaternion.py
+@@ -12,7 +12,7 @@
+ from sympy.functions.elementary.trigonometric import (acos, asin, atan2, sinc)
+ from sympy.functions.elementary.trigonometric import (cos, sin)
+ from sympy.simplify.trigsimp import trigsimp
+-from sympy.integrals.integrals import integrate
++from sympy.integrals.integrals import Integral, integrate
+ from sympy.matrices.dense import MutableDenseMatrix as Matrix
+ from sympy.core.expr import Expr
+ from sympy.core.sympify import sympify, _sympify
+@@ -743,8 +743,11 @@ def __truediv__(self, other: SExpr | Quaternion) -> Quaternion:
+     def __rtruediv__(self, other: SExpr) -> Quaternion:
+         return sympify(other) * self**-1
+ 
+-    def _eval_Integral(self, *args) -> Quaternion:
+-        return self.integrate(*args)
++    def _eval_Integral(self, *symbols: SymbolLimits, **assumptions) -> Quaternion:
++        # This is called by the Integral constructor, so the integrals of the
++        # components must be left unevaluated here.
++        a, b, c, d = [Integral(arg, *symbols, **assumptions) for arg in self.args]
++        return self.func(a, b, c, d)
+ 
+     def diff(self, *symbols, **kwargs):
+         kwargs.setdefault('evaluate', True)
+diff --git a/sympy/algebras/tests/test_quaternion.py b/sympy/algebras/tests/test_quaternion.py
+index aaa0bba96a..2eda0e7f0d 100644
+--- a/sympy/algebras/tests/test_quaternion.py
++++ b/sympy/algebras/tests/test_quaternion.py
+@@ -9,7 +9,7 @@
+ from sympy.functions.elementary.exponential import (exp, log)
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.trigonometric import (acos, asin, cos, sin, atan2, atan, sinc)
+-from sympy.integrals.integrals import integrate
++from sympy.integrals.integrals import Integral, integrate
+ from sympy.matrices.dense import Matrix
+ from sympy.simplify import simplify
+ from sympy.simplify.trigsimp import trigsimp
+@@ -21,6 +21,26 @@
+ w, x, y, z = symbols('w:z')
+ phi = symbols('phi')
+ 
++def test_quaternion_Integral():
++    # issue 30444
++    q = Quaternion(x, x**2, sin(x), 1)
++    indefinite = Quaternion(x**2/2, x**3/3, -cos(x), x)
++    definite = Quaternion(S.Half, Rational(1, 3), 1 - cos(1), 1)
++
++    # Integral does not evaluate the integrals of the components
++    assert Integral(q, x) == Quaternion(
++        Integral(x, x), Integral(x**2, x), Integral(sin(x), x), Integral(1, x))
++    assert Integral(q, (x, 0, 1)) == Quaternion(
++        Integral(x, (x, 0, 1)), Integral(x**2, (x, 0, 1)),
++        Integral(sin(x), (x, 0, 1)), Integral(1, (x, 0, 1)))
++
++    # doit() and integrate() do
++    assert Integral(q, x).doit() == integrate(q, x) == indefinite
++    assert Integral(q, (x, 0, 1)).doit() == definite
++    assert integrate(q, (x, 0, 1)) == definite
++    assert integrate(q, (x, 0, 1), (y, 0, 2)) == 2*definite
++
++
+ def test_quaternion_construction():
+     q = Quaternion(w, x, y, z)
+     assert q + q == Quaternion(2*w, 2*x, 2*y, 2*z)
