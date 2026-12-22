@@ -1,0 +1,4 @@
+{
+  "verdict": "missing-feature",
+  "reason": "On master (3de2294ddc) `integrate(1/sqrt(sin(x)), (x, 0, pi/2))` returns the unevaluated `Integral`, as the issue (titled \"feature request\") says; this is the documented result when `integrate` is unable to compute an integral (intro tutorial, calculus.rst). The returned object is correct: its `evalf()` gives 2.62205755429212, the same as the three closed forms the issue proposes (gamma, beta, hyper), and mpmath quadrature agrees to 9 digits. So no wrong value or exception is reported, only a missing closed form for a non-integer power of sin (#29882 requests the general sin(x)**n*cos(x)**m case)."
+}
