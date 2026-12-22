@@ -1,0 +1,4 @@
+{
+  "verdict": "missing-feature",
+  "reason": "On master 3de2294ddc, integrate(f, x) for f = loggamma(x), polygamma(0, x), polygamma(1, x) and polygamma(2, x) returns the unevaluated Integral(f, x) in all four cases, as the issue shows, with no wrong value or exception. That is a valid answer: the integrate docstring says an unevaluated Integral may just mean that the needed case is not yet implemented, so the issue asks for new integration rules. Such rules can be written with existing functions (on master polygamma(n, x).diff(x) gives polygamma(n + 1, x) for n = 0, 1 and loggamma(x).diff(x) gives polygamma(0, x)), but the issue's ln Gamma(x) = polygamma(-1, x) does not hold in SymPy, where polygamma(-1, x) is loggamma(x) - log(2*pi)/2, so the loggamma antiderivative is polygamma(-2, x) + x*log(2*pi)/2."
+}
